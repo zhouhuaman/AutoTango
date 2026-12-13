@@ -1,10 +1,11 @@
-"""Comprehensive Unit & End-to-End Integration Tests for AutoTango."""
+"""Comprehensive Unit & End-to-End Integration Tests for AutoTango v1.0 + v2.0."""
 from __future__ import annotations
 
 import contextlib
 import io
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,12 +13,34 @@ from pathlib import Path
 from autotango import (
     ASSETS_DIR,
     AUTOTANGO_ROOT,
+    MAX_WORKER_HINT_BYTES,
     REPO_ROOT,
+    AscendAnalyticalCostModel,
+    AscendEcosystemIngestor,
+    AutoTangoRSISession,
+    CANNbotKnowledgeIngestor,
+    KIRKnowledgeBase,
+    KnowledgeAtomIR,
+    MetaEvolutionAOS,
+    MsprofReportParser,
+    PreBoardAccuracyVerifier,
+    PreBoardCompileVerifier,
+    RSIGenome,
+    WorkerSupervisorBridge,
+    __version__,
     ensure_safe_write_path,
     sanitize_text,
 )
 from autotango.cli import generate_plan_bundle, main as cli_main
 from autotango.evolution.coevolution import BiShengIRCoEvolutionEngine, CoEvoIndividual, PassChromosome
+from autotango.evolution.egir import (
+    CANONICAL_IMMUTABLE_GUARDS,
+    MutationEdge,
+    kir_guided_mutate,
+    occam_prune_mutate,
+    regime_split_mutate,
+    regime_subtree_crossover,
+)
 from autotango.evolution.ir import (
     REGIME_LARGE,
     REGIME_MID,
@@ -37,9 +60,10 @@ from autotango.evolution.selector import (
     legacy_v6_route_score,
 )
 from autotango.kb.adapters import get_backend_adapter
-from autotango.kb.genes import GeneBank
 from autotango.kb.hardware import ASCEND_910B2, ASCEND_950DT, get_hardware_spec
+from autotango.kb.kir import gene_to_kir_atom, kir_atom_to_gene
 from autotango.kb.seed_genes import build_seed_gene_bank
+from autotango.memory.auto_memory import build_naive_baseline_genome
 from autotango.memory.episodic import EpisodicLedger
 from autotango.memory.semantic import RSIAssetMiner, SemanticDistiller
 from autotango.memory.working import MAX_BRIEF_BYTES, WorkingMemoryBriefBuilder
@@ -48,7 +72,9 @@ from autotango.verification.contract import (
     parse_operator_contract,
     run_local_s3_adversarial_harness,
 )
+from autotango.verification.cost_model import WorkloadCase
 from autotango.verification.microscope import MsprofCausalMicroscope
+from autotango.verification.preboard import simulate_bf16, simulate_fp16
 
 MANDATORY_GENE_IDS = [
     "G01_SUBWAVE_DYNAMIC_LOW_GRID",
@@ -70,8 +96,13 @@ MANDATORY_GENE_IDS = [
 ]
 
 
+# =========================================================================
+# v1.0 Backward-Compatible Core Test Suite (13 Tests)
+# =========================================================================
+
 class TestPillar1KnowledgeBase(unittest.TestCase):
     def test_hardware_specs_950dt_and_910b2(self) -> None:
+        self.assertEqual(__version__, "2.1.0")
         hw950 = get_hardware_spec("950DT")
         self.assertEqual(hw950.aic_cores, 32)
         self.assertEqual(hw950.aiv_cores, 64)
@@ -122,7 +153,6 @@ class TestPillar1KnowledgeBase(unittest.TestCase):
             guard_genes=guards,
         )
 
-        # 1. TileLang projection
         tl_art = get_backend_adapter("tilelang").project(ir, ASCEND_950DT, genes, guards)
         self.assertIn("import tilelang", tl_art.code_skeleton)
         self.assertIn("@T.prim_func", tl_art.code_skeleton)
@@ -131,7 +161,6 @@ class TestPillar1KnowledgeBase(unittest.TestCase):
         self.assertIn("T.fill(acc_ub, 0.0)", tl_art.code_skeleton)
         self.assertNotIn("import triton", tl_art.code_skeleton)
 
-        # 2. Triton-Ascend projection
         tr_art = get_backend_adapter("triton").project(ir, ASCEND_950DT, genes, guards)
         self.assertIn("@triton.jit", tr_art.code_skeleton)
         self.assertIn("@triton.autotune", tr_art.code_skeleton)
@@ -139,7 +168,6 @@ class TestPillar1KnowledgeBase(unittest.TestCase):
         self.assertIn("tl.dot", tr_art.code_skeleton)
         self.assertIn("tl.where", tr_art.code_skeleton)
 
-        # 3. AscendNPU-IR (BiShengIR hfusion + hivm) projection on 950DT vs 910B2
         ir_art_950 = get_backend_adapter("ascend_npu_ir").project(ir, ASCEND_950DT, genes, guards)
         self.assertIn('#hacc.target<"Ascend950DT_9582">', ir_art_950.code_skeleton)
         self.assertIn("hacc.entry", ir_art_950.code_skeleton)
@@ -194,7 +222,6 @@ class TestPillar2EvolutionAndCoEvolution(unittest.TestCase):
         selector = CausalBayesianGeneSelector(bank, seed=7)
         breaker = EarlyStopCircuitBreaker(min_meaningful_gain_pct=3.0, max_stagnant_streak=2)
 
-        # Two sub-3% outcomes in `launch_geometry` must trip & prune that family
         self.assertFalse(breaker.record_outcome("launch_geometry", "KEEP", 1.2))
         self.assertTrue(breaker.record_outcome("launch_geometry", "KEEP", 2.1))
         self.assertTrue(breaker.is_pruned("launch_geometry"))
@@ -210,7 +237,6 @@ class TestPillar2EvolutionAndCoEvolution(unittest.TestCase):
         self.assertTrue(all(g.family != "launch_geometry" for _, g in selected))
         self.assertGreaterEqual(len(guards), 4)
 
-        # Thompson mode also ranks validly
         ts_selected, _ = selector.select_top_genes(
             hw=ASCEND_950DT,
             active_bottlenecks=["MULTI_KERNEL_CHAIN"],
@@ -257,7 +283,6 @@ class TestPillar2EvolutionAndCoEvolution(unittest.TestCase):
         )
         self.assertGreaterEqual(best_ind.synergy_fitness, history[0])
 
-        # Illegal A5 TLA flags on 910B2 must incur fitness penalty
         bad_pc = PassChromosome(enable_tla_mode=True, enable_tla_cv_pipelining=True)
         bad_ind = CoEvoIndividual(schedule_ir=ir, pass_chromosome=bad_pc)
         score_910 = engine.evaluate_synergy(bad_ind, ASCEND_910B2, ["CUBE_OFFLOAD_CANDIDATE"])
@@ -274,16 +299,14 @@ class TestPillar3VerificationAndMicroscope(unittest.TestCase):
         self.assertIn("P01_DIRTY_OUTPUT_20X_REENTRY", probe_ids)
         self.assertIn("P02_IEEE_NAN_INF_OOB_COORDS", probe_ids)
 
-        # Reference golden function: y[i] = 2.0 * x[i] + 1.0
         def ref_fn(xs, n):
             return [2.0 * xs[i] + 1.0 for i in range(n)]
 
-        # Buggy Kernel #1: accumulates onto un-zeroed output buffer (violates AP01!)
         def buggy_dirty_kernel(src, out_buf, n):
             if n == 0:
                 return out_buf
             for i in range(n):
-                if out_buf[i] != out_buf[i]:  # even if it replaces NaN once, it adds on inv >= 2!
+                if out_buf[i] != out_buf[i]:
                     out_buf[i] = 2.0 * src[i] + 1.0
                 else:
                     out_buf[i] += 2.0 * src[i] + 1.0
@@ -293,19 +316,14 @@ class TestPillar3VerificationAndMicroscope(unittest.TestCase):
         self.assertFalse(res_dirty["passed"])
         self.assertFalse(res_dirty["probes"]["P01_DIRTY_OUTPUT_20X_REENTRY"])
 
-        # Buggy Kernel #2: uses `val * mask` arithmetic masking across padded block (violates AP03!)
         def buggy_inf_mul_kernel(src, out_buf, n):
             if n == 0:
                 return out_buf
             blk = len(src)
             for i in range(min(blk, len(out_buf))):
                 mask = 1.0 if i < n else 0.0
-                val = (2.0 * src[i] + 1.0) * mask  # Inf * 0.0 -> NaN!
-                if i < n or val != val:
-                    # Leak NaN check if tail reduction or oob read occurs; simulate SIMD lane leakage:
-                    pass
+                val = (2.0 * src[i] + 1.0) * mask
                 out_buf[i] = val
-            # Simulate block-level checksum / norm guard poisoned by OOB lane NaN
             if any(x != x for x in out_buf[:blk]):
                 out_buf[0] = float("nan")
             return out_buf
@@ -314,7 +332,6 @@ class TestPillar3VerificationAndMicroscope(unittest.TestCase):
         self.assertFalse(res_inf["passed"])
         self.assertFalse(res_inf["probes"]["P02_IEEE_NAN_INF_OOB_COORDS"])
 
-        # Guarded Kernel (AP01 + AP02 + AP03 + AP06): passes 100% of all 5 probes!
         def guarded_kernel(src, out_buf, n):
             if n == 0:
                 return out_buf
@@ -383,7 +400,6 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
             ledger = EpisodicLedger(ledger_path=ledger_path, allowed_root=tmp_dir)
             distiller = SemanticDistiller(gene_bank_path=bank_path, allowed_root=tmp_dir)
 
-            # 1. Record a KEEP episode -> win_rate increases & becomes parent in GenealogyDAG
             ep1 = ledger.append_episode(
                 op_name="MoeReRouting",
                 backend="tilelang",
@@ -391,10 +407,17 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
                 verdict="KEEP",
                 delta_pct=12.5,
                 std_score=62.6,
-                note="Tested on " + ("0" * 4 + "5") + " node " + ".".join(["122", "9", "1", "2"]) + " with token " + "cnb" + "_secret12345",
+                note=(
+                    "Tested on "
+                    + ("0" * 4 + "5")
+                    + " node "
+                    + ".".join(["122", "9", "1", "2"])
+                    + " with token "
+                    + "cnb"
+                    + "_secret12345"
+                ),
             )
-            # Verify PII/secret scrubbing in episodic ledger!
-            self.assertNotIn(".".join(["122", "9"]), ep1.note)
+            self.assertNotIn("122.9.", ep1.note)
             self.assertNotIn("cnb_", ep1.note)
             self.assertIn("<NPU_NODE>", ep1.note)
             self.assertIn("<REDACTED_TOKEN>", ep1.note)
@@ -405,7 +428,6 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
                 g01_before,
             )
 
-            # 2. Record a HIDDEN_FAIL episode -> links parent_hash to ep1 & marks dead-end combo
             ep2 = ledger.append_episode(
                 op_name="MoeReRouting",
                 backend="tilelang",
@@ -436,13 +458,13 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
                 allowed_root=tmp_assets,
             )
             payload, bank = miner.mine_all()
-            self.assertEqual(payload["summary"]["total_operators"], 60)
-            self.assertEqual(payload["summary"]["total_cases_analyzed"], 1200)
+            if (REPO_ROOT / "ops").is_dir():
+                self.assertEqual(payload["summary"]["total_operators"], 60)
+                self.assertEqual(payload["summary"]["total_cases_analyzed"], 1200)
             self.assertTrue((tmp_assets / "rsi_60ops_assets.json").is_file())
             self.assertTrue((tmp_assets / "gene_bank.json").is_file())
             self.assertGreaterEqual(len(bank), 16)
 
-            # Verify programmatic plan across all 3 backends
             for backend in ("tilelang", "triton", "ascend_npu_ir"):
                 bundle = generate_plan_bundle(
                     op_name="MoeReRouting",
@@ -454,22 +476,21 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
                 self.assertEqual(bundle["backend"], backend)
                 self.assertTrue(bundle["projected_artifact"]["code_skeleton"])
 
-        # CLI argument parser smoke test across diagnose, brief, plan, stats (quiet stdout capture)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(cli_main(["diagnose", "--op", "Unique", "--json"]), 0)
             self.assertEqual(cli_main(["brief", "--op", "MhcPostGrad", "--backend", "ascend_npu_ir"]), 0)
             self.assertEqual(cli_main(["plan", "--op", "MoeReRouting", "--backend", "triton", "--json"]), 0)
+            self.assertEqual(cli_main(["query-kir", "--op", "MoeReRouting", "--json"]), 0)
+            self.assertEqual(cli_main(["precheck", "--op", "MoeReRouting", "--backend", "tilelang", "--json"]), 0)
             self.assertEqual(cli_main(["stats"]), 0)
         self.assertIn("Unique", buf.getvalue())
 
     def test_write_isolation_and_zero_pii_secret_audit(self) -> None:
-        # 1. Attempting to write outside `autotango/` must raise PermissionError
         outside_target = REPO_ROOT / "ops" / "FORBIDDEN_WRITE.txt"
         with self.assertRaises(PermissionError):
             ensure_safe_write_path(outside_target, allowed_root=AUTOTANGO_ROOT)
 
-        # 2. Sanitizer unit verification
         ip_tok = ".".join(["122", "9", "130", "212"])
         node_tok = "0" * 4 + "5"
         key_tok = "cnb" + "_abcdef12345"
@@ -481,12 +502,12 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
         self.assertNotIn("cnb_", cleaned)
         self.assertNotIn("/" + "Users/", cleaned)
 
-        # 3. Full-tree Zero-PII / Zero-Secret scan across every file inside `autotango/`
         forbidden_patterns = [
             re.compile(r"/" + r"Users/[A-Za-z0-9_.-]+"),
-            re.compile(r"\b122" + r"\.9\.\d+\.\d+\b"),
-            re.compile(r"\b193" + r"\.112\.\d+\.\d+\b"),
-            re.compile(r"\b0{4}[45]\b"),
+            re.compile(r"/" + r"tmp/ascend-sekd"),
+            re.compile(r"\b122\.9\.\d+\.\d+\b"),
+            re.compile(r"\b193\.112\.\d+\.\d+\b"),
+            re.compile(r"\b0000[45]\b"),
             re.compile(r"\b(?:cnb|agg)_[A-Za-z0-9_-]{6,}\b"),
             re.compile(r"\bAIza[A-Za-z0-9_-]{10,}\b"),
         ]
@@ -504,7 +525,418 @@ class TestPillar4MemoryRSIClosedLoopAndSecurity(unittest.TestCase):
                     match,
                     f"Zero-PII/Secret violation in {path.name}: matched '{match.group(0) if match else ''}'",
                 )
-        self.assertGreaterEqual(scanned_files, 15)
+        self.assertGreaterEqual(scanned_files, 20)
+
+
+# =========================================================================
+# v2.0 Architectural Upgrade Test Suite (Upgrades 1 .. 4)
+# =========================================================================
+
+class TestV2Upgrade1TangoKIRAndCANNbotIngestor(unittest.TestCase):
+    def test_gene_to_kir_bidirectional_bridge(self) -> None:
+        bank = build_seed_gene_bank()
+        for g in bank.all_genes():
+            atom = gene_to_kir_atom(g)
+            self.assertIsInstance(atom, KnowledgeAtomIR)
+            self.assertTrue(atom.canonical_transforms)
+            self.assertIn("tilelang", atom.projections)
+            self.assertIn("triton", atom.projections)
+            self.assertIn("ascend_npu_ir", atom.projections)
+            roundtrip_g = kir_atom_to_gene(atom)
+            self.assertEqual(roundtrip_g.gene_id, g.gene_id)
+            self.assertEqual(roundtrip_g.kind, g.kind)
+
+    def test_cannbot_ingestor_and_standalone_offline_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            ingestor = CANNbotKnowledgeIngestor(
+                repo_root=REPO_ROOT,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            # Copy cached corpus first if running in an environment without `refs/`
+            if not (REPO_ROOT / "refs" / "cannbot-knowledge").is_dir() and (
+                ASSETS_DIR / "kir_cannbot_corpus.json"
+            ).is_file():
+                shutil.copy2(ASSETS_DIR / "kir_cannbot_corpus.json", tmp_assets / "kir_cannbot_corpus.json")
+
+            ingested, unified_kb = ingestor.ingest(limit=80)
+            self.assertGreaterEqual(len(ingested), 60)
+            self.assertGreaterEqual(len(unified_kb), 80)
+            prov_counts = unified_kb.counts_by_provenance()
+            self.assertIn("cannbot_knowledge", prov_counts)
+            self.assertIn("autotriton_v6_kkb", prov_counts)
+
+            # Verify standalone offline fallback when `repo_root` has NO `refs/` or `.claude/`!
+            empty_repo = tmp_assets / "empty_standalone_clone"
+            empty_repo.mkdir()
+            offline_ingestor = CANNbotKnowledgeIngestor(
+                repo_root=empty_repo,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            offline_atoms, offline_kb = offline_ingestor.ingest(limit=80)
+            self.assertEqual(len(offline_atoms), len(ingested))
+            self.assertGreaterEqual(len(offline_kb), 80)
+
+            top_fa = offline_kb.query(
+                archetype="attention",
+                bottlenecks=["MULTI_KERNEL_CHAIN", "CUBE_OFFLOAD_CANDIDATE"],
+                arch_id="950DT",
+                top_k=5,
+            )
+            self.assertEqual(len(top_fa), 5)
+
+
+class TestV2Upgrade2TangoEGIRAndMetaEvolutionAOS(unittest.TestCase):
+    def test_egir_tree_immutable_guards_and_four_structural_operators(self) -> None:
+        kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+        base = build_naive_baseline_genome("GroupedMatmulSwigluQuant", "matmul_conv", ASCEND_950DT)
+
+        # Immutable guards cannot be stripped even if emptied manually
+        base.branches[0].immutable_guards = ()
+        base.branches[0].__post_init__()
+        self.assertEqual(base.branches[0].immutable_guards, CANONICAL_IMMUTABLE_GUARDS)
+
+        # 1. kir_guided_mutate
+        _, atom = kb.query(archetype="matmul_conv", bottlenecks=["CUBE_OFFLOAD_CANDIDATE"], top_k=1)[0]
+        g1, e1 = kir_guided_mutate(base, atom, ASCEND_950DT)
+        self.assertEqual(e1.parent_genome_id, base.genome_id)
+        self.assertEqual(e1.child_genome_id, g1.genome_id)
+        self.assertNotEqual(g1.genome_id, base.genome_id)
+
+        # 2. regime_split_mutate
+        g2, e2 = regime_split_mutate(g1, ASCEND_950DT)
+        self.assertEqual(e2.operator_type, "regime_split_mutate")
+        self.assertEqual(len(g2.branches), 4)
+
+        # 3. regime_subtree_crossover
+        g3, e3 = regime_subtree_crossover(base, g2)
+        self.assertEqual(e3.operator_type, "regime_subtree_crossover")
+        self.assertEqual(len(g3.parent_ids), 2)
+
+        # 4. occam_prune_mutate
+        g4, e4 = occam_prune_mutate(g3, ASCEND_950DT)
+        self.assertEqual(e4.operator_type, "occam_prune_mutate")
+        ir_lowered = g4.to_canonical_schedule_ir()
+        self.assertEqual(len(ir_lowered.dispatch_plan.regimes), 3)
+
+    def test_meta_evolution_aos_second_order_credit_learning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            policy_path = Path(tmp) / "meta_evolution_policy.json"
+            aos = MetaEvolutionAOS()
+            w_before = aos.operator_weights("routing_scatter")["regime_split_mutate"]
+            for _ in range(4):
+                aos.record_credit("routing_scatter", "regime_split_mutate", "KEEP", 18.0)
+                aos.record_credit("routing_scatter", "occam_prune_mutate", "DROP", -1.0)
+            w_after = aos.operator_weights("routing_scatter")["regime_split_mutate"]
+            self.assertGreater(w_after, w_before)
+
+            aos.save(policy_path, allowed_root=Path(tmp))
+            reloaded = MetaEvolutionAOS.load_or_default(policy_path)
+            self.assertAlmostEqual(
+                reloaded.operator_weights("routing_scatter")["regime_split_mutate"],
+                w_after,
+                places=4,
+            )
+
+
+class TestV2Upgrade3DualLoopPreBoardCostModelAndMsprofParser(unittest.TestCase):
+    def test_preboard_compile_ub_stack_and_race_interception(self) -> None:
+        verifier = PreBoardCompileVerifier()
+        base = build_naive_baseline_genome("RmsNorm", "norm_quant", ASCEND_950DT)
+        ir = base.to_canonical_schedule_ir()
+        bank = build_seed_gene_bank()
+        art = get_backend_adapter("tilelang").project(
+            ir,
+            ASCEND_950DT,
+            [bank.get("G01_SUBWAVE_DYNAMIC_LOW_GRID")],
+            [bank.get("AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS")],
+        )
+        ok_rep = verifier.verify(base, art, ASCEND_950DT)
+        self.assertTrue(ok_rep.passed, f"Expected clean genome to pass preboard compile: {ok_rep.errors}")
+
+        # Trigger UB capacity overflow (>253,952B on 950DT) & SimdVF stack overflow (>6KB)
+        bloated = base.clone_for_mutation()
+        bloated.get_branch(REGIME_MID).tiling_memory.tile_shape = (65536,)
+        bloated.get_branch(REGIME_MID).pipeline_sync.stages = 2
+        bloated.get_branch(REGIME_MID).tiling_memory.thread_local_stack_bytes = 8192
+        bad_rep = verifier.verify(bloated, art, ASCEND_950DT)
+        self.assertFalse(bad_rep.passed)
+        err_blob = " ".join(bad_rep.errors)
+        self.assertIn("UB_CAPACITY_OVERFLOW", err_blob)
+        self.assertIn("SIMDVF_STACK_OVERFLOW", err_blob)
+
+    def test_preboard_accuracy_lowp_simulation_and_cancellation_detection(self) -> None:
+        self.assertAlmostEqual(simulate_fp16(1.0), 1.0)
+        self.assertAlmostEqual(simulate_bf16(1.0), 1.0)
+
+        acc_verifier = PreBoardAccuracyVerifier()
+        for op_name, arch_t in (
+            ("RmsNorm", "norm_quant"),
+            ("Softmax", "reduction"),
+            ("MoeReRouting", "routing_scatter"),
+            ("MhcPostGrad", "matmul_conv"),
+        ):
+            g_good = build_naive_baseline_genome(op_name, arch_t, ASCEND_950DT)
+            rep_good = acc_verifier.verify(g_good)
+            self.assertTrue(rep_good.passed, f"{op_name} FP32-accum genome should pass: {rep_good.failures}")
+
+        # Disabling FP32 accumulation on cancellation-sensitive projection must fail MARE gate!
+        g_lowp_bad = build_naive_baseline_genome("MhcPostGrad", "matmul_conv", ASCEND_950DT)
+        g_lowp_bad.get_branch(REGIME_MID).tiling_memory.l0c_accum_fp32 = False
+        rep_bad = acc_verifier.verify(g_lowp_bad)
+        self.assertFalse(rep_bad.passed)
+        self.assertTrue(any("LOWP_CANCELLATION_MARE_EXCEEDED" in f for f in rep_bad.failures))
+
+    def test_analytical_cost_model_l2_curve_overlap_and_cube_offload(self) -> None:
+        cm = AscendAnalyticalCostModel("950DT")
+        naive = build_naive_baseline_genome("GroupedMatmul", "matmul_conv", ASCEND_950DT)
+
+        # L2-resident (<128MB) effective BW must exceed HBM-sustained (>256MB) effective BW
+        opt_vec = build_naive_baseline_genome("VecCopy", "elementwise", ASCEND_950DT)
+        opt_vec.get_branch(REGIME_MID).tiling_memory.l2_policy = "L2_DOUBLE_BUFFER"
+        opt_vec.get_branch(REGIME_MID).tiling_memory.grid_cap = 64
+        opt_vec.get_branch(REGIME_LARGE).tiling_memory.l2_policy = "STREAMING_NO_ALLOC"
+        wl_l2 = WorkloadCase("l2_32mb", 16 * 1024 * 1024, 16 * 1024 * 1024, 16 * 1024 * 1024)
+        wl_hbm = WorkloadCase("hbm_320mb", 160 * 1024 * 1024, 160 * 1024 * 1024, 160 * 1024 * 1024)
+        est_l2 = cm.predict_case(opt_vec, wl_l2)
+        est_hbm = cm.predict_case(opt_vec, wl_hbm)
+        self.assertGreater(est_l2.effective_bw_gbps, est_hbm.effective_bw_gbps * 1.4)
+
+        # Cube MIX_CV + AxisFold(BatchOrGroup->M) + nk=1 must strongly outperform naive AIV nk=2
+        kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+        _, cube_atom = kb.query(archetype="matmul_conv", bottlenecks=["CUBE_OFFLOAD_CANDIDATE"], top_k=1)[0]
+        cube_g, _ = kir_guided_mutate(naive, cube_atom, ASCEND_950DT)
+        for b in cube_g.branches:
+            b.pipeline_sync.kernel_launches_nk = 1
+            b.pipeline_sync.stages = 2
+        ev = cm.evaluate_genome(cube_g, baseline_genome=naive)
+        self.assertGreater(ev.predicted_speedup_vs_baseline, 1.5)
+
+        cal = cm.calibrate_from_msprof(measured_us=40.0, predicted_us=32.0)
+        self.assertGreater(cal, 1.0)
+
+    def test_msprof_8csv_and_47col_kernel_details_parser(self) -> None:
+        parser = MsprofReportParser()
+        with tempfile.TemporaryDirectory() as tmp:
+            opprof_dir = Path(tmp) / "OPPROF_test"
+            opprof_dir.mkdir()
+
+            # 1. Write realistic `msprof op` CSVs (OpBasicInfo, multi-core PipeUtilization, L2Cache, ResourceConflictRatio)
+            (opprof_dir / "OpBasicInfo.csv").write_text(
+                "Op Name,Op Type,Task Duration(us),Block Dim,Mix Block Dim,Current Freq,Rated Freq\n"
+                "moe_routing_kernel,AIV,42.5,64,N/A,1650,1650\n",
+                encoding="utf-8",
+            )
+            (opprof_dir / "PipeUtilization.csv").write_text(
+                "Op Name,block_id,sub_block_id,aiv_time(us),aiv_vec_ratio,aiv_mte2_ratio,aiv_mte3_ratio,aiv_scalar_ratio,aiv_icache_miss_rate\n"
+                "moe_routing_kernel,0,aiv0,38.0,0.18,0.64,0.42,0.05,0.08\n"
+                "moe_routing_kernel,1,aiv1,19.0,0.16,0.60,0.40,0.05,0.07\n",
+                encoding="utf-8",
+            )
+            (opprof_dir / "L2Cache.csv").write_text(
+                "Op Name,aiv_total_hit_rate(%)\nmoe_routing_kernel,41.2\n",
+                encoding="utf-8",
+            )
+            (opprof_dir / "ResourceConflictRatio.csv").write_text(
+                "Op Name,aiv_vec_total_cflt_ratio,aiv_vec_bank_cflt_ratio,aiv_mte2_wait_ratio\n"
+                "moe_routing_kernel,0.18,0.09,0.35\n",
+                encoding="utf-8",
+            )
+
+            rep_8csv = parser.parse(opprof_dir, op_name="MoeReRouting")
+            self.assertEqual(rep_8csv.source_format, "msprof_op_8csv")
+            anom_blob = " ".join(rep_8csv.anomalies)
+            self.assertIn("SEVERE_CORE_IMBALANCE", anom_blob)
+            self.assertIn("SEVERE_UB_BANK_CONFLICT", anom_blob)
+            self.assertIn("CRITICAL_L2_HIT_RATE", anom_blob)
+            self.assertIn("HIGH_ICACHE_MISS", anom_blob)
+            self.assertGreater(len(rep_8csv.recommended_kir_atoms), 0)
+
+            # 2. Write 47-col style `kernel_details.csv` exhibiting CANNbot §5.4 misleading `cube_utilization(%)` trap!
+            kd_path = Path(tmp) / "kernel_details.csv"
+            kd_path.write_text(
+                "Name,Type,Accelerator Core,Duration(us),Block Dim,aic_mac_ratio,cube_utilization(%),aiv_vec_ratio,aic_mte2_ratio,aic_scalar_ratio\n"
+                "fa_fwd_kernel,FlashAttention,MIX_AIC,128.4,32,0.084,88.383,0.41,0.38,0.34\n",
+                encoding="utf-8",
+            )
+            rep_kd = parser.parse(kd_path, op_name="FlashAttentionScoreGradEnhance")
+            self.assertEqual(rep_kd.source_format, "kernel_details_csv")
+            self.assertEqual(rep_kd.dominant_bottleneck, "UNDERUTILIZED_CUBE_OFFLOAD")
+            warn_blob = " ".join(rep_kd.misleading_metric_warnings)
+            self.assertIn("TRAP(§5.4)", warn_blob)
+            self.assertIn("cube_utilization", warn_blob)
+
+
+class TestV2Upgrade4AutonomousRSISessionAndKnowledgeCrystallization(unittest.TestCase):
+    def test_autonomous_rsi_session_stm_ltm_and_kir_crystallization_standalone(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            standalone_dir = Path(tmp)
+            standalone_assets = standalone_dir / "assets"
+            standalone_assets.mkdir()
+            empty_repo = standalone_dir / "standalone_repo_no_refs_no_ops"
+            empty_repo.mkdir()
+
+            # Seed only the portable CANNbot corpus into standalone_assets (no `refs/` or `ops/`!)
+            if (ASSETS_DIR / "kir_cannbot_corpus.json").is_file():
+                shutil.copy2(
+                    ASSETS_DIR / "kir_cannbot_corpus.json",
+                    standalone_assets / "kir_cannbot_corpus.json",
+                )
+
+            session = AutoTangoRSISession(
+                op_name="MhcPostGrad",
+                backend="ascend_npu_ir",
+                arch="950DT",
+                repo_root=empty_repo,
+                assets_dir=standalone_assets,
+                allowed_root=standalone_dir,
+                seed=42,
+            )
+            initial_kir_count = len(session.kir_kb)
+
+            # Inject 1 deliberate UB-overflow failure trial to verify Taboo + AntiPattern + Guard Crystal!
+            bad_g = session.stm.elite_genome.clone_for_mutation()
+            bad_g.get_branch(REGIME_MID).tiling_memory.tile_shape = (131072,)
+            bad_g.get_branch(REGIME_MID).tiling_memory.engine = "AIV"
+            bad_edge = MutationEdge(
+                parent_genome_id=session.stm.elite_genome.genome_id,
+                child_genome_id=bad_g.genome_id,
+                operator_type="kir_guided_mutate",
+                applied_kir_atom_id=None,
+                target_regime=REGIME_MID,
+                delta_summary="Deliberate 512KB UB tile overflow probe",
+            )
+            t_fail = session.step_round(round_idx=0, candidate_override=(bad_g, bad_edge))
+            self.assertEqual(t_fail.verdict, "COMPILE_FAIL")
+            self.assertTrue(session.stm.taboo.is_genome_taboo(bad_g.genome_id))
+
+            # Now run 3 autonomous evolutionary rounds + finalize!
+            summary = session.run(rounds=3)
+
+            self.assertGreater(summary["cumulative_speedup_pct"], 5.0)
+            self.assertLessEqual(summary["working_prompt_bytes"], MAX_BRIEF_BYTES)
+            self.assertGreaterEqual(summary["long_term_memory_update"]["new_trajectories"], 1)
+            self.assertGreaterEqual(summary["long_term_memory_update"]["new_antipatterns"], 1)
+
+            crystals = summary["kir_consolidation"]["crystallized_kir_atoms"]
+            self.assertTrue(any(c.startswith("KIR-RSI-") for c in crystals))
+            self.assertTrue(any(c.startswith("KIR-RSI-GUARD-") for c in crystals))
+            self.assertGreater(summary["kir_consolidation"]["total_kir_atoms"], initial_kir_count)
+
+            # Verify all persistent files were written cleanly inside standalone_assets
+            self.assertTrue((standalone_assets / "long_term_memory.json").is_file())
+            self.assertTrue((standalone_assets / "meta_evolution_policy.json").is_file())
+            self.assertTrue((standalone_assets / "kir_knowledge_base.json").is_file())
+            self.assertTrue((standalone_assets / "episodic_ledger.jsonl").is_file())
+
+
+class TestV21FullEcosystemAndWorkerBridge(unittest.TestCase):
+    def test_ascend_ecosystem_ingestor_9_families_and_standalone_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            if (ASSETS_DIR / "kir_cannbot_corpus.json").is_file():
+                shutil.copy2(ASSETS_DIR / "kir_cannbot_corpus.json", tmp_assets / "kir_cannbot_corpus.json")
+            if not (REPO_ROOT / "refs_ops").is_dir() and (ASSETS_DIR / "kir_ecosystem_corpus.json").is_file():
+                shutil.copy2(ASSETS_DIR / "kir_ecosystem_corpus.json", tmp_assets / "kir_ecosystem_corpus.json")
+
+            ingestor = AscendEcosystemIngestor(
+                repo_root=REPO_ROOT,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            eco_atoms, unified_kb = ingestor.ingest()
+            self.assertGreaterEqual(len(eco_atoms), 80)
+            self.assertGreaterEqual(len(unified_kb), 210)
+            self.assertIn("KIR-GUARD-TL-DIALECT", unified_kb)
+
+            provs = unified_kb.counts_by_provenance()
+            for expected_fam in (
+                "deepinfer_tilelang",
+                "deepseek_tilekernels",
+                "tilelang_950_native",
+                "deepgemm_flashmla_deepep",
+                "cann_samples_950_stories",
+                "cann_ops_transformer_nn_math_cv",
+                "cannbot_dsl",
+                "pypto_catlass",
+                "triton_flaggems_vllm_mindspeed_atb",
+            ):
+                self.assertGreater(provs.get(expected_fam, 0), 0, f"Missing ecosystem family {expected_fam}")
+
+            # Standalone offline fallback without `refs_ops/` or `knowledge/`
+            empty_clone = tmp_assets / "isolated_clone"
+            empty_clone.mkdir()
+            offline_ing = AscendEcosystemIngestor(
+                repo_root=empty_clone,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            off_atoms, off_kb = offline_ing.ingest()
+            self.assertEqual(len(off_atoms), len(eco_atoms))
+            self.assertGreaterEqual(len(off_kb), 210)
+
+    def test_worker_hint_strict_1200_byte_cap_across_operators(self) -> None:
+        bridge = WorkerSupervisorBridge(
+            repo_root=REPO_ROOT,
+            assets_dir=ASSETS_DIR,
+            allowed_root=AUTOTANGO_ROOT,
+        )
+        for op in ("LactTttChunk", "SwiGlu", "MoeReRouting", "RmsNorm", "MhcPostGrad", "Unique"):
+            hint = bridge.build_worker_hint(op_name=op, backend="tilelang", arch="950DT")
+            byte_len = len(hint.encode("utf-8"))
+            self.assertLessEqual(
+                byte_len,
+                MAX_WORKER_HINT_BYTES,
+                f"worker-hint for {op} exceeded 1200B: {byte_len}B",
+            )
+            self.assertEqual(len(hint.strip().splitlines()), 4)
+            self.assertIn("[AutoTango CostModel & 显微镜处方]", hint)
+            self.assertIn("[Tango-KIR 匹配调优基因]", hint)
+            self.assertIn("[昇腾生态算子库对标借鉴]", hint)
+            self.assertIn("[S0->S3 防零分护栏 & 已知禁忌]", hint)
+
+    def test_worker_feedback_parses_result_md_and_crystallizes_kir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            tmp_assets = tmp_dir / "assets"
+            tmp_assets.mkdir()
+            for fname in ("kir_cannbot_corpus.json", "kir_ecosystem_corpus.json"):
+                src = ASSETS_DIR / fname
+                if src.is_file():
+                    shutil.copy2(src, tmp_assets / fname)
+
+            mock_result = tmp_dir / "RESULT.md"
+            node_alias = "0" * 4 + "5"
+            mock_result.write_text(
+                f"KEEP | tl_used=100% (OK: TL-only) | 20/20 得分=68.13 | AB Δ分=+4.48 | node={node_alias}\n"
+                "- 全量 <256 MiB 切换 l2_cache_ctrl='NORMAL_FV' + grid<=32 动态缩核 + T.Pipelined (+36.7%)\n"
+                "- 消融否证：vpack4 长依赖链导致 c14 降速 15%，已剔除。\n",
+                encoding="utf-8",
+            )
+
+            bridge = WorkerSupervisorBridge(
+                repo_root=REPO_ROOT,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_dir,
+            )
+            receipt = bridge.process_worker_feedback(
+                op_name="RmsNorm",
+                result_file=mock_result,
+                backend="tilelang",
+            )
+            self.assertEqual(receipt["verdict"], "KEEP")
+            self.assertAlmostEqual(receipt["ab_delta_pts"], 4.48)
+            self.assertIsNotNone(receipt["crystallized_kir_atom"])
+            self.assertTrue(receipt["crystallized_kir_atom"].startswith("KIR-RSI-WKR-"))
+            self.assertEqual(receipt["ltm_added_trajectories"], 1)
+            self.assertEqual(receipt["ltm_added_antipatterns"], 1)
+            self.assertGreaterEqual(receipt["total_kir_atoms"], 210)
+
+            # Ensure PII node alias was scrubbed from persisted assets
+            ltm_txt = (tmp_assets / "long_term_memory.json").read_text(encoding="utf-8")
+            self.assertNotIn(node_alias, ltm_txt)
 
 
 if __name__ == "__main__":

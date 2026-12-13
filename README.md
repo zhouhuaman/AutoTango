@@ -1,144 +1,106 @@
-# AutoTango：面向昇腾 NPU 的语言无关算子自动生成与 RSI 自演进底座
+# AutoTango v2.1：面向昇腾 NPU 的语言无关算子自动生成与全生态 RSI 自演进底座
 
-> **核心架构哲学**：*DSL（`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层表达方式；底层硬件物理不变量（Hardware Invariants）与规范化调度变换（Canonical Schedule Transformations）才是可跨语言复用的算子调优本体资产。*
+> **核心架构哲学**：*DSL（`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层语法投影；底层硬件物理不变量（Hardware Invariants）与规范化调度变换（Canonical Schedule Transformations）才是可跨语言复用的算子调优本体资产。*
 
-`AutoTango` 是在 `AutoTriton_v6 / v6.1-lite`（`CONTRACT`、`M0`、`ROUTE-SCORE`、`S0→S3` 渐进综合、`EVIDENCE`）基础上演进而来的下一代**语言无关算子自动生成与递归自我进化（Recursive Self-Improvement, RSI）底座**。全库采用**纯 Python 3.9+ 标准库实现（零第三方外部依赖）**，内置从 **60 个昇腾 950DT 实战算子（1,200 个基准算例）** 中萃取的因果瓶颈资产与 **20 条跨语言黄金经验/防坑基因**，原生支持向 **TileLang 0.1.15**、**Triton-Ascend** 与 **AscendNPU-IR（毕昇 BiShengIR `hfusion` + `hivm`）** 三大后端确定性投影与协同进化。
+`AutoTango v2.1` 继承自 `AutoTriton_v6 / v6.1-lite`（`CONTRACT`、`M0`、`ROUTES`、`S0→S3` 渐进合成、`F1/F2/F3` 归因），重构升级为**纯 Python 3.9+ 标准库实现（零外部第三方依赖）**的编译器-Agent 协同进化底座：
+1. **统一知识中间表示 `Tango-KIR`（内置 `227` 条五元组知识原子）**：将 **16 大昇腾生态开源算子库与知识源**（`CANNbot-knowledge`、`CANNbot-skills`、`DeepInfer`、`deepseek-ai/TileKernels`、`tile-ai/tilelang`、`DeepGEMM-Ascend / FlashMLA / DeepEP / DeepSelect`、华为官方 CANN `ops-transformer / ops-nn / ops-math / ops-cv / cann-samples 13 大性能专题`、`CATLASS`、`PyPTO`、`CANNBot-DSL`、`Triton-Ascend / FlagGems / vLLM-Ascend / MindSpeed / ATB`）与 **60 个昇腾 950DT 算子（1,200 算例）实战 RSI 经验** 统一编译为跨语言形式化知识资产；
+2. **专用 RSI 进化基因组 `Tango-EGIR` + 二阶元进化 `MetaEvolutionAOS`**：层次化分治调度语法树支持跨路线区间子树杂交与 `KIR` 定向结构变异，且进化算法本身的变异算子采样权重随实战自适应演化；
+3. **虚实双环验证反馈（上板前预检 + CostModel 内环 × 上板后 `msprof` 解析外环）**：上板前毫秒级执行 AST/MLIR 编译资源门禁（UB/L1/6KB 栈/32B 对齐）、IEEE FP16/BF16 精度与 `20x` 脏缓冲仿真、以及标定 **128MB L2 驻留拐点与 HBM 读写争用公式** 的解析型物理 `CostModel`；上板后原生解析 `msprof op` **8 大 CSV** 与 47 列 `kernel_details.csv` 驱动下一轮定向进化；
+4. **全自动长短期记忆与知识自结晶闭环（`AutoTangoRSISession` & `worker_bridge`）**：算子生成/调优任务中自动维护短期记忆与禁忌表、自动巩固跨算子长期记忆，并将高增益突破**自动结晶为新 `KIR-RSI-*` 知识原子沉淀回知识库**。
 
 ---
 
-## 一、四大核心支柱架构
+## 一、`AutoTango v2.1` 全景数据流架构
 
 ```mermaid
 flowchart TD
-    subgraph P3["支柱三：验证反馈与因果显微镜 (verification/)"]
-        CP["Contract 契约解析器 (proto.yaml / 原地别名探测)"]
-        MC["MsprofCausalMicroscope (20-case us, thw, nk, ps 瓶颈归因)"]
-        S3["S0->S3 渐进门禁 & 20x 脏输出缓冲对抗探针"]
+    subgraph ECO["16 大昇腾生态算子库与知识源"]
+        E1["CANNbot-knowledge & Skills\n(P1..P160 Playbook + §5.2 证伪表)"]
+        E2["DeepSeek 昇腾 950 生产系\n(DeepInfer 34核 / TileKernels / DeepGEMM / FlashMLA / DeepEP)"]
+        E3["华为 CANN 官方仓与编译系\n(ops-transformer/nn/math/cv · cann-samples · CATLASS · PyPTO · CANNBot-DSL)"]
+        E4["TileLang 950 / Triton / 框架系\n(tile-ai/tilelang · FlashQLA · FlagGems · vLLM-Ascend · MindSpeed)"]
     end
 
-    subgraph P1["支柱一：语言无关增强知识库 (kb/)"]
-        HW["HardwareSpec (Ascend950DT 32AIC/64AIV | Ascend910B2)"]
-        GB["GeneBank (14 条性能基因 G01..G14 + 6 条防坑守卫 AP01..AP06)"]
-        AD["三后端投影适配器 (TileLang | Triton | AscendNPU-IR)"]
+    subgraph P1["支柱一：Tango-KIR 统一知识库 (kb/)"]
+        KIR["227+ KnowledgeAtomIR 五元组\n(语义签名 · 瓶颈触发器 · 抽象调度代数 · ⛔证伪禁区 · 三后端投影)"]
+        ADP["三后端投影适配器\nTileLang 0.1.15 | Triton-Ascend | AscendNPU-IR (BiShengIR hfusion+hivm)"]
     end
 
-    subgraph P2["支柱二：进化与编译器协同进化 (evolution/)"]
-        SEL["因果瓶颈 Bayesian UCB / Thompson + 早停熔断器"]
-        IR["CanonicalScheduleIR (Tiny / Mid / Large 多区间分治)"]
-        CO["BiShengIR 调度 IR x PassChromosome 双层协同进化"]
-        ME["(ShapeRegime x Bottleneck) MAP-Elites 精英档案"]
+    subgraph P2["支柱二：Tango-EGIR 进化引擎 (evolution/)"]
+        EGIR["RSIGenome 分治调度树\n(RouterNode -> Tiny / Mid / Large 子树 + 不可变安全护栏)"]
+        AOS["MetaEvolutionAOS 元进化\n(自适应遗传算子信用分配 + BiShengIR Pass 协同进化)"]
     end
 
-    subgraph P4["支柱四：三级省流 RSI 记忆 (memory/)"]
-        WM["Working Memory (<= 4096B COMPACT_BRIEF 省流简报)"]
-        EM["Episodic Memory (episodic_ledger.jsonl + GenealogyDAG)"]
-        SM["Semantic Memory (60 算子资产挖掘 + Beta 贝叶斯蒸馏)"]
+    subgraph P3["支柱三：虚实双环验证反馈 (verification/)"]
+        PRE["内环：上板前毫秒级预检\n1. 编译与 UB/6KB栈门禁  2. 低精度与20x脏缓冲仿真  3. 解析型物理 CostModel"]
+        MSP["外环：MsprofReportParser\n(解析 msprof 8 大 CSV / kernel_details.csv -> 瓶颈归因与 CostModel 校准)"]
     end
 
-    CP --> IR
-    MC -->|"F1/F2/F3 因果瓶颈"| SEL
-    HW --> SEL
-    GB --> SEL
-    EM -->|"已证伪死路哈希拦截"| SEL
-    SEL --> IR
-    IR --> CO
-    CO --> AD
-    IR --> AD
-    SEL --> WM
-    MC --> WM
-    AD --> S3
-    S3 -->|"KEEP / DROP / HIDDEN_FAIL"| EM
-    EM --> SM
-    SM -->|"贝叶斯后验回写 Beta(α, β)"| GB
-    EM --> ME
+    subgraph P4["支柱四：自动长短期记忆与 Worker 桥接 (memory/ & worker_bridge.py)"]
+        STM["短期记忆 ShortTermMemory\n(当场禁忌表 SessionTaboo + <=4KB 省流上下文)"]
+        LTM["长期记忆 LongTermMemory\n(跨算子演化轨迹 + LearnedAntiPattern)"]
+        WB["线上 Worker 调度桥接\n(worker-hint <=1.2KB 前馈注入 / worker-feedback 自动结晶入库)"]
+    end
+
+    E1 & E2 & E3 & E4 -->|"编译吸收"| KIR
+    KIR --> EGIR
+    AOS --> EGIR
+    EGIR --> ADP --> PRE
+    PRE -->|"筛除劣质候选\n毫秒级驱动内环"| EGIR
+    PRE -->|"优胜者上板"| MSP
+    MSP -->|"驱动下一轮 KIR 变异"| STM
+    STM --> EGIR
+    STM -->|"突破自动巩固"| LTM
+    WB <--> LTM
+    LTM -->|"自动结晶新 KIR-RSI-* 原子\n贝叶斯更新 Beta(α, β)"| KIR
 ```
-
-1. **增强知识库（`autotango/kb/`）—— 剥离 DSL 语法的三层知识解耦**
-   - **L0 硬件物理规格（`HardwareSpec`）**：内置 `Ascend950DT`（32 AIC / 64 AIV 1:2 核比、248KB UB、512KB L1、128MB L2、`1.05μs` 单波启动地板 vs `6.50μs` 满核启动税、`SimdVF` 6KB 线程栈上限、A5 TLA 流水支持）与 `Ascend910B2`（24 AIC / 48 AIV、192KB UB、192MB L2）。
-   - **L1 语言无关基因库（`G01..G14` 性能基因 + `AP01..AP06` 防零分守卫基因）**：包括 `<=64KB` 动态缩核单波零循环（`G01`）、多核链单次启动融合（`G02`）、契约合法原地消除 `2N` 搬运（`G03`）、整尾分离 + 128MB L2 多缓冲（`G04`）、多步迭代状态常驻 UB/寄存器（`G05`）、32-AIC Cube 矩阵卸载 + CV 异步流水（`G06`）、Halo 冗余加载去跨步 Barrier（`G07`）、UB 256-bin 直方图/基数选择（`G08`）、Online Tiled Softmax（`G10`）、CSR/UB 两级分段归约（`G11`），以及 **20 次脏输出缓冲重入核内清零（`AP01`）**、**低精度相减相消 FP32 累加守卫（`AP02`）**、**先夹紧下标防 `Inf*0=NaN`（`AP03`）**、**`SimdVF` `<6KB` 栈溢出守卫（`AP04`）** 等。
-   - **L2 三后端投影适配器（`BackendAdapter`）**：同一份 `CanonicalScheduleIR` 一键降维生成 **Pure-SIMD TileLang 0.1.15**、**Triton-Ascend** 或 **AscendNPU-IR（`hfusion` + `hivm` MLIR 方言模块与 `bishengir-compile` 编译选项）**。
-
-2. **进化算法（`autotango/evolution/`）—— 多区间分治与编译器 Pass 协同进化**
-   - **`MultiRegimeDispatchPlan`**：原生将算子按负载规模切分为 `Tiny_SubWave`（`<=64KB`）、`Mid_L2_Resident`（`64KB..48MB`）、`Large_Streaming_Cube`（`>48MB`）三档联合变异与交叉拼接。
-   - **因果条件化 Bayesian UCB / Thompson 选择器 + 早停熔断器**：同一基因族连续 2 轮增益 `<3%` 自动剪枝并切换正交基因族，避免无效消耗 Token。
-   - **面向 `AscendNPU-IR` 的双层协同进化（`BiShengIRCoEvolutionEngine`）**：联合演化上层 IR 分块/流水深度与底层 `bishengir-compile` Pass 染色体（`--enable-auto-multi-buffer`、`--enable-tla-mode`、`--enable-tla-cv-pipelining`、`--fuse-reduction-into-loop`、`--hivm-auto-blockify-loop` 等）。
-
-3. **验证反馈（`autotango/verification/`）—— `S0→S3` 对抗门禁与因果显微镜**
-   - **`S0→S3` 四级门禁与 5 大隐藏集对抗探针**：内置本地可执行的 `P01_DIRTY_OUTPUT_20X_REENTRY`（模拟评测性能阶段 20 次不重新分配的脏输出缓冲重入）、`P02` `NaN/±Inf` 越界坐标、`P03` 奇质数非 32B 尾块、`P04` 零长度退化形状、`P05` 低精度灾难性相消探针。
-   - **`MsprofCausalMicroscope`**：将 20-case `(us, thw, nk, ps)` 实测画像归因为 6 类物理瓶颈，输出结构化 `F1(编译纯净度)/F2(精度契约)/F3(硬件瓶颈)` 反馈包。
-
-4. **记忆管理（`autotango/memory/`）—— 越调越强的三级省流 RSI 闭环**
-   - **Working Memory（`working.py`）**：严格控制在 **`<= 4096 Bytes`** 的高信噪比 `COMPACT_BRIEF` 生成器，相比原始长日志节省 90%+ 上下文 Token。
-   - **Episodic Memory（`episodic.py`）**：`episodic_ledger.jsonl` 演化谱系 DAG 与已证伪死路组合哈希拦截。
-   - **Semantic Memory（`semantic.py`）**：`feedback` 回写实时触发贝叶斯 `Beta(α, β)` 胜率与平均增益更新，实现经验资产的持续复利沉淀。
 
 ---
 
-## 二、快速上手（零外部依赖，开箱即用）
+## 二、快速上手（纯 Python 标准库，零外部依赖）
 
 ```bash
 git clone https://gitcode.com/zhou_huaman/AutoTango.git
 cd AutoTango
 
-# 1. 查看底座全景看板（硬件规格、三后端状态、Top UCB 基因排行、60 算子 1200 算例 RSI 资产统计）
+# 1. 查看 v2.1 全景看板（硬件规格、三后端、227+ Tango-KIR 生态分布、LTM 记忆、60 算子 1200 算例瓶颈）
 python3 -m autotango stats
 
-# 2. 对目标算子执行 20-case 物理瓶颈因果显微镜归因
-python3 -m autotango diagnose --op MoeReRouting
-python3 -m autotango diagnose --op Unique
-python3 -m autotango diagnose --op MhcPostGrad
+# 2. 检索指定算子匹配的跨生态 Tango-KIR 知识原子（CANNbot + DeepInfer + TileKernels + CANN 等）
+python3 -m autotango query-kir --op MoeReRouting
+python3 -m autotango query-kir --op LactTttChunk --bottleneck MULTI_KERNEL_CHAIN
 
-# 3. 生成无关语言 CanonicalScheduleIR 并分别投影至 TileLang / Triton / AscendNPU-IR
-python3 -m autotango plan --op MoeReRouting --backend tilelang --arch 950DT
-python3 -m autotango plan --op Unique --backend triton --arch 950DT
-python3 -m autotango plan --op MhcPostGrad --backend ascend_npu_ir --arch 950DT
+# 3. 执行上板前编译合法性 + 低精度对抗仿真 + 解析型物理 CostModel 毫秒级预检
+python3 -m autotango precheck --op MoeReRouting --backend tilelang --arch 950DT
+python3 -m autotango precheck --op MhcPostGrad --backend ascend_npu_ir --arch 950DT
 
-# 4. 生成 <= 4KB 的省流 Agent 派工简报（Working Memory COMPACT_BRIEF）
-python3 -m autotango brief --op MoeReRouting --backend tilelang
+# 4. 运行完整自演进 RSI 会话（自动演化 Tango-EGIR -> 内环预检 -> 自动构建短/长期记忆 -> 自动结晶新知识入库！）
+python3 -m autotango run-rsi --op MoeReRouting --backend tilelang --rounds 3
+python3 -m autotango run-rsi --op MhcPostGrad --backend ascend_npu_ir --rounds 3
 
-# 5. 提交调优实测结果，闭合 RSI 贝叶斯记忆更新环
-python3 -m autotango feedback \
-  --op MoeReRouting \
-  --backend tilelang \
-  --genes G01_SUBWAVE_DYNAMIC_LOW_GRID,G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER \
-  --verdict KEEP \
-  --delta-pct 7.1 \
-  --std-score 62.62 \
-  --hid-score 57.72 \
-  --note "Sub-wave low-grid fastpath + L2 exact/tail split"
+# 5. 解析上板实测 msprof 目录（8 大 CSV）或 kernel_details.csv，自动输出下一轮调优处方
+python3 -m autotango parse-msprof --input <path_to_OPPROF_dir_or_kernel_details_csv> --op MoeReRouting
 
-# 6. 在接入算子打榜工作区（含 ops/*）时一键重挖掘全量 RSI 资产
-python3 -m autotango mine
+# 6. 线上多 Worker 打榜流水线集成（<=1.2KB 极致省流前馈提示注入 + RESULT.md 自动回写结晶）
+python3 -m autotango worker-hint --op LactTttChunk --backend tilelang
+python3 -m autotango worker-feedback --op RmsNorm --result-file <path_to_RESULT.md>
 
-# 7. 运行全量端到端单元测试（含 20x 脏缓冲拦截测试与 Zero-PII/Zero-Secret 脱敏审计）
+# 7. 运行全套 25 项端到端单元测试与 Zero-Secret/Zero-PII 安全审计
 python3 -m unittest discover -s autotango/tests -v
 ```
 
 ---
 
-## 三、目录结构
+## 三、已吸收的 16 大昇腾生态算子库分布（`kir_knowledge_base.json`）
 
-```text
-AutoTango/
-├── README.md                        # 中文总体说明与快速上手指南
-├── ARCHITECTURE.md                  # AutoTriton_v6 -> AutoTango 详细架构规范
-├── pyproject.toml                   # 标准 Python 包配置（零外部依赖）
-├── LICENSE                          # MIT 开源许可证
-├── scripts/
-│   └── sync_from_workspace.sh       # 从本地打榜工作区一键脱敏同步最新 RSI 资产脚本
-└── autotango/
-    ├── __init__.py                  # 包入口、写越界硬件隔离门禁与自动脱敏引擎
-    ├── __main__.py                  # `python3 -m autotango` 入口
-    ├── cli.py                       # 六大核心 CLI 子命令 (mine/diagnose/plan/brief/feedback/stats)
-    ├── assets/                      # 已脱敏实战 RSI 资产库
-    │   ├── rsi_60ops_assets.json    # 60 算子 (1,200 算例) 因果瓶颈画像与证伪黑名单
-    │   ├── gene_bank.json           # 20 条跨语言 RSI 基因与贝叶斯后验权重库
-    │   └── episodic_ledger.jsonl    # 进化试验谱系账本
-    ├── kb/                          # 支柱一：语言无关增强知识库与三后端适配器
-    ├── evolution/                   # 支柱二：多区间进化、因果 UCB 与 BiShengIR Pass 协同进化
-    ├── verification/                # 支柱三：契约解析、S0->S3 对抗探针与因果显微镜
-    ├── memory/                      # 支柱四：Working (<=4KB) / Episodic / Semantic 三级记忆
-    └── tests/                       # 全链路单元测试与 Zero-Secret 安全审计测试
-```
+| 生态血统标签 (`provenance`) | 覆盖开源算子库 / 知识源 | 典型吸收能力 |
+|---|---|---|
+| `cannbot_knowledge` & `cannbot_skill` (110 条) | `cann/cannbot-knowledge`、`cann/cannbot-skills` | AscendC `P1..P160` 性能优化 Playbook、Triton FA Phase 4 优化与 `§5.2` 证伪死路表、Roofline/Profiling 规范 |
+| `deepgemm_flashmla_deepep` (26 条) | `DeepGEMM-Ascend`、`FlashMLA`、`DeepEP-Ascend`、`DeepSelect` | `1C2V` `MMA_M=32` 分形对齐、`MX UE8M0` MTE1→L0 侧信道反量化、`FixPipe` 14 模式出口融合、压紧 TopK、UB Padding |
+| `deepinfer_tilelang` (18 条) | `deepseek-ai/DeepInfer` (`tilelang_ops/asc` 34 核) | `T.Persistent(num_stages=4)` + 多版本环、`S.vexpdif`、寄存器 sticky-bit FP4/FP8 量化、单核融合 `RMSNorm+RoPE+Quant+KV` |
+| `cann_samples_950_stories` & `cann_ops_*` (21 条) | `cann/cann-samples` (13 专题)、`ops-transformer`、`ops-nn`、`ops-math`、`ops-cv`、`op-plugin` | 950 RegBase & Cube 13 大性能 Story、`arch35` Host 静态切分、`MemLevel::LEVEL_2` L2 常驻语义 |
+| `tilelang_950_native` & `deepseek_tilekernels` (13 条) | `tile-ai/tilelang`、`deepseek-ai/TileKernels`、`QwenLM/FlashQLA`、`tilelang-ascend` | KDA/Mamba Chunk-Scan、`vdiv(ftz_true)`、`StridedTensor` RoPE、⛔ A2/A3 `T.alloc_ub` vs 950 方言隔离红线 |
+| `cannbot_dsl` / `pypto_catlass` / `triton_flaggems_*` (14 条) | `CANNBot-DSL`、`CATLASS`、`PyPTO`、`Triton-Ascend`、`FlagGems`、`vLLM-Ascend`、`MindSpeed`、`ATB` | `RingBuffer` FIFO 空半区禁跳防死锁、`flag_id<=15` 守卫、`L0C→UB` 直通、原子级代数/Tiling 结构复用准则 |
+| `autotriton_v6_kkb` & `rsi_crystallized` (25+ 条) | `AutoTriton_v6` + 60 算子实战 + 在线 Worker 自演进结晶 | 20 条基础基因 + 每次调优实战自动结晶并持续增长的 `KIR-RSI-*` 新生知识原子 |
 
-详细的模块接口设计与 `AscendNPU-IR`（BiShengIR）协同进化路线请参见 [ARCHITECTURE.md](./ARCHITECTURE.md)。
+详细架构规范请参见 [ARCHITECTURE.md](./ARCHITECTURE.md)。

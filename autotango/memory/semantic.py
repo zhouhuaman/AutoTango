@@ -120,8 +120,11 @@ class RSIAssetMiner:
         in_blacklist = False
         for raw_ln in sanitize_text(brief_text or result_text, repo_root=self.repo_root).splitlines():
             ln = raw_ln.strip()
-            if "黑名单" in ln or "止损结论" in ln:
+            if ln.startswith("#") and any(k in ln for k in ("黑名单", "止损", "已否证")):
                 in_blacklist = True
+                continue
+            if in_blacklist and ln.startswith("#"):
+                in_blacklist = False
                 continue
             if in_blacklist and ln.startswith("-"):
                 cleaned_bullet = re.sub(r"^-\s*", "", ln).strip()

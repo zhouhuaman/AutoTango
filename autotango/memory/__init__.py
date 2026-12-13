@@ -1,6 +1,17 @@
-"""Pillar 4: Three-Tier RSI Memory Architecture (Working, Episodic, Semantic)."""
+"""Pillar 4: Three-Tier + Autonomous Self-Consolidating RSI Memory Architecture."""
 from __future__ import annotations
 
+from autotango.memory.auto_memory import (
+    AutoTangoRSISession,
+    KnowledgeConsolidator,
+    LearnedAntiPattern,
+    LongTermMemory,
+    ProvenTrajectory,
+    SessionTabooSet,
+    ShortTermMemory,
+    TrialTrace,
+    build_naive_baseline_genome,
+)
 from autotango.memory.episodic import (
     EpisodeRecord,
     EpisodicLedger,
@@ -23,4 +34,13 @@ __all__ = [
     "SemanticDistiller",
     "MAX_BRIEF_BYTES",
     "WorkingMemoryBriefBuilder",
+    "TrialTrace",
+    "SessionTabooSet",
+    "ShortTermMemory",
+    "ProvenTrajectory",
+    "LearnedAntiPattern",
+    "LongTermMemory",
+    "KnowledgeConsolidator",
+    "AutoTangoRSISession",
+    "build_naive_baseline_genome",
 ]

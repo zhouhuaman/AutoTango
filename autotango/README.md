@@ -1,95 +1,86 @@
-# AutoTango (`autotango/`)
+# AutoTango v2.1 (`autotango/`)
 
-**Next-Generation Language-Agnostic Ascend NPU Operator Generation & Recursive Self-Improvement (RSI) Foundation**
+**Next-Generation Language-Agnostic Ascend NPU Operator Generation, Full-Ecosystem Knowledge & Autonomous Recursive Self-Improvement (RSI) Foundation**
 
-> **Core Ontological Principle**: *A DSL (`TileLang`, `Triton-Ascend`, or `AscendNPU-IR`) is merely a surface projection; hardware physical invariants and canonical schedule transformations are the transferable ontological knowledge.*
+> **Core Ontological Principle**: *A surface DSL (`TileLang`, `Triton-Ascend`, or `AscendNPU-IR` / BiShengIR) is merely a syntactic projection; hardware physical invariants, formal `Tango-KIR` knowledge atoms (225+ atoms across 16 Ascend ecosystem libraries), and evolvable `Tango-EGIR` schedule trees are the transferable ontological intelligence.*
 
-`AutoTango` evolves `AutoTriton_v6 / v6.1-lite` (`CONTRACT`, `M0`, `ROUTE-SCORE`, `S0->S3` Progressive Synthesis, `EVIDENCE`) into a zero-dependency, pure-Python 3.9+ compiler-agent co-evolutionary foundation backed by battle-tested tuning evidence mined across **60 Ascend 950DT operators (1,200 benchmark cases)**.
+`AutoTango v2.1` unifies **60-operator (1,200-case) Ascend 950DT battle assets**, **`CANNbot-knowledge` + 16 Ascend open-source operator libraries (`225+` `Tango-KIR` atoms)**, **dual-loop verification** (pre-board static compile + IEEE FP16/BF16 S3 simulator + calibrated `AscendAnalyticalCostModel`, paired with raw on-board `msprof` 8-CSV / `kernel_details.csv` parsing), **autonomous Short-Term -> Long-Term -> `Tango-KIR` knowledge crystallization**, and a **`<=1200B` live `worker_supervisor` closed-loop bridge** in 100% pure Python 3.9+ standard library (zero external dependencies).
 
 ---
 
 ## Quick Start (Zero External Dependencies)
 
-All commands run locally on CPU in milliseconds using Python 3 standard library only:
-
 ```bash
-# 1. Mine 60-operator RSI battle assets & initialize Bayesian posterior GeneBank
+# 1. Mine 60-operator RSI battle assets & compile 225+ Tango-KIR ecosystem atoms
 python3 -m autotango mine
+python3 -m autotango ingest-cannbot --limit 110
+python3 -m autotango ingest-ecosystem
 
-# 2. View foundation overview, hardware targets, 3 backends & Top UCB RSI genes
+# 2. Live Worker Supervisor Closed-Loop Bridge (<=1200B ultra-low-token hint & RESULT.md feedback)
+python3 -m autotango worker-hint --op LactTttChunk --backend tilelang
+python3 -m autotango worker-hint --op SwiGlu --backend tilelang
+python3 -m autotango worker-hint --op MoeReRouting --backend tilelang
+python3 -m autotango worker-feedback --op RmsNorm --result-file ops/RmsNorm/RESULT.md --backend tilelang
+
+# 3. Query unified Tango-KIR atoms (CANNbot + 16 Ecosystem Libs + KKB + RSI crystals)
+python3 -m autotango query-kir --op FlashAttentionScoreGradEnhance --top-k 6
+
+# 4. Pre-Board Inner-Loop Verification (Static UB/L1/6KB-Stack + 20x Dirty S3 Sim + CostModel)
+python3 -m autotango precheck --op MhcPostGrad --backend ascend_npu_ir --arch 950DT
+
+# 5. Autonomous Multi-Round RSI Session (STM -> LTM -> Tango-KIR Knowledge Crystallization)
+python3 -m autotango run-rsi --op MoeReRouting --backend tilelang --rounds 3
+python3 -m autotango run-rsi --op MhcPostGrad --backend ascend_npu_ir --rounds 3
+
+# 6. Parse raw on-board `msprof op` 8-CSV directory or `kernel_details.csv` -> KIR prescriptions
+python3 -m autotango parse-msprof --input <path_to_msprof_dir_or_csv> --op MoeReRouting
+
+# 7. Foundation Overview & Full Unit Test Suite (incl. Standalone & Zero-PII/Secret Audit)
 python3 -m autotango stats
-
-# 3. Causal 20-case physical bottleneck attribution (MsprofCausalMicroscope)
-python3 -m autotango diagnose --op MoeReRouting
-python3 -m autotango diagnose --op Unique
-python3 -m autotango diagnose --op MhcPostGrad
-
-# 4. Synthesize CanonicalScheduleIR + Multi-Regime Dispatch + 3-Backend Projections
-python3 -m autotango plan --op MoeReRouting --backend tilelang --arch 950DT
-python3 -m autotango plan --op Unique --backend triton --arch 950DT
-python3 -m autotango plan --op MhcPostGrad --backend ascend_npu_ir --arch 950DT
-
-# 5. Generate token-efficient <= 4096-byte Working Memory COMPACT_BRIEF
-python3 -m autotango brief --op MoeReRouting --backend tilelang
-
-# 6. Close the RSI loop: record trial outcome & update Bayesian Beta/Empirical posteriors
-python3 -m autotango feedback \
-  --op MoeReRouting \
-  --backend tilelang \
-  --genes G01_SUBWAVE_DYNAMIC_LOW_GRID,G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER \
-  --verdict KEEP \
-  --delta-pct 7.1 \
-  --std-score 62.62 \
-  --hid-score 57.72 \
-  --note "Target-order single MTE3 + odd-H zero double-read"
-
-# 7. Run full unit & integration test suite (including Zero-PII/Zero-Secret audit)
 python3 -m unittest discover -s autotango/tests -v
 ```
 
 ---
 
-## Directory Layout
+## Ascend Open-Source Ecosystem Coverage Matrix (`225+` `Tango-KIR` Atoms)
 
-```text
-autotango/
-├── __init__.py                  # Package root, isolation guard & Zero-PII sanitizer
-├── __main__.py                  # `python3 -m autotango` entrypoint
-├── cli.py                       # Unified CLI (`mine`, `diagnose`, `plan`, `brief`, `feedback`, `stats`)
-├── README.md                    # Usage & directory overview
-├── ARCHITECTURE.md              # Evolution from AutoTriton_v6, Four Pillars & BiShengIR roadmap
-├── assets/                      # Sanitized RSI knowledge assets
-│   ├── rsi_60ops_assets.json    # Mined 60-op (1,200-case) causal bottlenecks & dead-ends
-│   ├── gene_bank.json           # 20 cross-DSL RSI genes with Bayesian Beta/Empirical posteriors
-│   └── episodic_ledger.jsonl    # Append-only evolutionary lineage & dead-end hash ledger
-├── kb/                          # Pillar 1: Language-Agnostic Enhanced Knowledge Base
-│   ├── hardware.py              # Ascend950DT (32 AIC/64 AIV, 248KB UB, TLA) & Ascend910B2 specs
-│   ├── genes.py                 # ExperienceGene, GuardGene & Bayesian GeneBank
-│   ├── seed_genes.py            # 20 battle-tested genes (G01..G14 + AP01..AP06) w/ 3 projections
-│   └── adapters/                # Surface DSL/IR Projectors
-│       ├── base.py              # BackendAdapter ABC & ProjectedArtifact
-│       ├── tilelang_adapter.py  # Pure-SIMD TileLang 0.1.15 (`@T.prim_func`, `T.SimdVF`, `T.MixedKernel`)
-│       ├── triton_adapter.py    # Triton-Ascend (`@triton.jit`, 32B block_ptr, multibuffer)
-│       └── ascend_npu_ir_adapter.py # BiShengIR (`hfusion` + `hivm` MLIR + Pass Chromosome)
-├── evolution/                   # Pillar 2: Schedule Evolution & Compiler Co-Evolution
-│   ├── ir.py                    # CanonicalScheduleIR, MultiRegimeDispatchPlan & 5 genetic mutators
-│   ├── selector.py              # Causal Bayesian UCB + Thompson + MAP-Elites + EarlyStopCircuitBreaker
-│   └── coevolution.py           # BiShengIR Schedule IR x Compiler Pass Two-Level Co-Evolution
-├── verification/                # Pillar 3: Contract Compilation & Causal Microscope
-│   ├── contract.py              # Contract parser + S0->S3 gates + 20x dirty-buffer adversarial probes
-│   └── microscope.py            # MsprofCausalMicroscope -> F1/F2/F3 structured feedback packets
-├── memory/                      # Pillar 4: Three-Tier RSI Memory Hierarchy
-│   ├── working.py               # Deterministic <= 4096-byte COMPACT_BRIEF builder
-│   ├── episodic.py              # EpisodicLedger (`episodic_ledger.jsonl`) + GenealogyDAG
-│   └── semantic.py              # 60-op RSIAssetMiner + Bayesian SemanticDistiller
-└── tests/
-    └── test_autotango.py        # End-to-end tests across all 4 pillars, 3 backends & Zero-PII audit
-```
+| Provenance Family | Upstream Ecosystem Sources Covered | Core Extracted Mechanisms & Guards |
+|---|---|---|
+| `deepinfer_tilelang` (18) | **DeepInfer** (34 prod 950 TileLang ops) | `T.Persistent(num_stages=4)` + `annotate_buffer_versions`, `S.vexpdif`, sticky-bit FP4/FP8/INT8 quant, single-launch `RMSNorm+RoPE+quant+KV_cache`, lane-count dispatch |
+| `deepseek_tilekernels` (6) | **deepseek-ai/TileKernels** (`_asc.py`) | `StridedTensor` packed BF16 RoPE, `group_size=num_hidden_tiles` row-major locality, `vcvt/UNPK/PK4`, fused SwiGLU+quant, small-k register tree |
+| `tilelang_950_native` (7) | **tile-ai/tilelang** (`examples/ascend`), **QwenLM/FlashQLA**, **tilelang-ascend** | **`KIR-GUARD-TL-DIALECT`** (forbid 910 `T.alloc_ub` on 950), KDA/Mamba Chunk-Scan -> Cube GEMM, `vdiv(precision='ftz_true')` (2.6-3.4x), output `NORMAL_FV`, `PK4_B32` int8 store, FP16 `>65504` split guard |
+| `deepgemm_flashmla_deepep` (26) | **DeepGEMM-Ascend**, **FlashMLA**, **DeepEP-Ascend**, **DeepSelect** | All 26 950DT hardware mechanisms: `1C2V` (`MMA_M=32` L0C fractal), `MX` `UE8M0` MTE1 side-channel `asc_mmad_mx`, `FixPipe` 14-mode `128B/cycle` fusion, `DeepSelect` squeeze TopK, `gather2`, UB bank padding, `Jetty` |
+| `cann_samples_950_stories` (13) | **cann-samples** (`2_Performance/*_story`) | `matmul_story`, `grouped_matmul_story`, `rms_norm_quant_story`, `softmax_regbase_story`, `simt_scatter_story`, `kimi_delta_attn_lite_story`, `moe_init_routing_story`, `simd_vf_story` |
+| `cann_ops_transformer_nn_math_cv` (8) | **ops-transformer**, **ops-nn**, **ops-math**, **ops-cv**, **op-plugin** | Official `arch35` `experimental/mhc` D-tiled guard, `moe/gmm`, `attention`, `math/gcd` (`MemLevel::LEVEL_2`), `image/objdetect`, forbid `aclnn` fallback |
+| `cannbot_dsl` (6) | **CANNBot-DSL** (`0.8.x`) | Cross-core `RingBuffer` FIFO empty-half deadlock guard, `flag_id<=15` 4-bit wrap guard, `L0C->UB` split-M direct pipe, 4-stage `PipelineMetadataRing` lag-tap, 7 tail paradigms |
+| `pypto_catlass` (4) | **PyPTO**, **CATLASS** | Declarative tile lifetime overlay, Cube-Vector credit deadlock audit, `ub_stats_packing` 32B burst, IEEE BF16 RNE downcast |
+| `triton_flaggems_vllm_mindspeed_atb` (4) | **Triton-Ascend**, **FlagGems**, **vLLM-Ascend**, **SGLang-NPU**, **MindSpeed**, **ATB** | `Triton->TL` DMA-floor decision gate, width-adaptive 1-pass vs 2-pass reduction, destination-order MoE permute, atomic schedule reuse boundary |
+| `cannbot_knowledge` & `cannbot_skill` (110) | **CANNbot-knowledge** (`P1..P160`, FA Phase 4 `§5.2/§5.4`) & **Claude Skills** | 98 structured runbooks/optimizations + 12 specialized Ascend profiling, roofline & tiling skills |
+| `autotriton_v6_kkb` & `rsi_crystallized` (24+) | **AutoTriton v6 / 60-Op Battle Priors** & **Autonomous RSI Crystals** | 14 ExperienceGenes (`G01..G14`) + 6 GuardGenes (`AP01..AP06`) + live self-crystallized `KIR-RSI-*` / `KIR-RSI-WKR-*` atoms |
 
 ---
 
-## Strict Isolation & Zero-PII Guarantees
+## Directory Layout (`v2.1`)
 
-1. **Read-Only Reference Discipline**: `autotango` reads `ops/*` and `agents/state/*` strictly in read-only mode and enforces `ensure_safe_write_path()` so writes outside `autotango/` raise `PermissionError`.
-2. **Offline CPU Execution**: Zero NPU SSH calls or interference with live evaluation workers.
-3. **Zero-Secret / Zero-PII Sanitization**: Built-in `sanitize_text()` and `to_rel_posix_path()` scrub local host paths, IPv4/node identifiers (`<NPU_NODE>`), and API tokens (`<REDACTED_TOKEN>`) before any asset is persisted.
+```text
+autotango/
+├── __init__.py                  # v2.1 SDK exports, write isolation guard & Zero-PII sanitizer
+├── __main__.py                  # `python3 -m autotango` entrypoint
+├── cli.py                       # 14 CLI subcommands (`ingest-ecosystem`, `worker-hint`, `worker-feedback`, ...)
+├── worker_bridge.py             # Live `<=1200B` worker hint & read-only `RESULT.md` RSI feedback bridge
+├── assets/                      # Sanitized, standalone-ready RSI & Full-Ecosystem KIR assets
+│   ├── rsi_60ops_assets.json    # 60-op (1,200-case) causal bottleneck & dead-end database
+│   ├── gene_bank.json           # 20 cross-DSL seed genes with Bayesian posteriors
+│   ├── kir_cannbot_corpus.json  # 110 compiled CANNbot & Ascend Skill Tango-KIR atoms
+│   ├── kir_ecosystem_corpus.json# 92 compiled Full-Ecosystem (16 libraries) Tango-KIR atoms
+│   ├── kir_knowledge_base.json  # Unified 225+ Tango-KIR DB (KKB + CANNbot + Ecosystem + `KIR-RSI-*`)
+│   ├── long_term_memory.json    # Generalized cross-op ProvenTrajectories & LearnedAntiPatterns
+│   ├── meta_evolution_policy.json # Second-order MetaEvolutionAOS operator credit weights
+│   └── episodic_ledger.jsonl    # Append-only evolutionary lineage & dead-end hash ledger
+├── kb/                          # Pillar 1: Hardware, Genes, Tango-KIR, CANNbot & Ecosystem Ingestors, 3 Adapters
+├── evolution/                   # Pillar 2: CanonicalScheduleIR, Tango-EGIR, MetaEvolutionAOS & Co-Evolution
+├── verification/                # Pillar 3: Contract S0->S3, PreBoard Compile/Sim, CostModel & msprof Parser
+├── memory/                      # Pillar 4: Working, Episodic, Semantic & Autonomous STM->LTM->KIR Session
+└── tests/
+    └── test_autotango.py        # 25+ end-to-end unit tests incl. standalone & Zero-PII/Secret audit
+```

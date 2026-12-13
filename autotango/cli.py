@@ -1,4 +1,4 @@
-"""Unified Command-Line Interface for AutoTango Operator Generation & RSI Foundation."""
+"""Unified Command-Line Interface for AutoTango v2.0 Operator Generation & RSI Foundation."""
 from __future__ import annotations
 
 import argparse
@@ -9,19 +9,28 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from autotango import ASSETS_DIR, AUTOTANGO_ROOT, REPO_ROOT, __version__, to_rel_posix_path
 from autotango.evolution.coevolution import BiShengIRCoEvolutionEngine
+from autotango.evolution.egir import MetaEvolutionAOS, RSIGenome
 from autotango.evolution.ir import build_canonical_schedule_ir
 from autotango.evolution.selector import CausalBayesianGeneSelector, EliteCell, MAPElitesArchive
 from autotango.kb.adapters import ADAPTER_REGISTRY, get_backend_adapter
+from autotango.kb.cannbot_ingestor import CANNbotKnowledgeIngestor
+from autotango.kb.ecosystem_ingestor import AscendEcosystemIngestor
 from autotango.kb.genes import GeneBank
 from autotango.kb.hardware import get_hardware_spec, list_supported_hardware
+from autotango.kb.kir import KIRKnowledgeBase
+from autotango.memory.auto_memory import AutoTangoRSISession, LongTermMemory
 from autotango.memory.episodic import EpisodicLedger
 from autotango.memory.semantic import RSIAssetMiner, SemanticDistiller
 from autotango.memory.working import MAX_BRIEF_BYTES, WorkingMemoryBriefBuilder
-from autotango.verification.contract import parse_operator_contract
+from autotango.verification.contract import infer_operator_archetype, parse_operator_contract
+from autotango.verification.cost_model import AscendAnalyticalCostModel
 from autotango.verification.microscope import BOTTLENECK_TYPES, MsprofCausalMicroscope
+from autotango.verification.msprof_parser import MsprofReportParser
+from autotango.verification.preboard import PreBoardAccuracyVerifier, PreBoardCompileVerifier
+from autotango.worker_bridge import MAX_WORKER_HINT_BYTES, WorkerSupervisorBridge
 
 
-def cmd_mine(args: argparse.Namespace) -> int:
+def cmd_mine(_: argparse.Namespace) -> int:
     miner = RSIAssetMiner(repo_root=REPO_ROOT, assets_dir=ASSETS_DIR, allowed_root=AUTOTANGO_ROOT)
     assets_payload, gene_bank = miner.mine_all()
     s = assets_payload["summary"]
@@ -44,9 +53,134 @@ def cmd_mine(args: argparse.Namespace) -> int:
         f"#1 Clowder-RSI {s['aggregate_clowder_rsi_top1_hid']:.2f} (gap +{s['aggregate_hid_gap']:.2f})"
     )
     print(f"  Est. Recoverable Std Pts: +{s['estimated_recoverable_std_points']:.2f}")
-    print(f"  RSI Gene Bank Size      : {len(gene_bank)} ({len(gene_bank.optimization_genes())} opt + {len(gene_bank.guard_genes())} guard)")
+    print(
+        f"  RSI Gene Bank Size      : {len(gene_bank)} "
+        f"({len(gene_bank.optimization_genes())} opt + {len(gene_bank.guard_genes())} guard)"
+    )
     print(f"  Saved Sanitized Assets  : {assets_rel}")
     print(f"  Saved Posterior Bank    : {bank_rel}")
+    return 0
+
+
+def cmd_ingest_cannbot(args: argparse.Namespace) -> int:
+    ingestor = CANNbotKnowledgeIngestor(
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    ingested, unified_kb = ingestor.ingest(limit=args.limit)
+    corpus_rel = to_rel_posix_path(ASSETS_DIR / "kir_cannbot_corpus.json", REPO_ROOT)
+    kb_rel = to_rel_posix_path(ASSETS_DIR / "kir_knowledge_base.json", REPO_ROOT)
+
+    print(f"[AutoTango v{__version__} · CANNbot & Ascend Skill -> Tango-KIR Compiler]")
+    print(f"  Ingested CANNbot/Skill Atoms : {len(ingested)}")
+    print(f"  Unified Tango-KIR Total Atoms: {len(unified_kb)}")
+    print(f"  Provenance Breakdown         : {json.dumps(unified_kb.counts_by_provenance(), ensure_ascii=False)}")
+    print(f"  Saved Sanitized Corpus       : {corpus_rel}")
+    print(f"  Saved Unified KIR Database   : {kb_rel}")
+    return 0
+
+
+def cmd_ingest_ecosystem(_: argparse.Namespace) -> int:
+    ingestor = AscendEcosystemIngestor(
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    eco_atoms, unified_kb = ingestor.ingest()
+    eco_rel = to_rel_posix_path(ASSETS_DIR / "kir_ecosystem_corpus.json", REPO_ROOT)
+    kb_rel = to_rel_posix_path(ASSETS_DIR / "kir_knowledge_base.json", REPO_ROOT)
+
+    fam_counts: Dict[str, int] = {}
+    for a in eco_atoms:
+        f = str(a.provenance.get("source_family", "unknown"))
+        fam_counts[f] = fam_counts.get(f, 0) + 1
+
+    print(f"[AutoTango v{__version__} · Full Ascend Ecosystem -> Tango-KIR Compiler]")
+    print(f"  Ingested Ecosystem Atoms     : {len(eco_atoms)} across {len(fam_counts)} library families")
+    for fam, cnt in sorted(fam_counts.items()):
+        print(f"    - {fam:<36}: {cnt:>2} atoms")
+    print(f"  Unified Tango-KIR Total Atoms: {len(unified_kb)}")
+    print(f"  Global Provenance Breakdown  : {json.dumps(unified_kb.counts_by_provenance(), ensure_ascii=False)}")
+    print(f"  Saved Ecosystem Corpus       : {eco_rel}")
+    print(f"  Saved Unified KIR Database   : {kb_rel}")
+    return 0
+
+
+def cmd_worker_hint(args: argparse.Namespace) -> int:
+    bridge = WorkerSupervisorBridge(
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    hint = bridge.build_worker_hint(
+        op_name=args.op,
+        backend=args.backend,
+        arch=args.arch,
+        max_bytes=MAX_WORKER_HINT_BYTES,
+    )
+    b_len = len(hint.encode("utf-8"))
+    if b_len > MAX_WORKER_HINT_BYTES:
+        raise RuntimeError(f"worker-hint exceeded {MAX_WORKER_HINT_BYTES}B budget: {b_len}B")
+    sys.stdout.write(hint)
+    return 0
+
+
+def cmd_worker_feedback(args: argparse.Namespace) -> int:
+    bridge = WorkerSupervisorBridge(
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    receipt = bridge.process_worker_feedback(
+        op_name=args.op,
+        result_file=Path(args.result_file),
+        backend=args.backend,
+        arch=args.arch,
+    )
+    print(json.dumps(receipt, ensure_ascii=False))
+    return 0
+
+
+def cmd_query_kir(args: argparse.Namespace) -> int:
+    kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+    archetype = infer_operator_archetype(args.op)
+    if args.bottleneck:
+        b_list = [args.bottleneck]
+    else:
+        diag = MsprofCausalMicroscope(repo_root=REPO_ROOT).diagnose(args.op, arch=args.arch)
+        b_list = diag.f3_hardware_bottleneck.get("active_bottlenecks", [diag.dominant_bottleneck])
+
+    results = kb.query(
+        archetype=archetype,
+        bottlenecks=b_list,
+        arch_id=args.arch,
+        kind=None,
+        top_k=args.top_k,
+    )
+    if args.json:
+        payload = [
+            {"ucb_utility": score, "atom": atom.to_dict()}
+            for score, atom in results
+        ]
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    print(
+        f"=== Tango-KIR Query: op={args.op} (archetype={archetype}) | "
+        f"bottlenecks={b_list} | arch={args.arch} ==="
+    )
+    for rank, (score, atom) in enumerate(results, start=1):
+        prov = atom.provenance.get("source_family", "unknown")
+        cat = atom.provenance.get("category_path", "")
+        print(
+            f"{rank}. [{atom.atom_id}] (utility={score:.3f}, win={atom.posterior.win_rate:.1%}, "
+            f"gain={list(atom.posterior.expected_gain_range_pct)}%) :: {atom.title}"
+        )
+        print(f"   Provenance : {prov} ({cat})")
+        print(f"   Transforms : {', '.join(atom.canonical_transforms)}")
+        if atom.falsification_boundary:
+            print(f"   Falsify [!] : {atom.falsification_boundary[0]}")
     return 0
 
 
@@ -96,7 +230,7 @@ def generate_plan_bundle(
     repo_root: Path = REPO_ROOT,
     assets_dir: Path = ASSETS_DIR,
 ) -> Dict[str, Any]:
-    """Programmatic entry for `plan`: produces Schedule IR + selected genes + projected DSL/IR."""
+    """Programmatic entry for `plan`: produces Schedule IR + EGIR Genome + projected DSL/IR."""
     hw = get_hardware_spec(arch)
     bank = GeneBank.load_or_seed(assets_dir / "gene_bank.json")
     microscope = MsprofCausalMicroscope(repo_root=repo_root)
@@ -151,6 +285,7 @@ def generate_plan_bundle(
             "synergy_notes": best_ind.notes,
         }
 
+    egir_genome = RSIGenome.from_canonical_schedule_ir(final_ir, hw)
     artifact = adapter.project(
         ir=final_ir,
         hw=hw,
@@ -174,6 +309,7 @@ def generate_plan_bundle(
         ],
         "guard_genes": [g.gene_id for g in guards],
         "canonical_schedule_ir": final_ir.to_dict(),
+        "egir_genome": egir_genome.to_dict(),
         "coevolution": coevo_summary,
         "projected_artifact": artifact.to_dict(),
     }
@@ -196,7 +332,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
         f"=== AutoTango Synthesis Plan: {bundle['op_name']} -> "
         f"backend={bundle['backend']} | arch={bundle['arch_id']} ==="
     )
-    print(f"Canonical Schedule IR Hash: {ir_d['ir_hash']} (parent={ir_d['parent_hash']})")
+    print(
+        f"Canonical IR / EGIR ID    : {ir_d['ir_hash']} / {bundle['egir_genome']['genome_id']} "
+        f"(parent={ir_d['parent_hash']})"
+    )
     print(
         f"Causal Bottleneck         : {bundle['diagnosis_summary']['dominant_bottleneck']} "
         f"(recoverable +{bundle['diagnosis_summary']['recoverable_std_pts']:.2f} pts)"
@@ -226,6 +365,141 @@ def cmd_plan(args: argparse.Namespace) -> int:
     if art["opt_pass_pipeline"]:
         print(f"[Optimization Pass Pipeline]\n  {' '.join(art['opt_pass_pipeline'])}")
     print(f"\n[Projected `{bundle['backend']}` Skeleton]\n{art['code_skeleton']}")
+    return 0
+
+
+def cmd_precheck(args: argparse.Namespace) -> int:
+    bundle = generate_plan_bundle(op_name=args.op, backend=args.backend, arch=args.arch)
+    hw = get_hardware_spec(args.arch)
+    genome = RSIGenome.from_dict(bundle["egir_genome"])
+    from autotango.kb.adapters.base import ProjectedArtifact
+
+    artifact = ProjectedArtifact(**bundle["projected_artifact"])
+
+    comp_rep = PreBoardCompileVerifier().verify(genome, artifact, hw)
+    acc_rep = PreBoardAccuracyVerifier().verify(genome)
+    cm_eval = AscendAnalyticalCostModel(arch=hw.arch_id).evaluate_genome(genome)
+
+    payload = {
+        "op_name": args.op,
+        "backend": artifact.backend,
+        "arch_id": hw.arch_id,
+        "genome_id": genome.genome_id,
+        "compile_verification": comp_rep.to_dict(),
+        "accuracy_verification": acc_rep.to_dict(),
+        "analytical_cost_model": cm_eval.to_dict(),
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"=== AutoTango v{__version__} Pre-Board Verification: {args.op} ({artifact.backend} | {hw.arch_id}) ===")
+    print(
+        f"1. Static Compile & Capacity : {'PASS' if comp_rep.passed else 'FAIL'} | "
+        f"Peak UB={comp_rep.peak_ub_bytes // 1024}KB/{comp_rep.ub_limit_bytes // 1024}KB | "
+        f"Peak L1={comp_rep.peak_l1_bytes // 1024}KB | Stack={comp_rep.max_thread_stack_bytes}B"
+    )
+    for err in comp_rep.errors:
+        print(f"   [ERROR] {err}")
+    print(
+        f"2. Low-P & S3 20x Dirty Gate : {'PASS' if acc_rep.passed else 'FAIL'} | "
+        f"LowP MARE={acc_rep.simulated_lowp_mare:.3e} (<= {acc_rep.mare_threshold:.1e}) | "
+        f"Probes={sum(1 for v in acc_rep.s3_probes.values() if v)}/{len(acc_rep.s3_probes)} PASS"
+    )
+    print(
+        f"3. Analytical CostModel      : Geomean={cm_eval.geomean_predicted_us:.2f}us | "
+        f"Dominant Pipe={cm_eval.dominant_pipe}"
+    )
+    for c in cm_eval.cases:
+        print(
+            f"   - {c.case_id:<24} [{c.routed_regime:<20}]: pred={c.predicted_us:>7.2f}us | "
+            f"BW={c.effective_bw_gbps:>6.1f} GB/s | MFU={c.mfu_pct:>5.2f}% | dom={c.dominant_pipe}"
+        )
+    return 0 if (comp_rep.passed and acc_rep.passed) else 1
+
+
+def cmd_parse_msprof(args: argparse.Namespace) -> int:
+    parser = MsprofReportParser()
+    rep = parser.parse(args.input, op_name=args.op, expected_kernel=args.kernel)
+    if args.json:
+        print(json.dumps(rep.to_dict(), indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"=== AutoTango msprof Raw Telemetry Diagnosis ({rep.source_format}) ===")
+    print(
+        f"Kernel / Op       : {rep.kernel_name} ({rep.op_name}, archetype={rep.archetype}, core={rep.core_type})"
+    )
+    print(
+        f"Task Duration     : {rep.task_duration_us:.2f} us | Block Dim={rep.block_dim} | "
+        f"Overlap Est={rep.double_buffer_overlap_est:.0%} | Core Imbalance={rep.core_imbalance_ratio:.1%}"
+    )
+    print(f"Pipe Ratios       : {json.dumps(rep.pipe_ratios)}")
+    print(f"Dominant Bottleneck: {rep.dominant_bottleneck} (-> {rep.microscope_bottleneck_tag})")
+    for w in rep.misleading_metric_warnings:
+        print(f"  [!] {w}")
+    for a in rep.anomalies:
+        print(f"  * Anomaly: {a}")
+    print(f"Prescribed KIR Atoms     : {', '.join(rep.recommended_kir_atoms)}")
+    print(f"Prescribed EGIR Mutations: {', '.join(rep.recommended_egir_mutations)}")
+    return 0
+
+
+def cmd_run_rsi(args: argparse.Namespace) -> int:
+    session = AutoTangoRSISession(
+        op_name=args.op,
+        backend=args.backend,
+        arch=args.arch,
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    result = session.run(rounds=args.rounds, msprof_input=args.msprof)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+
+    print(
+        f"=== AutoTango v{__version__} Autonomous RSI Session: {result['op_name']} "
+        f"({result['backend']} | {result['arch_id']}) ==="
+    )
+    print(
+        f"Session ID / Elite Genome: {result['session_id']} / {result['elite_genome_id']}"
+    )
+    print(
+        f"Analytical Geomean Latency: {result['baseline_geomean_us']:.2f} us -> "
+        f"{result['elite_geomean_us']:.2f} us (Speedup: +{result['cumulative_speedup_pct']:.2f}%)"
+    )
+    print("\n[Round-by-Round Inner+Outer Loop Trajectory]")
+    for tr in result["traces"]:
+        me = tr["mutation_edge"]
+        atom_lbl = me["applied_kir_atom_id"] or me["operator_type"]
+        print(
+            f"  R{tr['round_idx']} [{tr['verdict']:<12}] {me['operator_type']:<24} ({atom_lbl}) -> "
+            f"{tr['predicted_geomean_us']:.2f}us ({tr['speedup_vs_incumbent_pct']:+.1f}%)"
+        )
+        print(f"     Delta: {me['delta_summary']}")
+
+    ltm_u = result["long_term_memory_update"]
+    kir_u = result["kir_consolidation"]
+    print("\n[Autonomous Memory Consolidation & Tango-KIR Crystallization]")
+    print(
+        f"  - Short-Term Working Prompt : {result['working_prompt_bytes']} bytes (<= 4096B)"
+    )
+    print(
+        f"  - Long-Term Memory Added    : +{ltm_u['new_trajectories']} trajectories, "
+        f"+{ltm_u['new_antipatterns']} antipatterns"
+    )
+    print(
+        f"  - Meta-Evolution AOS Weights: {json.dumps(result['aos_operator_weights'])}"
+    )
+    print(
+        f"  - Tango-KIR Updated Atoms   : {len(kir_u['updated_kir_atoms'])} "
+        f"({', '.join(kir_u['updated_kir_atoms'][:4])})"
+    )
+    print(
+        f"  - Tango-KIR New Crystals    : {kir_u['crystallized_kir_atoms']} "
+        f"(Total KIR DB={kir_u['total_kir_atoms']} atoms)"
+    )
     return 0
 
 
@@ -265,7 +539,7 @@ def cmd_feedback(args: argparse.Namespace) -> int:
 
     ledger_rel = to_rel_posix_path(ASSETS_DIR / "episodic_ledger.jsonl", REPO_ROOT)
     bank_rel = to_rel_posix_path(ASSETS_DIR / "gene_bank.json", REPO_ROOT)
-    print(f"[AutoTango RSI Feedback Closed-Loop]")
+    print("[AutoTango RSI Feedback Closed-Loop]")
     print(
         f"  Episode Recorded : {episode.episode_id} | op={episode.op_name} | "
         f"backend={episode.backend} | verdict={episode.verdict} | delta={episode.delta_pct:+.2f}%"
@@ -285,6 +559,8 @@ def cmd_feedback(args: argparse.Namespace) -> int:
 def cmd_stats(_: argparse.Namespace) -> int:
     hw_specs = list_supported_hardware()
     bank = GeneBank.load_or_seed(ASSETS_DIR / "gene_bank.json")
+    kir_kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+    ltm = LongTermMemory(ltm_path=ASSETS_DIR / "long_term_memory.json")
     ledger = EpisodicLedger(ledger_path=ASSETS_DIR / "episodic_ledger.jsonl")
     episodes = ledger.load_all()
 
@@ -313,12 +589,19 @@ def cmd_stats(_: argparse.Namespace) -> int:
     print("  - ascend_npu_ir : BiShengIR (`hfusion` + `hivm` MLIR + Schedule x Pass Co-Evolution)")
 
     print(
-        f"\n[RSI Gene Bank] total={len(bank)} "
-        f"({len(bank.optimization_genes())} ExperienceGenes + {len(bank.guard_genes())} GuardGenes) | "
-        f"Episodic Ledger Records={len(episodes)}"
+        f"\n[Tango-KIR Unified Knowledge Base] total={len(kir_kb)} atoms | "
+        f"breakdown={json.dumps(kir_kb.counts_by_provenance())}"
     )
-    print("  Top-8 Optimization Genes by Global Causal Bayesian UCB:")
-    for idx, (ucb, g) in enumerate(ranked[:8], start=1):
+    print(
+        f"[Autonomous RSI Memory] Episodic={len(episodes)} | "
+        f"LTM Trajectories={len(ltm.trajectories)} | LTM AntiPatterns={len(ltm.antipatterns)}"
+    )
+    print(
+        f"[Seed/Posterior GeneBank] total={len(bank)} "
+        f"({len(bank.optimization_genes())} ExperienceGenes + {len(bank.guard_genes())} GuardGenes)"
+    )
+    print("  Top-6 Optimization Genes by Global Causal Bayesian UCB:")
+    for idx, (ucb, g) in enumerate(ranked[:6], start=1):
         print(
             f"    {idx}. {g.gene_id:<48} UCB={ucb:.3f} | win={g.posterior_win_rate:>5.1%} "
             f"({g.wins}/{g.trials}) | gain=+{g.mean_gain_pct:>4.1f}% | ops_hit={len(g.mined_op_hits)}"
@@ -341,7 +624,7 @@ def cmd_stats(_: argparse.Namespace) -> int:
                     op_name=op_name,
                 )
             )
-        print(f"\n[60-Operator Battle-Tested RSI Asset Summary]")
+        print("\n[60-Operator Battle-Tested RSI Asset Summary]")
         print(
             f"  - Mined Operators       : {s['total_operators']} ops ({s['total_cases_analyzed']} cases) | "
             f"TL-only={s['tl_only_verified_ops']}/{s['total_operators']} | "
@@ -356,57 +639,117 @@ def cmd_stats(_: argparse.Namespace) -> int:
             f"  - Aggregate Hid / Top1  : {s['aggregate_current_hid_score']:.2f} / "
             f"{s['aggregate_clowder_rsi_top1_hid']:.2f} (gap +{s['aggregate_hid_gap']:.2f})"
         )
-        print(f"  - Archetype Breakdown   : {json.dumps(s['archetype_distribution'], ensure_ascii=False)}")
         print(
             f"  - Case Bottleneck Dist  : "
             f"{json.dumps(s['global_case_bottleneck_histogram'], ensure_ascii=False)}"
         )
-    else:
-        print("\n[60-Operator RSI Assets] Not mined yet. Run `python3 -m autotango mine`.")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="autotango",
-        description="AutoTango: Language-Agnostic Ascend NPU Operator Generation & RSI Foundation",
+        description="AutoTango v2.0: Language-Agnostic Ascend NPU Operator Generation & Autonomous RSI Foundation",
     )
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
     p_mine = sub.add_parser("mine", help="Mine 60-operator RSI assets & initialize Bayesian gene bank")
     p_mine.set_defaults(func=cmd_mine)
 
+    p_ing = sub.add_parser(
+        "ingest-cannbot",
+        help="Compile CANNbot-knowledge & Ascend skills into sanitized Tango-KIR atoms",
+    )
+    p_ing.add_argument("--limit", type=int, default=110, help="Max high-value documents to compile")
+    p_ing.set_defaults(func=cmd_ingest_cannbot)
+
+    p_eco = sub.add_parser(
+        "ingest-ecosystem",
+        help="Compile 16 Ascend open-source operator libraries & 950DT hardware notes into Tango-KIR",
+    )
+    p_eco.set_defaults(func=cmd_ingest_ecosystem)
+
+    p_wh = sub.add_parser(
+        "worker-hint",
+        help="Emit <=1200B ultra-compact 4-line RSI + Ecosystem prescription for worker_supervisor",
+    )
+    p_wh.add_argument("--op", required=True, help="Target operator name")
+    p_wh.add_argument("--backend", default="tilelang", choices=["tilelang", "triton", "ascend_npu_ir"])
+    p_wh.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_wh.set_defaults(func=cmd_worker_hint)
+
+    p_wf = sub.add_parser(
+        "worker-feedback",
+        help="Parse read-only ops/<Op>/RESULT.md & auto-consolidate into LTM + Tango-KIR",
+    )
+    p_wf.add_argument("--op", required=True, help="Operator name")
+    p_wf.add_argument("--result-file", required=True, help="Path to worker RESULT.md (read-only)")
+    p_wf.add_argument("--backend", default="tilelang", choices=["tilelang", "triton", "ascend_npu_ir"])
+    p_wf.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_wf.set_defaults(func=cmd_worker_feedback)
+
+    p_qkir = sub.add_parser("query-kir", help="Query unified Tango-KIR knowledge atoms for an operator")
+    p_qkir.add_argument("--op", required=True, help="Operator name (e.g. FlashAttentionScoreGradEnhance)")
+    p_qkir.add_argument("--bottleneck", default=None, help="Optional explicit bottleneck filter")
+    p_qkir.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_qkir.add_argument("--top-k", type=int, default=6)
+    p_qkir.add_argument("--json", action="store_true")
+    p_qkir.set_defaults(func=cmd_query_kir)
+
     p_diag = sub.add_parser("diagnose", help="Run 20-case MsprofCausalMicroscope bottleneck attribution")
-    p_diag.add_argument("--op", required=True, help="Target operator name (e.g. MoeReRouting)")
+    p_diag.add_argument("--op", required=True, help="Target operator name")
     p_diag.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
-    p_diag.add_argument("--json", action="store_true", help="Emit JSON diagnosis packet")
+    p_diag.add_argument("--json", action="store_true")
     p_diag.set_defaults(func=cmd_diagnose)
 
-    p_plan = sub.add_parser("plan", help="Synthesize CanonicalScheduleIR + target DSL/IR projection")
-    p_plan.add_argument("--op", required=True, help="Target operator name")
-    p_plan.add_argument(
-        "--backend",
-        required=True,
-        choices=["tilelang", "triton", "ascend_npu_ir"],
-        help="Target DSL / compiler IR projection backend",
-    )
+    p_plan = sub.add_parser("plan", help="Synthesize CanonicalScheduleIR / EGIR + target DSL/IR projection")
+    p_plan.add_argument("--op", required=True)
+    p_plan.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
     p_plan.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_plan.add_argument("--mode", default="ucb", choices=["ucb", "thompson"])
-    p_plan.add_argument("--json", action="store_true", help="Emit full plan bundle as JSON")
+    p_plan.add_argument("--json", action="store_true")
     p_plan.set_defaults(func=cmd_plan)
 
-    p_brief = sub.add_parser("brief", help="Emit <=4096-byte high-signal COMPACT_BRIEF")
-    p_brief.add_argument("--op", required=True, help="Target operator name")
-    p_brief.add_argument(
-        "--backend",
-        required=True,
-        choices=["tilelang", "triton", "ascend_npu_ir"],
+    p_pre = sub.add_parser(
+        "precheck",
+        help="Run pre-board static compile/UB check, low-p S3 accuracy sim & Analytical CostModel",
     )
+    p_pre.add_argument("--op", required=True)
+    p_pre.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
+    p_pre.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_pre.add_argument("--json", action="store_true")
+    p_pre.set_defaults(func=cmd_precheck)
+
+    p_msp = sub.add_parser(
+        "parse-msprof",
+        help="Parse raw msprof op 8-CSV dir / kernel_details.csv / JSON -> KIR & EGIR prescriptions",
+    )
+    p_msp.add_argument("--input", required=True, help="Path to msprof CSV, 8-CSV dir, or JSON")
+    p_msp.add_argument("--op", default="UnknownOp", help="Operator name")
+    p_msp.add_argument("--kernel", default=None, help="Optional expected kernel name filter")
+    p_msp.add_argument("--json", action="store_true")
+    p_msp.set_defaults(func=cmd_parse_msprof)
+
+    p_rsi = sub.add_parser(
+        "run-rsi",
+        help="Run autonomous multi-round RSI session (STM -> LTM -> Tango-KIR crystallization)",
+    )
+    p_rsi.add_argument("--op", required=True, help="Operator name")
+    p_rsi.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
+    p_rsi.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_rsi.add_argument("--rounds", type=int, default=3, help="Number of evolutionary RSI rounds")
+    p_rsi.add_argument("--msprof", default=None, help="Optional initial msprof CSV/dir/JSON input")
+    p_rsi.add_argument("--json", action="store_true")
+    p_rsi.set_defaults(func=cmd_run_rsi)
+
+    p_brief = sub.add_parser("brief", help="Emit <=4096-byte high-signal COMPACT_BRIEF")
+    p_brief.add_argument("--op", required=True)
+    p_brief.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
     p_brief.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_brief.set_defaults(func=cmd_brief)
 
     p_fb = sub.add_parser("feedback", help="Record RSI trial outcome & update Bayesian gene bank")
-    p_fb.add_argument("--op", required=True, help="Operator name")
+    p_fb.add_argument("--op", required=True)
     p_fb.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
     p_fb.add_argument("--genes", required=True, help="Comma-separated gene IDs")
     p_fb.add_argument(
@@ -414,14 +757,14 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         choices=["KEEP", "DROP", "HIDDEN_FAIL", "COMPILE_FAIL"],
     )
-    p_fb.add_argument("--delta-pct", type=float, required=True, help="Measured speedup/score delta %")
+    p_fb.add_argument("--delta-pct", type=float, required=True)
     p_fb.add_argument("--std-score", type=float, default=None)
     p_fb.add_argument("--hid-score", type=float, default=None)
     p_fb.add_argument("--note", type=str, default="")
     p_fb.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_fb.set_defaults(func=cmd_feedback)
 
-    p_stats = sub.add_parser("stats", help="Display AutoTango foundation & 60-op RSI statistics")
+    p_stats = sub.add_parser("stats", help="Display AutoTango v2.0 foundation, KIR & RSI statistics")
     p_stats.set_defaults(func=cmd_stats)
 
     return parser

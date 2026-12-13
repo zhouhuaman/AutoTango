@@ -1,6 +1,29 @@
-"""Pillar 2: Language-Agnostic Schedule Evolution, Bayesian UCB Selector & Compiler Co-Evolution."""
+"""Pillar 2: Language-Agnostic Schedule Evolution, Tango-EGIR, Bayesian Selector & Co-Evolution."""
 from __future__ import annotations
 
+from autotango.evolution.coevolution import (
+    BiShengIRCoEvolutionEngine,
+    CoEvoIndividual,
+    PassChromosome,
+)
+from autotango.evolution.egir import (
+    CANONICAL_IMMUTABLE_GUARDS,
+    EGIR_OPERATOR_TYPES,
+    BackendPassNode,
+    MetaEvolutionAOS,
+    MutationEdge,
+    OperatorCreditStat,
+    PipelineSyncNode,
+    RegimeBranchGenome,
+    RouterNode,
+    RSIGenome,
+    TilingMemoryNode,
+    TopologyTransformNode,
+    kir_guided_mutate,
+    occam_prune_mutate,
+    regime_split_mutate,
+    regime_subtree_crossover,
+)
 from autotango.evolution.ir import (
     REGIME_LARGE,
     REGIME_MID,
@@ -22,11 +45,6 @@ from autotango.evolution.selector import (
     MAPElitesArchive,
     legacy_v6_route_score,
 )
-from autotango.evolution.coevolution import (
-    BiShengIRCoEvolutionEngine,
-    CoEvoIndividual,
-    PassChromosome,
-)
 
 __all__ = [
     "REGIME_TINY",
@@ -41,6 +59,22 @@ __all__ = [
     "mutate_pipeline_depth",
     "mutate_engine_aiv_to_aic",
     "splice_multi_regime_dispatch",
+    "CANONICAL_IMMUTABLE_GUARDS",
+    "EGIR_OPERATOR_TYPES",
+    "RouterNode",
+    "TopologyTransformNode",
+    "TilingMemoryNode",
+    "PipelineSyncNode",
+    "BackendPassNode",
+    "RegimeBranchGenome",
+    "MutationEdge",
+    "RSIGenome",
+    "kir_guided_mutate",
+    "regime_subtree_crossover",
+    "regime_split_mutate",
+    "occam_prune_mutate",
+    "OperatorCreditStat",
+    "MetaEvolutionAOS",
     "CausalBayesianGeneSelector",
     "EarlyStopCircuitBreaker",
     "EliteCell",

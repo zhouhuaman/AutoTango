@@ -15,9 +15,25 @@ def infer_operator_archetype(op_name: str, hint_text: str = "") -> str:
     low = op_name.lower()
     hint_low = hint_text.lower()
 
-    if any(k in low for k in ("attention", "rotary", "rope")):
+    if any(
+        k in low
+        for k in (
+            "attention",
+            "rotary",
+            "rope",
+            "mla",
+            "gqa",
+            "lact",
+            "ttt",
+            "kimi",
+            "kda",
+            "selectivescan",
+            "lstm",
+            "kvcache",
+        )
+    ):
         return "attention"
-    if any(k in low for k in ("matmul", "conv2d", "conv3d", "depthwiseconv", "fftconv", "gemm")):
+    if any(k in low for k in ("matmul", "conv2d", "conv3d", "depthwiseconv", "fftconv", "gemm", "wq")):
         return "matmul_conv"
     if "mhcpostgrad" in low or "mixedkernel" in hint_low or "mix_cv" in hint_low:
         return "matmul_conv"
@@ -31,21 +47,23 @@ def infer_operator_archetype(op_name: str, hint_text: str = "") -> str:
             "embedding",
             "aggregatehidden",
             "index",
+            "engram",
+            "slice",
         )
     ):
         return "routing_scatter"
     if any(k in low for k in ("unique", "topk", "argmax", "argmin", "sort", "median", "nms")):
         return "sort_select"
-    if any(k in low for k in ("norm", "quant", "sinkhorn", "mhc")):
+    if any(k in low for k in ("norm", "quant", "dequant", "sinkhorn", "mhc")):
         return "norm_quant"
     if any(
         k in low
-        for k in ("softmax", "crossentropy", "logsumexp", "cummin", "cumsum", "reduce", "loss")
+        for k in ("softmax", "crossentropy", "logsumexp", "cummin", "cumsum", "unsorted", "reduce", "loss")
     ):
         return "reduction"
     if any(
         k in low
-        for k in ("vm", "dilation", "resize", "pool", "causalconv1d", "gridsample", "stencil")
+        for k in ("vm", "dilation", "resize", "roialign", "pool", "causalconv1d", "gridsample", "stencil")
     ):
         return "stencil_vm"
     return "elementwise"

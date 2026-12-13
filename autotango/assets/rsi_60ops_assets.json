@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.rsi_60ops_assets.v1",
-  "generated_at": "2026-12-13T14:30:18Z",
+  "generated_at": "2026-12-13T15:18:36Z",
   "zero_pii_sanitized": true,
   "summary": {
     "total_operators": 60,
@@ -9,32 +9,32 @@
     "total_cases_analyzed": 1200,
     "tl_only_verified_ops": 60,
     "latest_verdict_distribution": {
-      "KEEP": 57,
-      "DROP": 3
+      "KEEP": 58,
+      "DROP": 2
     },
     "archetype_distribution": {
       "norm_quant": 7,
-      "routing_scatter": 10,
-      "attention": 6,
+      "routing_scatter": 12,
+      "attention": 13,
       "sort_select": 5,
       "matmul_conv": 10,
       "reduction": 4,
-      "stencil_vm": 4,
-      "elementwise": 14
+      "stencil_vm": 5,
+      "elementwise": 4
     },
-    "aggregate_current_std_score": 3362.6,
-    "aggregate_current_hid_score": 3051.31,
+    "aggregate_current_std_score": 3365.01,
+    "aggregate_current_hid_score": 3053.35,
     "aggregate_clowder_rsi_top1_std": 3826.03,
     "aggregate_clowder_rsi_top1_hid": 3415.89,
-    "aggregate_std_gap": 463.43,
-    "aggregate_hid_gap": 364.58,
-    "estimated_recoverable_std_points": 843.77,
+    "aggregate_std_gap": 461.02,
+    "aggregate_hid_gap": 362.54,
+    "estimated_recoverable_std_points": 843.0,
     "global_case_bottleneck_histogram": {
-      "LAUNCH_TAX_BOUND": 311,
+      "LAUNCH_TAX_BOUND": 312,
       "MULTI_KERNEL_CHAIN": 285,
-      "HBM_BW_OR_TAIL_SPLIT": 399,
-      "CUBE_OFFLOAD_CANDIDATE": 115,
-      "UB_SPILL_OR_SYNC_STALL": 60,
+      "HBM_BW_OR_TAIL_SPLIT": 365,
+      "CUBE_OFFLOAD_CANDIDATE": 150,
+      "UB_SPILL_OR_SYNC_STALL": 58,
       "SATURATED_NEAR_TOP1": 30
     },
     "gene_empirical_hit_counts": {
@@ -50,7 +50,7 @@
       "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP": 6,
       "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION": 35,
       "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD": 9,
-      "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ": 3,
+      "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ": 4,
       "G14_L2_CACHE_POLICY_SIZE_DISPATCH": 49,
       "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS": 19,
       "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM": 27,
@@ -67,13 +67,13 @@
       },
       {
         "op_name": "MoeReRouting",
-        "total_gap_to_top1": 27.9114,
+        "total_gap_to_top1": 27.7897,
         "dominant_bottleneck": "LAUNCH_TAX_BOUND"
       },
       {
         "op_name": "MLA",
         "total_gap_to_top1": 27.3508,
-        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
+        "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE"
       },
       {
         "op_name": "CrossEntropyLoss",
@@ -96,11 +96,6 @@
         "dominant_bottleneck": "UB_SPILL_OR_SYNC_STALL"
       },
       {
-        "op_name": "SwiGlu",
-        "total_gap_to_top1": 23.914,
-        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
-      },
-      {
         "op_name": "DynamicQuant",
         "total_gap_to_top1": 23.7643,
         "dominant_bottleneck": "LAUNCH_TAX_BOUND"
@@ -109,6 +104,11 @@
         "op_name": "EngramGateFusion",
         "total_gap_to_top1": 22.6054,
         "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      },
+      {
+        "op_name": "RmsNorm",
+        "total_gap_to_top1": 22.5448,
+        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
       }
     ]
   },
@@ -164,9 +164,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`5` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "单点（DROP）H-SROW2**：`_tl_launch_inner` 的 short-row 分支对 `256≤n≤1024 ∧ 128≤m≤65536`",
+        "hidden **+0.052**（70·Σ/80）；总 EV **+0.164 < +0.30** ⇒ **DROP**（不换交付）。",
+        "/100755/100644）；候选归档 `..._r229_n1024br4_DROP_archive.zip` outer `aac837b0`（不交付）。"
       ],
       "doc_sources": [
         "ops/AddRmsNormDynamicQuant/RESULT.md",
@@ -220,9 +220,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`aggregate_hidden_20`: 丢 **`-1.61`分** (`ps=0.462`) | `10.46us` vs `t_hw=3.15us` (`base=9.44us`) | `1-launch` `[ah_pipe_kernel]`",
-        "`aggregate_hidden_12`: 丢 **`-1.45`分** (`ps=0.515`) | `17.71us` vs `t_hw=6.14us` (`base=18.43us`) | `1-launch` `[ah_pipe_kernel]`"
+        "## 2026-12-06 本轮 115（worker-13，<NPU_NODE>）：v29 tiny stage 消除 **判否（DROP）**；平台 guard 升级封锁后续测量"
       ],
       "doc_sources": [
         "ops/AggregateHidden/RESULT.md",
@@ -278,9 +276,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`1` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "# AggregateHiddenGrad · Worker-14 单轮速决回执（DROP）"
       ],
       "doc_sources": [
         "ops/AggregateHiddenGrad/RESULT.md",
@@ -331,9 +327,9 @@
         "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"
       ],
       "falsified_dead_ends": [
-        "**线上基线 vs 交付候选**：线上在队为混合 Triton+TL 的 `r49`（`70.6958` 标准 / `58.2989` 隐藏，`check_tl_only` REJECT）；本轮交付 **100% 纯 TileLang 0.1.15** 候选包 `official",
-        "`python3 agents/check_tl_only.py official/zips/ApplyRotaryPosEmb_tl_candidate.zip` → `tilelang True triton False` / **`OK: TL-only`**（彻底无 Tr",
-        "`TOP_IMPORT_TL=True`（`import cann_bench` 后 `'tilelang' in sys.modules` 为真），`tilelang 0.1.15`。"
+        "## r261（2026-12-10 07:1x– CST，worker-15，<NPU_NODE> c7 paused → <NPU_NODE> c7）— **PRIMARY=ApplyRotaryPosEmb**（force_primary）· TL-only · H-261",
+        "预登记门 FAIL（B/A 需 ≤0.95）**；c15 控制 A2 .969 / B .987。⇒ **DROP，零写回**。",
+        "l1_short 的 tile/ns/nvec/route/unroll/波次量化至此全部否证。"
       ],
       "doc_sources": [
         "ops/ApplyRotaryPosEmb/RESULT.md",
@@ -385,9 +381,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "**PRIMARY=ArgMax** | **判决：KEEP** | **纯 TileLang 0.1.15（零 Triton / hybrid / fallback）** | **未提交平台**",
-        "**交付候选包**：`official/zips/ArgMax_tl_candidate.zip`（92K，md5 `7f4d20bb4891361096febebdc9007b65`）",
-        "**TL-only 门禁**：`python3 agents/check_tl_only.py` → `tilelang True triton False / OK: TL-only`；顶层 `cann_bench/__init__.py` 无条件 `import tilela"
+        "## ▲ worker-05 第 R36 轮（r109，2026-12-10，PRIMARY=ArgMax，<NPU_NODE>/card3）— **DROP**：16-bit 子 slab 双版本流水 ≈ 平手（ds +0.005）；交付保持 r100 `78ac26f7`",
+        "## ▲ 历史：第 R35b 轮（r108，2026-12-10，PRIMARY=ArgMax，<NPU_NODE>/card0）— **DROP**：`_argmax_ls_flat` 在 16-bit 串行路径否证；交付保持 r100 `78ac26f7`",
+        "c19 前一窗 ratio 0.9407 ⇒ +0.076。合计（含 c10 银行 +0.149）≈ **+0.19 < 0.30** ⇒ **DROP**。"
       ],
       "doc_sources": [
         "ops/ArgMax/RESULT.md",
@@ -447,9 +443,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "TL/Triton 低层调度面全部否证；本轮无上板。",
+        "TL 低层调度面 r111–r114 全否证；本轮无上板（<NPU_NODE> 被平台 eval 服务/容器回收阻断）。",
+        "TL 低层调度面 r111–r114 全否证；舰队重装，无上板。"
       ],
       "doc_sources": [
         "ops/AttentionResidual/RESULT.md",
@@ -501,9 +497,7 @@
         "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`categorical_embedding_bag_7`: 丢 **`-2.54`分** (`ps=0.155`) | `5.96us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+        "r57 `9a3f3768…` 仍在队（`job_7f6a4b73b1dc`, 2.1.1/standard, queued）；r45–r61 的 TL/Triton 调度杠杆全部落地/否证。"
       ],
       "doc_sources": [
         "ops/CategoricalEmbeddingBag/RESULT.md",
@@ -556,9 +550,8 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "**判定**：`KEEP`（100% 纯 TileLang 0.1.15，`check_tl_only.py` PASS，顶层 `cann_bench/__init__.py` 无条件 `import tilelang`，`bash build.sh` 构建 `cann_benc",
-        "**交付路径**：`official/zips/CompressedSparseAttentionCore_tl_candidate.zip`（源码目录 `agents/worker-14/cand_tl`）",
-        "**架构跃迁（三层纯 TL 0.1.15 `T.SimdVF`）**："
+        "本算子 kernel/zip 未动、未提交。本轮在 SFA 上做了四项设备级否证（见 `ops/SparseFlashAttention/STATE.md`",
+        "本轮在 FAGrad 上做了 tile/sink/PREDELTA 三组否证，见 `ops/FlashAttentionScoreGradEnhance/STATE.md` 第五十二轮。owner: worker-02"
       ],
       "doc_sources": [
         "ops/CompressedSparseAttentionCore/RESULT.md",
@@ -614,11 +607,7 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`19/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/Conv2D/RESULT.md",
         "ops/Conv2D/COMPACT_BRIEF.md",
@@ -675,9 +664,7 @@
         "AP05_CONDITIONAL_THREADSYNC_HOIST_RACE"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`18/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "下一步**：标准面调度级杠杆已尽（`PACK_NS`/`PACK_BATCH`/`FINNS`/`FINCG`/`P"
       ],
       "doc_sources": [
         "ops/Conv3DBackpropFilter/RESULT.md",
@@ -732,9 +719,9 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`cross_entropy_loss_10`: 丢 **`-2.40`分** (`ps=0.201`) | `4.62us` vs `t_hw=0.52us` (`base=1.55us`) | `1-launch` `[ce_r2a3_2049_513_float16_int"
+        "Stage-1 ABBA：`34.58 → 43.11 μs` (**`-24.69%` 回归**，更大 `BC` 放大首尾 pipeline prolog/epilog 且 `BC=93` 为奇数增压寄存器) → **否证 DROP",
+        "判定**: **SATURATED**（本轮新增 v5/v6 几何/流水改动均 **DROP**，保留已验证的 100% 纯 TileLang 0.1.15 最优包 `official/zips/CrossEntropyLoss_tl_candidate.zip` 未覆写）。",
+        "## 2. 本轮 <NPU_NODE> c2 实测与否证记录（<=3 次有效远程运行，严格止损）"
       ],
       "doc_sources": [
         "ops/CrossEntropyLoss/RESULT.md",
@@ -790,9 +777,8 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`3/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "注：b32 的 fp32 lane 修复在平台 3.2 上编译通过（本机 3.2 栈同源），fallback 仍在，无回归风险。",
+        "Cummin 无改动：r39 `e2845750…`（c66 gate 49.9037、20/20）仍在 cycle66 队列；TL 杠杆已全否证。"
       ],
       "doc_sources": [
         "ops/Cummin/RESULT.md",
@@ -848,9 +834,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`5` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`depthwise_conv_2d_10`: 丢 **`-2.53`分** (`ps=0.155`) | `6.82us` vs `t_hw=0.57us` (`base=1.72us`) | `1-launch` `[main_kernel]`"
+        "证伪并默认关 `DW_L2O=0`**：交错冷 L2 A/B 证实 `NORMAL_FV` 在 write-once 输出（`c01/c02/c04/c05`）与非对齐 2D 写（`c10 10.69→26.94`）上显著退化。"
       ],
       "doc_sources": [
         "ops/DepthwiseConv2D/RESULT.md",
@@ -903,9 +887,9 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`dequant_swiglu_quant_17`: 丢 **`-2.23`分** (`ps=0.256`) | `4.33us` vs `t_hw=0.63us` (`base=1.9us`) | `1-launch` `[kernel_kernel]`"
+        "状态**：**`SATURATED`**（本轮 v8 探索全部 Stage-1 快筛止损 DROP；保持已验证最佳候选 **v7** 不变，未浪费无效 20/20 与多窗 ABBA）",
+        "## 950DT 饱和量化证明（Roofline 探针 + Stage-1 否证表）",
+        "本轮算力全部给 QMM（3-D batched TL 主路径 + r153 wide-N k>512 回归修复；双池 20/20；c13 tl_used）；DSQ 不重开已否证路线。"
       ],
       "doc_sources": [
         "ops/DequantSwigluQuant/RESULT.md",
@@ -963,9 +947,8 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`dilation_2d_10`: 丢 **`-2.67`分** (`ps=0.112`) | `8.46us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+        "最慢的 SIMT MASK：full-C FROW / CB / SEG 三种计划的 `FH*SPAN` 行暂存都超 UB。",
+        "Depthwise 规则 1（gap 1.06）、Conv3D parked/规则 1（team≈top1）。SLI str"
       ],
       "doc_sources": [
         "ops/Dilation2D/RESULT.md",
@@ -1020,9 +1003,9 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`dynamic_mx_quant_20`: 丢 **`-2.46`分** (`ps=0.179`) | `5.85us` vs `t_hw=0.58us` (`base=1.73us`) | `1-launch` `[fn_kernel]`"
+        "否证（round102 新增，不要重开）**：① pass2 回读 `NOTALLOC_KEEP`（id93 +29%、id55 +50%、",
+        "本轮把 axis 大 BS 的「两遍读」路线彻底闭合（全部否证，逐字节 diff=0）：",
+        "对 id29/30/54/55/35/61/62/87 逐字节对 golden 相等（无回归）。证据 `runs/w14-r102/`、"
       ],
       "doc_sources": [
         "ops/DynamicMxQuant/RESULT.md",
@@ -1075,9 +1058,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "**Verdict**: **SATURATED** (new v3 `flatx` expansion `1<=N<=16384` **DROP**ped after hardware falsification; retaining verified pure-TL 0.1.",
-        "**Primary**: `DynamicQuant` | **Device**: `<NPU_NODE> c0` (Ascend 950DT, TileLang `0.1.15`, 3 SSH calls)",
-        "**TL-only Check**: `python3 agents/check_tl_only.py official/zips/DynamicQuant_tl_candidate.zip` -> `OK: TL-only` (`tilelang=True, triton=Fa"
+        "SATURATED | tl_used=True | 20/20 PASS | AB vs Triton=+22.99% (1.2299x geomean, v3 flatx-wide DROP -4.22% vs v2) | zip=official/zips/DynamicQ",
+        "Verdict**: **SATURATED** (new v3 `flatx` expansion `1<=N<=16384` **DROP**ped after hardware falsification; retaining verified pure-TL 0.1.15",
+        "选型：`force_primary=RmsNorm`（FftConv 在 `avoid_ops`）。本轮 RmsNorm 完成 r147 H148 官方 c16 A-T-T-A 判决：**DROP**（T/A=1.637；修好 gw=2 后 T 仍 5.44–6.38 vs in"
       ],
       "doc_sources": [
         "ops/DynamicQuant/RESULT.md",
@@ -1134,9 +1117,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`19/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`7` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "口径：只允许 TileLang 主路径，禁止 Triton / hybrid / 兜底。**未提交、未入队、不 commit。**",
+        "## 第 187 轮（本轮）— 两个单点 DROP，交付保持 r193",
+        "ΣΔps +0.03619 ⇒ Δscore +0.1267（< +0.30）⇒ **DROP**。"
       ],
       "doc_sources": [
         "ops/EmbeddingHashTableLookupOrInsert/RESULT.md",
@@ -1146,7 +1129,7 @@
     },
     "EngramGateFusion": {
       "op_name": "EngramGateFusion",
-      "archetype": "elementwise",
+      "archetype": "routing_scatter",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -1195,11 +1178,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
-      "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/EngramGateFusion/RESULT.md",
         "ops/EngramGateFusion/COMPACT_BRIEF.md",
@@ -1253,9 +1232,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`exp_12`: 丢 **`-2.12`分** (`ps=0.294`) | `2.9us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+        "结论：**禁止替换 `c103[30]` = `Exp_tl_r102.zip`（`1c360e4e`）**；请 evaluator 不要把它加入任何提交队列，",
+        "TL/语言层已封顶（r90 定位在 `vcvt→…→vsel` 整链 lowering；H1/H2/H3 否证）。",
+        "小例贴 launch+DMA 地板。按硬规则 5 不重复已否证路线，本轮零 NPU 实验。"
       ],
       "doc_sources": [
         "ops/Exp/RESULT.md",
@@ -1309,9 +1288,9 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`fft_conv_13`: 丢 **`-2.31`分** (`ps=0.230`) | `63.99us` vs `t_hw=8.33us` (`base=24.99us`) | `1-launch` `[main_kernel]`"
+        "DROP | tl_used=True (OK: TL-only) | 20/20=PASS (inherited r186) | AB Δ分=+0.0 (Stage-1 max +3.87% < 5% stop-loss) | zip=official/zips/FftConv",
+        "# FftConv · worker-01 单轮速决回执 (`DROP` · 锁仓 r186 纯 TL 最优包)",
+        "状态**: `DROP`（新尝试未达 `>=5%` 单 shape 门槛且无线上挂例可修；已按止损铁律跳过 Stage-2）"
       ],
       "doc_sources": [
         "ops/FftConv/RESULT.md",
@@ -1364,9 +1343,7 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "# FlashAttentionScoreGradEnhance — Worker-14 Result (`v7` DROP / retain `v6`)"
       ],
       "doc_sources": [
         "ops/FlashAttentionScoreGradEnhance/RESULT.md",
@@ -1422,9 +1399,7 @@
         "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`6/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "H230（否证）**：CutBH 扩 qsl-less 3-D decode（c10/c19）c10 1.902→3.073（**1.6157×**）、c19 1.875→3.213（**1.7136×**），两臂 `same=True` ⇒ DROP。"
       ],
       "doc_sources": [
         "ops/FusedCausalConv1d/RESULT.md",
@@ -1434,7 +1409,7 @@
     },
     "GQA": {
       "op_name": "GQA",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -1452,22 +1427,22 @@
       "total_gap_to_top1": 14.6908,
       "perf_points_lost_of_60": 32.33,
       "estimated_recoverable_std_pts": 11.32,
-      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
       "bottleneck_histogram": {
         "LAUNCH_TAX_BOUND": 2,
         "MULTI_KERNEL_CHAIN": 0,
-        "HBM_BW_OR_TAIL_SPLIT": 17,
-        "CUBE_OFFLOAD_CANDIDATE": 0,
-        "UB_SPILL_OR_SYNC_STALL": 1,
+        "HBM_BW_OR_TAIL_SPLIT": 6,
+        "CUBE_OFFLOAD_CANDIDATE": 12,
+        "UB_SPILL_OR_SYNC_STALL": 0,
         "SATURATED_NEAR_TOP1": 0
       },
       "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
         "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
         "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
         "G03_CONTRACT_INPLACE_2N_ELISION",
-        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
-        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
-        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
       ],
       "mined_empirical_genes": [
         "G01_SUBWAVE_DYNAMIC_LOW_GRID",
@@ -1481,9 +1456,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "DROP | tl_used=True | 20/20=20/"
       ],
       "doc_sources": [
         "ops/GQA/RESULT.md",
@@ -1541,9 +1514,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`2/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "（细节见 `ops/Scatter/M0.md` round 123 §4）。Gather 在 Triton/TL 内已封顶（r108–r112 四族 lever 全否证）。"
       ],
       "doc_sources": [
         "ops/Gather/RESULT.md",
@@ -1595,13 +1566,14 @@
         "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
         "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
         "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
         "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`3/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`6` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "## 1. 核心改动与否证记录（r213）",
+        "| H271 vLUT ledger-fitting tile（int16 16384→8192 + PL2） | **DROP**：c1 14.752→15.455 µs（1.048×）；同 cfg 对照噪声 ±5.5% ⇒ 无收益 |",
+        "| H272 mod8 tile 4096→2048/1024（PL2） | **DROP（决定性负）**：c7 +7.4/+10.4%、c10 +23.2/+27.7%、c14 +16.8/+19.5%，投影 −0.77 Σps |"
       ],
       "doc_sources": [
         "ops/Gcd/RESULT.md",
@@ -1658,11 +1630,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`2/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/GridSampler3D/RESULT.md",
         "ops/GridSampler3D/COMPACT_BRIEF.md",
@@ -1714,9 +1682,9 @@
         "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`grouped_matmul_14`: 丢 **`-2.32`分** (`ps=0.226`) | `3.92us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+        "DROP | tl_used=True (W12-R4基线已100%纯TL) | 20/20=PASS (沿用W12-R4, Stage-2跳过) | AB Δ分=0.0000 (Stage-1最高+1.4% <5%止损) | zip=official/zips/GroupedM",
+        "判定**：**DROP**（本轮新变体单 shape 最高 +1.4% < 5% 且线上 Hidden 挂例=0，按铁律 Stage-1 止损退出，保留前序 W12-R4 纯 TL 候选包，未提交平台）",
+        "不重开 grid/tile/BK/L2/EPI/tw、TL（T.gemm NT-only / L2 / BV 均已否证）。零提交、未 commit。"
       ],
       "doc_sources": [
         "ops/GroupedMatmul/RESULT.md",
@@ -1772,9 +1740,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "**基线现状**：线上标准分 `69.3793` / 隐藏分 `49.8104` / Hidden挂例 `0`（原 Triton 双核）。",
-        "**纯 TL 架构改造**：彻底移除全部 `triton` / hybrid / fallback，顶层 `cann_bench/__init__.py` 无条件 `import tilelang` 并导出 `tl_used=True`；",
-        "K1 纯 AIC 持久分组 int8 GEMM（`T.copy(..., transpose=True)` + `T.gemm(transpose_B=True)` + M-inner L2 复用 + `T.Pipelined(NK, num_stages=2)` + `K%BK"
+        "VERDICT: DROP | tl_used=True | 20/20=TIMEOUT(0/20) | AB Δ分=N/A | zip=official/zips/GroupedMatmulSwigluQuant_tl_candidate.zip"
       ],
       "doc_sources": [
         "ops/GroupedMatmulSwigluQuant/RESULT.md",
@@ -1832,9 +1798,7 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`image_resize_normalize_11`: 丢 **`-2.45`分** (`ps=0.185`) | `4.91us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[irn_band_kernel]`"
+        "`dev/ab_fb.py` 全 20 例：normal vs forced **逐位 same, maxdiff=0**；模拟 rowb 编译失败只付 1 次尝试。"
       ],
       "doc_sources": [
         "ops/ImageResizeNormalize/RESULT.md",
@@ -1890,11 +1854,7 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`5` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/KimiDeltaAttention/RESULT.md",
         "ops/KimiDeltaAttention/COMPACT_BRIEF.md",
@@ -1903,7 +1863,7 @@
     },
     "KvCacheAppend": {
       "op_name": "KvCacheAppend",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -1942,11 +1902,7 @@
         "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
       ],
-      "falsified_dead_ends": [
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`kv_cache_append_19`: 丢 **`-1.85`分** (`ps=0.383`) | `2.11us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_k_simd_bulk_kernel]`",
-        "`kv_cache_append_18`: 丢 **`-1.57`分** (`ps=0.476`) | `1.6us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_k_simd_bulk_kernel]`"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/KvCacheAppend/RESULT.md",
         "ops/KvCacheAppend/COMPACT_BRIEF.md",
@@ -1955,7 +1911,7 @@
     },
     "LSTM": {
       "op_name": "LSTM",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -1978,8 +1934,8 @@
         "LAUNCH_TAX_BOUND": 5,
         "MULTI_KERNEL_CHAIN": 13,
         "HBM_BW_OR_TAIL_SPLIT": 0,
-        "CUBE_OFFLOAD_CANDIDATE": 0,
-        "UB_SPILL_OR_SYNC_STALL": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 1,
+        "UB_SPILL_OR_SYNC_STALL": 0,
         "SATURATED_NEAR_TOP1": 1
       },
       "triggered_genes": [
@@ -1988,7 +1944,7 @@
         "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
         "G01_SUBWAVE_DYNAMIC_LOW_GRID",
         "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
-        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION"
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
       ],
       "mined_empirical_genes": [
         "G01_SUBWAVE_DYNAMIC_LOW_GRID",
@@ -2001,9 +1957,7 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`14/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "差异 = LSTM 每步全核 h 依赖；未采用 `T.Persistent`/`annotate_buffer_versions`（已否证）。"
       ],
       "doc_sources": [
         "ops/LSTM/RESULT.md",
@@ -2013,7 +1967,7 @@
     },
     "LactTttChunk": {
       "op_name": "LactTttChunk",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -2057,11 +2011,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/LactTttChunk/RESULT.md",
         "ops/LactTttChunk/COMPACT_BRIEF.md",
@@ -2114,9 +2064,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "实验 A（否证，代码已删）**：`LCE_TLPBK` 在 TL 路径内把 BK 128→256/512（行宽翻倍、描述符减半；合法性"
       ],
       "doc_sources": [
         "ops/LinearCrossEntropy/RESULT.md",
@@ -2126,7 +2074,7 @@
     },
     "MLA": {
       "op_name": "MLA",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -2144,22 +2092,22 @@
       "total_gap_to_top1": 27.3508,
       "perf_points_lost_of_60": 31.924,
       "estimated_recoverable_std_pts": 11.17,
-      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
       "bottleneck_histogram": {
         "LAUNCH_TAX_BOUND": 1,
         "MULTI_KERNEL_CHAIN": 1,
-        "HBM_BW_OR_TAIL_SPLIT": 18,
-        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 2,
+        "CUBE_OFFLOAD_CANDIDATE": 16,
         "UB_SPILL_OR_SYNC_STALL": 0,
         "SATURATED_NEAR_TOP1": 0
       },
       "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
         "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
-        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
-        "G03_CONTRACT_INPLACE_2N_ELISION",
         "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
-        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
-        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD"
       ],
       "mined_empirical_genes": [
         "G01_SUBWAVE_DYNAMIC_LOW_GRID",
@@ -2173,11 +2121,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`1/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/MLA/RESULT.md",
         "ops/MLA/COMPACT_BRIEF.md",
@@ -2188,12 +2132,12 @@
       "op_name": "MhcPostGrad",
       "archetype": "matmul_conv",
       "profile_source": "reconstructed_from_op_docs",
-      "latest_verdict": "DROP",
+      "latest_verdict": "KEEP",
       "tl_only_verified": true,
       "historical_m0_files": 31,
       "historical_result_files": 14,
-      "keep_mentions": 1,
-      "drop_mentions": 4,
+      "keep_mentions": 2,
+      "drop_mentions": 2,
       "current_std_score": 47.0338,
       "current_hid_score": 49.0983,
       "top1_std_score": 58.0,
@@ -2206,10 +2150,10 @@
       "estimated_recoverable_std_pts": 18.48,
       "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
       "bottleneck_histogram": {
-        "LAUNCH_TAX_BOUND": 3,
+        "LAUNCH_TAX_BOUND": 4,
         "MULTI_KERNEL_CHAIN": 0,
         "HBM_BW_OR_TAIL_SPLIT": 1,
-        "CUBE_OFFLOAD_CANDIDATE": 16,
+        "CUBE_OFFLOAD_CANDIDATE": 15,
         "UB_SPILL_OR_SYNC_STALL": 0,
         "SATURATED_NEAR_TOP1": 0
       },
@@ -2234,9 +2178,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "**线上实测事实（`job_b356a583a236`, `<BENCH_SUBMISSION_TAG>` on `<NPU_RUNNER>`）**：",
-        "基线包：`official/zips/MhcPostGrad_w03r203_mixcv_candidate.zip`（`51.17` 分，较线上 `45.08` 净增 `+6.1` 标准分 + 修复 `4/80` 隐藏挂例！）",
-        "**Correctness 阶段 `20/20` 100% 全部通过！**"
+        "关键实测否证（`OPUS_ADVICE.md` `r203` 非确定性假设已否证）**："
       ],
       "doc_sources": [
         "ops/MhcPostGrad/RESULT.md",
@@ -2292,9 +2234,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "**决策**：**KEEP**（已产出纯净 TL-only 候选包 `official/zips/MhcSinkhorn_tl_candidate.zip`，md5 `c5b423b7af783ee7fd1ba625ea57c482`，25,023 B；未提交平台）",
-        "**核心改写（纯 TileLang 0.1.15，零 Triton / hybrid / fallback）**：",
-        "同步探索非 2 幂 `hc∈{6,12}` 寄存器填充列条带（`simd_padded`），Stage-1 实测慢于 UB 路径（`c09 -60%`、`c11 -120%`）已果断移除，保持 `hc≠16` 路径与 r234 零回归。"
+        "同步探索非 2 幂 `hc∈{6,12}` 寄存器填充列条带（`simd_padded`），Stage-1 实测慢于 UB 路径（`c09 -60%`、`c11 -120%`）已果断移除，保持 `hc≠16` 路径与 r234 零回归。",
+        "② **新证据边界（可复用）**：hc16 大 B 扩展已被 r231 否证（B=2100/5000/16000 的 h86/h59/h22 慢 2.5×）；",
+        "两条仅剩的低风险单点都设备实测 DROP（逐位一致但更慢）；交付维持 r234（`bbb099ad…`）；官方 `--no-perf` 复检 20/20 · 30.00（`rep/np240a`，通过率 100%）**："
       ],
       "doc_sources": [
         "ops/MhcSinkhorn/RESULT.md",
@@ -2304,7 +2246,7 @@
     },
     "MlaProlog": {
       "op_name": "MlaProlog",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -2345,9 +2287,7 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "K3 大 M 已由平台账本否证、K1+K6 TL 与 pangu 仅平（r165 28.1 vs 29.2）、vpost 6.8% ⇒ 只剩 qhead（18.5%）。"
       ],
       "doc_sources": [
         "ops/MlaProlog/RESULT.md",
@@ -2406,9 +2346,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "R=2048/4096 2-byte + K=64/128 + 标准回归）。",
+        "判定/下一步**：**DROP H29（中性）**；union 归档，官方 A/B NEED-MORE；交付 r19 不变、零提交。",
+        "五方向否决**：simd2 扩 2-byte 64<E≤192（c4/c13）与 f32 192<E≤512（c12）= r7 实测 0.96–0.99×；"
       ],
       "doc_sources": [
         "ops/MoeGatingTopKSoftmax/RESULT.md",
@@ -2426,16 +2366,16 @@
       "historical_result_files": 1,
       "keep_mentions": 7,
       "drop_mentions": 2,
-      "current_std_score": 58.5011,
-      "current_hid_score": 57.7175,
+      "current_std_score": 58.4455,
+      "current_hid_score": 57.8948,
       "top1_std_score": 72.59,
       "top1_hid_score": 71.54,
       "top1_lang": "TL",
-      "std_gap_to_top1": 14.0889,
-      "hid_gap_to_top1": 13.8225,
-      "total_gap_to_top1": 27.9114,
+      "std_gap_to_top1": 14.1445,
+      "hid_gap_to_top1": 13.6452,
+      "total_gap_to_top1": 27.7897,
       "perf_points_lost_of_60": 39.208,
-      "estimated_recoverable_std_pts": 14.09,
+      "estimated_recoverable_std_pts": 14.14,
       "dominant_bottleneck": "LAUNCH_TAX_BOUND",
       "bottleneck_histogram": {
         "LAUNCH_TAX_BOUND": 11,
@@ -2468,9 +2408,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`moe_re_routing_15`: 丢 **`-2.68`分** (`ps=0.106`) | `8.93us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_fused]`"
+        "/24 Hidden / 退化 / 倾斜 / 奇 H / 大表压力测试（对拍 CPU Golden）：**24/24 PASS，diffs 全 `[0, 0, 0, 0]`**。",
+        "仍待 evaluator 同窗 Gate3；已否证方向不重试。零提交、未 commit。",
+        "hidden 0 仍按平台 `PerfIntegrityError`（退化输入）挂起，候选侧无杠杆。本轮算力全给 MoeGating。"
       ],
       "doc_sources": [
         "ops/MoeReRouting/RESULT.md",
@@ -2525,9 +2465,7 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "round174 无新字节；r176 has0 fold + inline compact 同窗 −0.6763 DROP 已在 worker STATE。**无新动作**。"
       ],
       "doc_sources": [
         "ops/NMS/RESULT.md",
@@ -2583,11 +2521,7 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
-      "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`4` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`q4_0_dequant_matmul_16`: 丢 **`-2.54`分** (`ps=0.152`) | `6.08us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/Q4_0DequantMatmul/RESULT.md",
         "ops/Q4_0DequantMatmul/COMPACT_BRIEF.md",
@@ -2644,11 +2578,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
-      "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`1` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/QuantMatmul/RESULT.md",
         "ops/QuantMatmul/COMPACT_BRIEF.md",
@@ -2657,7 +2587,7 @@
     },
     "ROIAlign": {
       "op_name": "ROIAlign",
-      "archetype": "elementwise",
+      "archetype": "stencil_vm",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -2703,9 +2633,8 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`6/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`9` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "快筛否证与精准保留（<NPU_NODE> c3 实测）**：",
+        "`c5`（1×1，占 47.3% 权）：同窗 ABBA 否证 r134/r137c 的 `PIPE=2/BV=2`（6.55→7.84 µs，**-19.7% / -0.2909 分**，印证 r104 结论）⇒ 保持 `PIPE=1/BV=0/DEDUP=0`。"
       ],
       "doc_sources": [
         "ops/ROIAlign/RESULT.md",
@@ -2765,9 +2694,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`rms_norm_16`: 丢 **`-2.12`分** (`ps=0.294`) | `2.9us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[rmsnorm_res_kernel]`"
+        "判读**：`rwb` 暂存与 BR 不是 c18 剩余差距来源（BR=4 反而 +2.3%）；c18 冷输入差距 = HBM/MTE 结构地板（同 r155 的 c8/c9），小例固定项 / c16 scalar / c15–c17 launch+fill 已在 r196–r21",
+        "判读**：官方冷输入（`--perf-restore-inputs`）c18 比值 ≈0.86；clean device 热探针 0.65–0.69 是 L2 热假象（r196 教训）。三条估计 +0.180/+0.198/+0.205 一致 < +0.3 ⇒ 按预登记 **DR",
+        "## worker-05 round 142（2026-12-07 12:1x–13:1x CST，<NPU_NODE>/c4）— PRIMARY=RmsNorm（`force_primary`）；pair 结构 + rows `ILV=8` 两新轴均 DROP；零采纳/零字节/"
       ],
       "doc_sources": [
         "ops/RmsNorm/RESULT.md",
@@ -2827,9 +2756,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`16/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "r125 候选 `014e7c4c…` 未过 20/20，禁止提交。本轮无字节变更。",
+        "| C(µs) | **10.07 / 10.28 / 10.38** | 13.95 | 10.88 | MLIR 编译失败 | MLIR 编译失败 |",
+        "`CORE=64` 下 grid=178/356/89/45/23；默认 2048 已是最好，两倍/半倍均更慢或编译失败。"
       ],
       "doc_sources": [
         "ops/Scatter/RESULT.md",
@@ -2886,9 +2815,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`scatter_block_update_14`: 丢 **`-2.11`分** (`ps=0.298`) | `3.65us` vs `t_hw=0.64us` (`base=1.92us`) | `1-launch` `[sbu_d1_1tile_simd_kernel]`"
+        "R3R4 深度）、L2 三区间、LD 策略、R2 片内交错、dispatch-skew 在 r181–r206 已逐轴否证。",
+        "单点 **DROP**（门控中性）；候选 **KEEP（hidden 超集，字节不变）**；交付基线仍 r78 `8c063fa3…`。",
+        "r202：GM→UB 读侧 L2 策略（`SBU_TL_L2IN=NOTALLOC_CLEAN/DROP`，5 臂 + block 稳态）——**未采用**，"
       ],
       "doc_sources": [
         "ops/ScatterBlockUpdate/RESULT.md",
@@ -2898,7 +2827,7 @@
     },
     "SelectiveScan": {
       "op_name": "SelectiveScan",
-      "archetype": "elementwise",
+      "archetype": "attention",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -2920,8 +2849,8 @@
       "bottleneck_histogram": {
         "LAUNCH_TAX_BOUND": 0,
         "MULTI_KERNEL_CHAIN": 13,
-        "HBM_BW_OR_TAIL_SPLIT": 7,
-        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 7,
         "UB_SPILL_OR_SYNC_STALL": 0,
         "SATURATED_NEAR_TOP1": 0
       },
@@ -2929,9 +2858,9 @@
         "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
         "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
         "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
         "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
-        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
-        "G03_CONTRACT_INPLACE_2N_ELISION"
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB"
       ],
       "mined_empirical_genes": [
         "G01_SUBWAVE_DYNAMIC_LOW_GRID",
@@ -2943,9 +2872,9 @@
         "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`13/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`7` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "SATURATED | v14=DROP | tl_used=True | 20/20=PASS (w01r2 mean 53.4011, warm 53.6659, Δ=+0.5160 vs w01r1 / +0.6126 vs r44) | zip=official/zips",
+        "状态判定**：`SATURATED`（本轮 `v14` 新方向全部实测否证 `DROP`；保留已验证 100% 纯 TileLang 0.1.15 最优包并同步落盘至 `official/zips/SelectiveScan_tl_candidate.zip`，同 `Select",
+        "## 本轮实验实测与否证台账（<NPU_NODE> c1，`REMOTE_CARD=1`，2 次 SSH）"
       ],
       "doc_sources": [
         "ops/SelectiveScan/RESULT.md",
@@ -3001,9 +2930,8 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "本轮算力全部给 QMM（3-D batched TL 主路径 + r153 wide-N k>512 回归修复；双池 20/20；c13 tl_used）；Softmax 不重开已否证路线。",
+        "选型：`force_primary=RmsNorm`（FftConv 在 `avoid_ops`）。本轮 RmsNorm 完成 r147 H148 官方 c16 A-T-T-A 判决：**DROP**（T/A=1.637；修好 gw=2 后 T 仍 5.44–6.38 vs in"
       ],
       "doc_sources": [
         "ops/Softmax/RESULT.md",
@@ -3062,9 +2990,9 @@
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`12/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`4` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`6` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "增益集中 c18 +0.0080、c9 +0.0053、c14 +0.0048、c13 +0.0046、c16 +0.0042 ⇒ **DROP（< +0.30；与 r167 结论一致）**。",
+        "HINT `SFA_GHINT=1`**（通用 `_fa_kernel` 强制 K/V `NORMAL_FV/NORMAL_LV`）：c8 ps 0.1347→0.1341、c19 0.1410→0.1381，逐位 `max|diff|=0` ⇒ **DROP（负）**。",
+        "换 `pkgs`/`tlruntime` 后 c9 报 **507015** 设备错误 ⇒ **DROP（backend 不支持，复证 NT/transpose 墙）**。"
       ],
       "doc_sources": [
         "ops/SparseFlashAttention/RESULT.md",
@@ -3121,11 +3049,7 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/SparseLightningIndexerGradKLLossEnhance/RESULT.md",
         "ops/SparseLightningIndexerGradKLLossEnhance/COMPACT_BRIEF.md",
@@ -3134,7 +3058,7 @@
     },
     "StridedSlice": {
       "op_name": "StridedSlice",
-      "archetype": "elementwise",
+      "archetype": "routing_scatter",
       "profile_source": "case_gap_cache",
       "latest_verdict": "KEEP",
       "tl_only_verified": true,
@@ -3182,9 +3106,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`5` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+        "（R13 sweep13 ~70 configs 全否证），剩余是 HBM / 每程序 DMA 延迟链 / 400B burst 地板。",
+        "参数空间仍触底（R13 sweep13 ~70 configs 全否证）；剩余是 HBM / 每程序 DMA 延迟链 / 400B burst 地板。",
+        "排序依据：our_ratio 0.956 但**剩余空间已被否证**——c4/c5/c6/c20 是 HBM 地板，其余是每程序 DMA"
       ],
       "doc_sources": [
         "ops/StridedSlice/RESULT.md",
@@ -3202,16 +3126,16 @@
       "historical_result_files": 1,
       "keep_mentions": 0,
       "drop_mentions": 5,
-      "current_std_score": 63.852,
-      "current_hid_score": 65.024,
+      "current_std_score": 66.3129,
+      "current_hid_score": 66.8881,
       "top1_std_score": 76.15,
       "top1_hid_score": 76.64,
       "top1_lang": "TL",
-      "std_gap_to_top1": 12.298,
-      "hid_gap_to_top1": 11.616,
-      "total_gap_to_top1": 23.914,
-      "perf_points_lost_of_60": 36.612,
-      "estimated_recoverable_std_pts": 12.81,
+      "std_gap_to_top1": 9.8371,
+      "hid_gap_to_top1": 9.7519,
+      "total_gap_to_top1": 19.589,
+      "perf_points_lost_of_60": 34.247,
+      "estimated_recoverable_std_pts": 11.99,
       "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
       "bottleneck_histogram": {
         "LAUNCH_TAX_BOUND": 0,
@@ -3233,9 +3157,9 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "Worker: `worker-14` | Primary: `SwiGlu` | Card: `<NPU_NODE> c1` (`REMOTE_CARD=1`) | Time: `2026-12-12 00:52 HKT`",
-        "Check TL-only: `python3 agents/check_tl_only.py official/zips/SwiGlu_tl_candidate.zip` -> `tilelang True triton False` / **`OK: TL-only`** (",
-        "Wheel build: `bash build.sh` -> `rc=0` (`cann_bench-0.1.0-py3-none-any.whl`)"
+        "DROP | tl_used=True (100% TL-only) | 20/20=PASS (72.0112) | AB Δ=-0.4268 vs v24 (72.4379) | zip=official/zips/SwiGlu_tl_candidate.zip",
+        "调度层封顶（`T.Persistent`/深流水/单发大块三否证）。字节/队列未动。**未提交、未 commit。** owner: worker-11 · round 120",
+        "`T.Persistent`/深流水/单发大块三否证。本轮 PRIMARY=Engram；SwiGlu 字节/队列未动。"
       ],
       "doc_sources": [
         "ops/SwiGlu/RESULT.md",
@@ -3288,9 +3212,9 @@
         "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
       ],
       "falsified_dead_ends": [
-        "**Verdict**: **KEEP** — Official `kernel_eval --warmup 3 --repeat 3 --torch-op-guard-mode block` passed **20/20** (`MERE=0.000000, MARE=0.00",
-        "**Score**: **`33.1579`** (`perf_score` +39.6% vs prior pure-TL `32.2618`, `+0.6631` above online `32.4948`; report `tensorprogramvm_eval_202",
-        "**Deliverable**: `official/zips/TensorProgramVm_tl_candidate.zip` (4 files, MD5 `60df84e0e53fee4243e73e1871e8cb69`)."
+        "⇒ **`TVM_DUP` 的 blk 回归不是真实代价**，投影取 32.57 而非 32.43。",
+        "TL 已否证 `31.45 < Triton 32.79`（LANG_SWITCH 规则 2）⇒ 不开 TL 分支，Triton 兜底。",
+        "## worker-15 Round 105（2026-12-03 21:2x–22:xx CST）— PRIMARY；dormant `_vm_reg` 否证（bit-exact 但慢 1.42–15.8×）；零改动/零提交；evaluator c124 首次独立 Gate1 "
       ],
       "doc_sources": [
         "ops/TensorProgramVm/RESULT.md",
@@ -3350,9 +3274,8 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "边界与对抗探针（`probe_r231.py`）：**13/13 PASS**（覆盖 c4 打包/全 int32 非打包/全常量、c6、c8、3D `outer=3` + 尾列 `q=65` + NaN/±inf/-0.0/+0.0 largest/smallest、int32 ",
+        "### 3. 本轮实测的两条「补底层调度」（均否证）"
       ],
       "doc_sources": [
         "ops/TopK/RESULT.md",
@@ -3406,11 +3329,7 @@
         "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
-      "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
-        "`transpose_19`: 丢 **`-2.49`分** (`ps=0.171`) | `5.46us` vs `t_hw=0.51us` (`base=1.53us`) | `1-launch` `[main_kernel]`"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/Transpose/RESULT.md",
         "ops/Transpose/COMPACT_BRIEF.md",
@@ -3466,9 +3385,9 @@
         "AP05_CONDITIONAL_THREADSYNC_HOIST_RACE"
       ],
       "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
-        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+        "成本否证）；若还要动唯一候选是「向量化 `_zfix_scan_kernel`」≈ +0.04 hidden（232 µs 扫描地板 → ~30 µs），",
+        "判定**：**KEEP B**；**DROP C**（c16 i32-3M `scan_emit` 4.99→6.39 µs、归一 1.228，单例 −0.08 分，",
+        "家族（1/2/3 全劣）与 r157 L2 双否证；三核融合需 grid barrier（TL 0.1.15 无，SE3 教训是漏 barrier"
       ],
       "doc_sources": [
         "ops/Unique/RESULT.md",
@@ -3525,11 +3444,7 @@
         "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
       ],
-      "falsified_dead_ends": [
-        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
-        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/UnsortedSegmentSum/RESULT.md",
         "ops/UnsortedSegmentSum/COMPACT_BRIEF.md",
@@ -3586,11 +3501,7 @@
         "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
         "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
       ],
-      "falsified_dead_ends": [
-        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
-        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
-        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
-      ],
+      "falsified_dead_ends": [],
       "doc_sources": [
         "ops/WeightQuantBatchMatmul/RESULT.md",
         "ops/WeightQuantBatchMatmul/COMPACT_BRIEF.md",

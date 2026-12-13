@@ -118,9 +118,10 @@ def _{fn_stem}_vec_kernel(
 
     # G04: branchless 32B-aligned main loop
     for step in tl.range(0, n_full_steps, num_stages={mid.pipeline_stages}):
+        acc = tl.zeros((BLOCK_SIZE,), dtype=tl.float32)
         base = (step * num_progs + pid) * BLOCK_SIZE
         offs = base + tl.arange(0, BLOCK_SIZE)
-        vals = tl.load(x_ptr + offs, eviction_policy=evict).to(tl.float32)
+        vals = acc + tl.load(x_ptr + offs, eviction_policy=evict).to(tl.float32)
         tl.store(out_ptr + offs, vals.to(out_ptr.dtype.element_ty))
 
     # G04 + AP03: single masked tail peel with clamped index BEFORE load (forbids Inf*0=NaN)

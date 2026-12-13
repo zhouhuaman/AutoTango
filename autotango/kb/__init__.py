@@ -1,6 +1,15 @@
-"""Pillar 1: Language-Agnostic Enhanced Knowledge Base (Hardware + RSI Genes + Adapters)."""
+"""Pillar 1: Language-Agnostic Enhanced Knowledge Base (Hardware + RSI Genes + Tango-KIR + Adapters)."""
 from __future__ import annotations
 
+from autotango.kb.cannbot_ingestor import CANNbotKnowledgeIngestor
+from autotango.kb.ecosystem_ingestor import AscendEcosystemIngestor
+from autotango.kb.genes import (
+    BackendProjection,
+    BaseGene,
+    ExperienceGene,
+    GeneBank,
+    GuardGene,
+)
 from autotango.kb.hardware import (
     ASCEND_910B2,
     ASCEND_950DT,
@@ -8,12 +17,14 @@ from autotango.kb.hardware import (
     HardwareSpec,
     get_hardware_spec,
 )
-from autotango.kb.genes import (
-    BackendProjection,
-    BaseGene,
-    ExperienceGene,
-    GeneBank,
-    GuardGene,
+from autotango.kb.kir import (
+    AtomPosterior,
+    BottleneckTrigger,
+    KIRKnowledgeBase,
+    KnowledgeAtomIR,
+    SemanticSignature,
+    gene_to_kir_atom,
+    kir_atom_to_gene,
 )
 
 __all__ = [
@@ -27,4 +38,13 @@ __all__ = [
     "ExperienceGene",
     "GuardGene",
     "GeneBank",
+    "SemanticSignature",
+    "BottleneckTrigger",
+    "AtomPosterior",
+    "KnowledgeAtomIR",
+    "KIRKnowledgeBase",
+    "gene_to_kir_atom",
+    "kir_atom_to_gene",
+    "CANNbotKnowledgeIngestor",
+    "AscendEcosystemIngestor",
 ]
