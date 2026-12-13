@@ -1,0 +1,3601 @@
+{
+  "schema_version": "autotango.rsi_60ops_assets.v1",
+  "generated_at": "2026-12-13T14:30:18Z",
+  "zero_pii_sanitized": true,
+  "summary": {
+    "total_operators": 60,
+    "case_gap_cache_direct_ops": 51,
+    "doc_reconstructed_ops": 9,
+    "total_cases_analyzed": 1200,
+    "tl_only_verified_ops": 60,
+    "latest_verdict_distribution": {
+      "KEEP": 57,
+      "DROP": 3
+    },
+    "archetype_distribution": {
+      "norm_quant": 7,
+      "routing_scatter": 10,
+      "attention": 6,
+      "sort_select": 5,
+      "matmul_conv": 10,
+      "reduction": 4,
+      "stencil_vm": 4,
+      "elementwise": 14
+    },
+    "aggregate_current_std_score": 3362.6,
+    "aggregate_current_hid_score": 3051.31,
+    "aggregate_clowder_rsi_top1_std": 3826.03,
+    "aggregate_clowder_rsi_top1_hid": 3415.89,
+    "aggregate_std_gap": 463.43,
+    "aggregate_hid_gap": 364.58,
+    "estimated_recoverable_std_points": 843.77,
+    "global_case_bottleneck_histogram": {
+      "LAUNCH_TAX_BOUND": 311,
+      "MULTI_KERNEL_CHAIN": 285,
+      "HBM_BW_OR_TAIL_SPLIT": 399,
+      "CUBE_OFFLOAD_CANDIDATE": 115,
+      "UB_SPILL_OR_SYNC_STALL": 60,
+      "SATURATED_NEAR_TOP1": 30
+    },
+    "gene_empirical_hit_counts": {
+      "G01_SUBWAVE_DYNAMIC_LOW_GRID": 47,
+      "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION": 56,
+      "G03_CONTRACT_INPLACE_2N_ELISION": 21,
+      "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER": 54,
+      "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE": 18,
+      "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE": 52,
+      "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD": 5,
+      "G08_UB_HISTOGRAM_RADIX_SELECT": 11,
+      "G09_COALESCED_2D_TILE_TRANSPOSE_UB": 21,
+      "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP": 6,
+      "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION": 35,
+      "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD": 9,
+      "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ": 3,
+      "G14_L2_CACHE_POLICY_SIZE_DISPATCH": 49,
+      "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS": 19,
+      "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM": 27,
+      "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD": 39,
+      "AP04_SIMDVF_6KB_THREAD_STACK_CAP": 17,
+      "AP05_CONDITIONAL_THREADSYNC_HOIST_RACE": 2,
+      "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT": 16
+    },
+    "top10_recoverable_gap_operators": [
+      {
+        "op_name": "TensorProgramVm",
+        "total_gap_to_top1": 55.694,
+        "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      },
+      {
+        "op_name": "MoeReRouting",
+        "total_gap_to_top1": 27.9114,
+        "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      },
+      {
+        "op_name": "MLA",
+        "total_gap_to_top1": 27.3508,
+        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
+      },
+      {
+        "op_name": "CrossEntropyLoss",
+        "total_gap_to_top1": 26.2939,
+        "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      },
+      {
+        "op_name": "MhcSinkhorn",
+        "total_gap_to_top1": 25.628,
+        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
+      },
+      {
+        "op_name": "FftConv",
+        "total_gap_to_top1": 24.2883,
+        "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE"
+      },
+      {
+        "op_name": "TopK",
+        "total_gap_to_top1": 24.0781,
+        "dominant_bottleneck": "UB_SPILL_OR_SYNC_STALL"
+      },
+      {
+        "op_name": "SwiGlu",
+        "total_gap_to_top1": 23.914,
+        "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT"
+      },
+      {
+        "op_name": "DynamicQuant",
+        "total_gap_to_top1": 23.7643,
+        "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      },
+      {
+        "op_name": "EngramGateFusion",
+        "total_gap_to_top1": 22.6054,
+        "dominant_bottleneck": "LAUNCH_TAX_BOUND"
+      }
+    ]
+  },
+  "operators": {
+    "AddRmsNormDynamicQuant": {
+      "op_name": "AddRmsNormDynamicQuant",
+      "archetype": "norm_quant",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 50,
+      "historical_result_files": 15,
+      "keep_mentions": 5,
+      "drop_mentions": 12,
+      "current_std_score": 72.226,
+      "current_hid_score": 66.4377,
+      "top1_std_score": 80.65,
+      "top1_hid_score": 74.19,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 8.424,
+      "hid_gap_to_top1": 7.7523,
+      "total_gap_to_top1": 16.1763,
+      "perf_points_lost_of_60": 32.193,
+      "estimated_recoverable_std_pts": 11.27,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 5,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 15,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`5` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/AddRmsNormDynamicQuant/RESULT.md",
+        "ops/AddRmsNormDynamicQuant/COMPACT_BRIEF.md",
+        "ops/AddRmsNormDynamicQuant/STATE.md"
+      ]
+    },
+    "AggregateHidden": {
+      "op_name": "AggregateHidden",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 15,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 2,
+      "current_std_score": 68.9209,
+      "current_hid_score": 63.9789,
+      "top1_std_score": 59.65,
+      "top1_hid_score": 58.95,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 0.0,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 0.0,
+      "perf_points_lost_of_60": 26.517,
+      "estimated_recoverable_std_pts": 9.28,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 20,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`aggregate_hidden_20`: 丢 **`-1.61`分** (`ps=0.462`) | `10.46us` vs `t_hw=3.15us` (`base=9.44us`) | `1-launch` `[ah_pipe_kernel]`",
+        "`aggregate_hidden_12`: 丢 **`-1.45`分** (`ps=0.515`) | `17.71us` vs `t_hw=6.14us` (`base=18.43us`) | `1-launch` `[ah_pipe_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/AggregateHidden/RESULT.md",
+        "ops/AggregateHidden/COMPACT_BRIEF.md",
+        "ops/AggregateHidden/STATE.md"
+      ]
+    },
+    "AggregateHiddenGrad": {
+      "op_name": "AggregateHiddenGrad",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 25,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 7,
+      "current_std_score": 67.966,
+      "current_hid_score": 64.9956,
+      "top1_std_score": 68.05,
+      "top1_hid_score": 58.81,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 0.084,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 0.084,
+      "perf_points_lost_of_60": 31.733,
+      "estimated_recoverable_std_pts": 11.11,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 2,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 18,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`1` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/AggregateHiddenGrad/RESULT.md",
+        "ops/AggregateHiddenGrad/COMPACT_BRIEF.md",
+        "ops/AggregateHiddenGrad/STATE.md"
+      ]
+    },
+    "ApplyRotaryPosEmb": {
+      "op_name": "ApplyRotaryPosEmb",
+      "archetype": "attention",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 1,
+      "keep_mentions": 6,
+      "drop_mentions": 9,
+      "current_std_score": 70.6263,
+      "current_hid_score": 58.2989,
+      "top1_std_score": 78.63,
+      "top1_hid_score": 66.11,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 8.0037,
+      "hid_gap_to_top1": 7.8111,
+      "total_gap_to_top1": 15.8148,
+      "perf_points_lost_of_60": 30.087,
+      "estimated_recoverable_std_pts": 10.53,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 3,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 17,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"
+      ],
+      "falsified_dead_ends": [
+        "**线上基线 vs 交付候选**：线上在队为混合 Triton+TL 的 `r49`（`70.6958` 标准 / `58.2989` 隐藏，`check_tl_only` REJECT）；本轮交付 **100% 纯 TileLang 0.1.15** 候选包 `official",
+        "`python3 agents/check_tl_only.py official/zips/ApplyRotaryPosEmb_tl_candidate.zip` → `tilelang True triton False` / **`OK: TL-only`**（彻底无 Tr",
+        "`TOP_IMPORT_TL=True`（`import cann_bench` 后 `'tilelang' in sys.modules` 为真），`tilelang 0.1.15`。"
+      ],
+      "doc_sources": [
+        "ops/ApplyRotaryPosEmb/RESULT.md",
+        "ops/ApplyRotaryPosEmb/COMPACT_BRIEF.md",
+        "ops/ApplyRotaryPosEmb/STATE.md"
+      ]
+    },
+    "ArgMax": {
+      "op_name": "ArgMax",
+      "archetype": "sort_select",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 15,
+      "historical_result_files": 2,
+      "keep_mentions": 4,
+      "drop_mentions": 13,
+      "current_std_score": 63.0301,
+      "current_hid_score": 62.0384,
+      "top1_std_score": 73.84,
+      "top1_hid_score": 70.61,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.8099,
+      "hid_gap_to_top1": 8.5716,
+      "total_gap_to_top1": 19.3815,
+      "perf_points_lost_of_60": 37.398,
+      "estimated_recoverable_std_pts": 13.09,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 6,
+        "HBM_BW_OR_TAIL_SPLIT": 14,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "**PRIMARY=ArgMax** | **判决：KEEP** | **纯 TileLang 0.1.15（零 Triton / hybrid / fallback）** | **未提交平台**",
+        "**交付候选包**：`official/zips/ArgMax_tl_candidate.zip`（92K，md5 `7f4d20bb4891361096febebdc9007b65`）",
+        "**TL-only 门禁**：`python3 agents/check_tl_only.py` → `tilelang True triton False / OK: TL-only`；顶层 `cann_bench/__init__.py` 无条件 `import tilela"
+      ],
+      "doc_sources": [
+        "ops/ArgMax/RESULT.md",
+        "ops/ArgMax/COMPACT_BRIEF.md",
+        "ops/ArgMax/STATE.md"
+      ]
+    },
+    "AttentionResidual": {
+      "op_name": "AttentionResidual",
+      "archetype": "attention",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 3,
+      "historical_result_files": 1,
+      "keep_mentions": 14,
+      "drop_mentions": 1,
+      "current_std_score": 72.2028,
+      "current_hid_score": 65.9303,
+      "top1_std_score": 79.65,
+      "top1_hid_score": 70.05,
+      "top1_lang": "TL(77/80)",
+      "std_gap_to_top1": 7.4472,
+      "hid_gap_to_top1": 4.1197,
+      "total_gap_to_top1": 11.5669,
+      "perf_points_lost_of_60": 26.173,
+      "estimated_recoverable_std_pts": 9.16,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 1,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 15,
+        "CUBE_OFFLOAD_CANDIDATE": 4,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/AttentionResidual/RESULT.md",
+        "ops/AttentionResidual/COMPACT_BRIEF.md",
+        "ops/AttentionResidual/STATE.md"
+      ]
+    },
+    "CategoricalEmbeddingBag": {
+      "op_name": "CategoricalEmbeddingBag",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 48.684,
+      "current_hid_score": 33.3143,
+      "top1_std_score": 51.25,
+      "top1_hid_score": 39.45,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 2.566,
+      "hid_gap_to_top1": 6.1357,
+      "total_gap_to_top1": 8.7017,
+      "perf_points_lost_of_60": 43.936,
+      "estimated_recoverable_std_pts": 15.38,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 14,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 4,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 2,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`categorical_embedding_bag_7`: 丢 **`-2.54`分** (`ps=0.155`) | `5.96us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/CategoricalEmbeddingBag/RESULT.md",
+        "ops/CategoricalEmbeddingBag/COMPACT_BRIEF.md",
+        "ops/CategoricalEmbeddingBag/STATE.md"
+      ]
+    },
+    "CompressedSparseAttentionCore": {
+      "op_name": "CompressedSparseAttentionCore",
+      "archetype": "attention",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 42.1401,
+      "current_hid_score": 56.4011,
+      "top1_std_score": 51.86,
+      "top1_hid_score": 59.96,
+      "top1_lang": "AscendC",
+      "std_gap_to_top1": 9.7199,
+      "hid_gap_to_top1": 3.5589,
+      "total_gap_to_top1": 13.2788,
+      "perf_points_lost_of_60": 54.155,
+      "estimated_recoverable_std_pts": 18.95,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 19,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "**判定**：`KEEP`（100% 纯 TileLang 0.1.15，`check_tl_only.py` PASS，顶层 `cann_bench/__init__.py` 无条件 `import tilelang`，`bash build.sh` 构建 `cann_benc",
+        "**交付路径**：`official/zips/CompressedSparseAttentionCore_tl_candidate.zip`（源码目录 `agents/worker-14/cand_tl`）",
+        "**架构跃迁（三层纯 TL 0.1.15 `T.SimdVF`）**："
+      ],
+      "doc_sources": [
+        "ops/CompressedSparseAttentionCore/RESULT.md",
+        "ops/CompressedSparseAttentionCore/COMPACT_BRIEF.md",
+        "ops/CompressedSparseAttentionCore/STATE.md"
+      ]
+    },
+    "Conv2D": {
+      "op_name": "Conv2D",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 1,
+      "drop_mentions": 3,
+      "current_std_score": 49.8836,
+      "current_hid_score": 38.1498,
+      "top1_std_score": 54.11,
+      "top1_hid_score": 38.06,
+      "top1_lang": "TL(79/80)",
+      "std_gap_to_top1": 4.2264,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 4.2264,
+      "perf_points_lost_of_60": 43.212,
+      "estimated_recoverable_std_pts": 15.12,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 19,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`19/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/Conv2D/RESULT.md",
+        "ops/Conv2D/COMPACT_BRIEF.md",
+        "ops/Conv2D/STATE.md"
+      ]
+    },
+    "Conv3DBackpropFilter": {
+      "op_name": "Conv3DBackpropFilter",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 5,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 3,
+      "current_std_score": 53.9794,
+      "current_hid_score": 40.5595,
+      "top1_std_score": 69.0,
+      "top1_hid_score": 44.72,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 15.0206,
+      "hid_gap_to_top1": 4.1605,
+      "total_gap_to_top1": 19.1811,
+      "perf_points_lost_of_60": 39.023,
+      "estimated_recoverable_std_pts": 15.02,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 2,
+        "MULTI_KERNEL_CHAIN": 18,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP05_CONDITIONAL_THREADSYNC_HOIST_RACE"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`18/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/Conv3DBackpropFilter/RESULT.md",
+        "ops/Conv3DBackpropFilter/COMPACT_BRIEF.md",
+        "ops/Conv3DBackpropFilter/STATE.md"
+      ]
+    },
+    "CrossEntropyLoss": {
+      "op_name": "CrossEntropyLoss",
+      "archetype": "reduction",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 14,
+      "current_std_score": 58.7267,
+      "current_hid_score": 49.7294,
+      "top1_std_score": 71.27,
+      "top1_hid_score": 63.48,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.5433,
+      "hid_gap_to_top1": 13.7506,
+      "total_gap_to_top1": 26.2939,
+      "perf_points_lost_of_60": 30.693,
+      "estimated_recoverable_std_pts": 12.54,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 10,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 3
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`cross_entropy_loss_10`: 丢 **`-2.40`分** (`ps=0.201`) | `4.62us` vs `t_hw=0.52us` (`base=1.55us`) | `1-launch` `[ce_r2a3_2049_513_float16_int"
+      ],
+      "doc_sources": [
+        "ops/CrossEntropyLoss/RESULT.md",
+        "ops/CrossEntropyLoss/COMPACT_BRIEF.md",
+        "ops/CrossEntropyLoss/STATE.md"
+      ]
+    },
+    "Cummin": {
+      "op_name": "Cummin",
+      "archetype": "reduction",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 7,
+      "current_std_score": 60.754,
+      "current_hid_score": 57.63,
+      "top1_std_score": 66.54,
+      "top1_hid_score": 57.26,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.786,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 5.786,
+      "perf_points_lost_of_60": 33.639,
+      "estimated_recoverable_std_pts": 11.77,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 3,
+        "HBM_BW_OR_TAIL_SPLIT": 17,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`3/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/Cummin/RESULT.md",
+        "ops/Cummin/COMPACT_BRIEF.md",
+        "ops/Cummin/STATE.md"
+      ]
+    },
+    "DepthwiseConv2D": {
+      "op_name": "DepthwiseConv2D",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 3,
+      "drop_mentions": 2,
+      "current_std_score": 51.2694,
+      "current_hid_score": 42.9894,
+      "top1_std_score": 54.01,
+      "top1_hid_score": 37.56,
+      "top1_lang": "TL(79/80)",
+      "std_gap_to_top1": 2.7406,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 2.7406,
+      "perf_points_lost_of_60": 41.767,
+      "estimated_recoverable_std_pts": 14.62,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 11,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 2,
+        "CUBE_OFFLOAD_CANDIDATE": 7,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`5` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`depthwise_conv_2d_10`: 丢 **`-2.53`分** (`ps=0.155`) | `6.82us` vs `t_hw=0.57us` (`base=1.72us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/DepthwiseConv2D/RESULT.md",
+        "ops/DepthwiseConv2D/COMPACT_BRIEF.md",
+        "ops/DepthwiseConv2D/STATE.md"
+      ]
+    },
+    "DequantSwigluQuant": {
+      "op_name": "DequantSwigluQuant",
+      "archetype": "norm_quant",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 14,
+      "current_std_score": 66.9274,
+      "current_hid_score": 64.5888,
+      "top1_std_score": 71.76,
+      "top1_hid_score": 68.26,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 4.8326,
+      "hid_gap_to_top1": 3.6712,
+      "total_gap_to_top1": 8.5038,
+      "perf_points_lost_of_60": 28.348,
+      "estimated_recoverable_std_pts": 9.92,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 6,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 14,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`dequant_swiglu_quant_17`: 丢 **`-2.23`分** (`ps=0.256`) | `4.33us` vs `t_hw=0.63us` (`base=1.9us`) | `1-launch` `[kernel_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/DequantSwigluQuant/RESULT.md",
+        "ops/DequantSwigluQuant/COMPACT_BRIEF.md",
+        "ops/DequantSwigluQuant/STATE.md"
+      ]
+    },
+    "Dilation2D": {
+      "op_name": "Dilation2D",
+      "archetype": "stencil_vm",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 51.5879,
+      "current_hid_score": 48.454,
+      "top1_std_score": 57.63,
+      "top1_hid_score": 49.14,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 6.0421,
+      "hid_gap_to_top1": 0.686,
+      "total_gap_to_top1": 6.7281,
+      "perf_points_lost_of_60": 42.187,
+      "estimated_recoverable_std_pts": 14.77,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 13,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 6,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 1
+      },
+      "triggered_genes": [
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`dilation_2d_10`: 丢 **`-2.67`分** (`ps=0.112`) | `8.46us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/Dilation2D/RESULT.md",
+        "ops/Dilation2D/COMPACT_BRIEF.md",
+        "ops/Dilation2D/STATE.md"
+      ]
+    },
+    "DynamicMxQuant": {
+      "op_name": "DynamicMxQuant",
+      "archetype": "norm_quant",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 3,
+      "historical_result_files": 1,
+      "keep_mentions": 5,
+      "drop_mentions": 5,
+      "current_std_score": 54.3925,
+      "current_hid_score": 60.7799,
+      "top1_std_score": 58.86,
+      "top1_hid_score": 58.18,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 4.4675,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 4.4675,
+      "perf_points_lost_of_60": 39.092,
+      "estimated_recoverable_std_pts": 13.68,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 13,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`dynamic_mx_quant_20`: 丢 **`-2.46`分** (`ps=0.179`) | `5.85us` vs `t_hw=0.58us` (`base=1.73us`) | `1-launch` `[fn_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/DynamicMxQuant/RESULT.md",
+        "ops/DynamicMxQuant/COMPACT_BRIEF.md",
+        "ops/DynamicMxQuant/STATE.md"
+      ]
+    },
+    "DynamicQuant": {
+      "op_name": "DynamicQuant",
+      "archetype": "norm_quant",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 12,
+      "historical_result_files": 1,
+      "keep_mentions": 3,
+      "drop_mentions": 7,
+      "current_std_score": 58.4578,
+      "current_hid_score": 63.6979,
+      "top1_std_score": 70.39,
+      "top1_hid_score": 75.53,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 11.9322,
+      "hid_gap_to_top1": 11.8321,
+      "total_gap_to_top1": 23.7643,
+      "perf_points_lost_of_60": 41.803,
+      "estimated_recoverable_std_pts": 14.63,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 12,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 5,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 3,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "**Verdict**: **SATURATED** (new v3 `flatx` expansion `1<=N<=16384` **DROP**ped after hardware falsification; retaining verified pure-TL 0.1.",
+        "**Primary**: `DynamicQuant` | **Device**: `<NPU_NODE> c0` (Ascend 950DT, TileLang `0.1.15`, 3 SSH calls)",
+        "**TL-only Check**: `python3 agents/check_tl_only.py official/zips/DynamicQuant_tl_candidate.zip` -> `OK: TL-only` (`tilelang=True, triton=Fa"
+      ],
+      "doc_sources": [
+        "ops/DynamicQuant/RESULT.md",
+        "ops/DynamicQuant/COMPACT_BRIEF.md",
+        "ops/DynamicQuant/STATE.md"
+      ]
+    },
+    "EmbeddingHashTableLookupOrInsert": {
+      "op_name": "EmbeddingHashTableLookupOrInsert",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 41,
+      "historical_result_files": 16,
+      "keep_mentions": 3,
+      "drop_mentions": 9,
+      "current_std_score": 57.0636,
+      "current_hid_score": 59.3278,
+      "top1_std_score": 66.35,
+      "top1_hid_score": 57.42,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 9.2864,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 9.2864,
+      "perf_points_lost_of_60": 36.804,
+      "estimated_recoverable_std_pts": 12.88,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 1,
+        "MULTI_KERNEL_CHAIN": 18,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 1
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`19/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`7` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/EmbeddingHashTableLookupOrInsert/RESULT.md",
+        "ops/EmbeddingHashTableLookupOrInsert/COMPACT_BRIEF.md",
+        "ops/EmbeddingHashTableLookupOrInsert/STATE.md"
+      ]
+    },
+    "EngramGateFusion": {
+      "op_name": "EngramGateFusion",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 1,
+      "keep_mentions": 8,
+      "drop_mentions": 4,
+      "current_std_score": 41.6227,
+      "current_hid_score": 43.3619,
+      "top1_std_score": 52.26,
+      "top1_hid_score": 55.33,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.6373,
+      "hid_gap_to_top1": 11.9681,
+      "total_gap_to_top1": 22.6054,
+      "perf_points_lost_of_60": 49.979,
+      "estimated_recoverable_std_pts": 17.49,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 16,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 3,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`10` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/EngramGateFusion/RESULT.md",
+        "ops/EngramGateFusion/COMPACT_BRIEF.md",
+        "ops/EngramGateFusion/STATE.md"
+      ]
+    },
+    "Exp": {
+      "op_name": "Exp",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "DROP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 6,
+      "current_std_score": 63.1005,
+      "current_hid_score": 62.9411,
+      "top1_std_score": 68.94,
+      "top1_hid_score": 70.59,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.8395,
+      "hid_gap_to_top1": 7.6489,
+      "total_gap_to_top1": 13.4884,
+      "perf_points_lost_of_60": 31.627,
+      "estimated_recoverable_std_pts": 11.07,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 11,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 9,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`exp_12`: 丢 **`-2.12`分** (`ps=0.294`) | `2.9us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/Exp/RESULT.md",
+        "ops/Exp/COMPACT_BRIEF.md",
+        "ops/Exp/STATE.md"
+      ]
+    },
+    "FftConv": {
+      "op_name": "FftConv",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 4,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 10,
+      "current_std_score": 49.3839,
+      "current_hid_score": 39.0878,
+      "top1_std_score": 66.12,
+      "top1_hid_score": 46.64,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 16.7361,
+      "hid_gap_to_top1": 7.5522,
+      "total_gap_to_top1": 24.2883,
+      "perf_points_lost_of_60": 43.294,
+      "estimated_recoverable_std_pts": 16.74,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 20,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`fft_conv_13`: 丢 **`-2.31`分** (`ps=0.230`) | `63.99us` vs `t_hw=8.33us` (`base=24.99us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/FftConv/RESULT.md",
+        "ops/FftConv/COMPACT_BRIEF.md",
+        "ops/FftConv/STATE.md"
+      ]
+    },
+    "FlashAttentionScoreGradEnhance": {
+      "op_name": "FlashAttentionScoreGradEnhance",
+      "archetype": "attention",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 8,
+      "current_std_score": 43.2735,
+      "current_hid_score": 35.2337,
+      "top1_std_score": 51.18,
+      "top1_hid_score": 44.81,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 7.9065,
+      "hid_gap_to_top1": 9.5763,
+      "total_gap_to_top1": 17.4828,
+      "perf_points_lost_of_60": 50.781,
+      "estimated_recoverable_std_pts": 17.77,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 20,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/FlashAttentionScoreGradEnhance/RESULT.md",
+        "ops/FlashAttentionScoreGradEnhance/COMPACT_BRIEF.md",
+        "ops/FlashAttentionScoreGradEnhance/STATE.md"
+      ]
+    },
+    "FusedCausalConv1d": {
+      "op_name": "FusedCausalConv1d",
+      "archetype": "stencil_vm",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 38,
+      "historical_result_files": 14,
+      "keep_mentions": 5,
+      "drop_mentions": 4,
+      "current_std_score": 50.8066,
+      "current_hid_score": 42.0484,
+      "top1_std_score": 56.44,
+      "top1_hid_score": 51.67,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.6334,
+      "hid_gap_to_top1": 9.6216,
+      "total_gap_to_top1": 15.255,
+      "perf_points_lost_of_60": 42.164,
+      "estimated_recoverable_std_pts": 14.76,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 11,
+        "MULTI_KERNEL_CHAIN": 6,
+        "HBM_BW_OR_TAIL_SPLIT": 3,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`6/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/FusedCausalConv1d/RESULT.md",
+        "ops/FusedCausalConv1d/COMPACT_BRIEF.md",
+        "ops/FusedCausalConv1d/STATE.md"
+      ]
+    },
+    "GQA": {
+      "op_name": "GQA",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 7,
+      "current_std_score": 61.6536,
+      "current_hid_score": 48.4256,
+      "top1_std_score": 68.88,
+      "top1_hid_score": 55.89,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 7.2264,
+      "hid_gap_to_top1": 7.4644,
+      "total_gap_to_top1": 14.6908,
+      "perf_points_lost_of_60": 32.33,
+      "estimated_recoverable_std_pts": 11.32,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 2,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 17,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 1,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/GQA/RESULT.md",
+        "ops/GQA/COMPACT_BRIEF.md",
+        "ops/GQA/STATE.md"
+      ]
+    },
+    "Gather": {
+      "op_name": "Gather",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 1,
+      "current_std_score": 50.7295,
+      "current_hid_score": 53.5093,
+      "top1_std_score": 57.66,
+      "top1_hid_score": 62.86,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 6.9305,
+      "hid_gap_to_top1": 9.3507,
+      "total_gap_to_top1": 16.2812,
+      "perf_points_lost_of_60": 43.065,
+      "estimated_recoverable_std_pts": 15.07,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 6,
+        "MULTI_KERNEL_CHAIN": 2,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 5,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`2/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/Gather/RESULT.md",
+        "ops/Gather/COMPACT_BRIEF.md",
+        "ops/Gather/STATE.md"
+      ]
+    },
+    "Gcd": {
+      "op_name": "Gcd",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 5,
+      "historical_result_files": 4,
+      "keep_mentions": 6,
+      "drop_mentions": 5,
+      "current_std_score": 82.9249,
+      "current_hid_score": 63.5742,
+      "top1_std_score": 94.5,
+      "top1_hid_score": 73.97,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 11.5751,
+      "hid_gap_to_top1": 10.3958,
+      "total_gap_to_top1": 21.9709,
+      "perf_points_lost_of_60": 33.541,
+      "estimated_recoverable_std_pts": 11.74,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 1,
+        "MULTI_KERNEL_CHAIN": 3,
+        "HBM_BW_OR_TAIL_SPLIT": 11,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 4,
+        "SATURATED_NEAR_TOP1": 1
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`3/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`6` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/Gcd/RESULT.md",
+        "ops/Gcd/COMPACT_BRIEF.md",
+        "ops/Gcd/STATE.md"
+      ]
+    },
+    "GridSampler3D": {
+      "op_name": "GridSampler3D",
+      "archetype": "stencil_vm",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 15,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 37.1766,
+      "current_hid_score": 34.087,
+      "top1_std_score": 39.15,
+      "top1_hid_score": 39.52,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 1.9734,
+      "hid_gap_to_top1": 5.433,
+      "total_gap_to_top1": 7.4064,
+      "perf_points_lost_of_60": 53.835,
+      "estimated_recoverable_std_pts": 18.84,
+      "dominant_bottleneck": "UB_SPILL_OR_SYNC_STALL",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 9,
+        "MULTI_KERNEL_CHAIN": 2,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 9,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`2/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/GridSampler3D/RESULT.md",
+        "ops/GridSampler3D/COMPACT_BRIEF.md",
+        "ops/GridSampler3D/STATE.md"
+      ]
+    },
+    "GroupedMatmul": {
+      "op_name": "GroupedMatmul",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 5,
+      "drop_mentions": 7,
+      "current_std_score": 61.4818,
+      "current_hid_score": 62.6562,
+      "top1_std_score": 66.67,
+      "top1_hid_score": 60.38,
+      "top1_lang": "TL(79/80)",
+      "std_gap_to_top1": 5.1882,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 5.1882,
+      "perf_points_lost_of_60": 33.017,
+      "estimated_recoverable_std_pts": 11.56,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 7,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 6,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`grouped_matmul_14`: 丢 **`-2.32`分** (`ps=0.226`) | `3.92us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/GroupedMatmul/RESULT.md",
+        "ops/GroupedMatmul/COMPACT_BRIEF.md",
+        "ops/GroupedMatmul/STATE.md"
+      ]
+    },
+    "GroupedMatmulSwigluQuant": {
+      "op_name": "GroupedMatmulSwigluQuant",
+      "archetype": "matmul_conv",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 1,
+      "drop_mentions": 3,
+      "current_std_score": 69.3793,
+      "current_hid_score": 49.8104,
+      "top1_std_score": 79.83,
+      "top1_hid_score": 59.5,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.4507,
+      "hid_gap_to_top1": 9.6896,
+      "total_gap_to_top1": 20.1403,
+      "perf_points_lost_of_60": 31.285,
+      "estimated_recoverable_std_pts": 10.95,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 6,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 14,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "**基线现状**：线上标准分 `69.3793` / 隐藏分 `49.8104` / Hidden挂例 `0`（原 Triton 双核）。",
+        "**纯 TL 架构改造**：彻底移除全部 `triton` / hybrid / fallback，顶层 `cann_bench/__init__.py` 无条件 `import tilelang` 并导出 `tl_used=True`；",
+        "K1 纯 AIC 持久分组 int8 GEMM（`T.copy(..., transpose=True)` + `T.gemm(transpose_B=True)` + M-inner L2 复用 + `T.Pipelined(NK, num_stages=2)` + `K%BK"
+      ],
+      "doc_sources": [
+        "ops/GroupedMatmulSwigluQuant/RESULT.md",
+        "ops/GroupedMatmulSwigluQuant/COMPACT_BRIEF.md",
+        "ops/GroupedMatmulSwigluQuant/STATE.md"
+      ]
+    },
+    "ImageResizeNormalize": {
+      "op_name": "ImageResizeNormalize",
+      "archetype": "norm_quant",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 22,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 53.5634,
+      "current_hid_score": 42.3664,
+      "top1_std_score": 48.31,
+      "top1_hid_score": 40.16,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 0.0,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 0.0,
+      "perf_points_lost_of_60": 42.188,
+      "estimated_recoverable_std_pts": 14.77,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 16,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 4,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`image_resize_normalize_11`: 丢 **`-2.45`分** (`ps=0.185`) | `4.91us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[irn_band_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/ImageResizeNormalize/RESULT.md",
+        "ops/ImageResizeNormalize/COMPACT_BRIEF.md",
+        "ops/ImageResizeNormalize/STATE.md"
+      ]
+    },
+    "KimiDeltaAttention": {
+      "op_name": "KimiDeltaAttention",
+      "archetype": "attention",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 6,
+      "drop_mentions": 4,
+      "current_std_score": 37.9886,
+      "current_hid_score": 36.6628,
+      "top1_std_score": 43.42,
+      "top1_hid_score": 46.37,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.4314,
+      "hid_gap_to_top1": 9.7072,
+      "total_gap_to_top1": 15.1386,
+      "perf_points_lost_of_60": 53.152,
+      "estimated_recoverable_std_pts": 18.6,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 14,
+        "MULTI_KERNEL_CHAIN": 5,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`5` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/KimiDeltaAttention/RESULT.md",
+        "ops/KimiDeltaAttention/COMPACT_BRIEF.md",
+        "ops/KimiDeltaAttention/STATE.md"
+      ]
+    },
+    "KvCacheAppend": {
+      "op_name": "KvCacheAppend",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 6,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 2,
+      "current_std_score": 69.7131,
+      "current_hid_score": 76.5159,
+      "top1_std_score": 72.74,
+      "top1_hid_score": 78.42,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 3.0269,
+      "hid_gap_to_top1": 1.9041,
+      "total_gap_to_top1": 4.931,
+      "perf_points_lost_of_60": 25.962,
+      "estimated_recoverable_std_pts": 9.09,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 20,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "falsified_dead_ends": [
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`kv_cache_append_19`: 丢 **`-1.85`分** (`ps=0.383`) | `2.11us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_k_simd_bulk_kernel]`",
+        "`kv_cache_append_18`: 丢 **`-1.57`分** (`ps=0.476`) | `1.6us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_k_simd_bulk_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/KvCacheAppend/RESULT.md",
+        "ops/KvCacheAppend/COMPACT_BRIEF.md",
+        "ops/KvCacheAppend/STATE.md"
+      ]
+    },
+    "LSTM": {
+      "op_name": "LSTM",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 1,
+      "current_std_score": 38.2554,
+      "current_hid_score": 37.0565,
+      "top1_std_score": 50.29,
+      "top1_hid_score": 35.47,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.0346,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 12.0346,
+      "perf_points_lost_of_60": 53.51,
+      "estimated_recoverable_std_pts": 18.73,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 5,
+        "MULTI_KERNEL_CHAIN": 13,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 1,
+        "SATURATED_NEAR_TOP1": 1
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`14/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/LSTM/RESULT.md",
+        "ops/LSTM/COMPACT_BRIEF.md",
+        "ops/LSTM/STATE.md"
+      ]
+    },
+    "LactTttChunk": {
+      "op_name": "LactTttChunk",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 1,
+      "drop_mentions": 7,
+      "current_std_score": 56.6005,
+      "current_hid_score": 34.095,
+      "top1_std_score": 75.18,
+      "top1_hid_score": 36.89,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 18.5795,
+      "hid_gap_to_top1": 2.795,
+      "total_gap_to_top1": 21.3745,
+      "perf_points_lost_of_60": 40.641,
+      "estimated_recoverable_std_pts": 18.58,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 17,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 3
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/LactTttChunk/RESULT.md",
+        "ops/LactTttChunk/COMPACT_BRIEF.md",
+        "ops/LactTttChunk/STATE.md"
+      ]
+    },
+    "LinearCrossEntropy": {
+      "op_name": "LinearCrossEntropy",
+      "archetype": "reduction",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 12,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 1,
+      "current_std_score": 99.1498,
+      "current_hid_score": 86.8432,
+      "top1_std_score": 107.22,
+      "top1_hid_score": 97.56,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 8.0702,
+      "hid_gap_to_top1": 10.7168,
+      "total_gap_to_top1": 18.787,
+      "perf_points_lost_of_60": 16.874,
+      "estimated_recoverable_std_pts": 8.07,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 9,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 11
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/LinearCrossEntropy/RESULT.md",
+        "ops/LinearCrossEntropy/COMPACT_BRIEF.md",
+        "ops/LinearCrossEntropy/STATE.md"
+      ]
+    },
+    "MLA": {
+      "op_name": "MLA",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 5,
+      "drop_mentions": 7,
+      "current_std_score": 62.7808,
+      "current_hid_score": 51.3284,
+      "top1_std_score": 72.94,
+      "top1_hid_score": 68.52,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.1592,
+      "hid_gap_to_top1": 17.1916,
+      "total_gap_to_top1": 27.3508,
+      "perf_points_lost_of_60": 31.924,
+      "estimated_recoverable_std_pts": 11.17,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 1,
+        "MULTI_KERNEL_CHAIN": 1,
+        "HBM_BW_OR_TAIL_SPLIT": 18,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`1/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`4` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/MLA/RESULT.md",
+        "ops/MLA/COMPACT_BRIEF.md",
+        "ops/MLA/STATE.md"
+      ]
+    },
+    "MhcPostGrad": {
+      "op_name": "MhcPostGrad",
+      "archetype": "matmul_conv",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "DROP",
+      "tl_only_verified": true,
+      "historical_m0_files": 31,
+      "historical_result_files": 14,
+      "keep_mentions": 1,
+      "drop_mentions": 4,
+      "current_std_score": 47.0338,
+      "current_hid_score": 49.0983,
+      "top1_std_score": 58.0,
+      "top1_hid_score": 60.07,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.9662,
+      "hid_gap_to_top1": 10.9717,
+      "total_gap_to_top1": 21.9379,
+      "perf_points_lost_of_60": 52.806,
+      "estimated_recoverable_std_pts": 18.48,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 3,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 16,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "**线上实测事实（`job_b356a583a236`, `<BENCH_SUBMISSION_TAG>` on `<NPU_RUNNER>`）**：",
+        "基线包：`official/zips/MhcPostGrad_w03r203_mixcv_candidate.zip`（`51.17` 分，较线上 `45.08` 净增 `+6.1` 标准分 + 修复 `4/80` 隐藏挂例！）",
+        "**Correctness 阶段 `20/20` 100% 全部通过！**"
+      ],
+      "doc_sources": [
+        "ops/MhcPostGrad/RESULT.md",
+        "ops/MhcPostGrad/COMPACT_BRIEF.md",
+        "ops/MhcPostGrad/STATE.md"
+      ]
+    },
+    "MhcSinkhorn": {
+      "op_name": "MhcSinkhorn",
+      "archetype": "norm_quant",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 21,
+      "historical_result_files": 12,
+      "keep_mentions": 4,
+      "drop_mentions": 12,
+      "current_std_score": 59.7533,
+      "current_hid_score": 62.6887,
+      "top1_std_score": 69.53,
+      "top1_hid_score": 78.54,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 9.7767,
+      "hid_gap_to_top1": 15.8513,
+      "total_gap_to_top1": 25.628,
+      "perf_points_lost_of_60": 40.557,
+      "estimated_recoverable_std_pts": 14.19,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 8,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 12,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "**决策**：**KEEP**（已产出纯净 TL-only 候选包 `official/zips/MhcSinkhorn_tl_candidate.zip`，md5 `c5b423b7af783ee7fd1ba625ea57c482`，25,023 B；未提交平台）",
+        "**核心改写（纯 TileLang 0.1.15，零 Triton / hybrid / fallback）**：",
+        "同步探索非 2 幂 `hc∈{6,12}` 寄存器填充列条带（`simd_padded`），Stage-1 实测慢于 UB 路径（`c09 -60%`、`c11 -120%`）已果断移除，保持 `hc≠16` 路径与 r234 零回归。"
+      ],
+      "doc_sources": [
+        "ops/MhcSinkhorn/RESULT.md",
+        "ops/MhcSinkhorn/COMPACT_BRIEF.md",
+        "ops/MhcSinkhorn/STATE.md"
+      ]
+    },
+    "MlaProlog": {
+      "op_name": "MlaProlog",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 1,
+      "current_std_score": 69.2598,
+      "current_hid_score": 55.0151,
+      "top1_std_score": 73.98,
+      "top1_hid_score": 67.22,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 4.7202,
+      "hid_gap_to_top1": 12.2049,
+      "total_gap_to_top1": 16.9251,
+      "perf_points_lost_of_60": 26.348,
+      "estimated_recoverable_std_pts": 9.22,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 20,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/MlaProlog/RESULT.md",
+        "ops/MlaProlog/COMPACT_BRIEF.md",
+        "ops/MlaProlog/STATE.md"
+      ]
+    },
+    "MoeGatingTopKSoftmax": {
+      "op_name": "MoeGatingTopKSoftmax",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 4,
+      "historical_result_files": 4,
+      "keep_mentions": 7,
+      "drop_mentions": 5,
+      "current_std_score": 51.0122,
+      "current_hid_score": 47.5311,
+      "top1_std_score": 57.35,
+      "top1_hid_score": 53.95,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 6.3378,
+      "hid_gap_to_top1": 6.4189,
+      "total_gap_to_top1": 12.7567,
+      "perf_points_lost_of_60": 41.99,
+      "estimated_recoverable_std_pts": 14.7,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 8,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 5,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/MoeGatingTopKSoftmax/RESULT.md",
+        "ops/MoeGatingTopKSoftmax/COMPACT_BRIEF.md",
+        "ops/MoeGatingTopKSoftmax/STATE.md"
+      ]
+    },
+    "MoeReRouting": {
+      "op_name": "MoeReRouting",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 3,
+      "historical_result_files": 1,
+      "keep_mentions": 7,
+      "drop_mentions": 2,
+      "current_std_score": 58.5011,
+      "current_hid_score": 57.7175,
+      "top1_std_score": 72.59,
+      "top1_hid_score": 71.54,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 14.0889,
+      "hid_gap_to_top1": 13.8225,
+      "total_gap_to_top1": 27.9114,
+      "perf_points_lost_of_60": 39.208,
+      "estimated_recoverable_std_pts": 14.09,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 11,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 9,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`moe_re_routing_15`: 丢 **`-2.68`分** (`ps=0.106`) | `8.93us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[_fused]`"
+      ],
+      "doc_sources": [
+        "ops/MoeReRouting/RESULT.md",
+        "ops/MoeReRouting/COMPACT_BRIEF.md",
+        "ops/MoeReRouting/STATE.md"
+      ]
+    },
+    "NMS": {
+      "op_name": "NMS",
+      "archetype": "sort_select",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 4,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 5,
+      "current_std_score": 42.0317,
+      "current_hid_score": 36.0317,
+      "top1_std_score": 50.59,
+      "top1_hid_score": 39.04,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 8.5583,
+      "hid_gap_to_top1": 3.0083,
+      "total_gap_to_top1": 11.5666,
+      "perf_points_lost_of_60": 53.97,
+      "estimated_recoverable_std_pts": 18.89,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 20,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/NMS/RESULT.md",
+        "ops/NMS/COMPACT_BRIEF.md",
+        "ops/NMS/STATE.md"
+      ]
+    },
+    "Q4_0DequantMatmul": {
+      "op_name": "Q4_0DequantMatmul",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 0,
+      "current_std_score": 53.1212,
+      "current_hid_score": 65.8507,
+      "top1_std_score": 56.73,
+      "top1_hid_score": 65.42,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 3.6088,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 3.6088,
+      "perf_points_lost_of_60": 40.048,
+      "estimated_recoverable_std_pts": 14.02,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 13,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`4` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`q4_0_dequant_matmul_16`: 丢 **`-2.54`分** (`ps=0.152`) | `6.08us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/Q4_0DequantMatmul/RESULT.md",
+        "ops/Q4_0DequantMatmul/COMPACT_BRIEF.md",
+        "ops/Q4_0DequantMatmul/STATE.md"
+      ]
+    },
+    "QuantMatmul": {
+      "op_name": "QuantMatmul",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 22,
+      "historical_result_files": 2,
+      "keep_mentions": 2,
+      "drop_mentions": 0,
+      "current_std_score": 82.1499,
+      "current_hid_score": 60.0072,
+      "top1_std_score": 87.92,
+      "top1_hid_score": 59.41,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.7701,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 5.7701,
+      "perf_points_lost_of_60": 15.318,
+      "estimated_recoverable_std_pts": 5.77,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 2,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 2,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 9
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`1` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/QuantMatmul/RESULT.md",
+        "ops/QuantMatmul/COMPACT_BRIEF.md",
+        "ops/QuantMatmul/STATE.md"
+      ]
+    },
+    "ROIAlign": {
+      "op_name": "ROIAlign",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 5,
+      "drop_mentions": 4,
+      "current_std_score": 35.0137,
+      "current_hid_score": 34.9743,
+      "top1_std_score": 36.45,
+      "top1_hid_score": 36.82,
+      "top1_lang": "AscendC",
+      "std_gap_to_top1": 1.4363,
+      "hid_gap_to_top1": 1.8457,
+      "total_gap_to_top1": 3.282,
+      "perf_points_lost_of_60": 55.705,
+      "estimated_recoverable_std_pts": 19.5,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 7,
+        "MULTI_KERNEL_CHAIN": 6,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 7,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`6/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`9` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/ROIAlign/RESULT.md",
+        "ops/ROIAlign/COMPACT_BRIEF.md",
+        "ops/ROIAlign/STATE.md"
+      ]
+    },
+    "RmsNorm": {
+      "op_name": "RmsNorm",
+      "archetype": "norm_quant",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 70,
+      "historical_result_files": 31,
+      "keep_mentions": 3,
+      "drop_mentions": 13,
+      "current_std_score": 62.1688,
+      "current_hid_score": 58.0464,
+      "top1_std_score": 76.01,
+      "top1_hid_score": 66.75,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 13.8412,
+      "hid_gap_to_top1": 8.7036,
+      "total_gap_to_top1": 22.5448,
+      "perf_points_lost_of_60": 32.428,
+      "estimated_recoverable_std_pts": 13.84,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 3,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 17,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`rms_norm_16`: 丢 **`-2.12`分** (`ps=0.294`) | `2.9us` vs `t_hw=0.5us` (`base=1.5us`) | `1-launch` `[rmsnorm_res_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/RmsNorm/RESULT.md",
+        "ops/RmsNorm/COMPACT_BRIEF.md",
+        "ops/RmsNorm/STATE.md"
+      ]
+    },
+    "Scatter": {
+      "op_name": "Scatter",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 1,
+      "current_std_score": 39.108,
+      "current_hid_score": 37.1133,
+      "top1_std_score": 50.03,
+      "top1_hid_score": 34.49,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 10.922,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 10.922,
+      "perf_points_lost_of_60": 52.192,
+      "estimated_recoverable_std_pts": 18.27,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 1,
+        "MULTI_KERNEL_CHAIN": 16,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 2,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`16/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/Scatter/RESULT.md",
+        "ops/Scatter/COMPACT_BRIEF.md",
+        "ops/Scatter/STATE.md"
+      ]
+    },
+    "ScatterBlockUpdate": {
+      "op_name": "ScatterBlockUpdate",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 7,
+      "historical_result_files": 2,
+      "keep_mentions": 6,
+      "drop_mentions": 9,
+      "current_std_score": 64.5259,
+      "current_hid_score": 64.3107,
+      "top1_std_score": 71.65,
+      "top1_hid_score": 73.1,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 7.1241,
+      "hid_gap_to_top1": 8.7893,
+      "total_gap_to_top1": 15.9134,
+      "perf_points_lost_of_60": 30.405,
+      "estimated_recoverable_std_pts": 10.64,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 4,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 16,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`3` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`scatter_block_update_14`: 丢 **`-2.11`分** (`ps=0.298`) | `3.65us` vs `t_hw=0.64us` (`base=1.92us`) | `1-launch` `[sbu_d1_1tile_simd_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/ScatterBlockUpdate/RESULT.md",
+        "ops/ScatterBlockUpdate/COMPACT_BRIEF.md",
+        "ops/ScatterBlockUpdate/STATE.md"
+      ]
+    },
+    "SelectiveScan": {
+      "op_name": "SelectiveScan",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 14,
+      "current_std_score": 53.0533,
+      "current_hid_score": 40.4737,
+      "top1_std_score": 56.63,
+      "top1_hid_score": 49.05,
+      "top1_lang": "AscendC",
+      "std_gap_to_top1": 3.5767,
+      "hid_gap_to_top1": 8.5763,
+      "total_gap_to_top1": 12.153,
+      "perf_points_lost_of_60": 39.925,
+      "estimated_recoverable_std_pts": 13.97,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 13,
+        "HBM_BW_OR_TAIL_SPLIT": 7,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`13/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`7` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/SelectiveScan/RESULT.md",
+        "ops/SelectiveScan/COMPACT_BRIEF.md",
+        "ops/SelectiveScan/STATE.md"
+      ]
+    },
+    "Softmax": {
+      "op_name": "Softmax",
+      "archetype": "reduction",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 19,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 3,
+      "current_std_score": 55.0282,
+      "current_hid_score": 54.8851,
+      "top1_std_score": 67.09,
+      "top1_hid_score": 62.57,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.0618,
+      "hid_gap_to_top1": 7.6849,
+      "total_gap_to_top1": 19.7467,
+      "perf_points_lost_of_60": 38.544,
+      "estimated_recoverable_std_pts": 13.49,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 7,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 13,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`2` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/Softmax/RESULT.md",
+        "ops/Softmax/COMPACT_BRIEF.md",
+        "ops/Softmax/STATE.md"
+      ]
+    },
+    "SparseFlashAttention": {
+      "op_name": "SparseFlashAttention",
+      "archetype": "attention",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 1,
+      "keep_mentions": 8,
+      "drop_mentions": 16,
+      "current_std_score": 50.9087,
+      "current_hid_score": 33.3542,
+      "top1_std_score": 63.18,
+      "top1_hid_score": 36.42,
+      "top1_lang": "AscendC",
+      "std_gap_to_top1": 12.2713,
+      "hid_gap_to_top1": 3.0658,
+      "total_gap_to_top1": 15.3371,
+      "perf_points_lost_of_60": 42.077,
+      "estimated_recoverable_std_pts": 14.73,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 12,
+        "HBM_BW_OR_TAIL_SPLIT": 5,
+        "CUBE_OFFLOAD_CANDIDATE": 3,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`12/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`4` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`6` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/SparseFlashAttention/RESULT.md",
+        "ops/SparseFlashAttention/COMPACT_BRIEF.md",
+        "ops/SparseFlashAttention/STATE.md"
+      ]
+    },
+    "SparseLightningIndexerGradKLLossEnhance": {
+      "op_name": "SparseLightningIndexerGradKLLossEnhance",
+      "archetype": "routing_scatter",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 2,
+      "current_std_score": 35.3182,
+      "current_hid_score": 38.2514,
+      "top1_std_score": 41.11,
+      "top1_hid_score": 42.34,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 5.7918,
+      "hid_gap_to_top1": 4.0886,
+      "total_gap_to_top1": 9.8804,
+      "perf_points_lost_of_60": 55.442,
+      "estimated_recoverable_std_pts": 19.4,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 20,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`7` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/SparseLightningIndexerGradKLLossEnhance/RESULT.md",
+        "ops/SparseLightningIndexerGradKLLossEnhance/COMPACT_BRIEF.md",
+        "ops/SparseLightningIndexerGradKLLossEnhance/STATE.md"
+      ]
+    },
+    "StridedSlice": {
+      "op_name": "StridedSlice",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 10,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 1,
+      "current_std_score": 58.6638,
+      "current_hid_score": 59.2633,
+      "top1_std_score": 67.68,
+      "top1_hid_score": 65.44,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 9.0162,
+      "hid_gap_to_top1": 6.1767,
+      "total_gap_to_top1": 15.1929,
+      "perf_points_lost_of_60": 35.431,
+      "estimated_recoverable_std_pts": 12.4,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 8,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 11,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 1,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`5` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/StridedSlice/RESULT.md",
+        "ops/StridedSlice/COMPACT_BRIEF.md",
+        "ops/StridedSlice/STATE.md"
+      ]
+    },
+    "SwiGlu": {
+      "op_name": "SwiGlu",
+      "archetype": "elementwise",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 0,
+      "drop_mentions": 5,
+      "current_std_score": 63.852,
+      "current_hid_score": 65.024,
+      "top1_std_score": 76.15,
+      "top1_hid_score": 76.64,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.298,
+      "hid_gap_to_top1": 11.616,
+      "total_gap_to_top1": 23.914,
+      "perf_points_lost_of_60": 36.612,
+      "estimated_recoverable_std_pts": 12.81,
+      "dominant_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 20,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ],
+      "mined_empirical_genes": [
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "Worker: `worker-14` | Primary: `SwiGlu` | Card: `<NPU_NODE> c1` (`REMOTE_CARD=1`) | Time: `2026-12-12 00:52 HKT`",
+        "Check TL-only: `python3 agents/check_tl_only.py official/zips/SwiGlu_tl_candidate.zip` -> `tilelang True triton False` / **`OK: TL-only`** (",
+        "Wheel build: `bash build.sh` -> `rc=0` (`cann_bench-0.1.0-py3-none-any.whl`)"
+      ],
+      "doc_sources": [
+        "ops/SwiGlu/RESULT.md",
+        "ops/SwiGlu/COMPACT_BRIEF.md",
+        "ops/SwiGlu/STATE.md"
+      ]
+    },
+    "TensorProgramVm": {
+      "op_name": "TensorProgramVm",
+      "archetype": "stencil_vm",
+      "profile_source": "reconstructed_from_op_docs",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 5,
+      "historical_result_files": 1,
+      "keep_mentions": 4,
+      "drop_mentions": 2,
+      "current_std_score": 33.966,
+      "current_hid_score": 0.0,
+      "top1_std_score": 42.55,
+      "top1_hid_score": 47.11,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 8.584,
+      "hid_gap_to_top1": 47.11,
+      "total_gap_to_top1": 55.694,
+      "perf_points_lost_of_60": 54.155,
+      "estimated_recoverable_std_pts": 18.95,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 15,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 1,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 4,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "AP02_BF16_FP16_CANCELLATION_FP32_ACCUM",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP04_SIMDVF_6KB_THREAD_STACK_CAP"
+      ],
+      "falsified_dead_ends": [
+        "**Verdict**: **KEEP** — Official `kernel_eval --warmup 3 --repeat 3 --torch-op-guard-mode block` passed **20/20** (`MERE=0.000000, MARE=0.00",
+        "**Score**: **`33.1579`** (`perf_score` +39.6% vs prior pure-TL `32.2618`, `+0.6631` above online `32.4948`; report `tensorprogramvm_eval_202",
+        "**Deliverable**: `official/zips/TensorProgramVm_tl_candidate.zip` (4 files, MD5 `60df84e0e53fee4243e73e1871e8cb69`)."
+      ],
+      "doc_sources": [
+        "ops/TensorProgramVm/RESULT.md",
+        "ops/TensorProgramVm/COMPACT_BRIEF.md",
+        "ops/TensorProgramVm/STATE.md"
+      ]
+    },
+    "TopK": {
+      "op_name": "TopK",
+      "archetype": "sort_select",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 8,
+      "drop_mentions": 1,
+      "current_std_score": 40.2796,
+      "current_hid_score": 35.1623,
+      "top1_std_score": 52.4,
+      "top1_hid_score": 47.12,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.1204,
+      "hid_gap_to_top1": 11.9577,
+      "total_gap_to_top1": 24.0781,
+      "perf_points_lost_of_60": 51.756,
+      "estimated_recoverable_std_pts": 18.11,
+      "dominant_bottleneck": "UB_SPILL_OR_SYNC_STALL",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 6,
+        "MULTI_KERNEL_CHAIN": 5,
+        "HBM_BW_OR_TAIL_SPLIT": 2,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 7,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/TopK/RESULT.md",
+        "ops/TopK/COMPACT_BRIEF.md",
+        "ops/TopK/STATE.md"
+      ]
+    },
+    "Transpose": {
+      "op_name": "Transpose",
+      "archetype": "elementwise",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 36,
+      "historical_result_files": 1,
+      "keep_mentions": 2,
+      "drop_mentions": 0,
+      "current_std_score": 54.6143,
+      "current_hid_score": 53.9232,
+      "top1_std_score": 58.81,
+      "top1_hid_score": 49.71,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 4.1957,
+      "hid_gap_to_top1": 0.0,
+      "total_gap_to_top1": 4.1957,
+      "perf_points_lost_of_60": 39.186,
+      "estimated_recoverable_std_pts": 13.72,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 12,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 8,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "G03_CONTRACT_INPLACE_2N_ELISION"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`9` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**：",
+        "`transpose_19`: 丢 **`-2.49`分** (`ps=0.171`) | `5.46us` vs `t_hw=0.51us` (`base=1.53us`) | `1-launch` `[main_kernel]`"
+      ],
+      "doc_sources": [
+        "ops/Transpose/RESULT.md",
+        "ops/Transpose/COMPACT_BRIEF.md",
+        "ops/Transpose/STATE.md"
+      ]
+    },
+    "Unique": {
+      "op_name": "Unique",
+      "archetype": "sort_select",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "DROP",
+      "tl_only_verified": true,
+      "historical_m0_files": 36,
+      "historical_result_files": 1,
+      "keep_mentions": 3,
+      "drop_mentions": 7,
+      "current_std_score": 44.099,
+      "current_hid_score": 39.8068,
+      "top1_std_score": 56.58,
+      "top1_hid_score": 45.42,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 12.481,
+      "hid_gap_to_top1": 5.6132,
+      "total_gap_to_top1": 18.0942,
+      "perf_points_lost_of_60": 48.758,
+      "estimated_recoverable_std_pts": 17.07,
+      "dominant_bottleneck": "MULTI_KERNEL_CHAIN",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 0,
+        "MULTI_KERNEL_CHAIN": 20,
+        "HBM_BW_OR_TAIL_SPLIT": 0,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP05_CONDITIONAL_THREADSYNC_HOIST_RACE"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`20/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L",
+        "🎯 **小算例派发底噪告警（`6` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`10` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/Unique/RESULT.md",
+        "ops/Unique/COMPACT_BRIEF.md",
+        "ops/Unique/STATE.md"
+      ]
+    },
+    "UnsortedSegmentSum": {
+      "op_name": "UnsortedSegmentSum",
+      "archetype": "sort_select",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 1,
+      "historical_result_files": 1,
+      "keep_mentions": 5,
+      "drop_mentions": 3,
+      "current_std_score": 46.709,
+      "current_hid_score": 38.5374,
+      "top1_std_score": 56.28,
+      "top1_hid_score": 43.53,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 9.571,
+      "hid_gap_to_top1": 4.9926,
+      "total_gap_to_top1": 14.5636,
+      "perf_points_lost_of_60": 47.659,
+      "estimated_recoverable_std_pts": 16.68,
+      "dominant_bottleneck": "LAUNCH_TAX_BOUND",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 9,
+        "MULTI_KERNEL_CHAIN": 0,
+        "HBM_BW_OR_TAIL_SPLIT": 5,
+        "CUBE_OFFLOAD_CANDIDATE": 0,
+        "UB_SPILL_OR_SYNC_STALL": 6,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G12_ALGORITHMIC_STRENGTH_REDUCTION_BINARY_SIMD",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G07_HALO_ZERO_BARRIER_DECOUPLED_SIMD"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G08_UB_HISTOGRAM_RADIX_SELECT",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD"
+      ],
+      "falsified_dead_ends": [
+        "🎯 **小算例派发底噪告警（`8` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！",
+        "**失分 Top-6 靶向算例（优先围绕以下 case 设计 Stage-1 快筛）**："
+      ],
+      "doc_sources": [
+        "ops/UnsortedSegmentSum/RESULT.md",
+        "ops/UnsortedSegmentSum/COMPACT_BRIEF.md",
+        "ops/UnsortedSegmentSum/STATE.md"
+      ]
+    },
+    "WeightQuantBatchMatmul": {
+      "op_name": "WeightQuantBatchMatmul",
+      "archetype": "matmul_conv",
+      "profile_source": "case_gap_cache",
+      "latest_verdict": "KEEP",
+      "tl_only_verified": true,
+      "historical_m0_files": 2,
+      "historical_result_files": 5,
+      "keep_mentions": 2,
+      "drop_mentions": 0,
+      "current_std_score": 64.0103,
+      "current_hid_score": 67.3404,
+      "top1_std_score": 71.51,
+      "top1_hid_score": 71.9,
+      "top1_lang": "TL",
+      "std_gap_to_top1": 7.4997,
+      "hid_gap_to_top1": 4.5596,
+      "total_gap_to_top1": 12.0593,
+      "perf_points_lost_of_60": 30.842,
+      "estimated_recoverable_std_pts": 10.79,
+      "dominant_bottleneck": "CUBE_OFFLOAD_CANDIDATE",
+      "bottleneck_histogram": {
+        "LAUNCH_TAX_BOUND": 2,
+        "MULTI_KERNEL_CHAIN": 5,
+        "HBM_BW_OR_TAIL_SPLIT": 6,
+        "CUBE_OFFLOAD_CANDIDATE": 7,
+        "UB_SPILL_OR_SYNC_STALL": 0,
+        "SATURATED_NEAR_TOP1": 0
+      },
+      "triggered_genes": [
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"
+      ],
+      "mined_empirical_genes": [
+        "G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "G03_CONTRACT_INPLACE_2N_ELISION",
+        "G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "G11_SEGMENT_CSR_TWO_STAGE_REDUCTION",
+        "G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "AP03_IEEE_NAN_INF_OOB_INDEX_BEFORE_LOAD",
+        "AP06_ZERO_LENGTH_DEGENERATE_SHAPE_EARLY_EXIT"
+      ],
+      "falsified_dead_ends": [
+        "⚡ **多核启动税告警（`5/20` 例发射 >=2 个 device kernel）**：平台 `elapsed_us` 等于所有 `device_kernels` 之和！消除 `pack/pad/crop/merge` 辅助核（改 1-Launch 核内联或 128MB L2",
+        "🎯 **小算例派发底噪告警（`2` 个重失分例 `t_hw<=1.5us` 却耗时 `3.5~24us`）**：严禁小 shape 硬上满 64 核或重型 Cube 预处理！对小数据量动态收缩 `grid = min(64, needed_blocks)`（1~8 核）并走 1-",
+        "🚀 **重算例算力/访存瓶颈（`1` 例 `us>25` 且远离 `t_hw`）**：乘加/卷积/门控/注意力必须切入 32-AIC Cube `T.gemm_v0` + L1 双缓冲；Scatter/Segment 改按目标块逆向分核 + 128MB L2 无锁单写！"
+      ],
+      "doc_sources": [
+        "ops/WeightQuantBatchMatmul/RESULT.md",
+        "ops/WeightQuantBatchMatmul/COMPACT_BRIEF.md",
+        "ops/WeightQuantBatchMatmul/STATE.md"
+      ]
+    }
+  }
+}

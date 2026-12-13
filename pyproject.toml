@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autotango"
+version = "1.0.0"
+description = "面向昇腾 NPU 的语言无关算子自动生成与递归自我进化（RSI）底座（支持 TileLang / Triton / AscendNPU-IR）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = []
+keywords = ["ascend", "npu", "tilelang", "triton", "bishengir", "mlir", "rsi", "operator-generation"]
+
+[project.scripts]
+autotango = "autotango.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["autotango*"]
+
+[tool.setuptools.package-data]
+"autotango.assets" = ["*.json", "*.jsonl"]
