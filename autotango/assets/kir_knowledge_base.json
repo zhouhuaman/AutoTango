@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 242,
+  "total_atoms": 243,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 20
+    "rsi_crystallized": 21
   },
   "atoms": [
     {
@@ -101,11 +101,11 @@
         }
       },
       "posterior": {
-        "alpha": 51.65,
-        "beta": 11.3,
-        "wins": 79,
-        "trials": 91,
-        "win_rate": 0.8205,
+        "alpha": 52.65,
+        "beta": 12.3,
+        "wins": 80,
+        "trials": 93,
+        "win_rate": 0.8106,
         "expected_gain_range_pct": [
           0.5,
           13.37
@@ -253,10 +253,10 @@
       },
       "posterior": {
         "alpha": 52.8,
-        "beta": 18.3,
+        "beta": 20.3,
         "wins": 86,
-        "trials": 105,
-        "win_rate": 0.7426,
+        "trials": 107,
+        "win_rate": 0.7223,
         "expected_gain_range_pct": [
           0.5,
           24.53
@@ -526,11 +526,11 @@
         }
       },
       "posterior": {
-        "alpha": 66.9,
-        "beta": 15.15,
-        "wins": 99,
-        "trials": 114,
-        "win_rate": 0.8154,
+        "alpha": 67.9,
+        "beta": 17.15,
+        "wins": 100,
+        "trials": 117,
+        "win_rate": 0.7984,
         "expected_gain_range_pct": [
           0.59,
           6.88
@@ -680,11 +680,11 @@
         }
       },
       "posterior": {
-        "alpha": 26.4,
+        "alpha": 27.4,
         "beta": 5.15,
-        "wins": 36,
-        "trials": 41,
-        "win_rate": 0.8368,
+        "wins": 37,
+        "trials": 42,
+        "win_rate": 0.8418,
         "expected_gain_range_pct": [
           0.59,
           32.69
@@ -800,10 +800,10 @@
       },
       "posterior": {
         "alpha": 43.8,
-        "beta": 11.3,
+        "beta": 12.3,
         "wins": 75,
-        "trials": 87,
-        "win_rate": 0.7949,
+        "trials": 88,
+        "win_rate": 0.7807,
         "expected_gain_range_pct": [
           2.04,
           50.85
@@ -1950,14 +1950,14 @@
         }
       },
       "posterior": {
-        "alpha": 61.35,
-        "beta": 13.0,
-        "wins": 77,
-        "trials": 89,
-        "win_rate": 0.8252,
+        "alpha": 63.35,
+        "beta": 15.0,
+        "wins": 79,
+        "trials": 93,
+        "win_rate": 0.8086,
         "expected_gain_range_pct": [
           0.0,
-          11.06
+          9.95
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -1996,7 +1996,8 @@
           "ApplyRotaryPosEmb",
           "Unique",
           "MLA",
-          "Scatter"
+          "Scatter",
+          "ROIAlign"
         ]
       }
     },
@@ -14801,11 +14802,11 @@
         }
       },
       "posterior": {
-        "alpha": 34.7,
-        "beta": 13.0,
-        "wins": 32,
-        "trials": 44,
-        "win_rate": 0.7275,
+        "alpha": 35.7,
+        "beta": 14.0,
+        "wins": 33,
+        "trials": 46,
+        "win_rate": 0.7183,
         "expected_gain_range_pct": [
           0.5,
           8.06
@@ -14829,7 +14830,8 @@
           "GridSampler3D",
           "TensorProgramVm",
           "Scatter",
-          "DynamicQuant"
+          "DynamicQuant",
+          "AttentionResidual"
         ]
       }
     },
@@ -22624,6 +22626,89 @@
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-E00552D1",
+      "title": "Worker Battle-Proven `ROIAlign` Pattern: FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/ROIAlign/KIR-RSI-WKR-E00552D1",
+        "target_ops": [
+          "ROIAlign"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from ROIAlign worker KEEP (AB delta=+0.60 pts, gain=+5.0%): FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ROIAlign: FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ROIAlign: FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ROIAlign: FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "ROIAlign"
         ]
       }
     }

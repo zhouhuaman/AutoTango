@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 26,
-  "total_learned_antipatterns": 23,
+  "total_proven_trajectories": 27,
+  "total_learned_antipatterns": 26,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 4,
@@ -10,7 +10,7 @@
     "elementwise": 2,
     "reduction": 3,
     "attention": 3,
-    "stencil_vm": 2
+    "stencil_vm": 3
   },
   "proven_trajectories": [
     {
@@ -548,6 +548,22 @@
       ],
       "speedup_pct": 5.36,
       "timestamp": "2026-12-14T10:22:15Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_59761d1846",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.39,
+      "timestamp": "2026-12-14T10:26:46Z"
     }
   ],
   "learned_antipatterns": [
@@ -780,6 +796,36 @@
       "forbidden_signature": "ScatterBlockUpdate:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=ScatterBlockUpdate | model=gpt-6.3-astra | tl_used=True | 20/20=59.8279 | AB Δ=-9.3783分 (旧 69.2062 → 新 59.8279) | zip=officia",
       "timestamp": "2026-12-14T09:47:19Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d45950f97a",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LSTM:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LSTM | tl_used=True (100% TL-only) | 20/20=N/A (Stage-2 kernel_eval timeout@720s on node34 c3) | AB=N/A (baseline 38.4168 unt",
+      "timestamp": "2026-12-14T10:49:35Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_9156927f07",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 新包20/20得分=未取回 | AB Δ分=N/A | zip=official/zips/Conv2D_tl_candidate.zip（保留 v11，历史 20/20=45.55）",
+      "timestamp": "2026-12-14T13:48:50Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2e803d4479",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (blocked: 00003 agy-eval-c1 CANN 9.1.0 vs /tl TileLang 0.1.15 ABI mismatch) | AB Δ=N/A | zip=official/zips/E",
+      "timestamp": "2026-12-14T14:10:17Z"
     }
   ]
 }
