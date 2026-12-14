@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 27,
-  "total_learned_antipatterns": 35,
+  "total_proven_trajectories": 28,
+  "total_learned_antipatterns": 37,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 4,
     "sort_select": 4,
     "norm_quant": 3,
-    "elementwise": 2,
+    "elementwise": 3,
     "reduction": 3,
     "attention": 3,
     "stencil_vm": 3
@@ -564,6 +564,28 @@
       ],
       "speedup_pct": 2.39,
       "timestamp": "2026-12-14T10:26:46Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_64646d4fbd",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 19.96,
+      "timestamp": "2026-12-14T21:17:00Z"
     }
   ],
   "learned_antipatterns": [
@@ -916,6 +938,26 @@
       "forbidden_signature": "FftConv:ablated_route",
       "diagnostic_reason": "DROP | tl_used=True (100% pure TL 0.1.15, OK: TL-only) | 20/20=保留旧包历史 Std 49.3839 / Hid 39.0878 | AB Δ分=0 | zip=official/zips/FftConv_tl_can",
       "timestamp": "2026-12-14T20:38:09Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2acc081699",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=38.22 (cur=40.01) | AB Δ=-1.79 | zip=official/zips/EngramGateFusion_tl_candidate.zip",
+      "timestamp": "2026-12-14T21:24:19Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_64b894553d",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=preserved r185 (online Std=52.4363 Hid=35.7369 0-fail) | AB Δ=+0.112pt (<+0.30pt bar, Top-5 heavy 0%) | official",
+      "timestamp": "2026-12-14T21:57:55Z"
     }
   ]
 }
