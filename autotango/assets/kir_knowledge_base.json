@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 244,
+  "total_atoms": 246,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 22
+    "rsi_crystallized": 24
   },
   "atoms": [
     {
@@ -101,14 +101,14 @@
         }
       },
       "posterior": {
-        "alpha": 53.95,
+        "alpha": 54.95,
         "beta": 15.3,
-        "wins": 81,
-        "trials": 97,
-        "win_rate": 0.7791,
+        "wins": 82,
+        "trials": 98,
+        "win_rate": 0.7822,
         "expected_gain_range_pct": [
           0.5,
-          19.96
+          17.96
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -252,11 +252,11 @@
         }
       },
       "posterior": {
-        "alpha": 54.1,
-        "beta": 28.3,
-        "wins": 87,
-        "trials": 116,
-        "win_rate": 0.6566,
+        "alpha": 55.1,
+        "beta": 29.3,
+        "wins": 88,
+        "trials": 118,
+        "win_rate": 0.6528,
         "expected_gain_range_pct": [
           0.5,
           22.08
@@ -526,14 +526,14 @@
         }
       },
       "posterior": {
-        "alpha": 67.9,
+        "alpha": 71.5,
         "beta": 24.15,
-        "wins": 100,
-        "trials": 124,
-        "win_rate": 0.7376,
+        "wins": 103,
+        "trials": 127,
+        "win_rate": 0.7475,
         "expected_gain_range_pct": [
           0.59,
-          6.88
+          41.73
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1156,14 +1156,14 @@
         }
       },
       "posterior": {
-        "alpha": 34.15,
+        "alpha": 37.75,
         "beta": 6.15,
-        "wins": 46,
-        "trials": 52,
-        "win_rate": 0.8474,
+        "wins": 49,
+        "trials": 55,
+        "win_rate": 0.8599,
         "expected_gain_range_pct": [
           0.5,
-          17.43
+          41.73
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1189,7 +1189,8 @@
           "WeightQuantBatchMatmul",
           "Softmax",
           "Conv3DBackpropFilter",
-          "CrossEntropyLoss"
+          "CrossEntropyLoss",
+          "Gather"
         ]
       }
     },
@@ -1950,14 +1951,14 @@
         }
       },
       "posterior": {
-        "alpha": 64.65,
+        "alpha": 69.25,
         "beta": 23.0,
-        "wins": 80,
-        "trials": 102,
-        "win_rate": 0.7376,
+        "wins": 84,
+        "trials": 106,
+        "win_rate": 0.7507,
         "expected_gain_range_pct": [
           0.0,
-          19.96
+          37.56
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14601,11 +14602,11 @@
         }
       },
       "posterior": {
-        "alpha": 16.8,
+        "alpha": 17.8,
         "beta": 11.0,
-        "wins": 15,
-        "trials": 25,
-        "win_rate": 0.6043,
+        "wins": 16,
+        "trials": 26,
+        "win_rate": 0.6181,
         "expected_gain_range_pct": [
           0.59,
           25.51
@@ -14802,14 +14803,14 @@
         }
       },
       "posterior": {
-        "alpha": 37.0,
-        "beta": 22.0,
-        "wins": 34,
-        "trials": 55,
-        "win_rate": 0.6271,
+        "alpha": 40.6,
+        "beta": 23.0,
+        "wins": 37,
+        "trials": 59,
+        "win_rate": 0.6384,
         "expected_gain_range_pct": [
           0.5,
-          19.96
+          41.73
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14832,7 +14833,8 @@
           "Scatter",
           "DynamicQuant",
           "AttentionResidual",
-          "Gcd"
+          "Gcd",
+          "LactTttChunk"
         ]
       }
     },
@@ -22802,6 +22804,185 @@
         ],
         "evidence_ops": [
           "Gcd"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-20C5AE0A",
+      "title": "Worker Battle-Proven `Gather` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Gather/KIR-RSI-WKR-20C5AE0A",
+        "target_ops": [
+          "Gather"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Gather worker KEEP (AB delta=+10.43 pts, gain=+41.7%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), TargetOrderSingleMTE3, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Gather: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Gather: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Gather: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.8,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8529,
+        "expected_gain_range_pct": [
+          29.21,
+          46.94
+        ],
+        "evidence_ops": [
+          "Gather"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-E3A0B927",
+      "title": "Worker Battle-Proven `StridedSlice` Pattern: SubWaveDynamicGrid(1..8) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/StridedSlice/KIR-RSI-WKR-E3A0B927",
+        "target_ops": [
+          "StridedSlice"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from StridedSlice worker KEEP (AB delta=+1.81 pts, gain=+7.2%): SubWaveDynamicGrid(1..8), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: SubWaveDynamicGrid(1..8) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: SubWaveDynamicGrid(1..8) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: SubWaveDynamicGrid(1..8) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          5.07,
+          9.06
+        ],
+        "evidence_ops": [
+          "StridedSlice"
         ]
       }
     }

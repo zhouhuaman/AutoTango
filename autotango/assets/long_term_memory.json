@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 28,
+  "total_proven_trajectories": 30,
   "total_learned_antipatterns": 37,
   "archetype_trajectory_counts": {
-    "routing_scatter": 5,
+    "routing_scatter": 7,
     "matmul_conv": 4,
     "sort_select": 4,
     "norm_quant": 3,
@@ -586,6 +586,46 @@
       ],
       "speedup_pct": 19.96,
       "timestamp": "2026-12-14T21:17:00Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f3b8ce808a",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 41.73,
+      "timestamp": "2026-12-14T22:06:21Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f3ac833e8a",
+      "archetype": "routing_scatter",
+      "source_op": "StridedSlice",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 7.25,
+      "timestamp": "2026-12-14T22:32:39Z"
     }
   ],
   "learned_antipatterns": [
