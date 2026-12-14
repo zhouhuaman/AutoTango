@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 22,
-  "total_learned_antipatterns": 10,
+  "total_proven_trajectories": 23,
+  "total_learned_antipatterns": 12,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 3,
@@ -9,7 +9,8 @@
     "norm_quant": 2,
     "elementwise": 2,
     "reduction": 3,
-    "attention": 3
+    "attention": 3,
+    "stencil_vm": 1
   },
   "proven_trajectories": [
     {
@@ -467,6 +468,32 @@
       ],
       "speedup_pct": 8.51,
       "timestamp": "2026-12-14T06:16:18Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_2bd4ef4a88",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "speedup_pct": 2.72,
+      "timestamp": "2026-12-14T07:01:24Z"
     }
   ],
   "learned_antipatterns": [
@@ -569,6 +596,26 @@
       "forbidden_signature": "ScatterBlockUpdate:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=ScatterBlockUpdate | tl_used=True (100% Pure TL 0.1.15) | 20/20=62.5628 (acc=20/20) | Δ=-16.17 vs tl_cand 78.7315 (-6.80 vs l",
       "timestamp": "2026-12-14T06:40:05Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_0ae5b96508",
+      "archetype": "sort_select",
+      "source_op": "TopK",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TopK:ablated_route",
+      "diagnostic_reason": "DROP | TopK | model=gpt-6.3-astra | tl_used=True | 20/20=39.1585 | AB Δ分=+0.3725 | zip=official/zips/TopK_tl_candidate.zip（保留 r242）",
+      "timestamp": "2026-12-14T07:16:45Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_743af64a2f",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | Conv2D 纯 TileLang 0.1.15 (v13 攻坚实验) | tl_used=True | 20/20=35.44 (19/20 PASS, 保留现有最优 v11=45.55) | AB Δ分=-10.11 (vs v11) | zip=officia",
+      "timestamp": "2026-12-14T07:40:11Z"
     }
   ]
 }

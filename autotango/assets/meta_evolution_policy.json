@@ -71,17 +71,17 @@
     },
     "matmul_conv": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.2938,
-        "regime_subtree_crossover": 0.2424,
-        "regime_split_mutate": 0.2371,
-        "occam_prune_mutate": 0.2267
+        "kir_guided_mutate": 0.2878,
+        "regime_subtree_crossover": 0.2444,
+        "regime_split_mutate": 0.2392,
+        "occam_prune_mutate": 0.2286
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 14,
+          "trials": 15,
           "keeps": 7,
-          "ema_gain_pct": 42.035,
-          "success_rate": 0.5
+          "ema_gain_pct": 37.831,
+          "success_rate": 0.4667
         },
         "regime_subtree_crossover": {
           "trials": 2,
@@ -207,17 +207,17 @@
     },
     "sort_select": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.2011,
-        "regime_subtree_crossover": 0.2742,
-        "regime_split_mutate": 0.2683,
-        "occam_prune_mutate": 0.2564
+        "kir_guided_mutate": 0.1901,
+        "regime_subtree_crossover": 0.278,
+        "regime_split_mutate": 0.272,
+        "occam_prune_mutate": 0.26
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 13,
+          "trials": 14,
           "keeps": 8,
-          "ema_gain_pct": 3.274,
-          "success_rate": 0.6154
+          "ema_gain_pct": 2.947,
+          "success_rate": 0.5714
         },
         "regime_subtree_crossover": {
           "trials": 2,
@@ -241,17 +241,17 @@
     },
     "stencil_vm": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.2382,
-        "regime_subtree_crossover": 0.2618,
-        "regime_split_mutate": 0.2559,
-        "occam_prune_mutate": 0.2441
+        "kir_guided_mutate": 0.2342,
+        "regime_subtree_crossover": 0.2631,
+        "regime_split_mutate": 0.2572,
+        "occam_prune_mutate": 0.2455
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 6,
-          "keeps": 3,
-          "ema_gain_pct": 11.34,
-          "success_rate": 0.5
+          "trials": 7,
+          "keeps": 4,
+          "ema_gain_pct": 8.754,
+          "success_rate": 0.5714
         },
         "regime_subtree_crossover": {
           "trials": 2,
