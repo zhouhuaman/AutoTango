@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 22,
-  "total_learned_antipatterns": 8,
+  "total_learned_antipatterns": 10,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 3,
@@ -549,6 +549,26 @@
       "forbidden_signature": "MhcSinkhorn:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 Std=60.1986 | AB ΔStd=+1.5591 (58.6395→60.1986) | zip=official/zips/MhcSinkhorn_tl_candida",
       "timestamp": "2026-12-14T06:09:37Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_87fcfceb7a",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=100% (OK: TL-only) | 20/20=旧包历史 Std 49.3839，新包未终验 | AB Δ分=N/A（保留原包，分数变动 0） | zip=official/zips/FftConv_",
+      "timestamp": "2026-12-14T06:34:47Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d58470a208",
+      "archetype": "routing_scatter",
+      "source_op": "ScatterBlockUpdate",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ScatterBlockUpdate:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=ScatterBlockUpdate | tl_used=True (100% Pure TL 0.1.15) | 20/20=62.5628 (acc=20/20) | Δ=-16.17 vs tl_cand 78.7315 (-6.80 vs l",
+      "timestamp": "2026-12-14T06:40:05Z"
     }
   ]
 }
