@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 27,
-  "total_learned_antipatterns": 26,
+  "total_learned_antipatterns": 35,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 4,
@@ -826,6 +826,96 @@
       "forbidden_signature": "EngramGateFusion:ablated_route",
       "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (blocked: 00003 agy-eval-c1 CANN 9.1.0 vs /tl TileLang 0.1.15 ABI mismatch) | AB Δ=N/A | zip=official/zips/E",
       "timestamp": "2026-12-14T14:10:17Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d628ebbe24",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=未取回（旧包历史 45.55） | AB Δ分=N/A | zip=official/zips/Conv2D_tl_candidate.zip（原包保留）",
+      "timestamp": "2026-12-14T14:12:13Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e55a3951a4",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (node03 c3 container agy-eval-c3 removed mid-run -> No such container: agy-eval-c0; r185 preserved: online S",
+      "timestamp": "2026-12-14T14:14:49Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_45084834a4",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (00003 c1 blocked: agy-eval-c1/c0 removed, only external di_v2_d running; r185 preserved: online Std=52.4363",
+      "timestamp": "2026-12-14T14:18:20Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_b33a8d2463",
+      "archetype": "routing_scatter",
+      "source_op": "StridedSlice",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "StridedSlice:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (blocked: 00003 c2 missing agy-eval-c2/c0 container & all 8 NPUs occupied by di_v2_d) | AB Δ=N/A | zip=offic",
+      "timestamp": "2026-12-14T14:18:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_9177cb8b0c",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GQA:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=GQA | model=gpt-6.3-astra（任务标签） | tl_used=True（源码，未上板） | 20/20 得分=N/A | AB Δ分=N/A | zip=official/zips/GQA_tl_candidate.zip（原包",
+      "timestamp": "2026-12-14T14:22:26Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ff002fc52a",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gcd:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20 (preserved prior Eq3=83.60) | AB: +0.00 pt (BLOCKED: 00003 c3 eval container absent & NPU 3 100% occupied) | zip",
+      "timestamp": "2026-12-14T14:25:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e4790896b9",
+      "archetype": "attention",
+      "source_op": "SelectiveScan",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SelectiveScan:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=SelectiveScan | model=gpt-6.3-astra | tl_used=True (源码，未上板) | 20/20=N/A | AB Δ分=N/A | zip=official/zips/SelectiveScan_tl_cand",
+      "timestamp": "2026-12-14T14:32:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_74df9f5fbc",
+      "archetype": "matmul_conv",
+      "source_op": "WeightQuantBatchMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "WeightQuantBatchMatmul:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=WeightQuantBatchMatmul | model=gpt-6.3-astra | tl_used=True | 20/20 得分=N/A | AB Δ分=N/A | zip=official/zips/WeightQuantBatchMa",
+      "timestamp": "2026-12-14T18:00:54Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e985e76fbc",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True (100% pure TL 0.1.15, OK: TL-only) | 20/20=保留旧包历史 Std 49.3839 / Hid 39.0878 | AB Δ分=0 | zip=official/zips/FftConv_tl_can",
+      "timestamp": "2026-12-14T20:38:09Z"
     }
   ]
 }
