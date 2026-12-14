@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 239,
+  "total_atoms": 240,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 17
+    "rsi_crystallized": 18
   },
   "atoms": [
     {
@@ -252,11 +252,11 @@
         }
       },
       "posterior": {
-        "alpha": 48.8,
-        "beta": 11.3,
-        "wins": 82,
-        "trials": 94,
-        "win_rate": 0.812,
+        "alpha": 49.8,
+        "beta": 13.3,
+        "wins": 83,
+        "trials": 97,
+        "win_rate": 0.7892,
         "expected_gain_range_pct": [
           0.5,
           24.53
@@ -526,11 +526,11 @@
         }
       },
       "posterior": {
-        "alpha": 62.9,
-        "beta": 10.15,
-        "wins": 95,
-        "trials": 105,
-        "win_rate": 0.8611,
+        "alpha": 63.9,
+        "beta": 11.15,
+        "wins": 96,
+        "trials": 107,
+        "win_rate": 0.8514,
         "expected_gain_range_pct": [
           0.59,
           9.43
@@ -800,10 +800,10 @@
       },
       "posterior": {
         "alpha": 40.8,
-        "beta": 9.3,
+        "beta": 10.3,
         "wins": 72,
-        "trials": 82,
-        "win_rate": 0.8144,
+        "trials": 83,
+        "win_rate": 0.7984,
         "expected_gain_range_pct": [
           2.04,
           50.85
@@ -1047,11 +1047,11 @@
         }
       },
       "posterior": {
-        "alpha": 19.65,
+        "alpha": 20.65,
         "beta": 6.15,
-        "wins": 25,
-        "trials": 31,
-        "win_rate": 0.7616,
+        "wins": 26,
+        "trials": 32,
+        "win_rate": 0.7705,
         "expected_gain_range_pct": [
           0.5,
           51.17
@@ -1156,11 +1156,11 @@
         }
       },
       "posterior": {
-        "alpha": 33.15,
-        "beta": 5.15,
-        "wins": 45,
-        "trials": 50,
-        "win_rate": 0.8655,
+        "alpha": 34.15,
+        "beta": 6.15,
+        "wins": 46,
+        "trials": 52,
+        "win_rate": 0.8474,
         "expected_gain_range_pct": [
           0.5,
           17.43
@@ -1950,14 +1950,14 @@
         }
       },
       "posterior": {
-        "alpha": 56.05,
-        "beta": 6.0,
-        "wins": 72,
-        "trials": 77,
-        "win_rate": 0.9033,
+        "alpha": 58.35,
+        "beta": 10.0,
+        "wins": 74,
+        "trials": 83,
+        "win_rate": 0.8537,
         "expected_gain_range_pct": [
           0.0,
-          7.42
+          11.06
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -1995,7 +1995,8 @@
           "UnsortedSegmentSum",
           "ApplyRotaryPosEmb",
           "Unique",
-          "MLA"
+          "MLA",
+          "Scatter"
         ]
       }
     },
@@ -14600,10 +14601,10 @@
       },
       "posterior": {
         "alpha": 13.8,
-        "beta": 6.0,
+        "beta": 10.0,
         "wins": 12,
-        "trials": 17,
-        "win_rate": 0.697,
+        "trials": 21,
+        "win_rate": 0.5798,
         "expected_gain_range_pct": [
           0.59,
           25.51
@@ -14800,14 +14801,14 @@
         }
       },
       "posterior": {
-        "alpha": 26.4,
-        "beta": 7.0,
-        "wins": 24,
-        "trials": 30,
-        "win_rate": 0.7904,
+        "alpha": 28.7,
+        "beta": 8.0,
+        "wins": 26,
+        "trials": 33,
+        "win_rate": 0.782,
         "expected_gain_range_pct": [
           0.5,
-          7.2
+          11.06
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14825,7 +14826,9 @@
           "UnsortedSegmentSum",
           "MoeReRouting",
           "MLA",
-          "GridSampler3D"
+          "GridSampler3D",
+          "TensorProgramVm",
+          "Scatter"
         ]
       }
     },
@@ -22359,6 +22362,93 @@
         ],
         "evidence_ops": [
           "GridSampler3D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-D1DBC65C",
+      "title": "Worker Battle-Proven `TensorProgramVm` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/TensorProgramVm/KIR-RSI-WKR-D1DBC65C",
+        "target_ops": [
+          "TensorProgramVm"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from TensorProgramVm worker KEEP (AB delta=+2.76 pts, gain=+11.1%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          7.74,
+          13.83
+        ],
+        "evidence_ops": [
+          "TensorProgramVm"
         ]
       }
     }

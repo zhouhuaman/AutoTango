@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 23,
-  "total_learned_antipatterns": 12,
+  "total_proven_trajectories": 24,
+  "total_learned_antipatterns": 16,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
     "matmul_conv": 3,
@@ -10,7 +10,7 @@
     "elementwise": 2,
     "reduction": 3,
     "attention": 3,
-    "stencil_vm": 1
+    "stencil_vm": 2
   },
   "proven_trajectories": [
     {
@@ -494,6 +494,24 @@
       ],
       "speedup_pct": 2.72,
       "timestamp": "2026-12-14T07:01:24Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_43994947da",
+      "archetype": "stencil_vm",
+      "source_op": "TensorProgramVm",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 11.06,
+      "timestamp": "2026-12-14T07:53:22Z"
     }
   ],
   "learned_antipatterns": [
@@ -616,6 +634,46 @@
       "forbidden_signature": "Conv2D:ablated_route",
       "diagnostic_reason": "DROP | Conv2D 纯 TileLang 0.1.15 (v13 攻坚实验) | tl_used=True | 20/20=35.44 (19/20 PASS, 保留现有最优 v11=45.55) | AB Δ分=-10.11 (vs v11) | zip=officia",
       "timestamp": "2026-12-14T07:40:11Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ba6f6e01fd",
+      "archetype": "attention",
+      "source_op": "SelectiveScan",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SelectiveScan:ablated_route",
+      "diagnostic_reason": "DROP | SATURATED | tl_used=True | 20/20=N/A (保留 w01r2: mean 53.4011 / warm 53.6659, Δ=0.0000) | zip=official/zips/SelectiveScan_tl_candidate",
+      "timestamp": "2026-12-14T07:53:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_154a15ea17",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ROIAlign:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True (100% TL-only, preserved r208) | 20/20 PASS (NEW=35.6175 vs OLD r208=36.1636 on <NPU_NODE> c1, 18/18 hidden) | AB Δ=-0.5",
+      "timestamp": "2026-12-14T07:57:06Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5d00feabcc",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LactTttChunk:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True（试验源码，主核 JIT 失败） | 20/20 得分=N/A（未终验） | AB Δ分=N/A | zip=official/zips/LactTttChunk_r208_tl_candidate",
+      "timestamp": "2026-12-14T08:18:15Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_c37cb47731",
+      "archetype": "matmul_conv",
+      "source_op": "DepthwiseConv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DepthwiseConv2D:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True (100% Pure TileLang 0.1.15) | 20/20 PASS (NEW 46.8933 vs Incumbent 48.1491 on c1 --no-freq-boost; Incumbent boosted Std=",
+      "timestamp": "2026-12-14T08:42:14Z"
     }
   ]
 }
