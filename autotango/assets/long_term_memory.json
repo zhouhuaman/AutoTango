@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 24,
-  "total_learned_antipatterns": 16,
+  "total_proven_trajectories": 26,
+  "total_learned_antipatterns": 23,
   "archetype_trajectory_counts": {
     "routing_scatter": 5,
-    "matmul_conv": 3,
+    "matmul_conv": 4,
     "sort_select": 4,
-    "norm_quant": 2,
+    "norm_quant": 3,
     "elementwise": 2,
     "reduction": 3,
     "attention": 3,
@@ -512,6 +512,42 @@
       ],
       "speedup_pct": 11.06,
       "timestamp": "2026-12-14T07:53:22Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_36aaeef111",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 2.53,
+      "timestamp": "2026-12-14T08:47:28Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_adbff83633",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmulSwigluQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 5.36,
+      "timestamp": "2026-12-14T10:22:15Z"
     }
   ],
   "learned_antipatterns": [
@@ -674,6 +710,76 @@
       "forbidden_signature": "DepthwiseConv2D:ablated_route",
       "diagnostic_reason": "DROP | tl_used=True (100% Pure TileLang 0.1.15) | 20/20 PASS (NEW 46.8933 vs Incumbent 48.1491 on c1 --no-freq-boost; Incumbent boosted Std=",
       "timestamp": "2026-12-14T08:42:14Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1e2ddc655f",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gather:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True (OK: TL-only, Pure TileLang 0.1.15) | 20/20 (preserved 59.1218; untested due to <NPU_NODE> SSH block) | AB Δ=N/A | offic",
+      "timestamp": "2026-12-14T09:12:13Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_489c1be25e",
+      "archetype": "reduction",
+      "source_op": "LinearCrossEntropy",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LinearCrossEntropy:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LinearCrossEntropy | model=gpt-6.3-astra | tl_used=True (0.1.15) | 20/20 未达，17/20 59.2671 | AB Δ分=N/A（较归档 99.2052 低 39.9381） ",
+      "timestamp": "2026-12-14T09:13:43Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_40782d9fe0",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (Stage-2 infra SSH banner timeout on <NPU_NODE>) | AB Δ=N/A (official zip untouched: 43.27) | zip=official/z",
+      "timestamp": "2026-12-14T09:15:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a16fea9f10",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Dilation2D:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20 (preserved online Std=53.3222 / Hid=52.1564, 0 hidden fail) | AB Δ分: N/A (<NPU_NODE> sshd banner hang block) | z",
+      "timestamp": "2026-12-14T09:24:33Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_9649500864",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (<NPU_NODE> SSH banner timeout; r185 preserved: Std=52.5620 / online Std=52.4363 Hid=35.7369 0-fail) | AB Δ=",
+      "timestamp": "2026-12-14T09:33:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d0278ed5bc",
+      "archetype": "routing_scatter",
+      "source_op": "StridedSlice",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "StridedSlice:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=N/A (blocked: <NPU_NODE> c2 SSH banner timeout) | AB Δ=N/A | zip=official/zips/StridedSlice_tl_candidate.zip",
+      "timestamp": "2026-12-14T09:35:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ab17b72edf",
+      "archetype": "routing_scatter",
+      "source_op": "ScatterBlockUpdate",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ScatterBlockUpdate:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=ScatterBlockUpdate | model=gpt-6.3-astra | tl_used=True | 20/20=59.8279 | AB Δ=-9.3783分 (旧 69.2062 → 新 59.8279) | zip=officia",
+      "timestamp": "2026-12-14T09:47:19Z"
     }
   ]
 }

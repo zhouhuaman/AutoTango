@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 240,
+  "total_atoms": 242,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 18
+    "rsi_crystallized": 20
   },
   "atoms": [
     {
@@ -102,10 +102,10 @@
       },
       "posterior": {
         "alpha": 51.65,
-        "beta": 8.3,
+        "beta": 11.3,
         "wins": 79,
-        "trials": 88,
-        "win_rate": 0.8616,
+        "trials": 91,
+        "win_rate": 0.8205,
         "expected_gain_range_pct": [
           0.5,
           13.37
@@ -252,11 +252,11 @@
         }
       },
       "posterior": {
-        "alpha": 49.8,
-        "beta": 13.3,
-        "wins": 83,
-        "trials": 97,
-        "win_rate": 0.7892,
+        "alpha": 52.8,
+        "beta": 18.3,
+        "wins": 86,
+        "trials": 105,
+        "win_rate": 0.7426,
         "expected_gain_range_pct": [
           0.5,
           24.53
@@ -526,14 +526,14 @@
         }
       },
       "posterior": {
-        "alpha": 63.9,
-        "beta": 11.15,
-        "wins": 96,
-        "trials": 107,
-        "win_rate": 0.8514,
+        "alpha": 66.9,
+        "beta": 15.15,
+        "wins": 99,
+        "trials": 114,
+        "win_rate": 0.8154,
         "expected_gain_range_pct": [
           0.59,
-          9.43
+          6.88
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -799,11 +799,11 @@
         }
       },
       "posterior": {
-        "alpha": 40.8,
-        "beta": 10.3,
-        "wins": 72,
-        "trials": 83,
-        "win_rate": 0.7984,
+        "alpha": 43.8,
+        "beta": 11.3,
+        "wins": 75,
+        "trials": 87,
+        "win_rate": 0.7949,
         "expected_gain_range_pct": [
           2.04,
           50.85
@@ -1950,11 +1950,11 @@
         }
       },
       "posterior": {
-        "alpha": 58.35,
-        "beta": 10.0,
-        "wins": 74,
-        "trials": 83,
-        "win_rate": 0.8537,
+        "alpha": 61.35,
+        "beta": 13.0,
+        "wins": 77,
+        "trials": 89,
+        "win_rate": 0.8252,
         "expected_gain_range_pct": [
           0.0,
           11.06
@@ -14600,11 +14600,11 @@
         }
       },
       "posterior": {
-        "alpha": 13.8,
+        "alpha": 16.8,
         "beta": 10.0,
-        "wins": 12,
-        "trials": 21,
-        "win_rate": 0.5798,
+        "wins": 15,
+        "trials": 24,
+        "win_rate": 0.6269,
         "expected_gain_range_pct": [
           0.59,
           25.51
@@ -14801,14 +14801,14 @@
         }
       },
       "posterior": {
-        "alpha": 28.7,
-        "beta": 8.0,
-        "wins": 26,
-        "trials": 33,
-        "win_rate": 0.782,
+        "alpha": 34.7,
+        "beta": 13.0,
+        "wins": 32,
+        "trials": 44,
+        "win_rate": 0.7275,
         "expected_gain_range_pct": [
           0.5,
-          11.06
+          8.06
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14828,7 +14828,8 @@
           "MLA",
           "GridSampler3D",
           "TensorProgramVm",
-          "Scatter"
+          "Scatter",
+          "DynamicQuant"
         ]
       }
     },
@@ -22449,6 +22450,180 @@
         ],
         "evidence_ops": [
           "TensorProgramVm"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-0E18D570",
+      "title": "Worker Battle-Proven `DynamicQuant` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/DynamicQuant/KIR-RSI-WKR-0E18D570",
+        "target_ops": [
+          "DynamicQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from DynamicQuant worker KEEP (AB delta=+0.63 pts, gain=+5.0%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.77,
+          5.62
+        ],
+        "evidence_ops": [
+          "DynamicQuant"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-1B0445D3",
+      "title": "Worker Battle-Proven `GroupedMatmulSwigluQuant` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GroupedMatmulSwigluQuant/KIR-RSI-WKR-1B0445D3",
+        "target_ops": [
+          "GroupedMatmulSwigluQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from GroupedMatmulSwigluQuant worker KEEP (AB delta=+1.34 pts, gain=+5.4%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.75,
+          6.7
+        ],
+        "evidence_ops": [
+          "GroupedMatmulSwigluQuant"
         ]
       }
     }
