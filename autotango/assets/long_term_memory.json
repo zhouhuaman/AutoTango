@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 94,
-  "total_learned_antipatterns": 89,
+  "total_proven_trajectories": 96,
+  "total_learned_antipatterns": 92,
   "archetype_trajectory_counts": {
-    "routing_scatter": 15,
+    "routing_scatter": 16,
     "matmul_conv": 16,
     "sort_select": 10,
-    "norm_quant": 7,
+    "norm_quant": 8,
     "elementwise": 7,
     "reduction": 8,
     "attention": 18,
@@ -1909,6 +1909,48 @@
       ],
       "speedup_pct": 1.74,
       "timestamp": "2026-12-15T20:20:21Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b4759aa6df",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 7.13,
+      "timestamp": "2026-12-15T20:41:04Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_d5abf5f8b0",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.68,
+      "timestamp": "2026-12-15T21:11:53Z"
     }
   ],
   "learned_antipatterns": [
@@ -2801,6 +2843,36 @@
       "forbidden_signature": "DepthwiseConv2D:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=DepthwiseConv2D | model=gpt-6.3-astra | tl_used=True (TileLang 0.1.15) | 20/20=51.1913 | AB Δ=-0.2795 | zip=official/zips/Dep",
       "timestamp": "2026-12-15T20:15:00Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d77250faf0",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=SparseFlashAttention | model=gpt-6.3-astra | tl_used=True | 20/20=52.8135 | AB Δ=-0.1827 | official/zips/SparseFlashAttention",
+      "timestamp": "2026-12-15T20:26:30Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_69a94f6122",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LactTttChunk:ablated_route",
+      "diagnostic_reason": "KEEP | PRIMARY=LactTttChunk | model=gpt-6.3-astra | tl_used=True | 20/20=68.3519 | AB Δ=+0.6996 | zip=official/zips/LactTttChunk_tl_candidat",
+      "timestamp": "2026-12-15T21:11:57Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e7d3feda29",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Exp:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 NEW 67.9356 vs OLD 67.4664 | AB Δ=+0.4692 | zip=official/zips/Exp_tl_candidate.zip",
+      "timestamp": "2026-12-15T21:27:25Z"
     }
   ]
 }
