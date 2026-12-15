@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 30,
-  "total_learned_antipatterns": 37,
+  "total_proven_trajectories": 31,
+  "total_learned_antipatterns": 38,
   "archetype_trajectory_counts": {
-    "routing_scatter": 7,
+    "routing_scatter": 8,
     "matmul_conv": 4,
     "sort_select": 4,
     "norm_quant": 3,
@@ -626,6 +626,24 @@
       ],
       "speedup_pct": 7.25,
       "timestamp": "2026-12-14T22:32:39Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_9c628e5267",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 6.79,
+      "timestamp": "2026-12-15T01:42:53Z"
     }
   ],
   "learned_antipatterns": [
@@ -998,6 +1016,16 @@
       "forbidden_signature": "SparseFlashAttention:ablated_route",
       "diagnostic_reason": "DROP | tl_used=True | 20/20=preserved r185 (online Std=52.4363 Hid=35.7369 0-fail) | AB Δ=+0.112pt (<+0.30pt bar, Top-5 heavy 0%) | official",
       "timestamp": "2026-12-14T21:57:55Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_7f4c93e5e3",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "KEEP | PRIMARY=Conv2D | model=gpt-6.3-astra | tl_used=True | 20/20 得分=42.1242 | AB Δ分=+2.7449（39.3793→42.1242） | zip=official/zips/Conv2D_tl",
+      "timestamp": "2026-12-15T01:39:59Z"
     }
   ]
 }
