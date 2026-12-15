@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 296,
+  "total_atoms": 297,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 74
+    "rsi_crystallized": 75
   },
   "atoms": [
     {
@@ -254,10 +254,10 @@
       },
       "posterior": {
         "alpha": 65.0,
-        "beta": 36.3,
+        "beta": 37.3,
         "wins": 97,
-        "trials": 134,
-        "win_rate": 0.6417,
+        "trials": 135,
+        "win_rate": 0.6354,
         "expected_gain_range_pct": [
           0.5,
           16.46
@@ -1966,14 +1966,14 @@
         }
       },
       "posterior": {
-        "alpha": 128.95,
+        "alpha": 130.25,
         "beta": 61.5,
-        "wins": 138,
-        "trials": 197,
-        "win_rate": 0.6771,
+        "wins": 139,
+        "trials": 198,
+        "win_rate": 0.6793,
         "expected_gain_range_pct": [
           0.0,
-          12.0
+          10.8
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14838,10 +14838,10 @@
       },
       "posterior": {
         "alpha": 100.0,
-        "beta": 44.5,
+        "beta": 45.5,
         "wins": 91,
-        "trials": 134,
-        "win_rate": 0.692,
+        "trials": 135,
+        "win_rate": 0.6873,
         "expected_gain_range_pct": [
           0.5,
           13.33
@@ -27571,6 +27571,89 @@
         ],
         "evidence_ops": [
           "UnsortedSegmentSum"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-0AF75B4A",
+      "title": "Worker Battle-Proven `GroupedMatmulSwigluQuant` Pattern: FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GroupedMatmulSwigluQuant/KIR-RSI-WKR-0AF75B4A",
+        "target_ops": [
+          "GroupedMatmulSwigluQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from GroupedMatmulSwigluQuant worker KEEP (AB delta=+2.25 pts, gain=+9.0%): FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmulSwigluQuant: FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          6.31,
+          11.27
+        ],
+        "evidence_ops": [
+          "GroupedMatmulSwigluQuant"
         ]
       }
     }
