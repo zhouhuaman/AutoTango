@@ -28,12 +28,12 @@
         "ZERO_LOOP_SINGLE_TILE"
       ],
       "falsification_rule": "Falsified if total payload > 128KB or compute intensity > 80 FLOP/B.",
-      "wins": 90,
-      "trials": 106,
-      "mean_gain_pct": 15.354,
-      "alpha": 64.55,
+      "wins": 91,
+      "trials": 107,
+      "mean_gain_pct": 15.255,
+      "alpha": 65.8,
       "beta": 15.3,
-      "posterior_win_rate": 0.8084,
+      "posterior_win_rate": 0.8113,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -156,12 +156,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 96,
-      "trials": 132,
-      "mean_gain_pct": 8.91,
-      "alpha": 64.2,
-      "beta": 35.3,
-      "posterior_win_rate": 0.6452,
+      "wins": 97,
+      "trials": 134,
+      "mean_gain_pct": 8.532,
+      "alpha": 65.45,
+      "beta": 36.3,
+      "posterior_win_rate": 0.6432,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 134,
-      "trials": 178,
-      "mean_gain_pct": 4.11,
-      "alpha": 105.7,
-      "beta": 44.75,
-      "posterior_win_rate": 0.7026,
+      "wins": 136,
+      "trials": 185,
+      "mean_gain_pct": 3.377,
+      "alpha": 108.2,
+      "beta": 49.75,
+      "posterior_win_rate": 0.685,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -614,12 +614,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 96,
-      "trials": 127,
-      "mean_gain_pct": 17.108,
-      "alpha": 67.55,
-      "beta": 30.9,
-      "posterior_win_rate": 0.6861,
+      "wins": 97,
+      "trials": 132,
+      "mean_gain_pct": 14.432,
+      "alpha": 68.8,
+      "beta": 34.9,
+      "posterior_win_rate": 0.6635,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -819,12 +819,12 @@
         "RADIX_CONTIGUOUS_BUCKET_EMIT"
       ],
       "falsification_rule": "Falsified for tiny N <= 1024 where register/UB branchless bitonic network is faster.",
-      "wins": 31,
-      "trials": 41,
-      "mean_gain_pct": 30.47,
-      "alpha": 25.9,
+      "wins": 32,
+      "trials": 42,
+      "mean_gain_pct": 29.661,
+      "alpha": 26.9,
       "beta": 10.15,
-      "posterior_win_rate": 0.7184,
+      "posterior_win_rate": 0.726,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -1274,12 +1274,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 25,
-      "trials": 26,
-      "mean_gain_pct": 8.252,
-      "alpha": 24.9,
+      "wins": 26,
+      "trials": 27,
+      "mean_gain_pct": 8.156,
+      "alpha": 26.15,
       "beta": 2.0,
-      "posterior_win_rate": 0.9257,
+      "posterior_win_rate": 0.929,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -1293,7 +1293,8 @@
         "MlaProlog",
         "EngramGateFusion",
         "ROIAlign",
-        "UnsortedSegmentSum"
+        "UnsortedSegmentSum",
+        "QuantMatmul"
       ],
       "projections": {
         "tilelang": {
@@ -1561,12 +1562,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 134,
-      "trials": 190,
-      "mean_gain_pct": 2.705,
-      "alpha": 125.45,
-      "beta": 57.6,
-      "posterior_win_rate": 0.6853,
+      "wins": 138,
+      "trials": 197,
+      "mean_gain_pct": 2.455,
+      "alpha": 129.95,
+      "beta": 60.6,
+      "posterior_win_rate": 0.682,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -1618,7 +1619,8 @@
         "GQA",
         "SparseLightningIndexerGradKLLossEnhance",
         "TopK",
-        "DynamicQuant"
+        "DynamicQuant",
+        "LSTM"
       ],
       "projections": {
         "tilelang": {

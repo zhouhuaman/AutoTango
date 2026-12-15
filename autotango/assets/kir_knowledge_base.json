@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 292,
+  "total_atoms": 296,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 70
+    "rsi_crystallized": 74
   },
   "atoms": [
     {
@@ -101,14 +101,14 @@
         }
       },
       "posterior": {
-        "alpha": 63.85,
+        "alpha": 64.85,
         "beta": 15.3,
-        "wins": 90,
-        "trials": 106,
-        "win_rate": 0.8067,
+        "wins": 91,
+        "trials": 107,
+        "win_rate": 0.8091,
         "expected_gain_range_pct": [
           0.5,
-          15.97
+          14.37
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -253,14 +253,14 @@
         }
       },
       "posterior": {
-        "alpha": 64.0,
-        "beta": 35.3,
-        "wins": 96,
-        "trials": 132,
-        "win_rate": 0.6445,
+        "alpha": 65.0,
+        "beta": 36.3,
+        "wins": 97,
+        "trials": 134,
+        "win_rate": 0.6417,
         "expected_gain_range_pct": [
           0.5,
-          18.29
+          16.46
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -527,14 +527,14 @@
         }
       },
       "posterior": {
-        "alpha": 104.9,
-        "beta": 45.65,
-        "wins": 134,
-        "trials": 178,
-        "win_rate": 0.6968,
+        "alpha": 106.9,
+        "beta": 50.65,
+        "wins": 136,
+        "trials": 185,
+        "win_rate": 0.6785,
         "expected_gain_range_pct": [
           0.5,
-          8.5
+          6.89
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -805,14 +805,14 @@
         }
       },
       "posterior": {
-        "alpha": 67.5,
-        "beta": 31.8,
-        "wins": 96,
-        "trials": 127,
-        "win_rate": 0.6798,
+        "alpha": 68.5,
+        "beta": 35.8,
+        "wins": 97,
+        "trials": 132,
+        "win_rate": 0.6568,
         "expected_gain_range_pct": [
           0.5,
-          19.38
+          17.44
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1053,14 +1053,14 @@
         }
       },
       "posterior": {
-        "alpha": 25.95,
+        "alpha": 26.95,
         "beta": 10.15,
-        "wins": 31,
-        "trials": 41,
-        "win_rate": 0.7188,
+        "wins": 32,
+        "trials": 42,
+        "win_rate": 0.7264,
         "expected_gain_range_pct": [
           0.5,
-          30.22
+          27.2
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1619,14 +1619,14 @@
         }
       },
       "posterior": {
-        "alpha": 24.0,
+        "alpha": 25.0,
         "beta": 2.0,
-        "wins": 25,
-        "trials": 26,
-        "win_rate": 0.9231,
+        "wins": 26,
+        "trials": 27,
+        "win_rate": 0.9259,
         "expected_gain_range_pct": [
           0.96,
-          14.57
+          13.11
         ],
         "evidence_ops": [
           "Gcd",
@@ -1639,7 +1639,8 @@
           "MlaProlog",
           "EngramGateFusion",
           "ROIAlign",
-          "UnsortedSegmentSum"
+          "UnsortedSegmentSum",
+          "QuantMatmul"
         ]
       }
     },
@@ -1965,14 +1966,14 @@
         }
       },
       "posterior": {
-        "alpha": 124.95,
-        "beta": 58.5,
-        "wins": 134,
-        "trials": 190,
-        "win_rate": 0.6811,
+        "alpha": 128.95,
+        "beta": 61.5,
+        "wins": 138,
+        "trials": 197,
+        "win_rate": 0.6771,
         "expected_gain_range_pct": [
           0.0,
-          18.29
+          12.0
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -2023,7 +2024,8 @@
           "GQA",
           "SparseLightningIndexerGradKLLossEnhance",
           "TopK",
-          "DynamicQuant"
+          "DynamicQuant",
+          "LSTM"
         ]
       }
     },
@@ -14835,14 +14837,14 @@
         }
       },
       "posterior": {
-        "alpha": 97.0,
+        "alpha": 100.0,
         "beta": 44.5,
-        "wins": 88,
-        "trials": 131,
-        "win_rate": 0.6855,
+        "wins": 91,
+        "trials": 134,
+        "win_rate": 0.692,
         "expected_gain_range_pct": [
           0.5,
-          18.29
+          13.33
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14888,7 +14890,8 @@
           "ROIAlign",
           "StridedSlice",
           "FlashAttentionScoreGradEnhance",
-          "TopK"
+          "TopK",
+          "LSTM"
         ]
       }
     },
@@ -27208,6 +27211,366 @@
         ],
         "evidence_ops": [
           "Exp"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-DF94D0C0",
+      "title": "Worker Battle-Proven `Scatter` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Scatter/KIR-RSI-WKR-DF94D0C0",
+        "target_ops": [
+          "Scatter"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Scatter worker KEEP (AB delta=+0.93 pts, gain=+5.0%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Scatter"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-368152B9",
+      "title": "Worker Battle-Proven `LSTM` Pattern: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LSTM/KIR-RSI-WKR-368152B9",
+        "target_ops": [
+          "LSTM"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LSTM worker KEEP (AB delta=+1.60 pts, gain=+6.4%): OutputL2NormalFVPairing, SubWaveDynamicGrid(1..8), SingleLaunchDAGFusion, PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.47,
+          7.99
+        ],
+        "evidence_ops": [
+          "LSTM"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-907382A9",
+      "title": "Worker Battle-Proven `QuantMatmul` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/QuantMatmul/KIR-RSI-WKR-907382A9",
+        "target_ops": [
+          "QuantMatmul"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from QuantMatmul worker KEEP (AB delta=+1.44 pts, gain=+5.8%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.02,
+          7.19
+        ],
+        "evidence_ops": [
+          "QuantMatmul"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-CE887A8A",
+      "title": "Worker Battle-Proven `UnsortedSegmentSum` Pattern: UBHistogramRadixBucket(256) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/UnsortedSegmentSum/KIR-RSI-WKR-CE887A8A",
+        "target_ops": [
+          "UnsortedSegmentSum"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "UBHistogramRadixBucket(256)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from UnsortedSegmentSum worker KEEP (AB delta=+1.14 pts, gain=+5.0%): UBHistogramRadixBucket(256), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on UnsortedSegmentSum: UBHistogramRadixBucket(256) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on UnsortedSegmentSum: UBHistogramRadixBucket(256) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on UnsortedSegmentSum: UBHistogramRadixBucket(256) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "UnsortedSegmentSum"
         ]
       }
     }
