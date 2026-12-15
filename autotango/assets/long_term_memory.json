@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 70,
-  "total_learned_antipatterns": 77,
+  "total_proven_trajectories": 76,
+  "total_learned_antipatterns": 79,
   "archetype_trajectory_counts": {
     "routing_scatter": 13,
-    "matmul_conv": 12,
+    "matmul_conv": 13,
     "sort_select": 7,
-    "norm_quant": 6,
+    "norm_quant": 7,
     "elementwise": 5,
     "reduction": 7,
-    "attention": 10,
-    "stencil_vm": 6,
+    "attention": 13,
+    "stencil_vm": 7,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -1409,6 +1409,134 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-15T13:46:33Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_14500c2d4d",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SIMDInt32ToInt8PK4Store",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-04-INT8_PK4_B32_PACK_STORE",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 15.97,
+      "timestamp": "2026-12-15T14:27:40Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_95d2d64551",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.0,
+      "timestamp": "2026-12-15T14:28:17Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_db0f9f83d3",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.37,
+      "timestamp": "2026-12-15T14:35:58Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_2d933b2613",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 40.32,
+      "timestamp": "2026-12-15T14:47:52Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_516c03b6c5",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 10.46,
+      "timestamp": "2026-12-15T14:51:34Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_084102a84d",
+      "archetype": "matmul_conv",
+      "source_op": "DepthwiseConv2D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.72,
+      "timestamp": "2026-12-15T15:02:51Z"
     }
   ],
   "learned_antipatterns": [
@@ -2181,6 +2309,26 @@
       "forbidden_signature": "MoeGatingTopKSoftmax:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MoeGatingTopKSoftmax | model=gpt-6.3-astra | tl_used=True | 20/20=52.4180 | AB Δ分=+1.2970（同窗18例折算） | 较历史54.44低2.0220分 | zip=o",
       "timestamp": "2026-12-15T13:54:33Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_91650dce98",
+      "archetype": "matmul_conv",
+      "source_op": "MhcPostGrad",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcPostGrad:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MhcPostGrad | model=Gemini 4 Neon | tl_used=True | 20/20=本轮未验（保留历史 20/20=49.5520，线上 Std 47.0338 / Hid 49.0983，Hidden挂例=0） | A",
+      "timestamp": "2026-12-15T13:59:32Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_54f8104e4e",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GQA:ablated_route",
+      "diagnostic_reason": "已证伪的 TL 0.1.15 硬件/编译器约束（禁止后续重复尝试）：",
+      "timestamp": "2026-12-15T14:33:05Z"
     }
   ]
 }
