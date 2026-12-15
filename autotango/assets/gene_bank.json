@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 126,
-      "trials": 162,
-      "mean_gain_pct": 4.948,
-      "alpha": 97.45,
+      "wins": 128,
+      "trials": 164,
+      "mean_gain_pct": 4.891,
+      "alpha": 99.45,
       "beta": 36.55,
-      "posterior_win_rate": 0.7272,
+      "posterior_win_rate": 0.7313,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
