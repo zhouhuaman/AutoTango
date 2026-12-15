@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 93,
-  "total_learned_antipatterns": 86,
+  "total_proven_trajectories": 94,
+  "total_learned_antipatterns": 89,
   "archetype_trajectory_counts": {
     "routing_scatter": 15,
     "matmul_conv": 16,
@@ -9,7 +9,7 @@
     "norm_quant": 7,
     "elementwise": 7,
     "reduction": 8,
-    "attention": 17,
+    "attention": 18,
     "stencil_vm": 9,
     "gather_scatter": 1,
     "scan": 1,
@@ -1891,6 +1891,24 @@
       ],
       "speedup_pct": 8.19,
       "timestamp": "2026-12-15T19:07:06Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_ae9fac37a3",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.74,
+      "timestamp": "2026-12-15T20:20:21Z"
     }
   ],
   "learned_antipatterns": [
@@ -2753,6 +2771,36 @@
       "forbidden_signature": "GQA:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=GQA | model=gpt-6.3-astra | tl_used=True | 20/20 得分=61.4316（旧 62.9794） | AB Δ=-1.5479（新−旧） | zip=official/zips/GQA_tl_candida",
       "timestamp": "2026-12-15T18:55:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3f3783ef93",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=FftConv | model=gpt-6.3-astra | tl_used=True (TileLang 0.1.15) | 20/20=53.1032 (旧包 50.9079) | AB Δ=+2.1952 | zip=official/zip",
+      "timestamp": "2026-12-15T19:31:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_c5b1c6b751",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Dilation2D:ablated_route",
+      "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=57.1570（旧 20/20 56.1689） | AB Δ=+0.9881 | zip=official/zips/Dilation2D_tl_candidate.zip",
+      "timestamp": "2026-12-15T19:34:43Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_884be54fc1",
+      "archetype": "matmul_conv",
+      "source_op": "DepthwiseConv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DepthwiseConv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=DepthwiseConv2D | model=gpt-6.3-astra | tl_used=True (TileLang 0.1.15) | 20/20=51.1913 | AB Δ=-0.2795 | zip=official/zips/Dep",
+      "timestamp": "2026-12-15T20:15:00Z"
     }
   ]
 }

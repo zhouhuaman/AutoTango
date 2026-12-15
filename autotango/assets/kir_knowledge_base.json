@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 300,
+  "total_atoms": 301,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 78
+    "rsi_crystallized": 79
   },
   "atoms": [
     {
@@ -528,10 +528,10 @@
       },
       "posterior": {
         "alpha": 109.9,
-        "beta": 51.65,
+        "beta": 54.65,
         "wins": 139,
-        "trials": 189,
-        "win_rate": 0.6803,
+        "trials": 191,
+        "win_rate": 0.6679,
         "expected_gain_range_pct": [
           0.5,
           5.02
@@ -805,14 +805,14 @@
         }
       },
       "posterior": {
-        "alpha": 71.5,
-        "beta": 38.3,
-        "wins": 100,
-        "trials": 137,
-        "win_rate": 0.6512,
+        "alpha": 73.5,
+        "beta": 40.3,
+        "wins": 102,
+        "trials": 141,
+        "win_rate": 0.6459,
         "expected_gain_range_pct": [
           0.5,
-          12.72
+          10.3
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1163,10 +1163,10 @@
       },
       "posterior": {
         "alpha": 43.05,
-        "beta": 9.15,
+        "beta": 11.15,
         "wins": 54,
-        "trials": 63,
-        "win_rate": 0.8247,
+        "trials": 65,
+        "win_rate": 0.7943,
         "expected_gain_range_pct": [
           0.5,
           27.38
@@ -1620,10 +1620,10 @@
       },
       "posterior": {
         "alpha": 30.3,
-        "beta": 3.0,
+        "beta": 7.0,
         "wins": 31,
-        "trials": 33,
-        "win_rate": 0.9099,
+        "trials": 36,
+        "win_rate": 0.8123,
         "expected_gain_range_pct": [
           0.5,
           8.19
@@ -1970,14 +1970,14 @@
         }
       },
       "posterior": {
-        "alpha": 136.55,
-        "beta": 64.0,
-        "wins": 145,
-        "trials": 206,
-        "win_rate": 0.6809,
+        "alpha": 138.55,
+        "beta": 70.0,
+        "wins": 147,
+        "trials": 213,
+        "win_rate": 0.6643,
         "expected_gain_range_pct": [
           0.0,
-          8.19
+          6.63
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14842,10 +14842,10 @@
       },
       "posterior": {
         "alpha": 105.3,
-        "beta": 45.5,
+        "beta": 48.5,
         "wins": 96,
-        "trials": 140,
-        "win_rate": 0.6983,
+        "trials": 142,
+        "win_rate": 0.6847,
         "expected_gain_range_pct": [
           0.5,
           8.19
@@ -27933,6 +27933,93 @@
         ],
         "evidence_ops": [
           "Dilation2D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-DB6E8D57",
+      "title": "Worker Battle-Proven `LSTM` Pattern: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LSTM/KIR-RSI-WKR-DB6E8D57",
+        "target_ops": [
+          "LSTM"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LSTM worker KEEP (AB delta=+0.43 pts, gain=+5.0%): EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.22,
+          5.62
+        ],
+        "evidence_ops": [
+          "LSTM"
         ]
       }
     }
