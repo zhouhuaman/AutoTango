@@ -1,16 +1,20 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 61,
-  "total_learned_antipatterns": 69,
+  "total_proven_trajectories": 63,
+  "total_learned_antipatterns": 70,
   "archetype_trajectory_counts": {
     "routing_scatter": 11,
     "matmul_conv": 12,
     "sort_select": 6,
-    "norm_quant": 5,
+    "norm_quant": 6,
     "elementwise": 3,
-    "reduction": 5,
+    "reduction": 6,
     "attention": 10,
-    "stencil_vm": 5
+    "stencil_vm": 5,
+    "gather_scatter": 1,
+    "scan": 1,
+    "conv_gemm": 1,
+    "sort_radix": 1
   },
   "proven_trajectories": [
     {
@@ -1176,10 +1180,7 @@
       "applied_kir_atoms": [
         "KIR-RSI-ZY-04"
       ],
-      "speedup_ratio": 4.8,
-      "score_before": 36.05,
-      "score_after": 40.67,
-      "verified_20_20": true,
+      "speedup_pct": 0.0,
       "timestamp": "2026-12-09T12:00:00Z"
     },
     {
@@ -1195,10 +1196,7 @@
       "applied_kir_atoms": [
         "KIR-RSI-ZY-02"
       ],
-      "speedup_ratio": 1.0,
-      "score_before": 32.98,
-      "score_after": 35.1,
-      "verified_20_20": true,
+      "speedup_pct": 0.0,
       "timestamp": "2026-11-29T12:00:00Z"
     },
     {
@@ -1215,10 +1213,7 @@
       "applied_kir_atoms": [
         "KIR-RSI-ZY-06"
       ],
-      "speedup_ratio": 2.05,
-      "score_before": 39.44,
-      "score_after": 39.54,
-      "verified_20_20": true,
+      "speedup_pct": 0.0,
       "timestamp": "2026-12-07T12:00:00Z"
     },
     {
@@ -1236,11 +1231,50 @@
       "applied_kir_atoms": [
         "KIR-RSI-ZY-01"
       ],
-      "speedup_ratio": 3.3,
-      "score_before": 40.93,
-      "score_after": 41.88,
-      "verified_20_20": true,
+      "speedup_pct": 0.0,
       "timestamp": "2026-12-08T12:00:00Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b0ca65a4df",
+      "archetype": "reduction",
+      "source_op": "LinearCrossEntropy",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 18.74,
+      "timestamp": "2026-12-15T09:28:53Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b4eb417a71",
+      "archetype": "norm_quant",
+      "source_op": "RmsNorm",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.24,
+      "timestamp": "2026-12-15T09:47:36Z"
     }
   ],
   "learned_antipatterns": [
@@ -1933,6 +1967,16 @@
       "forbidden_signature": "MLA:probe_wide_ub_via_import_tilelang",
       "diagnostic_reason": "Probing wide-UB stack via `import tilelang` misclassifies stock BiShengIR hidden/local runners (2031616-bit UB cap), causing Dn>=384 64x64 online attention to overflow UB.",
       "timestamp": "2026-12-10T12:00:00Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_11f71593c1",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Exp:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True (TileLang 0.1.15) | 20/20 新 61.0908 vs 旧 61.4696 (20/20) | AB Δ=-0.3788 分 | zip=official/zips/Exp_",
+      "timestamp": "2026-12-15T09:30:12Z"
     }
   ]
 }

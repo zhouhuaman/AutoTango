@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 274,
+  "total_atoms": 277,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 45
+    "rsi_crystallized": 55
   },
   "atoms": [
     {
@@ -527,14 +527,14 @@
         }
       },
       "posterior": {
-        "alpha": 93.0,
+        "alpha": 94.3,
         "beta": 35.15,
-        "wins": 123,
-        "trials": 157,
-        "win_rate": 0.7257,
+        "wins": 124,
+        "trials": 158,
+        "win_rate": 0.7285,
         "expected_gain_range_pct": [
           0.5,
-          19.19
+          18.74
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -591,7 +591,8 @@
           "Unique",
           "UnsortedSegmentSum",
           "WeightQuantBatchMatmul",
-          "Exp"
+          "Exp",
+          "LinearCrossEntropy"
         ]
       }
     },
@@ -802,14 +803,14 @@
         }
       },
       "posterior": {
-        "alpha": 59.3,
+        "alpha": 60.6,
         "beta": 26.3,
-        "wins": 89,
-        "trials": 115,
-        "win_rate": 0.6928,
+        "wins": 90,
+        "trials": 116,
+        "win_rate": 0.6974,
         "expected_gain_range_pct": [
           0.5,
-          23.69
+          21.32
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1159,14 +1160,14 @@
         }
       },
       "posterior": {
-        "alpha": 38.75,
+        "alpha": 40.75,
         "beta": 6.15,
-        "wins": 50,
-        "trials": 56,
-        "win_rate": 0.863,
+        "wins": 52,
+        "trials": 58,
+        "win_rate": 0.8689,
         "expected_gain_range_pct": [
           0.5,
-          41.73
+          33.8
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1193,7 +1194,8 @@
           "Softmax",
           "Conv3DBackpropFilter",
           "CrossEntropyLoss",
-          "Gather"
+          "Gather",
+          "RmsNorm"
         ]
       }
     },
@@ -1954,14 +1956,14 @@
         }
       },
       "posterior": {
-        "alpha": 99.95,
-        "beta": 45.0,
-        "wins": 112,
-        "trials": 155,
-        "win_rate": 0.6895,
+        "alpha": 104.25,
+        "beta": 46.0,
+        "wins": 116,
+        "trials": 160,
+        "win_rate": 0.6938,
         "expected_gain_range_pct": [
           0.0,
-          13.99
+          15.18
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14819,14 +14821,14 @@
         }
       },
       "posterior": {
-        "alpha": 70.6,
+        "alpha": 74.9,
         "beta": 35.5,
-        "wins": 64,
-        "trials": 98,
-        "win_rate": 0.6654,
+        "wins": 68,
+        "trials": 102,
+        "win_rate": 0.6784,
         "expected_gain_range_pct": [
           0.5,
-          17.27
+          15.18
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -25555,6 +25557,276 @@
         ],
         "evidence_ops": [
           "MLA"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-854676FB",
+      "title": "Worker Battle-Proven `MlaProlog` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/MlaProlog/KIR-RSI-WKR-854676FB",
+        "target_ops": [
+          "MlaProlog"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from MlaProlog worker KEEP (AB delta=+0.57 pts, gain=+5.0%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on MlaProlog: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on MlaProlog: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on MlaProlog: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "MlaProlog"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-F307E0CD",
+      "title": "Worker Battle-Proven `LinearCrossEntropy` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LinearCrossEntropy/KIR-RSI-WKR-F307E0CD",
+        "target_ops": [
+          "LinearCrossEntropy"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LinearCrossEntropy worker KEEP (AB delta=+4.68 pts, gain=+18.7%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on LinearCrossEntropy: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on LinearCrossEntropy: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on LinearCrossEntropy: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          13.12,
+          23.42
+        ],
+        "evidence_ops": [
+          "LinearCrossEntropy"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-DAAB945E",
+      "title": "Worker Battle-Proven `RmsNorm` Pattern: OutputL2NormalFVPairing + TargetOrderSingleMTE3 + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/RmsNorm/KIR-RSI-WKR-DAAB945E",
+        "target_ops": [
+          "RmsNorm"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from RmsNorm worker KEEP (AB delta=+0.56 pts, gain=+5.0%): OutputL2NormalFVPairing, TargetOrderSingleMTE3, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on RmsNorm: OutputL2NormalFVPairing + TargetOrderSingleMTE3 + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on RmsNorm: OutputL2NormalFVPairing + TargetOrderSingleMTE3 + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on RmsNorm: OutputL2NormalFVPairing + TargetOrderSingleMTE3 + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.57,
+          5.62
+        ],
+        "evidence_ops": [
+          "RmsNorm"
         ]
       }
     }

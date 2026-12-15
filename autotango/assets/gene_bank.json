@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 123,
-      "trials": 157,
-      "mean_gain_pct": 5.163,
-      "alpha": 93.95,
+      "wins": 124,
+      "trials": 158,
+      "mean_gain_pct": 5.272,
+      "alpha": 95.2,
       "beta": 34.55,
-      "posterior_win_rate": 0.7311,
+      "posterior_win_rate": 0.7337,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -447,7 +447,8 @@
         "Unique",
         "UnsortedSegmentSum",
         "WeightQuantBatchMatmul",
-        "Exp"
+        "Exp",
+        "LinearCrossEntropy"
       ],
       "projections": {
         "tilelang": {
@@ -611,12 +612,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 89,
-      "trials": 115,
-      "mean_gain_pct": 20.085,
-      "alpha": 59.55,
+      "wins": 90,
+      "trials": 116,
+      "mean_gain_pct": 20.07,
+      "alpha": 60.8,
       "beta": 25.7,
-      "posterior_win_rate": 0.6985,
+      "posterior_win_rate": 0.7029,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -903,12 +904,12 @@
         "TARGET_ORDER_SINGLE_MTE3"
       ],
       "falsification_rule": "Falsified if inner contiguous dimension >= 128B already yields 90%+ MTE bandwidth.",
-      "wins": 50,
-      "trials": 56,
-      "mean_gain_pct": 18.246,
-      "alpha": 39.15,
+      "wins": 52,
+      "trials": 58,
+      "mean_gain_pct": 17.63,
+      "alpha": 41.15,
       "beta": 6.15,
-      "posterior_win_rate": 0.8642,
+      "posterior_win_rate": 0.87,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -936,7 +937,8 @@
         "Softmax",
         "Conv3DBackpropFilter",
         "CrossEntropyLoss",
-        "Gather"
+        "Gather",
+        "RmsNorm"
       ],
       "projections": {
         "tilelang": {
@@ -1550,12 +1552,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 112,
-      "trials": 155,
-      "mean_gain_pct": 2.134,
-      "alpha": 100.95,
-      "beta": 44.4,
-      "posterior_win_rate": 0.6945,
+      "wins": 116,
+      "trials": 160,
+      "mean_gain_pct": 2.19,
+      "alpha": 105.2,
+      "beta": 45.4,
+      "posterior_win_rate": 0.6985,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
