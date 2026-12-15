@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 120,
-      "trials": 152,
-      "mean_gain_pct": 5.716,
-      "alpha": 90.95,
-      "beta": 32.55,
-      "posterior_win_rate": 0.7364,
+      "wins": 123,
+      "trials": 157,
+      "mean_gain_pct": 5.163,
+      "alpha": 93.95,
+      "beta": 34.55,
+      "posterior_win_rate": 0.7311,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -611,12 +611,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 88,
-      "trials": 112,
-      "mean_gain_pct": 22.041,
-      "alpha": 58.55,
-      "beta": 23.7,
-      "posterior_win_rate": 0.7119,
+      "wins": 89,
+      "trials": 115,
+      "mean_gain_pct": 20.085,
+      "alpha": 59.55,
+      "beta": 25.7,
+      "posterior_win_rate": 0.6985,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -816,12 +816,12 @@
         "RADIX_CONTIGUOUS_BUCKET_EMIT"
       ],
       "falsification_rule": "Falsified for tiny N <= 1024 where register/UB branchless bitonic network is faster.",
-      "wins": 26,
-      "trials": 33,
-      "mean_gain_pct": 36.891,
-      "alpha": 20.65,
+      "wins": 27,
+      "trials": 34,
+      "mean_gain_pct": 35.542,
+      "alpha": 21.65,
       "beta": 7.15,
-      "posterior_win_rate": 0.7428,
+      "posterior_win_rate": 0.7517,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -1550,12 +1550,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 106,
-      "trials": 145,
-      "mean_gain_pct": 2.378,
-      "alpha": 94.45,
-      "beta": 40.4,
-      "posterior_win_rate": 0.7004,
+      "wins": 112,
+      "trials": 155,
+      "mean_gain_pct": 2.134,
+      "alpha": 100.95,
+      "beta": 44.4,
+      "posterior_win_rate": 0.6945,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -1604,7 +1604,8 @@
         "GroupedMatmul",
         "DequantSwigluQuant",
         "QuantMatmul",
-        "GQA"
+        "GQA",
+        "SparseLightningIndexerGradKLLossEnhance"
       ],
       "projections": {
         "tilelang": {
