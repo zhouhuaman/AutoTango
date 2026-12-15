@@ -1274,12 +1274,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 30,
-      "trials": 32,
-      "mean_gain_pct": 6.987,
-      "alpha": 30.15,
+      "wins": 32,
+      "trials": 34,
+      "mean_gain_pct": 7.062,
+      "alpha": 32.65,
       "beta": 3.0,
-      "posterior_win_rate": 0.9095,
+      "posterior_win_rate": 0.9158,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -1297,7 +1297,8 @@
         "QuantMatmul",
         "SelectiveScan",
         "LinearCrossEntropy",
-        "GroupedMatmul"
+        "GroupedMatmul",
+        "Dilation2D"
       ],
       "projections": {
         "tilelang": {
@@ -1565,12 +1566,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 144,
-      "trials": 205,
-      "mean_gain_pct": 2.377,
-      "alpha": 136.2,
+      "wins": 146,
+      "trials": 207,
+      "mean_gain_pct": 2.457,
+      "alpha": 138.7,
       "beta": 62.8,
-      "posterior_win_rate": 0.6844,
+      "posterior_win_rate": 0.6883,
       "hidden_fail_count": 0,
       "compile_fail_count": 4,
       "mined_op_hits": [
