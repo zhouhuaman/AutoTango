@@ -28,12 +28,12 @@
         "ZERO_LOOP_SINGLE_TILE"
       ],
       "falsification_rule": "Falsified if total payload > 128KB or compute intensity > 80 FLOP/B.",
-      "wins": 82,
-      "trials": 98,
-      "mean_gain_pct": 16.23,
-      "alpha": 55.55,
+      "wins": 84,
+      "trials": 100,
+      "mean_gain_pct": 16.027,
+      "alpha": 58.05,
       "beta": 15.3,
-      "posterior_win_rate": 0.7841,
+      "posterior_win_rate": 0.7914,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -383,12 +383,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 103,
-      "trials": 128,
-      "mean_gain_pct": 7.132,
-      "alpha": 71.95,
-      "beta": 25.35,
-      "posterior_win_rate": 0.7395,
+      "wins": 107,
+      "trials": 133,
+      "mean_gain_pct": 7.095,
+      "alpha": 76.7,
+      "beta": 26.35,
+      "posterior_win_rate": 0.7443,
       "hidden_fail_count": 0,
       "compile_fail_count": 1,
       "mined_op_hits": [
@@ -516,12 +516,12 @@
         "FUSE_TEMPORAL_ITERATIONS"
       ],
       "falsification_rule": "Falsified if working set per independent problem exceeds 220KB UB capacity.",
-      "wins": 37,
-      "trials": 42,
-      "mean_gain_pct": 32.657,
-      "alpha": 27.85,
-      "beta": 5.15,
-      "posterior_win_rate": 0.8439,
+      "wins": 38,
+      "trials": 46,
+      "mean_gain_pct": 28.367,
+      "alpha": 29.1,
+      "beta": 8.15,
+      "posterior_win_rate": 0.7812,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -542,7 +542,8 @@
         "RmsNorm",
         "SparseLightningIndexerGradKLLossEnhance",
         "Unique",
-        "WeightQuantBatchMatmul"
+        "WeightQuantBatchMatmul",
+        "CrossEntropyLoss"
       ],
       "projections": {
         "tilelang": {
@@ -608,12 +609,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 75,
-      "trials": 95,
-      "mean_gain_pct": 25.518,
-      "alpha": 43.8,
-      "beta": 19.5,
-      "posterior_win_rate": 0.6919,
+      "wins": 78,
+      "trials": 99,
+      "mean_gain_pct": 24.761,
+      "alpha": 47.3,
+      "beta": 20.5,
+      "posterior_win_rate": 0.6976,
       "hidden_fail_count": 0,
       "compile_fail_count": 1,
       "mined_op_hits": [
@@ -1547,12 +1548,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 86,
-      "trials": 109,
-      "mean_gain_pct": 1.849,
-      "alpha": 71.7,
-      "beta": 24.2,
-      "posterior_win_rate": 0.7477,
+      "wins": 91,
+      "trials": 117,
+      "mean_gain_pct": 1.911,
+      "alpha": 77.45,
+      "beta": 27.2,
+      "posterior_win_rate": 0.7401,
       "hidden_fail_count": 0,
       "compile_fail_count": 1,
       "mined_op_hits": [
@@ -1593,7 +1594,10 @@
         "Unique",
         "MLA",
         "Scatter",
-        "ROIAlign"
+        "ROIAlign",
+        "Dilation2D",
+        "CrossEntropyLoss",
+        "CompressedSparseAttentionCore"
       ],
       "projections": {
         "tilelang": {
