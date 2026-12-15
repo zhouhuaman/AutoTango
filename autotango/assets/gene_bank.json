@@ -28,12 +28,12 @@
         "ZERO_LOOP_SINGLE_TILE"
       ],
       "falsification_rule": "Falsified if total payload > 128KB or compute intensity > 80 FLOP/B.",
-      "wins": 86,
-      "trials": 102,
-      "mean_gain_pct": 15.662,
-      "alpha": 60.05,
+      "wins": 88,
+      "trials": 104,
+      "mean_gain_pct": 15.34,
+      "alpha": 62.05,
       "beta": 15.3,
-      "posterior_win_rate": 0.7969,
+      "posterior_win_rate": 0.8022,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 124,
-      "trials": 158,
-      "mean_gain_pct": 5.272,
-      "alpha": 95.2,
-      "beta": 34.55,
-      "posterior_win_rate": 0.7337,
+      "wins": 126,
+      "trials": 162,
+      "mean_gain_pct": 4.948,
+      "alpha": 97.45,
+      "beta": 36.55,
+      "posterior_win_rate": 0.7272,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -448,7 +448,8 @@
         "UnsortedSegmentSum",
         "WeightQuantBatchMatmul",
         "Exp",
-        "LinearCrossEntropy"
+        "LinearCrossEntropy",
+        "SwiGlu"
       ],
       "projections": {
         "tilelang": {
@@ -612,12 +613,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 90,
-      "trials": 116,
-      "mean_gain_pct": 20.07,
-      "alpha": 60.8,
+      "wins": 91,
+      "trials": 117,
+      "mean_gain_pct": 19.858,
+      "alpha": 61.8,
       "beta": 25.7,
-      "posterior_win_rate": 0.7029,
+      "posterior_win_rate": 0.7063,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -817,12 +818,12 @@
         "RADIX_CONTIGUOUS_BUCKET_EMIT"
       ],
       "falsification_rule": "Falsified for tiny N <= 1024 where register/UB branchless bitonic network is faster.",
-      "wins": 27,
-      "trials": 34,
-      "mean_gain_pct": 35.542,
-      "alpha": 21.65,
+      "wins": 29,
+      "trials": 36,
+      "mean_gain_pct": 33.389,
+      "alpha": 23.65,
       "beta": 7.15,
-      "posterior_win_rate": 0.7517,
+      "posterior_win_rate": 0.7679,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -904,12 +905,12 @@
         "TARGET_ORDER_SINGLE_MTE3"
       ],
       "falsification_rule": "Falsified if inner contiguous dimension >= 128B already yields 90%+ MTE bandwidth.",
-      "wins": 52,
-      "trials": 58,
-      "mean_gain_pct": 17.63,
-      "alpha": 41.15,
+      "wins": 54,
+      "trials": 60,
+      "mean_gain_pct": 17.439,
+      "alpha": 43.4,
       "beta": 6.15,
-      "posterior_win_rate": 0.87,
+      "posterior_win_rate": 0.8759,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -938,7 +939,9 @@
         "Conv3DBackpropFilter",
         "CrossEntropyLoss",
         "Gather",
-        "RmsNorm"
+        "RmsNorm",
+        "SwiGlu",
+        "Gcd"
       ],
       "projections": {
         "tilelang": {
@@ -1552,12 +1555,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 116,
-      "trials": 160,
-      "mean_gain_pct": 2.19,
-      "alpha": 105.2,
-      "beta": 45.4,
-      "posterior_win_rate": 0.6985,
+      "wins": 121,
+      "trials": 166,
+      "mean_gain_pct": 2.266,
+      "alpha": 110.45,
+      "beta": 46.4,
+      "posterior_win_rate": 0.7042,
       "hidden_fail_count": 0,
       "compile_fail_count": 2,
       "mined_op_hits": [
@@ -1607,7 +1610,8 @@
         "DequantSwigluQuant",
         "QuantMatmul",
         "GQA",
-        "SparseLightningIndexerGradKLLossEnhance"
+        "SparseLightningIndexerGradKLLossEnhance",
+        "TopK"
       ],
       "projections": {
         "tilelang": {
