@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 260,
+  "total_atoms": 264,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 38
+    "rsi_crystallized": 42
   },
   "atoms": [
     {
@@ -254,10 +254,10 @@
       },
       "posterior": {
         "alpha": 57.1,
-        "beta": 33.3,
+        "beta": 34.3,
         "wins": 90,
-        "trials": 124,
-        "win_rate": 0.6316,
+        "trials": 125,
+        "win_rate": 0.6247,
         "expected_gain_range_pct": [
           0.5,
           22.08
@@ -527,14 +527,14 @@
         }
       },
       "posterior": {
-        "alpha": 84.7,
+        "alpha": 90.0,
         "beta": 33.15,
-        "wins": 115,
-        "trials": 147,
-        "win_rate": 0.7187,
+        "wins": 120,
+        "trials": 152,
+        "win_rate": 0.7308,
         "expected_gain_range_pct": [
           0.5,
-          16.16
+          23.69
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -681,14 +681,14 @@
         }
       },
       "posterior": {
-        "alpha": 31.7,
+        "alpha": 32.7,
         "beta": 8.15,
-        "wins": 41,
-        "trials": 49,
-        "win_rate": 0.7955,
+        "wins": 42,
+        "trials": 50,
+        "win_rate": 0.8005,
         "expected_gain_range_pct": [
           0.59,
-          26.48
+          23.83
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -802,14 +802,14 @@
         }
       },
       "posterior": {
-        "alpha": 53.0,
+        "alpha": 58.3,
         "beta": 24.3,
-        "wins": 83,
-        "trials": 107,
-        "win_rate": 0.6856,
+        "wins": 88,
+        "trials": 112,
+        "win_rate": 0.7058,
         "expected_gain_range_pct": [
           0.5,
-          21.89
+          23.69
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1954,14 +1954,14 @@
         }
       },
       "posterior": {
-        "alpha": 86.05,
-        "beta": 37.0,
-        "wins": 99,
-        "trials": 134,
-        "win_rate": 0.6993,
+        "alpha": 93.65,
+        "beta": 41.0,
+        "wins": 106,
+        "trials": 145,
+        "win_rate": 0.6955,
         "expected_gain_range_pct": [
           0.0,
-          14.66
+          23.69
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -2007,7 +2007,9 @@
           "CompressedSparseAttentionCore",
           "AggregateHiddenGrad",
           "GroupedMatmul",
-          "DequantSwigluQuant"
+          "DequantSwigluQuant",
+          "QuantMatmul",
+          "GQA"
         ]
       }
     },
@@ -14815,14 +14817,14 @@
         }
       },
       "posterior": {
-        "alpha": 61.7,
-        "beta": 31.0,
-        "wins": 56,
-        "trials": 86,
-        "win_rate": 0.6656,
+        "alpha": 66.3,
+        "beta": 33.0,
+        "wins": 60,
+        "trials": 92,
+        "win_rate": 0.6677,
         "expected_gain_range_pct": [
           0.5,
-          11.87
+          23.69
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14858,7 +14860,11 @@
           "Q4_0DequantMatmul",
           "AggregateHiddenGrad",
           "GroupedMatmul",
-          "DequantSwigluQuant"
+          "DequantSwigluQuant",
+          "QuantMatmul",
+          "SelectiveScan",
+          "ImageResizeNormalize",
+          "GQA"
         ]
       }
     },
@@ -24264,6 +24270,365 @@
         ],
         "evidence_ops": [
           "DequantSwigluQuant"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-A9F58805",
+      "title": "Worker Battle-Proven `QuantMatmul` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UBResidentChain",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/QuantMatmul/KIR-RSI-WKR-A9F58805",
+        "target_ops": [
+          "QuantMatmul"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from QuantMatmul worker KEEP (AB delta=+0.43 pts, gain=+5.0%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), UBResidentChain, EngineOffload(AIV->AIC_CUBE).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UBResidentChain",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UBResidentChain",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on QuantMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UBResidentChain",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "QuantMatmul"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-9EC5D8D6",
+      "title": "Worker Battle-Proven `SelectiveScan` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/SelectiveScan/KIR-RSI-WKR-9EC5D8D6",
+        "target_ops": [
+          "SelectiveScan"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from SelectiveScan worker KEEP (AB delta=+1.88 pts, gain=+7.5%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SelectiveScan: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SelectiveScan: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SelectiveScan: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          5.27,
+          9.41
+        ],
+        "evidence_ops": [
+          "SelectiveScan"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-3924CD9D",
+      "title": "Worker Battle-Proven `ImageResizeNormalize` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/ImageResizeNormalize/KIR-RSI-WKR-3924CD9D",
+        "target_ops": [
+          "ImageResizeNormalize"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from ImageResizeNormalize worker KEEP (AB delta=+3.97 pts, gain=+15.9%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ImageResizeNormalize: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ImageResizeNormalize: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on ImageResizeNormalize: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          11.1,
+          19.82
+        ],
+        "evidence_ops": [
+          "ImageResizeNormalize"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-05ACAC84",
+      "title": "Worker Battle-Proven `GQA` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GQA/KIR-RSI-WKR-05ACAC84",
+        "target_ops": [
+          "GQA"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from GQA worker KEEP (AB delta=+5.92 pts, gain=+23.7%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on GQA: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on GQA: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on GQA: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          16.58,
+          29.61
+        ],
+        "evidence_ops": [
+          "GQA"
         ]
       }
     }
