@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 52,
-  "total_learned_antipatterns": 57,
+  "total_proven_trajectories": 56,
+  "total_learned_antipatterns": 62,
   "archetype_trajectory_counts": {
     "routing_scatter": 10,
     "matmul_conv": 11,
@@ -10,7 +10,11 @@
     "elementwise": 3,
     "reduction": 5,
     "attention": 8,
-    "stencil_vm": 5
+    "stencil_vm": 5,
+    "gather_scatter": 1,
+    "scan": 1,
+    "conv_gemm": 1,
+    "sort_radix": 1
   },
   "proven_trajectories": [
     {
@@ -1066,6 +1070,87 @@
       ],
       "speedup_pct": 23.69,
       "timestamp": "2026-12-15T06:59:04Z"
+    },
+    {
+      "trajectory_id": "traj_zy_ceb_eft_static_range",
+      "archetype": "gather_scatter",
+      "source_op": "CategoricalEmbeddingBag",
+      "backend": "triton",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "VECTOR_ALU_BOUND",
+      "schedule_transforms": [
+        "DekkerVeltkampEFTExactDiv",
+        "WidenFP32MeanBlockTo256",
+        "StaticRangeKTapModuloElimination"
+      ],
+      "applied_kir_atoms": [
+        "KIR-RSI-ZY-04"
+      ],
+      "speedup_ratio": 4.8,
+      "score_before": 36.05,
+      "score_after": 40.67,
+      "verified_20_20": true,
+      "timestamp": "2026-12-09T12:00:00Z"
+    },
+    {
+      "trajectory_id": "traj_zy_cummin_int64_keypack",
+      "archetype": "scan",
+      "source_op": "Cummin",
+      "backend": "triton",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "INT32_ARGMIN_MISCOMPILE",
+      "schedule_transforms": [
+        "Int64KeyPackArgminTieBreak"
+      ],
+      "applied_kir_atoms": [
+        "KIR-RSI-ZY-02"
+      ],
+      "speedup_ratio": 1.0,
+      "score_before": 32.98,
+      "score_after": 35.1,
+      "verified_20_20": true,
+      "timestamp": "2026-11-29T12:00:00Z"
+    },
+    {
+      "trajectory_id": "traj_zy_conv2d_shallow_cube",
+      "archetype": "conv_gemm",
+      "source_op": "Conv2D",
+      "backend": "triton",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "VECTOR_ALU_BOUND",
+      "schedule_transforms": [
+        "RouteShallowChannelFP32ToCube",
+        "EngineOffload(AIV->AIC_CUBE)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-RSI-ZY-06"
+      ],
+      "speedup_ratio": 2.05,
+      "score_before": 39.44,
+      "score_after": 39.54,
+      "verified_20_20": true,
+      "timestamp": "2026-12-07T12:00:00Z"
+    },
+    {
+      "trajectory_id": "traj_zy_unique_pipelined_rx",
+      "archetype": "sort_radix",
+      "source_op": "Unique",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "RadixKeyInt64ToInt32",
+        "RegisterAccumRxScan"
+      ],
+      "applied_kir_atoms": [
+        "KIR-RSI-ZY-01"
+      ],
+      "speedup_ratio": 3.3,
+      "score_before": 40.93,
+      "score_after": 41.88,
+      "verified_20_20": true,
+      "timestamp": "2026-12-08T12:00:00Z"
     }
   ],
   "learned_antipatterns": [
@@ -1638,6 +1723,56 @@
       "forbidden_signature": "TensorProgramVm:ablated_route",
       "diagnostic_reason": "DROP | TensorProgramVm | model=gpt-6.3-astra | tl_used=True | 20/20=未取得（保留包历史 20/20=36.1028） | AB Δ分=N/A | zip=official/zips/TensorProgramVm",
       "timestamp": "2026-12-15T07:00:18Z"
+    },
+    {
+      "antipattern_id": "anti_zy_sbu_flat_index_shortcut",
+      "archetype": "gather_scatter",
+      "source_op": "ScatterBlockUpdate",
+      "backend": "triton",
+      "failure_stage": "PLATFORM_CORRECTNESS",
+      "forbidden_signature": "ScatterBlockUpdate:flat_copy_bypass_indices",
+      "diagnostic_reason": "Assuming canonical indices[k]=(k//bs,k%bs) passed 20/20 local cases (39.66) but failed 13/20 on platform (7/20, 15.96). Always load and honor actual indices.",
+      "timestamp": "2026-11-30T12:00:00Z"
+    },
+    {
+      "antipattern_id": "anti_zy_sfa_fused_gather_l0nn",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "PERF_AND_ACCURACY",
+      "forbidden_signature": "SparseFlashAttention:direct_gm_l1_row_gather_l0nn_pv",
+      "diagnostic_reason": "Direct GM->L1 row-wise gather was 112x slower than baseline; L0 NN PV GEMM (transpose_B=False) collapsed fp16 precision (4.1e-2 vs 9.76e-3 threshold).",
+      "timestamp": "2026-12-08T12:00:00Z"
+    },
+    {
+      "antipattern_id": "anti_zy_dilation2d_gen_mr_c43",
+      "archetype": "stencil",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "PERF_REGRESSION",
+      "forbidden_signature": "Dilation2D:gen_mr_slot_dedup_c43_and_pipelined_prefill",
+      "diagnostic_reason": "Relaxing gen_mr slot-table dedup to C=43 was net negative (dedup overhead > saved DMA); T.Pipelined(num_stages=2) did not overlap SimdVF prefill.",
+      "timestamp": "2026-12-08T12:00:00Z"
+    },
+    {
+      "antipattern_id": "anti_zy_local_staged_eval_3x_cap",
+      "archetype": "conv_gemm",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "failure_stage": "SCORING_DISCREPANCY",
+      "forbidden_signature": "AllOps:trust_local_staged_eval_3x_cap",
+      "diagnostic_reason": "Local staged_eval 3.0-cap bug inflated scores (Conv3DBackpropFilter 101.46 local vs 41.06 platform; FftConv 115.16 local vs 46.99 platform). Always verify against platform eq3/eq4.",
+      "timestamp": "2026-12-08T12:00:00Z"
+    },
+    {
+      "antipattern_id": "anti_zy_mla_wide_ub_probe",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "triton",
+      "failure_stage": "COMPILE_UB_OVERFLOW",
+      "forbidden_signature": "MLA:probe_wide_ub_via_import_tilelang",
+      "diagnostic_reason": "Probing wide-UB stack via `import tilelang` misclassifies stock BiShengIR hidden/local runners (2031616-bit UB cap), causing Dn>=384 64x64 online attention to overflow UB.",
+      "timestamp": "2026-12-10T12:00:00Z"
     }
   ]
 }

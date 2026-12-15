@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 264,
+  "total_atoms": 271,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 42
+    "rsi_crystallized": 49
   },
   "atoms": [
     {
@@ -24629,6 +24629,668 @@
         ],
         "evidence_ops": [
           "GQA"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-01",
+      "title": "TileLang 950DT SimtVF Reducer & UB 32B Alignment Hard Invariants",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/tilelang_950/KIR-RSI-ZY-01",
+        "target_ops": [
+          "RmsNorm",
+          "Softmax",
+          "ApplyRotaryPosEmb",
+          "DequantSwigluQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "normalization",
+          "reduction",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "any_row_width",
+          "narrow_row_lt_16",
+          "unaligned_row_bytes"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "ub_dma_alignment_bytes % 32 != 0",
+          "reducer_slots > 256"
+        ],
+        "microscope_bottlenecks": [
+          "COMPILE_OR_RUNTIME_507035",
+          "UB_ALIGNMENT_FAULT"
+        ]
+      },
+      "canonical_transforms": [
+        "UB32BAlignedRowPadding",
+        "SimtVFThreadsCapToTileWidth",
+        "ReducerSlotsCap256AndRowCap16",
+        "ClampPow2LoadIndexToRowLen",
+        "ExplicitJitOutIdx"
+      ],
+      "falsification_boundary": [
+        "Never set SimtVF threads > tile width (corrupts odd rows in per-row reducers).",
+        "Never exceed 256 per-thread reducer slots or R > 16 rows/iter in row-kernel reducers (triggers 507035).",
+        "When CW=next_pow2(K) > RP=round_up(K,16), always clamp load index with min(i, K-1).",
+        "Always specify explicit out_idx in @tilelang.jit; bare jit silently skips output writes.",
+        "For narrow rows (N < 16), dispatch to a dedicated 1-thread-per-row scalar kernel with 32B padded UB stride."
+      ],
+      "principle_summary": "Hard device invariants verified across 10 TileLang 950DT ports (20/20): UB DMA targets require 32B alignment via padded row stride RP; SimtVF threads must be <= tile width; T.alloc_reducer requires per-thread slots <= 256 and row-kernel R <= 16; clamp pow2 loads to K-1; always pass out_idx to @tilelang.jit.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "RP=round_up_32B(N)",
+            "threads=min(256,tile)",
+            "R<=16",
+            "T.min(i,K-1)",
+            "@tilelang.jit(out_idx=[...])"
+          ],
+          "code_snippet": "RP = ((K + 15) // 16) * 16; threads = min(256, tile); idx = T.min(i, K - 1)",
+          "compiler_flags": [
+            "TL-950"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "32B_aligned_tile_mask",
+            "explicit_out_ptr"
+          ],
+          "code_snippet": "offs = tl.arange(0, BLOCK); mask = offs < K",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "hivm.dma_32b_align",
+            "ub_pad_stride"
+          ],
+          "code_snippet": "Align UB buffer inner stride to 32B and guard tail lanes.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 11.0,
+        "beta": 1.0,
+        "wins": 10,
+        "trials": 10,
+        "win_rate": 0.9167,
+        "expected_gain_range_pct": [
+          0.0,
+          100.0
+        ],
+        "evidence_ops": [
+          "RmsNorm",
+          "Softmax",
+          "ApplyRotaryPosEmb",
+          "ROIAlign"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-02",
+      "title": "Triton-Ascend 950DT Compiler & 2x Reg-Based UB Budget Invariants",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/triton_950/KIR-RSI-ZY-02",
+        "target_ops": [
+          "DepthwiseConv2D",
+          "NMS",
+          "Cummin",
+          "EngramGateFusion",
+          "GridSampler3D"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil",
+          "reduction",
+          "gather_scatter",
+          "scan"
+        ],
+        "shape_predicates": [
+          "reg_based_ub_2x_factor",
+          "int32_argmin_tiebreak",
+          "data_dependent_gather"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "local_membased_ub_bits * 2 > 2031616",
+          "gather_scalarized"
+        ],
+        "microscope_bottlenecks": [
+          "UB_OVERFLOW_2X_REG_BASED",
+          "COMPILE_TIMEOUT_UNROLL",
+          "GATHER_SCALAR_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "RegBasedUB2xBudgetGuard(2031616b)",
+        "SimtOnlyGather(num_warps=16)",
+        "RuntimeScalarLoopOverStaticRange",
+        "Int64KeyPackArgminTieBreak",
+        "OneDTileFallbackForElementAlignment"
+      ],
+      "falsification_boundary": [
+        "Online reg-based BiShengIR requires ~2x the UB bits reported by local membased compiler; keep local UB * 2 <= 2031616 bits.",
+        "Avoid tl.static_range on multi-variant tap loops (>6min compile explosion); use runtime scalars + tl.range unless K is tiny and modulo-bound.",
+        "Avoid int32 broadcast-equality argmin `(x == sm[:,None])` in Triton-Ascend (miscompiles indices); pack `(x.to(int64) << 8) | (255 - idx)` and reduce via single tl.min.",
+        "Fallback from 2D tiles to 1D tiles if BiShengIR rejects with `elementAlignment is not supported`.",
+        "Avoid flat-layout per-lane div/mod + gather index reconstruction in Triton 3.2.0; lift batch/head to program_id scalars."
+      ],
+      "principle_summary": "Empirical Triton-Ascend 950DT compiler invariants: account for 2x UB expansion on reg-based runner (cap 2031616 bits); use compile_mode='simt_only' + num_warps=16 for data-dependent gather (16-264x speedup); pack int32 (val,idx) into int64 for tie-breaking argmin; prefer 1D tiles and runtime scalar loops to avoid BiShengIR elementAlignment errors and compile timeouts.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SimtVF_gather",
+            "UBFootprintCap(88%)",
+            "Int64KeyPack"
+          ],
+          "code_snippet": "Keep UB <= 220KB; use SimtVF for irregular gather.",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "compile_mode='simt_only'",
+            "num_warps=16",
+            "tl.range",
+            "key=(x.to(tl.int64)<<8)|(255-p)"
+          ],
+          "code_snippet": "km = tl.min((x.to(tl.int64) << 8) | (255 - p), axis=1); sm = km >> 8; lm = 255 - (km & 255)",
+          "compiler_flags": [
+            "ENABLE_PRINT_UB_BITS=1"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "reg_ub_budget_check",
+            "1d_vector_lowering"
+          ],
+          "code_snippet": "Enforce 2031616-bit reg-allocated UB cap in pre-board gate.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 8.0,
+        "beta": 1.0,
+        "wins": 7,
+        "trials": 7,
+        "win_rate": 0.8889,
+        "expected_gain_range_pct": [
+          15.0,
+          260.0
+        ],
+        "evidence_ops": [
+          "DepthwiseConv2D",
+          "NMS",
+          "Cummin",
+          "EngramGateFusion",
+          "GridSampler3D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-03",
+      "title": "Cold-Cache Discipline, Wrapper Pure-Kernel & Anti-Index-Shortcut Contract",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/verification/KIR-RSI-ZY-03",
+        "target_ops": [
+          "ScatterBlockUpdate",
+          "Dilation2D",
+          "AllOps"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "gather_scatter",
+          "stencil",
+          "any"
+        ],
+        "shape_predicates": [
+          "cold_cache_eval",
+          "general_index_layout",
+          "read_only_inputs"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "extra_pack_buffer_bytes > 0",
+          "host_torch_op_in_wrapper"
+        ],
+        "microscope_bottlenecks": [
+          "COLD_CACHE_PACK_REGRESSION",
+          "WRAPPER_DYNAMIC_SHAPE_CRASH",
+          "INDEX_SHORTCUT_MISMATCH"
+        ]
+      },
+      "canonical_transforms": [
+        "EliminateColdCachePrePackBuffer",
+        "PureKernelWrapperNoTorchOps",
+        "GeneralIndexScatterGather",
+        "ReadOnlyInputOutOfPlace"
+      ],
+      "falsification_boundary": [
+        "Platform runs CannBenchCacheClean before every step (cold cache): never add extra pack/channel-pad buffer passes that only look faster in warm microbenchmarks.",
+        "Never assume canonical/contiguous index layout (e.g. indices[k]=(k//bs, k%bs)) to bypass index loads (failed 13/20 platform cases on ScatterBlockUpdate).",
+        "Never call torch/torch_npu reduction, transpose, fill, or cast ops in Python wrappers (crashes dynamic-shape post4 runtime).",
+        "Always purge dist/ build/ *.egg-info/ before local eval so harness does not silently install stale wheels."
+      ],
+      "principle_summary": "Verification contract guards from platform discrepancies: cold-cache evaluation penalizes extra packing buffers; index-bypass shortcuts fail on non-canonical platform test cases; wrappers must delegate all reductions/casts/fills into device kernels.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "InKernelZeroInit",
+            "GeneralIndexLoad",
+            "NoWrapperTorchOps"
+          ],
+          "code_snippet": "Perform all fill/cast/reduce inside TileLang kernel; always read actual indices.",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "InKernelZeroInit",
+            "GeneralIndexLoad",
+            "NoWrapperTorchOps"
+          ],
+          "code_snippet": "Avoid torch.zeros/transpose/cast in wrapper; compute directly in Triton kernel.",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "pure_device_graph",
+            "cold_cache_bandwidth_model"
+          ],
+          "code_snippet": "Model every intermediate buffer write/read at cold HBM bandwidth.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 6.0,
+        "beta": 1.0,
+        "wins": 5,
+        "trials": 5,
+        "win_rate": 0.8571,
+        "expected_gain_range_pct": [
+          5.0,
+          40.0
+        ],
+        "evidence_ops": [
+          "ScatterBlockUpdate",
+          "Dilation2D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-04",
+      "title": "Dekker/Veltkamp EFT Exact-Div & K-Tap Static-Range Modulo Elimination",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/arith/KIR-RSI-ZY-04",
+        "target_ops": [
+          "CategoricalEmbeddingBag",
+          "MhcPostGrad"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "gather_scatter",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "fp32_mean_exact_div",
+          "small_k_tap_modulo_loop"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "iterative_int64_div_loop",
+          "runtime_modulo_in_inner_loop"
+        ],
+        "microscope_bottlenecks": [
+          "VECTOR_ALU_BOUND",
+          "LOOP_MODULO_OVERHEAD"
+        ]
+      },
+      "canonical_transforms": [
+        "DekkerVeltkampEFTExactDiv",
+        "StaticRangeKTapModuloElimination",
+        "WidenFP32MeanBlockTo256",
+        "KahanTwoSumHybridAccum"
+      ],
+      "falsification_boundary": [
+        "Only apply tl.static_range(K) when K is small and bounded (e.g. K <= 24) to eliminate runtime `(tap+1)%STEP==0` modulo without triggering compile-time explosion.",
+        "Keep fp16/bf16 paths on default vector codegen; only apply EFT exact-div to fp32 mean reduction."
+      ],
+      "principle_summary": "Replacing iterative int64 RNE division loops with Dekker/Veltkamp Error-Free Transformation (_exact_div) + widened fp32 block (32->256) lifted CategoricalEmbeddingBag from 36.05 to 38.51; adding tl.static_range(K) on K=24 modulo loops gave 4.6x-5.8x case speedups (38.51->40.67, 20/20).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "EFT_exact_div",
+            "T.unroll(K)"
+          ],
+          "code_snippet": "Use Dekker/Veltkamp two-product EFT for bit-exact fp32 division; unroll small K<=24 modulo loops.",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "_exact_div_eft",
+            "tl.static_range(K)",
+            "BLOCK=min(256, next_pow2(D))"
+          ],
+          "code_snippet": "for tap in tl.static_range(K): ... # eliminates runtime (tap+1)%STEP==0",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "eft_fma_div",
+            "const_unroll_modulo_fold"
+          ],
+          "code_snippet": "Fold modulo predicates via bounded constant loop unrolling.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.0,
+        "beta": 1.0,
+        "wins": 4,
+        "trials": 4,
+        "win_rate": 0.8333,
+        "expected_gain_range_pct": [
+          12.0,
+          480.0
+        ],
+        "evidence_ops": [
+          "CategoricalEmbeddingBag",
+          "MhcPostGrad"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-05",
+      "title": "Raw-Logit Top-K Selection for Zero-Tolerance CPU Softmax Index Validators",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/moe/KIR-RSI-ZY-05",
+        "target_ops": [
+          "MoeGatingTopKSoftmax"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "moe_routing",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "topk_after_softmax",
+          "near_tie_logits"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "zero_tolerance_topk_index_check"
+        ],
+        "microscope_bottlenecks": [
+          "NEAR_TIE_EXP_ROUNDING_INVERSION"
+        ]
+      },
+      "canonical_transforms": [
+        "SelectTopKOnRawLogits",
+        "GatherDeviceSoftmaxAtSelectedIdx",
+        "NaNAsPosInfForTopKParity"
+      ],
+      "falsification_boundary": [
+        "Because softmax is strictly monotonic in raw x, selecting top-k on raw x guarantees `cpu_softmax.gather(idx) >= topk(cpu_softmax, k)` with zero tolerance; selecting on device softmax can invert near-ties due to exp rounding."
+      ],
+      "principle_summary": "Fixes hidden-set zero-tolerance top-k index mismatch (MoeGatingTopKSoftmax): select expert indices on raw logits x (treating NaN as +inf for torch.topk parity), then compute/gather output probabilities from device softmax at those indices.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "topk_on_raw_x",
+            "softmax_at_idx"
+          ],
+          "code_snippet": "Select top-k indices on raw x before exp; gather softmax(x)[idx].",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "topk_on_raw_x",
+            "softmax_at_idx"
+          ],
+          "code_snippet": "Order top-k by raw x (NaN -> +inf), then evaluate softmax values at selected indices.",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "monotonic_pre_exp_topk"
+          ],
+          "code_snippet": "Hoist top-k selection ahead of exp/softmax to preserve exact monotonicity.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.0,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8,
+        "expected_gain_range_pct": [
+          0.0,
+          100.0
+        ],
+        "evidence_ops": [
+          "MoeGatingTopKSoftmax"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-06",
+      "title": "Shallow-Channel FP32 Cube Offload Routing for Conv2D",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/conv/KIR-RSI-ZY-06",
+        "target_ops": [
+          "Conv2D"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "conv_gemm",
+          "stencil"
+        ],
+        "shape_predicates": [
+          "fp32",
+          "ci < 32",
+          "small_macs"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "ci < 32 and use_kahan_vec"
+        ],
+        "microscope_bottlenecks": [
+          "VECTOR_ALU_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "RouteShallowChannelFP32ToCube",
+        "EngineOffload(AIV->AIC_CUBE)"
+      ],
+      "falsification_boundary": [
+        "Only bypass Kahan vector kernel when ci < 32 (short reduction depth keeps Cube fp32 accumulation within precision gate)."
+      ],
+      "principle_summary": "Adding `ci >= 32` to the Kahan vector-kernel dispatch guard routes shallow fp32 Conv2D (e.g. ci=7) to Cube, cutting case12 latency from 172us to 84us (2.05x) while maintaining 20/20 accuracy.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "dispatch(ci < 32 -> cube)"
+          ],
+          "code_snippet": "use_vec = (macs <= MAC_MAX) and (ci >= 32)",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "dispatch(ci < 32 -> cube)"
+          ],
+          "code_snippet": "use_vec = (macs <= _MAC_MAX) and (ci >= 32)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "shallow_ci_cube_route"
+          ],
+          "code_snippet": "Route shallow-Ci FP32 convolutions to AIC Cube.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          50.0,
+          105.0
+        ],
+        "evidence_ops": [
+          "Conv2D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ZY-07",
+      "title": "Stock vs Wide-UB Runner Stack Divergence Guard for Large-D Attention",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/contributor_crystals/attention/KIR-RSI-ZY-07",
+        "target_ops": [
+          "MLA"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "Dn >= 384",
+          "tile_64x64_online"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "ub_required_bits > 2031616"
+        ],
+        "microscope_bottlenecks": [
+          "UB_OVERFLOW_HIDDEN_RUNNER"
+        ]
+      },
+      "canonical_transforms": [
+        "DTiledOverflowFallback",
+        "UBFootprintCap(88%)",
+        "ExplicitUBBudgetDispatchNotImportProbe"
+      ],
+      "falsification_boundary": [
+        "Never infer wide-UB compiler support from `import tilelang` alone; hidden/stock runners enforce 2031616-bit UB cap even when tilelang is importable, overflowing 64x64 online attention at Dn>=384."
+      ],
+      "principle_summary": "Guards against standard-vs-hidden runner divergence observed on MLA (Dn=512/896/1024): dispatch tile sizes against the stock 2031616-bit UB budget or D-tiled fallback rather than probing `import tilelang`.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "DTiledOverflowFallback",
+            "UB_cap_2031616b"
+          ],
+          "code_snippet": "Select D-tiled or smaller Q/KV tile when estimated UB > 2031616 bits.",
+          "compiler_flags": []
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "DTiledOverflowFallback",
+            "UB_cap_2031616b"
+          ],
+          "code_snippet": "Do not gate 64x64 Dn>=384 on `import tilelang`; use explicit UB budget.",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "stock_ub_cap_guard"
+          ],
+          "code_snippet": "Validate UB <= 2031616 bits under stock BiShengIR.",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          0.0,
+          100.0
+        ],
+        "evidence_ops": [
+          "MLA"
         ]
       }
     }
