@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 280,
+  "total_atoms": 281,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 58
+    "rsi_crystallized": 59
   },
   "atoms": [
     {
@@ -527,14 +527,14 @@
         }
       },
       "posterior": {
-        "alpha": 98.6,
-        "beta": 37.15,
-        "wins": 128,
-        "trials": 164,
-        "win_rate": 0.7263,
+        "alpha": 100.9,
+        "beta": 41.15,
+        "wins": 130,
+        "trials": 170,
+        "win_rate": 0.7103,
         "expected_gain_range_pct": [
           0.5,
-          15.98
+          12.94
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -805,10 +805,10 @@
       },
       "posterior": {
         "alpha": 61.6,
-        "beta": 26.3,
+        "beta": 27.3,
         "wins": 91,
-        "trials": 117,
-        "win_rate": 0.7008,
+        "trials": 118,
+        "win_rate": 0.6929,
         "expected_gain_range_pct": [
           0.5,
           19.19
@@ -1053,10 +1053,10 @@
       },
       "posterior": {
         "alpha": 23.65,
-        "beta": 7.15,
+        "beta": 10.15,
         "wins": 29,
-        "trials": 36,
-        "win_rate": 0.7679,
+        "trials": 39,
+        "win_rate": 0.6997,
         "expected_gain_range_pct": [
           0.5,
           37.31
@@ -1162,10 +1162,10 @@
       },
       "posterior": {
         "alpha": 43.05,
-        "beta": 6.15,
+        "beta": 9.15,
         "wins": 54,
-        "trials": 60,
-        "win_rate": 0.875,
+        "trials": 63,
+        "win_rate": 0.8247,
         "expected_gain_range_pct": [
           0.5,
           27.38
@@ -1960,10 +1960,10 @@
       },
       "posterior": {
         "alpha": 109.55,
-        "beta": 47.0,
+        "beta": 54.0,
         "wins": 121,
-        "trials": 166,
-        "win_rate": 0.6998,
+        "trials": 173,
+        "win_rate": 0.6698,
         "expected_gain_range_pct": [
           0.0,
           15.98
@@ -12240,10 +12240,10 @@
       },
       "posterior": {
         "alpha": 9.8,
-        "beta": 4.0,
+        "beta": 5.0,
         "wins": 8,
-        "trials": 11,
-        "win_rate": 0.7101,
+        "trials": 12,
+        "win_rate": 0.6622,
         "expected_gain_range_pct": [
           2.63,
           22.97
@@ -14621,10 +14621,10 @@
       },
       "posterior": {
         "alpha": 25.4,
-        "beta": 12.0,
+        "beta": 13.0,
         "wins": 23,
-        "trials": 34,
-        "win_rate": 0.6791,
+        "trials": 35,
+        "win_rate": 0.6615,
         "expected_gain_range_pct": [
           0.59,
           16.73
@@ -14825,14 +14825,14 @@
         }
       },
       "posterior": {
-        "alpha": 81.2,
-        "beta": 36.5,
-        "wins": 74,
-        "trials": 109,
-        "win_rate": 0.6899,
+        "alpha": 82.5,
+        "beta": 42.5,
+        "wins": 75,
+        "trials": 116,
+        "win_rate": 0.66,
         "expected_gain_range_pct": [
           0.5,
-          14.38
+          12.94
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14875,7 +14875,8 @@
           "GQA",
           "SparseLightningIndexerGradKLLossEnhance",
           "MhcSinkhorn",
-          "ROIAlign"
+          "ROIAlign",
+          "StridedSlice"
         ]
       }
     },
@@ -14957,10 +14958,10 @@
       },
       "posterior": {
         "alpha": 4.2,
-        "beta": 1.0,
+        "beta": 3.0,
         "wins": 3,
-        "trials": 3,
-        "win_rate": 0.8077,
+        "trials": 5,
+        "win_rate": 0.5833,
         "expected_gain_range_pct": [
           12.0,
           48.0
@@ -26103,6 +26104,93 @@
         ],
         "evidence_ops": [
           "Gcd"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-1C2DE15E",
+      "title": "Worker Battle-Proven `StridedSlice` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/StridedSlice/KIR-RSI-WKR-1C2DE15E",
+        "target_ops": [
+          "StridedSlice"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from StridedSlice worker KEEP (AB delta=+2.44 pts, gain=+9.7%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          6.82,
+          12.18
+        ],
+        "evidence_ops": [
+          "StridedSlice"
         ]
       }
     }
