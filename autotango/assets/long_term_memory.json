@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 146,
-  "total_learned_antipatterns": 116,
+  "total_learned_antipatterns": 117,
   "archetype_trajectory_counts": {
     "routing_scatter": 25,
     "matmul_conv": 28,
@@ -4177,6 +4177,16 @@
       "forbidden_signature": "AttentionResidual:ablated_route",
       "diagnostic_reason": "KEEP | PRIMARY=AttentionResidual | worker=codex-pro-1 | model=gpt-6.3-astra | tl_used=True | 20/20=70.1089 | AB Δ=+0.7278 | zip=official/zip",
       "timestamp": "2026-12-16T16:12:55Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4c3d21b2ef",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeReRouting:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MoeReRouting | worker=worker-14 | tl_used=True | 20/20 得分=63.1943 (base=63.2302) | AB Δ=-0.0359 | zip=official/zips/MoeReRout",
+      "timestamp": "2026-12-16T16:32:31Z"
     }
   ]
 }
