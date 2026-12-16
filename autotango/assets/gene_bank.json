@@ -157,11 +157,11 @@
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
       "wins": 97,
-      "trials": 135,
-      "mean_gain_pct": 8.191,
+      "trials": 136,
+      "mean_gain_pct": 7.863,
       "alpha": 65.45,
-      "beta": 37.3,
-      "posterior_win_rate": 0.637,
+      "beta": 38.3,
+      "posterior_win_rate": 0.6308,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 147,
-      "trials": 217,
-      "mean_gain_pct": 2.251,
-      "alpha": 119.7,
+      "wins": 152,
+      "trials": 222,
+      "mean_gain_pct": 2.359,
+      "alpha": 125.45,
       "beta": 71.15,
-      "posterior_win_rate": 0.6272,
+      "posterior_win_rate": 0.6381,
       "hidden_fail_count": 0,
       "compile_fail_count": 5,
       "mined_op_hits": [
@@ -520,11 +520,11 @@
       ],
       "falsification_rule": "Falsified if working set per independent problem exceeds 220KB UB capacity.",
       "wins": 43,
-      "trials": 56,
-      "mean_gain_pct": 22.314,
+      "trials": 57,
+      "mean_gain_pct": 21.421,
       "alpha": 34.1,
-      "beta": 13.15,
-      "posterior_win_rate": 0.7217,
+      "beta": 14.15,
+      "posterior_win_rate": 0.7067,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -614,12 +614,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 104,
-      "trials": 148,
-      "mean_gain_pct": 11.538,
-      "alpha": 75.8,
+      "wins": 106,
+      "trials": 150,
+      "mean_gain_pct": 11.417,
+      "alpha": 78.05,
       "beta": 44.3,
-      "posterior_win_rate": 0.6311,
+      "posterior_win_rate": 0.6379,
       "hidden_fail_count": 0,
       "compile_fail_count": 5,
       "mined_op_hits": [
@@ -906,12 +906,12 @@
         "TARGET_ORDER_SINGLE_MTE3"
       ],
       "falsification_rule": "Falsified if inner contiguous dimension >= 128B already yields 90%+ MTE bandwidth.",
-      "wins": 55,
-      "trials": 68,
-      "mean_gain_pct": 15.2,
-      "alpha": 44.4,
+      "wins": 56,
+      "trials": 69,
+      "mean_gain_pct": 14.971,
+      "alpha": 45.4,
       "beta": 13.15,
-      "posterior_win_rate": 0.7715,
+      "posterior_win_rate": 0.7754,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -1274,12 +1274,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 37,
-      "trials": 53,
-      "mean_gain_pct": 5.865,
-      "alpha": 38.15,
+      "wins": 41,
+      "trials": 57,
+      "mean_gain_pct": 5.905,
+      "alpha": 42.9,
       "beta": 17.6,
-      "posterior_win_rate": 0.6843,
+      "posterior_win_rate": 0.7091,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -1302,7 +1302,10 @@
         "WeightQuantBatchMatmul",
         "ImageResizeNormalize",
         "CategoricalEmbeddingBag",
-        "StridedSlice"
+        "StridedSlice",
+        "Q4_0DequantMatmul",
+        "EmbeddingHashTableLookupOrInsert",
+        "CompressedSparseAttentionCore"
       ],
       "projections": {
         "tilelang": {
@@ -1570,12 +1573,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 161,
-      "trials": 250,
-      "mean_gain_pct": 1.969,
-      "alpha": 154.95,
-      "beta": 91.4,
-      "posterior_win_rate": 0.629,
+      "wins": 167,
+      "trials": 257,
+      "mean_gain_pct": 1.981,
+      "alpha": 161.7,
+      "beta": 92.4,
+      "posterior_win_rate": 0.6364,
       "hidden_fail_count": 0,
       "compile_fail_count": 7,
       "mined_op_hits": [
@@ -1630,7 +1633,9 @@
         "DynamicQuant",
         "LSTM",
         "WeightQuantBatchMatmul",
-        "CategoricalEmbeddingBag"
+        "CategoricalEmbeddingBag",
+        "AddRmsNormDynamicQuant",
+        "EmbeddingHashTableLookupOrInsert"
       ],
       "projections": {
         "tilelang": {
