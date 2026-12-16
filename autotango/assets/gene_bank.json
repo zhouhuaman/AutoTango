@@ -156,12 +156,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 106,
-      "trials": 148,
-      "mean_gain_pct": 6.614,
-      "alpha": 75.2,
+      "wins": 109,
+      "trials": 151,
+      "mean_gain_pct": 6.507,
+      "alpha": 78.2,
       "beta": 41.3,
-      "posterior_win_rate": 0.6455,
+      "posterior_win_rate": 0.6544,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -385,12 +385,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 169,
-      "trials": 247,
-      "mean_gain_pct": 2.405,
-      "alpha": 143.95,
-      "beta": 79.35,
-      "posterior_win_rate": 0.6446,
+      "wins": 177,
+      "trials": 257,
+      "mean_gain_pct": 2.744,
+      "alpha": 153.45,
+      "beta": 81.35,
+      "posterior_win_rate": 0.6535,
       "hidden_fail_count": 0,
       "compile_fail_count": 6,
       "mined_op_hits": [
@@ -521,12 +521,12 @@
         "FUSE_TEMPORAL_ITERATIONS"
       ],
       "falsification_rule": "Falsified if working set per independent problem exceeds 220KB UB capacity.",
-      "wins": 44,
-      "trials": 58,
-      "mean_gain_pct": 20.957,
-      "alpha": 35.1,
+      "wins": 45,
+      "trials": 59,
+      "mean_gain_pct": 20.512,
+      "alpha": 36.1,
       "beta": 14.15,
-      "posterior_win_rate": 0.7127,
+      "posterior_win_rate": 0.7184,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -616,12 +616,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 114,
-      "trials": 163,
-      "mean_gain_pct": 10.282,
-      "alpha": 87.3,
+      "wins": 118,
+      "trials": 167,
+      "mean_gain_pct": 10.14,
+      "alpha": 92.05,
       "beta": 49.3,
-      "posterior_win_rate": 0.6391,
+      "posterior_win_rate": 0.6512,
       "hidden_fail_count": 0,
       "compile_fail_count": 5,
       "mined_op_hits": [
@@ -821,12 +821,12 @@
         "RADIX_CONTIGUOUS_BUCKET_EMIT"
       ],
       "falsification_rule": "Falsified for tiny N <= 1024 where register/UB branchless bitonic network is faster.",
-      "wins": 34,
-      "trials": 46,
-      "mean_gain_pct": 26.912,
-      "alpha": 28.9,
+      "wins": 37,
+      "trials": 49,
+      "mean_gain_pct": 26.191,
+      "alpha": 32.65,
       "beta": 12.15,
-      "posterior_win_rate": 0.704,
+      "posterior_win_rate": 0.7288,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -840,7 +840,8 @@
         "TopK",
         "Transpose",
         "Unique",
-        "UnsortedSegmentSum"
+        "UnsortedSegmentSum",
+        "MoeReRouting"
       ],
       "projections": {
         "tilelang": {
@@ -908,12 +909,12 @@
         "TARGET_ORDER_SINGLE_MTE3"
       ],
       "falsification_rule": "Falsified if inner contiguous dimension >= 128B already yields 90%+ MTE bandwidth.",
-      "wins": 56,
-      "trials": 70,
-      "mean_gain_pct": 14.971,
-      "alpha": 45.4,
+      "wins": 58,
+      "trials": 72,
+      "mean_gain_pct": 14.58,
+      "alpha": 47.4,
       "beta": 14.15,
-      "posterior_win_rate": 0.7624,
+      "posterior_win_rate": 0.7701,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -944,7 +945,8 @@
         "Gather",
         "RmsNorm",
         "SwiGlu",
-        "Gcd"
+        "Gcd",
+        "GroupedMatmul"
       ],
       "projections": {
         "tilelang": {
@@ -1276,12 +1278,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 55,
-      "trials": 77,
-      "mean_gain_pct": 5.225,
-      "alpha": 58.15,
+      "wins": 65,
+      "trials": 87,
+      "mean_gain_pct": 5.76,
+      "alpha": 69.65,
       "beta": 23.6,
-      "posterior_win_rate": 0.7113,
+      "posterior_win_rate": 0.7469,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -1314,7 +1316,8 @@
         "MLA",
         "LactTttChunk",
         "ApplyRotaryPosEmb",
-        "AttentionResidual"
+        "AttentionResidual",
+        "KimiDeltaAttention"
       ],
       "projections": {
         "tilelang": {
@@ -1582,12 +1585,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 191,
-      "trials": 291,
-      "mean_gain_pct": 2.162,
-      "alpha": 187.45,
-      "beta": 102.6,
-      "posterior_win_rate": 0.6463,
+      "wins": 202,
+      "trials": 304,
+      "mean_gain_pct": 2.479,
+      "alpha": 199.95,
+      "beta": 104.6,
+      "posterior_win_rate": 0.6565,
       "hidden_fail_count": 0,
       "compile_fail_count": 8,
       "mined_op_hits": [
