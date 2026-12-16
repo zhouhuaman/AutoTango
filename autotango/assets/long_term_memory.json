@@ -1,11 +1,11 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 112,
-  "total_learned_antipatterns": 101,
+  "total_proven_trajectories": 114,
+  "total_learned_antipatterns": 104,
   "archetype_trajectory_counts": {
-    "routing_scatter": 20,
+    "routing_scatter": 21,
     "matmul_conv": 19,
-    "sort_select": 10,
+    "sort_select": 11,
     "norm_quant": 11,
     "elementwise": 10,
     "reduction": 9,
@@ -2273,6 +2273,48 @@
       ],
       "speedup_pct": 2.35,
       "timestamp": "2026-12-16T06:07:18Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_8541027b32",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 37.78,
+      "timestamp": "2026-12-16T06:20:53Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_71709a5a33",
+      "archetype": "sort_select",
+      "source_op": "UnsortedSegmentSum",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "UBHistogramRadixBucket(256)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.82,
+      "timestamp": "2026-12-16T06:37:59Z"
     }
   ],
   "learned_antipatterns": [
@@ -3285,6 +3327,36 @@
       "forbidden_signature": "ROIAlign:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20 Std=39.6091 (unchanged) | AB Δ=+0.0000 | zip=official/zips/ROIAlign_tl_candidate.zip",
       "timestamp": "2026-12-16T05:44:29Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_44fe8c3c68",
+      "archetype": "routing_scatter",
+      "source_op": "Scatter",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Scatter:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Scatter | worker=worker-01 | tl_used=True | 20/20 得分=42.3344 (保留现有最优包) | AB Δ=+0.0000 | zip=official/zips/Scatter_tl_candidat",
+      "timestamp": "2026-12-16T06:29:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_afac09f924",
+      "archetype": "norm_quant",
+      "source_op": "DynamicMxQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicMxQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=45.6252（2.1.1 关闭升频的子进程诊断，非正式分） | AB Δ=+0.5068（换核 5 例折算） | zip=official/zips/DynamicMxQu",
+      "timestamp": "2026-12-16T06:35:49Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3c810ca6b8",
+      "archetype": "attention",
+      "source_op": "MlaProlog",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MlaProlog:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MlaProlog | model=gpt-6.3-astra | tl_used=True | 20/20=62.7735 | AB Δ=+1.1417 | zip=official/zips/MlaProlog_tl_candidate.zip",
+      "timestamp": "2026-12-16T06:39:52Z"
     }
   ]
 }
