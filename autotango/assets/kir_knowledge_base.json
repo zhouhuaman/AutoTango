@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 343,
+  "total_atoms": 344,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 121
+    "rsi_crystallized": 122
   },
   "atoms": [
     {
@@ -253,14 +253,14 @@
         }
       },
       "posterior": {
-        "alpha": 84.6,
+        "alpha": 85.6,
         "beta": 44.3,
-        "wins": 116,
-        "trials": 161,
-        "win_rate": 0.6563,
+        "wins": 117,
+        "trials": 162,
+        "win_rate": 0.659,
         "expected_gain_range_pct": [
           0.5,
-          16.79
+          15.11
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -529,14 +529,14 @@
         }
       },
       "posterior": {
-        "alpha": 170.2,
+        "alpha": 171.2,
         "beta": 103.15,
-        "wins": 196,
-        "trials": 294,
-        "win_rate": 0.6226,
+        "wins": 197,
+        "trials": 295,
+        "win_rate": 0.624,
         "expected_gain_range_pct": [
           0.5,
-          24.19
+          21.77
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1057,14 +1057,14 @@
         }
       },
       "posterior": {
-        "alpha": 35.85,
+        "alpha": 37.85,
         "beta": 15.15,
-        "wins": 40,
-        "trials": 55,
-        "win_rate": 0.7029,
+        "wins": 42,
+        "trials": 57,
+        "win_rate": 0.7142,
         "expected_gain_range_pct": [
           0.5,
-          13.48
+          10.92
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1625,14 +1625,14 @@
         }
       },
       "posterior": {
-        "alpha": 85.0,
+        "alpha": 86.0,
         "beta": 37.5,
-        "wins": 83,
-        "trials": 117,
-        "win_rate": 0.6939,
+        "wins": 84,
+        "trials": 118,
+        "win_rate": 0.6964,
         "expected_gain_range_pct": [
           0.5,
-          24.19
+          21.77
         ],
         "evidence_ops": [
           "Gcd",
@@ -1996,14 +1996,14 @@
         }
       },
       "posterior": {
-        "alpha": 222.15,
+        "alpha": 224.15,
         "beta": 131.0,
-        "wins": 227,
-        "trials": 351,
-        "win_rate": 0.6291,
+        "wins": 229,
+        "trials": 353,
+        "win_rate": 0.6311,
         "expected_gain_range_pct": [
           0.0,
-          24.19
+          19.59
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -12284,14 +12284,14 @@
         }
       },
       "posterior": {
-        "alpha": 14.8,
+        "alpha": 15.8,
         "beta": 6.0,
-        "wins": 13,
-        "trials": 18,
-        "win_rate": 0.7115,
+        "wins": 14,
+        "trials": 19,
+        "win_rate": 0.7248,
         "expected_gain_range_pct": [
           0.5,
-          13.56
+          12.2
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -12302,7 +12302,8 @@
           "Gather",
           "GroupedMatmul",
           "MlaProlog",
-          "DequantSwigluQuant"
+          "DequantSwigluQuant",
+          "Unique"
         ]
       }
     },
@@ -14882,14 +14883,14 @@
         }
       },
       "posterior": {
-        "alpha": 157.3,
+        "alpha": 159.3,
         "beta": 86.0,
-        "wins": 145,
-        "trials": 228,
-        "win_rate": 0.6465,
+        "wins": 147,
+        "trials": 230,
+        "win_rate": 0.6494,
         "expected_gain_range_pct": [
           0.5,
-          24.19
+          19.59
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14941,7 +14942,8 @@
           "Transpose",
           "AggregateHidden",
           "KvCacheAppend",
-          "WeightQuantBatchMatmul"
+          "WeightQuantBatchMatmul",
+          "Unique"
         ]
       }
     },
@@ -31873,6 +31875,98 @@
         ],
         "evidence_ops": [
           "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-AB4FA7BD",
+      "title": "Worker Battle-Proven `TopK` Pattern: OutputL2NormalFVPairing + UnalignedRowChunkStream + UBHistogramRadixBucket(256)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/TopK/KIR-RSI-WKR-AB4FA7BD",
+        "target_ops": [
+          "TopK"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "UnalignedRowChunkStream",
+        "UBHistogramRadixBucket(256)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from TopK worker KEEP (AB delta=+0.45 pts, gain=+5.0%): OutputL2NormalFVPairing, UnalignedRowChunkStream, UBHistogramRadixBucket(256), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "UBHistogramRadixBucket(256)"
+          ],
+          "code_snippet": "Battle-proven on TopK: OutputL2NormalFVPairing + UnalignedRowChunkStream + UBHistogramRadixBucket(256)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "UBHistogramRadixBucket(256)"
+          ],
+          "code_snippet": "Battle-proven on TopK: OutputL2NormalFVPairing + UnalignedRowChunkStream + UBHistogramRadixBucket(256)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "UBHistogramRadixBucket(256)"
+          ],
+          "code_snippet": "Battle-proven on TopK: OutputL2NormalFVPairing + UnalignedRowChunkStream + UBHistogramRadixBucket(256)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "TopK"
         ]
       }
     }
