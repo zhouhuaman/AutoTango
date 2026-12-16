@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 317,
+  "total_atoms": 319,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 95
+    "rsi_crystallized": 97
   },
   "atoms": [
     {
@@ -101,14 +101,14 @@
         }
       },
       "posterior": {
-        "alpha": 64.85,
+        "alpha": 65.85,
         "beta": 15.3,
-        "wins": 91,
-        "trials": 107,
-        "win_rate": 0.8091,
+        "wins": 92,
+        "trials": 108,
+        "win_rate": 0.8115,
         "expected_gain_range_pct": [
           0.5,
-          14.37
+          12.93
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -253,14 +253,14 @@
         }
       },
       "posterior": {
-        "alpha": 67.0,
+        "alpha": 68.0,
         "beta": 39.3,
-        "wins": 99,
-        "trials": 139,
-        "win_rate": 0.6303,
+        "wins": 100,
+        "trials": 140,
+        "win_rate": 0.6337,
         "expected_gain_range_pct": [
           0.5,
-          13.33
+          12.0
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -527,14 +527,14 @@
         }
       },
       "posterior": {
-        "alpha": 128.5,
+        "alpha": 129.5,
         "beta": 76.65,
-        "wins": 157,
-        "trials": 231,
-        "win_rate": 0.6264,
+        "wins": 158,
+        "trials": 232,
+        "win_rate": 0.6282,
         "expected_gain_range_pct": [
           0.5,
-          27.54
+          24.79
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -806,14 +806,14 @@
         }
       },
       "posterior": {
-        "alpha": 79.8,
+        "alpha": 82.1,
         "beta": 48.8,
-        "wins": 108,
-        "trials": 155,
-        "win_rate": 0.6205,
+        "wins": 110,
+        "trials": 157,
+        "win_rate": 0.6272,
         "expected_gain_range_pct": [
           0.5,
-          27.13
+          21.98
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1620,14 +1620,14 @@
         }
       },
       "posterior": {
-        "alpha": 43.9,
+        "alpha": 45.9,
         "beta": 22.5,
-        "wins": 44,
-        "trials": 64,
-        "win_rate": 0.6611,
+        "wins": 46,
+        "trials": 66,
+        "win_rate": 0.6711,
         "expected_gain_range_pct": [
           0.5,
-          27.13
+          21.98
         ],
         "evidence_ops": [
           "Gcd",
@@ -1653,7 +1653,8 @@
           "Q4_0DequantMatmul",
           "EmbeddingHashTableLookupOrInsert",
           "CompressedSparseAttentionCore",
-          "AggregateHiddenGrad"
+          "AggregateHiddenGrad",
+          "Conv3DBackpropFilter"
         ]
       }
     },
@@ -1979,14 +1980,14 @@
         }
       },
       "posterior": {
-        "alpha": 165.45,
+        "alpha": 168.75,
         "beta": 99.5,
-        "wins": 173,
-        "trials": 268,
-        "win_rate": 0.6245,
+        "wins": 176,
+        "trials": 271,
+        "win_rate": 0.6291,
         "expected_gain_range_pct": [
           0.0,
-          27.54
+          20.08
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14647,14 +14648,14 @@
         }
       },
       "posterior": {
-        "alpha": 30.7,
+        "alpha": 31.7,
         "beta": 15.5,
-        "wins": 28,
-        "trials": 42,
-        "win_rate": 0.6645,
+        "wins": 29,
+        "trials": 43,
+        "win_rate": 0.6716,
         "expected_gain_range_pct": [
           0.59,
-          26.45
+          23.8
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -14856,14 +14857,14 @@
         }
       },
       "posterior": {
-        "alpha": 121.2,
+        "alpha": 123.2,
         "beta": 70.5,
-        "wins": 111,
-        "trials": 179,
-        "win_rate": 0.6322,
+        "wins": 113,
+        "trials": 181,
+        "win_rate": 0.636,
         "expected_gain_range_pct": [
           0.5,
-          30.6
+          24.79
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -27940,14 +27941,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.5,
+        "alpha": 5.5,
         "beta": 1.0,
-        "wins": 2,
-        "trials": 2,
-        "win_rate": 0.8182,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
         "expected_gain_range_pct": [
-          5.73,
-          10.24
+          1.27,
+          9.22
         ],
         "evidence_ops": [
           "Dilation2D"
@@ -29486,6 +29487,186 @@
         ],
         "evidence_ops": [
           "UnsortedSegmentSum"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-4CD36B81",
+      "title": "Worker Battle-Proven `FftConv` Pattern: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/FftConv/KIR-RSI-WKR-4CD36B81",
+        "target_ops": [
+          "FftConv"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from FftConv worker KEEP (AB delta=+2.32 pts, gain=+9.3%): EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FftConv: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FftConv: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FftConv: EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          6.5,
+          11.6
+        ],
+        "evidence_ops": [
+          "FftConv"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-FC4DDD63",
+      "title": "Worker Battle-Proven `Conv3DBackpropFilter` Pattern: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Conv3DBackpropFilter/KIR-RSI-WKR-FC4DDD63",
+        "target_ops": [
+          "Conv3DBackpropFilter"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Conv3DBackpropFilter worker KEEP (AB delta=+1.53 pts, gain=+6.1%): OutputL2NormalFVPairing, SubWaveDynamicGrid(1..8), SingleLaunchDAGFusion, PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Conv3DBackpropFilter: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Conv3DBackpropFilter: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Conv3DBackpropFilter: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.28,
+          7.65
+        ],
+        "evidence_ops": [
+          "Conv3DBackpropFilter"
         ]
       }
     }

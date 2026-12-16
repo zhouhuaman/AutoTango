@@ -368,7 +368,70 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _audit_candidate_file(file_path: str, backend: str) -> dict:
+    """Fast (<0.1s) local AST + Ascend 950DT static gate before SSH/NPU compilation."""
+    import ast, os, re
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not os.path.isfile(file_path):
+        return {"passed": False, "file": file_path, "errors": [f"File not found: {file_path}"], "warnings": []}
+    src = open(file_path, encoding="utf-8", errors="ignore").read()
+    # 1. Python AST syntax check
+    try:
+        ast.parse(src, filename=file_path)
+    except SyntaxError as exc:
+        errors.append(f"SyntaxError at line {exc.lineno}: {exc.msg}")
+    # 2. Pure TileLang checks (no Triton / hybrid leaks)
+    if backend == "tilelang":
+        if "tilelang" not in src:
+            warnings.append("No `tilelang` reference found in this file (ensure top-level `cann_bench/__init__.py` has unconditional `import tilelang`).")
+        if re.search(r"^\s*(?:import\s+triton|from\s+triton\b)|@triton\.jit", src, re.M):
+            errors.append("Forbidden Triton import/@triton.jit found in pure TileLang candidate.")
+        if re.search(r"is_npu\s*=\s*True", src):
+            errors.append("Legacy `T.Kernel(..., is_npu=True)` is invalid on TileLang 0.1.15 Ascend950DT.")
+        if re.search(r"T\.alloc_ub\s*\(", src):
+            warnings.append("Detected `T.alloc_ub` (verify TileLang 0.1.15 uses `T.alloc_shared` / `T.simd.alloc_var`).")
+        if re.search(r"T\.SimdVF\b", src) and "T.simd.alloc_var" not in src and "alloc_var" not in src:
+            warnings.append("`T.SimdVF` used without `T.simd.alloc_var`: watch for scalar spill/stack overflow.")
+        if re.search(r"bfloat16_t\s*\)\s*\(\s*float", src):
+            errors.append("Forbidden scalar `(bfloat16_t)(float)` cast detected (bisheng compile/precision pitfall).")
+        # Heuristic UB static sum check for single prim_func alloc_shared calls
+        ub_allocs = re.findall(r"T\.alloc_shared\s*\(\s*\(([^)]+)\)\s*,\s*['\"](float32|float16|bfloat16|int32|int16|int8|uint8)['\"]", src)
+        elem_bytes = {"float32": 4, "int32": 4, "float16": 2, "bfloat16": 2, "int16": 2, "int8": 1, "uint8": 1}
+        large_bufs = []
+        for shape_s, dt in ub_allocs:
+            dims = [d.strip() for d in shape_s.split(",") if d.strip()]
+            if all(d.isdigit() for d in dims):
+                prod = 1
+                for d in dims:
+                    prod *= int(d)
+                nbytes = prod * elem_bytes.get(dt, 4)
+                if nbytes > 240 * 1024:
+                    large_bufs.append(f"({shape_s},{dt})={nbytes // 1024}KB")
+        if large_bufs:
+            errors.append(f"Single static shared/UB buffer exceeds 240KB 950DT UB budget: {', '.join(large_bufs[:4])}")
+        # Warn against hardcoded exact-tuple shape branches (Std overfitting hurts Hidden!)
+        exact_branches = len(re.findall(r"shape\s*==\s*\(\s*\d+\s*,", src))
+        if exact_branches >= 4:
+            warnings.append(f"Detected {exact_branches} hardcoded exact `shape == (...)` branches — prefer generalized range thresholds for Hidden generalization!")
+    return {"passed": len(errors) == 0, "file": file_path, "errors": errors, "warnings": warnings}
+
+
 def cmd_precheck(args: argparse.Namespace) -> int:
+    if getattr(args, "file", None):
+        f_rep = _audit_candidate_file(args.file, args.backend)
+        if args.json:
+            print(json.dumps(f_rep, indent=2, ensure_ascii=False))
+            return 0 if f_rep["passed"] else 1
+        print(f"=== AutoTango v{__version__} Pre-Board File Check: {args.op} ({args.file}) ===")
+        print(f"Status: {'PASS' if f_rep['passed'] else 'FAIL'} | errors={len(f_rep['errors'])} | warnings={len(f_rep['warnings'])}")
+        for e in f_rep["errors"]:
+            print(f"  [ERROR] {e}")
+        for w in f_rep["warnings"]:
+            print(f"  [WARN]  {w}")
+        return 0 if f_rep["passed"] else 1
+
     bundle = generate_plan_bundle(op_name=args.op, backend=args.backend, arch=args.arch)
     hw = get_hardware_spec(args.arch)
     genome = RSIGenome.from_dict(bundle["egir_genome"])
@@ -717,6 +780,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pre.add_argument("--op", required=True)
     p_pre.add_argument("--backend", required=True, choices=["tilelang", "triton", "ascend_npu_ir"])
     p_pre.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
+    p_pre.add_argument("--file", default="", help="Optional candidate .py path for fast (<0.1s) local pre-board static gate before NPU upload")
     p_pre.add_argument("--json", action="store_true")
     p_pre.set_defaults(func=cmd_precheck)
 
