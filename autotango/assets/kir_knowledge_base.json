@@ -254,10 +254,10 @@
       },
       "posterior": {
         "alpha": 85.6,
-        "beta": 44.3,
+        "beta": 45.3,
         "wins": 117,
-        "trials": 162,
-        "win_rate": 0.659,
+        "trials": 163,
+        "win_rate": 0.6539,
         "expected_gain_range_pct": [
           0.5,
           15.11
@@ -529,14 +529,14 @@
         }
       },
       "posterior": {
-        "alpha": 171.2,
-        "beta": 103.15,
-        "wins": 197,
-        "trials": 295,
-        "win_rate": 0.624,
+        "alpha": 173.2,
+        "beta": 105.65,
+        "wins": 199,
+        "trials": 299,
+        "win_rate": 0.6211,
         "expected_gain_range_pct": [
           0.5,
-          21.77
+          17.63
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -686,14 +686,14 @@
         }
       },
       "posterior": {
-        "alpha": 40.0,
+        "alpha": 41.0,
         "beta": 21.15,
-        "wins": 49,
-        "trials": 70,
-        "win_rate": 0.6541,
+        "wins": 50,
+        "trials": 71,
+        "win_rate": 0.6597,
         "expected_gain_range_pct": [
           0.5,
-          16.79
+          15.11
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -717,7 +717,8 @@
           "CrossEntropyLoss",
           "DequantSwigluQuant",
           "TopK",
-          "StridedSlice"
+          "StridedSlice",
+          "Softmax"
         ]
       }
     },
@@ -809,14 +810,14 @@
         }
       },
       "posterior": {
-        "alpha": 102.3,
-        "beta": 63.8,
-        "wins": 129,
-        "trials": 190,
-        "win_rate": 0.6159,
+        "alpha": 103.3,
+        "beta": 66.3,
+        "wins": 130,
+        "trials": 193,
+        "win_rate": 0.6091,
         "expected_gain_range_pct": [
           0.5,
-          15.11
+          13.6
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1167,14 +1168,14 @@
         }
       },
       "posterior": {
-        "alpha": 50.05,
+        "alpha": 51.05,
         "beta": 16.15,
-        "wins": 61,
-        "trials": 77,
-        "win_rate": 0.756,
+        "wins": 62,
+        "trials": 78,
+        "win_rate": 0.7597,
         "expected_gain_range_pct": [
           0.5,
-          13.09
+          11.78
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1625,14 +1626,14 @@
         }
       },
       "posterior": {
-        "alpha": 86.0,
-        "beta": 37.5,
-        "wins": 84,
-        "trials": 118,
-        "win_rate": 0.6964,
+        "alpha": 88.0,
+        "beta": 39.5,
+        "wins": 86,
+        "trials": 122,
+        "win_rate": 0.6902,
         "expected_gain_range_pct": [
           0.5,
-          21.77
+          17.63
         ],
         "evidence_ops": [
           "Gcd",
@@ -1670,7 +1671,8 @@
           "MhcPostGrad",
           "Cummin",
           "LSTM",
-          "SwiGlu"
+          "SwiGlu",
+          "Softmax"
         ]
       }
     },
@@ -1996,14 +1998,14 @@
         }
       },
       "posterior": {
-        "alpha": 224.15,
-        "beta": 131.0,
-        "wins": 229,
-        "trials": 353,
-        "win_rate": 0.6311,
+        "alpha": 227.15,
+        "beta": 133.5,
+        "wins": 232,
+        "trials": 358,
+        "win_rate": 0.6298,
         "expected_gain_range_pct": [
           0.0,
-          19.59
+          14.28
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14782,14 +14784,14 @@
         }
       },
       "posterior": {
-        "alpha": 10.8,
+        "alpha": 11.8,
         "beta": 7.0,
-        "wins": 9,
-        "trials": 15,
-        "win_rate": 0.6067,
+        "wins": 10,
+        "trials": 16,
+        "win_rate": 0.6277,
         "expected_gain_range_pct": [
           0.5,
-          26.45
+          23.8
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant",
@@ -14797,7 +14799,8 @@
           "SwiGlu",
           "LactTttChunk",
           "EngramGateFusion",
-          "DequantSwigluQuant"
+          "DequantSwigluQuant",
+          "Softmax"
         ]
       }
     },
@@ -14883,14 +14886,14 @@
         }
       },
       "posterior": {
-        "alpha": 159.3,
-        "beta": 86.0,
-        "wins": 147,
-        "trials": 230,
-        "win_rate": 0.6494,
+        "alpha": 162.3,
+        "beta": 89.0,
+        "wins": 150,
+        "trials": 236,
+        "win_rate": 0.6458,
         "expected_gain_range_pct": [
           0.5,
-          19.59
+          14.28
         ],
         "evidence_ops": [
           "RmsNorm",

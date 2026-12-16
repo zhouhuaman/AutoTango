@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 159,
-  "total_learned_antipatterns": 123,
+  "total_proven_trajectories": 161,
+  "total_learned_antipatterns": 124,
   "archetype_trajectory_counts": {
     "routing_scatter": 27,
     "matmul_conv": 30,
     "sort_select": 13,
     "norm_quant": 16,
     "elementwise": 12,
-    "reduction": 11,
+    "reduction": 12,
     "attention": 36,
-    "stencil_vm": 10,
+    "stencil_vm": 11,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -3303,6 +3303,52 @@
       ],
       "speedup_pct": 1.24,
       "timestamp": "2026-12-16T20:25:24Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_9023641e4e",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-16T20:37:50Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_20c6db95f0",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-16T21:11:42Z"
     }
   ],
   "learned_antipatterns": [
@@ -4535,6 +4581,16 @@
       "forbidden_signature": "DynamicQuant:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20 Std=54.4133 (incumbent=62.3969) | AB Δ=-7.9836 | zip=official/zips/DynamicQuant_tl_candida",
       "timestamp": "2026-12-16T19:46:34Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_441e6912ec",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ArgMax:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20 新 60.5681 旧 61.8096 | AB Δ=-1.2415 | zip=official/zips/ArgMax_tl_candidate.zip",
+      "timestamp": "2026-12-16T20:45:50Z"
     }
   ]
 }
