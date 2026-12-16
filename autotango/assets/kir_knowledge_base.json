@@ -528,14 +528,14 @@
         }
       },
       "posterior": {
-        "alpha": 150.0,
+        "alpha": 152.0,
         "beta": 83.15,
-        "wins": 177,
-        "trials": 257,
-        "win_rate": 0.6434,
+        "wins": 179,
+        "trials": 259,
+        "win_rate": 0.6464,
         "expected_gain_range_pct": [
           0.5,
-          16.65
+          13.48
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1055,14 +1055,14 @@
         }
       },
       "posterior": {
-        "alpha": 32.85,
+        "alpha": 34.85,
         "beta": 12.15,
-        "wins": 37,
-        "trials": 49,
-        "win_rate": 0.73,
+        "wins": 39,
+        "trials": 51,
+        "win_rate": 0.7415,
         "expected_gain_range_pct": [
           0.5,
-          18.5
+          14.98
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1623,14 +1623,14 @@
         }
       },
       "posterior": {
-        "alpha": 65.4,
+        "alpha": 67.4,
         "beta": 24.5,
-        "wins": 64,
-        "trials": 86,
-        "win_rate": 0.7275,
+        "wins": 66,
+        "trials": 88,
+        "win_rate": 0.7334,
         "expected_gain_range_pct": [
           0.5,
-          16.65
+          13.48
         ],
         "evidence_ops": [
           "Gcd",
@@ -1989,14 +1989,14 @@
         }
       },
       "posterior": {
-        "alpha": 195.25,
+        "alpha": 197.25,
         "beta": 107.0,
-        "wins": 201,
-        "trials": 303,
-        "win_rate": 0.646,
+        "wins": 203,
+        "trials": 305,
+        "win_rate": 0.6483,
         "expected_gain_range_pct": [
           0.0,
-          16.65
+          13.48
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14869,14 +14869,14 @@
         }
       },
       "posterior": {
-        "alpha": 139.1,
+        "alpha": 141.1,
         "beta": 72.5,
-        "wins": 128,
-        "trials": 198,
-        "win_rate": 0.6574,
+        "wins": 130,
+        "trials": 200,
+        "win_rate": 0.6606,
         "expected_gain_range_pct": [
           0.5,
-          16.65
+          13.48
         ],
         "evidence_ops": [
           "RmsNorm",
