@@ -1,14 +1,14 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 104,
-  "total_learned_antipatterns": 99,
+  "total_proven_trajectories": 105,
+  "total_learned_antipatterns": 100,
   "archetype_trajectory_counts": {
     "routing_scatter": 18,
     "matmul_conv": 17,
     "sort_select": 10,
     "norm_quant": 10,
     "elementwise": 9,
-    "reduction": 8,
+    "reduction": 9,
     "attention": 19,
     "stencil_vm": 9,
     "gather_scatter": 1,
@@ -2117,6 +2117,24 @@
       ],
       "speedup_pct": 4.22,
       "timestamp": "2026-12-16T01:08:06Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_91af5fcd40",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.31,
+      "timestamp": "2026-12-16T05:00:38Z"
     }
   ],
   "learned_antipatterns": [
@@ -3109,6 +3127,16 @@
       "forbidden_signature": "ArgMax:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 新 62.1125 旧 62.5963 | AB Δ=-0.4837 | zip=official/zips/ArgMax_tl_candidate.zip",
       "timestamp": "2026-12-16T04:56:52Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_aa28c308ab",
+      "archetype": "routing_scatter",
+      "source_op": "ScatterBlockUpdate",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ScatterBlockUpdate:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=ScatterBlockUpdate | worker=worker-01 | tl_used=True | 20/20=64.8738(proj,Z3-clean~66.0) | AB Δ=-4.3514 | zip=official/zips/S",
+      "timestamp": "2026-12-16T05:04:32Z"
     }
   ]
 }
