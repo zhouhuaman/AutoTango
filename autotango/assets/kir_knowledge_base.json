@@ -253,14 +253,14 @@
         }
       },
       "posterior": {
-        "alpha": 73.0,
+        "alpha": 74.0,
         "beta": 41.3,
-        "wins": 105,
-        "trials": 147,
-        "win_rate": 0.6387,
+        "wins": 106,
+        "trials": 148,
+        "win_rate": 0.6418,
         "expected_gain_range_pct": [
           0.5,
-          7.88
+          7.09
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -529,10 +529,10 @@
       },
       "posterior": {
         "alpha": 140.5,
-        "beta": 80.15,
+        "beta": 81.15,
         "wins": 169,
-        "trials": 246,
-        "win_rate": 0.6368,
+        "trials": 247,
+        "win_rate": 0.6339,
         "expected_gain_range_pct": [
           0.5,
           7.77
@@ -685,14 +685,14 @@
         }
       },
       "posterior": {
-        "alpha": 33.7,
+        "alpha": 34.7,
         "beta": 14.15,
-        "wins": 43,
-        "trials": 57,
-        "win_rate": 0.7043,
+        "wins": 44,
+        "trials": 58,
+        "win_rate": 0.7103,
         "expected_gain_range_pct": [
           0.5,
-          21.45
+          19.3
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1621,14 +1621,14 @@
         }
       },
       "posterior": {
-        "alpha": 52.9,
-        "beta": 23.5,
-        "wins": 53,
-        "trials": 74,
-        "win_rate": 0.6924,
+        "alpha": 53.9,
+        "beta": 24.5,
+        "wins": 54,
+        "trials": 76,
+        "win_rate": 0.6875,
         "expected_gain_range_pct": [
           0.5,
-          10.51
+          9.46
         ],
         "evidence_ops": [
           "Gcd",
@@ -1659,7 +1659,8 @@
           "GQA",
           "MLA",
           "LactTttChunk",
-          "ApplyRotaryPosEmb"
+          "ApplyRotaryPosEmb",
+          "AttentionResidual"
         ]
       }
     },
@@ -1985,14 +1986,14 @@
         }
       },
       "posterior": {
-        "alpha": 181.75,
-        "beta": 104.0,
-        "wins": 189,
-        "trials": 288,
-        "win_rate": 0.636,
+        "alpha": 182.75,
+        "beta": 105.0,
+        "wins": 190,
+        "trials": 290,
+        "win_rate": 0.6351,
         "expected_gain_range_pct": [
           0.0,
-          5.66
+          5.09
         ],
         "evidence_ops": [
           "AttentionResidual",

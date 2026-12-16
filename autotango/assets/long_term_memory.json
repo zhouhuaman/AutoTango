@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 124,
-  "total_learned_antipatterns": 108,
+  "total_proven_trajectories": 125,
+  "total_learned_antipatterns": 109,
   "archetype_trajectory_counts": {
     "routing_scatter": 22,
     "matmul_conv": 21,
@@ -9,7 +9,7 @@
     "norm_quant": 11,
     "elementwise": 11,
     "reduction": 9,
-    "attention": 26,
+    "attention": 27,
     "stencil_vm": 9,
     "gather_scatter": 1,
     "scan": 1,
@@ -2535,6 +2535,28 @@
       ],
       "speedup_pct": 1.4,
       "timestamp": "2026-12-16T10:17:27Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_ad5bb5daa2",
+      "archetype": "attention",
+      "source_op": "AttentionResidual",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "UBResidentChain",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-16T10:33:10Z"
     }
   ],
   "learned_antipatterns": [
@@ -3617,6 +3639,16 @@
       "forbidden_signature": "Gcd:ablated_route",
       "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | Gcd 20/20 91.8808 | AB Δ=+0.7205 | zip=official/zips/Gcd_tl_candidate.zip",
       "timestamp": "2026-12-16T10:18:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ad029ece38",
+      "archetype": "norm_quant",
+      "source_op": "DequantSwigluQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DequantSwigluQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=69.9918 | AB Δ=-0.1967 | zip=official/zips/DequantSwigluQuant_tl_candidate.zip",
+      "timestamp": "2026-12-16T10:32:36Z"
     }
   ]
 }
