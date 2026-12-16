@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 104,
-  "total_learned_antipatterns": 92,
+  "total_learned_antipatterns": 95,
   "archetype_trajectory_counts": {
     "routing_scatter": 18,
     "matmul_conv": 17,
@@ -3039,6 +3039,36 @@
       "forbidden_signature": "Exp:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 NEW 67.9356 vs OLD 67.4664 | AB Δ=+0.4692 | zip=official/zips/Exp_tl_candidate.zip",
       "timestamp": "2026-12-15T21:27:25Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_0a0aad0e61",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gather:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Gather | model=gpt-6.3-astra | tl_used=True | 20/20=52.0413 | AB Δ=-0.0569 | official/zips/Gather_tl_candidate.zip | Top-6 AB",
+      "timestamp": "2026-12-16T01:36:12Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_16d126f9c4",
+      "archetype": "reduction",
+      "source_op": "CrossEntropyLoss",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "CrossEntropyLoss:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=CrossEntropyLoss | model=gpt-6.3-astra | tl_used=True | 20/20 PASS B=62.9418 A=64.5845 | AB Δ=+1.6427 (A旧−B新) | 新包净变化=-1.6427",
+      "timestamp": "2026-12-16T01:47:39Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_bbbc207c19",
+      "archetype": "norm_quant",
+      "source_op": "RmsNorm",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "RmsNorm:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 本轮 20/20 得分=N/A，AB Δ=N/A | 12-15 原包历史 20/20 得分=66.4089，AB Δ=+0.5612 | zip=official/zips/RmsNorm_",
+      "timestamp": "2026-12-16T02:01:46Z"
     }
   ]
 }
