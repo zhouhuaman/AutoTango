@@ -156,12 +156,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 97,
-      "trials": 136,
-      "mean_gain_pct": 7.863,
-      "alpha": 65.45,
+      "wins": 98,
+      "trials": 137,
+      "mean_gain_pct": 7.807,
+      "alpha": 66.45,
       "beta": 38.3,
-      "posterior_win_rate": 0.6308,
+      "posterior_win_rate": 0.6344,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -384,12 +384,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 152,
-      "trials": 222,
-      "mean_gain_pct": 2.359,
-      "alpha": 125.45,
+      "wins": 153,
+      "trials": 223,
+      "mean_gain_pct": 2.345,
+      "alpha": 126.45,
       "beta": 71.15,
-      "posterior_win_rate": 0.6381,
+      "posterior_win_rate": 0.6399,
       "hidden_fail_count": 0,
       "compile_fail_count": 5,
       "mined_op_hits": [
@@ -1274,12 +1274,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 41,
-      "trials": 57,
-      "mean_gain_pct": 5.905,
-      "alpha": 42.9,
+      "wins": 42,
+      "trials": 58,
+      "mean_gain_pct": 5.77,
+      "alpha": 43.9,
       "beta": 17.6,
-      "posterior_win_rate": 0.7091,
+      "posterior_win_rate": 0.7138,
       "hidden_fail_count": 0,
       "compile_fail_count": 3,
       "mined_op_hits": [
@@ -1305,7 +1305,8 @@
         "StridedSlice",
         "Q4_0DequantMatmul",
         "EmbeddingHashTableLookupOrInsert",
-        "CompressedSparseAttentionCore"
+        "CompressedSparseAttentionCore",
+        "AggregateHiddenGrad"
       ],
       "projections": {
         "tilelang": {
@@ -1573,12 +1574,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 167,
-      "trials": 257,
-      "mean_gain_pct": 1.981,
-      "alpha": 161.7,
+      "wins": 169,
+      "trials": 259,
+      "mean_gain_pct": 1.973,
+      "alpha": 163.7,
       "beta": 92.4,
-      "posterior_win_rate": 0.6364,
+      "posterior_win_rate": 0.6392,
       "hidden_fail_count": 0,
       "compile_fail_count": 7,
       "mined_op_hits": [
