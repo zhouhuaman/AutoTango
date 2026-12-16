@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 161,
-  "total_learned_antipatterns": 124,
+  "total_proven_trajectories": 162,
+  "total_learned_antipatterns": 125,
   "archetype_trajectory_counts": {
     "routing_scatter": 27,
     "matmul_conv": 30,
     "sort_select": 13,
-    "norm_quant": 16,
+    "norm_quant": 17,
     "elementwise": 12,
     "reduction": 12,
     "attention": 36,
@@ -3349,6 +3349,38 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-16T21:11:42Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_3b4d03ce19",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SIMDInt32ToInt8PK4Store",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "PipeMultiVersionPersistent(4)",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-04-INT8_PK4_B32_PACK_STORE",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.64,
+      "timestamp": "2026-12-16T21:41:02Z"
     }
   ],
   "learned_antipatterns": [
@@ -4591,6 +4623,16 @@
       "forbidden_signature": "ArgMax:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20 新 60.5681 旧 61.8096 | AB Δ=-1.2415 | zip=official/zips/ArgMax_tl_candidate.zip",
       "timestamp": "2026-12-16T20:45:50Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3b89b8f5c5",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Conv2D | model=gpt-6.3-astra | worker=codex-pro-2 | tl_used=True | 20/20 得分=47.1756 | AB Δ=-1.7798 | zip=official/zips/Conv2D",
+      "timestamp": "2026-12-16T21:40:15Z"
     }
   ]
 }
