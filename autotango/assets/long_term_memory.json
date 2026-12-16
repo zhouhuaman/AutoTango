@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 150,
-  "total_learned_antipatterns": 117,
+  "total_proven_trajectories": 153,
+  "total_learned_antipatterns": 120,
   "archetype_trajectory_counts": {
     "routing_scatter": 26,
     "matmul_conv": 30,
     "sort_select": 11,
-    "norm_quant": 14,
+    "norm_quant": 15,
     "elementwise": 11,
     "reduction": 11,
-    "attention": 34,
-    "stencil_vm": 9,
+    "attention": 35,
+    "stencil_vm": 10,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -3109,6 +3109,62 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-16T17:41:01Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_e8bb368422",
+      "archetype": "norm_quant",
+      "source_op": "RmsNorm",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 6.31,
+      "timestamp": "2026-12-16T18:08:55Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_89e8200903",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.81,
+      "timestamp": "2026-12-16T18:18:56Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_8c0e89e643",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.17,
+      "timestamp": "2026-12-16T18:38:24Z"
     }
   ],
   "learned_antipatterns": [
@@ -4281,6 +4337,36 @@
       "forbidden_signature": "MoeReRouting:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MoeReRouting | worker=worker-14 | tl_used=True | 20/20 得分=63.1943 (base=63.2302) | AB Δ=-0.0359 | zip=official/zips/MoeReRout",
       "timestamp": "2026-12-16T16:32:31Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_b7e5a76bf6",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GroupedMatmul:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=GroupedMatmul | model=gpt-6.3-astra | tl_used=True | 20/20=PASS 64.5407 | AB Δ=+0.9194 | zip=official/zips/GroupedMatmul_tl_c",
+      "timestamp": "2026-12-16T18:01:06Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_af408b6284",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "**已证伪路线（避免重复）**：",
+      "timestamp": "2026-12-16T18:28:23Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1e9740b0d9",
+      "archetype": "reduction",
+      "source_op": "CrossEntropyLoss",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "CrossEntropyLoss:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=CrossEntropyLoss | worker=worker-01 | tl_used=True | 20/20 PASS B=67.9680 A=68.1487 | AB Δ=-0.1807 (B-A) | zip=official/zips/",
+      "timestamp": "2026-12-16T18:56:28Z"
     }
   ]
 }
