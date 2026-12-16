@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 104,
-  "total_learned_antipatterns": 97,
+  "total_learned_antipatterns": 99,
   "archetype_trajectory_counts": {
     "routing_scatter": 18,
     "matmul_conv": 17,
@@ -3089,6 +3089,26 @@
       "forbidden_signature": "ArgMax:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 原包上轮 20/20 (62.3812) AB Δ=+1.4409（历史） | 本轮得分与 AB Δ=N/A | zip=official/zips/ArgMax_tl_candidate.z",
       "timestamp": "2026-12-16T02:40:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_054866e9c2",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GridSampler3D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=GridSampler3D | model=gemini-4-neon | tl_used=True | 20/20=N/A(env-blocked) | AB Δ=+0.0000 | official/zips/GridSampler3D_tl_c",
+      "timestamp": "2026-12-16T04:07:09Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_03cd536ee5",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ArgMax:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 新 62.1125 旧 62.5963 | AB Δ=-0.4837 | zip=official/zips/ArgMax_tl_candidate.zip",
+      "timestamp": "2026-12-16T04:56:52Z"
     }
   ]
 }
