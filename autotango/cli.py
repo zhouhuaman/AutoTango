@@ -384,7 +384,8 @@ def _audit_candidate_file(file_path: str, backend: str) -> dict:
         errors.append(f"SyntaxError at line {exc.lineno}: {exc.msg}")
     # 2. Pure TileLang checks (no Triton / hybrid leaks)
     if backend == "tilelang":
-        if "tilelang" not in src:
+        has_rel_delegate = bool(re.search(r"^\s*from\s+\.[A-Za-z0-9_.]+\s+import\b", src, re.M))
+        if "tilelang" not in src and not has_rel_delegate:
             warnings.append("No `tilelang` reference found in this file (ensure top-level `cann_bench/__init__.py` has unconditional `import tilelang`).")
         if re.search(r"^\s*(?:import\s+triton|from\s+triton\b)|@triton\.jit", src, re.M):
             errors.append("Forbidden Triton import/@triton.jit found in pure TileLang candidate.")

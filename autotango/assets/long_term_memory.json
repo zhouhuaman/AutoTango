@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 140,
-  "total_learned_antipatterns": 111,
+  "total_proven_trajectories": 143,
+  "total_learned_antipatterns": 113,
   "archetype_trajectory_counts": {
     "routing_scatter": 25,
-    "matmul_conv": 27,
+    "matmul_conv": 28,
     "sort_select": 11,
     "norm_quant": 13,
     "elementwise": 11,
-    "reduction": 10,
-    "attention": 30,
+    "reduction": 11,
+    "attention": 31,
     "stencil_vm": 9,
     "gather_scatter": 1,
     "scan": 1,
@@ -2883,6 +2883,70 @@
       ],
       "speedup_pct": 9.69,
       "timestamp": "2026-12-16T12:56:03Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_c6bda25a39",
+      "archetype": "matmul_conv",
+      "source_op": "MhcPostGrad",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.57,
+      "timestamp": "2026-12-16T13:19:15Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_3a35d417c9",
+      "archetype": "attention",
+      "source_op": "SelectiveScan",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.02,
+      "timestamp": "2026-12-16T13:46:00Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_a421a956bc",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 4.52,
+      "timestamp": "2026-12-16T15:03:13Z"
     }
   ],
   "learned_antipatterns": [
@@ -3995,6 +4059,26 @@
       "forbidden_signature": "RmsNorm:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=70.4812 | AB Δ=-0.2691 | zip=official/zips/RmsNorm_tl_candidate.zip",
       "timestamp": "2026-12-16T13:11:41Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2a7fab7cc8",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=68.2066（保留） | AB Δ=+0.0000（留包变化） | 新包 20/20=67.9653，实测 AB Δ=-0.2413 | zip=official/zips/Sw",
+      "timestamp": "2026-12-16T13:16:16Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_05c2ae57ef",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=FlashAttentionScoreGradEnhance | tl_used=True | 20/20 Std=45.231166 (retained) | AB Δ=+0.0000 | zip=official/zips/FlashAttent",
+      "timestamp": "2026-12-16T13:22:41Z"
     }
   ]
 }
