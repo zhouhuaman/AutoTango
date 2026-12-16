@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 119,
-  "total_learned_antipatterns": 104,
+  "total_proven_trajectories": 124,
+  "total_learned_antipatterns": 108,
   "archetype_trajectory_counts": {
     "routing_scatter": 22,
     "matmul_conv": 21,
     "sort_select": 11,
     "norm_quant": 11,
-    "elementwise": 10,
+    "elementwise": 11,
     "reduction": 9,
-    "attention": 22,
+    "attention": 26,
     "stencil_vm": 9,
     "gather_scatter": 1,
     "scan": 1,
@@ -2431,6 +2431,110 @@
       ],
       "speedup_pct": 4.08,
       "timestamp": "2026-12-16T09:03:50Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_612c35b82a",
+      "archetype": "attention",
+      "source_op": "KvCacheAppend",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING"
+      ],
+      "speedup_pct": 1.96,
+      "timestamp": "2026-12-16T09:22:49Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_3d4f2af4d1",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.38,
+      "timestamp": "2026-12-16T09:23:01Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_6997df7de7",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.15,
+      "timestamp": "2026-12-16T09:51:05Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_eda2bf2054",
+      "archetype": "attention",
+      "source_op": "ApplyRotaryPosEmb",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeMultiVersionPersistent(4)",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-16T10:12:11Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_a21dbf83f7",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.4,
+      "timestamp": "2026-12-16T10:17:27Z"
     }
   ],
   "learned_antipatterns": [
@@ -3473,6 +3577,46 @@
       "forbidden_signature": "MlaProlog:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MlaProlog | model=gpt-6.3-astra | tl_used=True | 20/20=62.7735 | AB Δ=+1.1417 | zip=official/zips/MlaProlog_tl_candidate.zip",
       "timestamp": "2026-12-16T06:39:52Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_b335cd2035",
+      "archetype": "stencil_vm",
+      "source_op": "TensorProgramVm",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TensorProgramVm:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=36.2469（旧 20/20=36.2468） | AB Δ=+0.0001 | zip=official/zips/TensorProgramVm_tl_candidate.z",
+      "timestamp": "2026-12-16T09:17:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_fec8d5a798",
+      "archetype": "matmul_conv",
+      "source_op": "DepthwiseConv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DepthwiseConv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=DepthwiseConv2D | tl_used=True (TileLang 0.1.15) | 20/20=N/A (Stage-2未完成: c0 halDeviceOpen & 5-SSH上限) | AB Δ=N/A | zip=offici",
+      "timestamp": "2026-12-16T09:35:05Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f990ee8f2c",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LSTM:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LSTM | tl_used=True | 20/20=40.1855(kept_archived) / V2=29.97(19/20,proj_20/20=40.17) | AB Δ=-0.015 | zip=official/zips/LSTM_",
+      "timestamp": "2026-12-16T10:15:00Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_733c2bf39c",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gcd:ablated_route",
+      "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | Gcd 20/20 91.8808 | AB Δ=+0.7205 | zip=official/zips/Gcd_tl_candidate.zip",
+      "timestamp": "2026-12-16T10:18:21Z"
     }
   ]
 }
