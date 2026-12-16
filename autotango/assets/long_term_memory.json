@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 104,
-  "total_learned_antipatterns": 95,
+  "total_learned_antipatterns": 97,
   "archetype_trajectory_counts": {
     "routing_scatter": 18,
     "matmul_conv": 17,
@@ -3069,6 +3069,26 @@
       "forbidden_signature": "RmsNorm:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 本轮 20/20 得分=N/A，AB Δ=N/A | 12-15 原包历史 20/20 得分=66.4089，AB Δ=+0.5612 | zip=official/zips/RmsNorm_",
       "timestamp": "2026-12-16T02:01:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_0b4ff0c735",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=SwiGlu | model=gpt-6.3-astra | tl_used=True | 20/20=65.8948（保留包历史分） | AB Δ=N/A（本轮未测） | zip=official/zips/SwiGlu_tl_candidate.",
+      "timestamp": "2026-12-16T02:11:30Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_765e77b8e0",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ArgMax:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 原包上轮 20/20 (62.3812) AB Δ=+1.4409（历史） | 本轮得分与 AB Δ=N/A | zip=official/zips/ArgMax_tl_candidate.z",
+      "timestamp": "2026-12-16T02:40:27Z"
     }
   ]
 }
