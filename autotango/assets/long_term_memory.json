@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 186,
-  "total_learned_antipatterns": 149,
+  "total_learned_antipatterns": 153,
   "archetype_trajectory_counts": {
     "routing_scatter": 30,
     "matmul_conv": 35,
@@ -5409,6 +5409,46 @@
       "forbidden_signature": "Q4_0DequantMatmul:ablated_route",
       "diagnostic_reason": "## 已证伪死路（严禁后续重复）",
       "timestamp": "2026-12-17T13:02:09Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_36b0724488",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ROIAlign:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=40.4218 | AB Δ=+0.0000 | zip=official/zips/ROIAlign_tl_candidate.zip",
+      "timestamp": "2026-12-17T13:09:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_593fd9327e",
+      "archetype": "norm_quant",
+      "source_op": "DynamicMxQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicMxQuant:ablated_route",
+      "diagnostic_reason": "KEEP | model=gemini-4-neon | tl_used=True | 20/20 得分=71.3717@50+50 (65.6461 med / 66.4594 min @40+60) | AB Δ=+0.2577@50+50 (+0.3092@40+60) |",
+      "timestamp": "2026-12-17T13:20:41Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_80747410bb",
+      "archetype": "norm_quant",
+      "source_op": "RmsNorm",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "RmsNorm:ablated_route",
+      "diagnostic_reason": "## 已证伪轴与关键根因（供下轮规避）",
+      "timestamp": "2026-12-17T13:44:25Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_8f6bba429d",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LactTttChunk:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LactTttChunk | worker=worker-01 | card=<NPU_NODE>-c0 | tl_used=True | 20/20=70.9190 (retained; v6 cand=12/20 32.3482) | AB Δ=",
+      "timestamp": "2026-12-17T14:59:39Z"
     }
   ]
 }
