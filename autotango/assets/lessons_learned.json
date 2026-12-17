@@ -1,0 +1,159 @@
+{
+  "schema_version": "3.0.0",
+  "total_lessons": 8,
+  "lessons": [
+    {
+      "lesson_id": "LL-001",
+      "title": "EE1017 Dynamic UB Overflow (>248 KiB on Wide Hidden Shapes)",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Kernel passed all 20 Standard shapes but crashed on wide Hidden shape with ACL error 107000 (EE1017, dyn_ubuf_bytes=264192 > 248 KiB).",
+      "root_cause": "Tile size scaled with dynamic hidden dimension without clamping cumulative multi-buffered UB allocation below the 248 KiB hardware ceiling.",
+      "trigger_condition": "Elementwise/norm/activation kernels using dynamic UB tiles or num_stages>=2 on wide Hidden rows.",
+      "fix": "Clamp tile width for every dtype/stage combination so peak dynamic UB <= 236 KiB with hard upper-bound guard.",
+      "executable_guard": "autotango precheck --file cumulative prim_func UB <= 248KB error + wide-shape Hidden stress probe.",
+      "source_anchor": "autotango/cli.py:_audit_candidate_file",
+      "first_principle": "Hardware SRAM ceilings are hard runtime invariants; capacity must be bounded analytically across the full input domain, not just benchmark sample shapes.",
+      "archetypes": [
+        "elementwise",
+        "norm_quant",
+        "reduction",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-GENE-AP01_UB_248KB_OVERFLOW_GUARD"
+      ]
+    },
+    {
+      "lesson_id": "LL-002",
+      "title": "Performance-Phase Multi-Invocation Dirty-Buffer Non-Determinism",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Kernel passed single-shot correctness (20/20 or 80/80) but failed accuracy re-check on back-to-back performance invocation 7 or 8.",
+      "root_cause": "Missing in-kernel output/accumulator zero-initialization or missing MTE2/VEC/MTE3 sync barrier across pipelined iterations caused stale UB/HBM reads.",
+      "trigger_condition": "Pipelined Cube/Vector conv/attention kernels or atomic_add kernels run repeatedly without host sync or output clearing.",
+      "fix": "Zero-initialize accumulators and partial output regions inside the kernel, pair pipeline sync flags, and verify 20x consecutive dirty-output invocations.",
+      "executable_guard": "autotango precheck atomic_add zero-init check + Stage-2 20x back-to-back dirty-output determinism probe.",
+      "source_anchor": "autotango/verification/preboard.py:PreBoardAccuracyVerifier",
+      "first_principle": "Correctness under clean single execution is strictly weaker than determinism under dirty repeated execution.",
+      "archetypes": [
+        "matmul_conv",
+        "attention",
+        "routing_scatter",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-GENE-AP03_DIRTY_OUTPUT_ZERO_INIT_GUARD"
+      ]
+    },
+    {
+      "lesson_id": "LL-003",
+      "title": "Low-Precision FP16/BF16 Cancellation & Small-Value MARE Collapse",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "AttentionResidual / KimiDeltaAttention passed large-value tests but failed Hidden cases with catastrophic cancellation or small-value MARE > threshold.",
+      "root_cause": "Softmax/residual weighted sums or recurrent state updates accumulated in fp16/bf16 or used approximate exp/rcp before final cast.",
+      "trigger_condition": "Any fp16/bf16 softmax, residual sum, norm, or chunked recurrence state update with mixed-sign or 1e-4 magnitude inputs.",
+      "fix": "Enforce strict FP32 accumulation and exact FP32 exp/normalization throughout intermediate stages; cast to fp16/bf16 only on final store.",
+      "executable_guard": "autotango precheck low-precision fp32 accumulation check + synthetic cancellation & 1e-4 small-value stress probe.",
+      "source_anchor": "autotango/verification/preboard.py:PreBoardAccuracyVerifier",
+      "first_principle": "Associative floating-point cancellation amplifies rounding error inversely with residual magnitude; accumulate in >=FP32.",
+      "archetypes": [
+        "attention",
+        "norm_quant",
+        "reduction"
+      ],
+      "related_kir_ids": [
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    },
+    {
+      "lesson_id": "LL-004",
+      "title": "Multi-Op Bundle Module Collision (`candidate.py` Import Failure)",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Multi-operator submission bundles failed at compile/import stage with ModuleNotFoundError when packing ops backed by `cann_bench/candidate.py`.",
+      "root_cause": "Bundler assumed every operator lived in `cann_bench/<snake>.py` and overwrote colliding `candidate.py` files.",
+      "trigger_condition": "Packing >=1 operator whose package exports from `.candidate` into a multi-op bundle.",
+      "fix": "Auto-namespace `candidate.py` -> `_cand_<snake>.py`, rewrite relative imports, and run mandatory pre-upload AST import verification.",
+      "executable_guard": "Bundle AST `_verify_bundle_imports()` gate prior to every submission upload.",
+      "source_anchor": "autotango/swarm/harness.py:verify_bundle_imports",
+      "first_principle": "Packaging composition must preserve module namespace isolation and be verified syntactically before remote dispatch.",
+      "archetypes": [
+        "all"
+      ],
+      "related_kir_ids": []
+    },
+    {
+      "lesson_id": "LL-005",
+      "title": "Scalar `(bfloat16_t)(float)` Cast Pitfall in BiSheng/TileLang",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Kernel emitted scalar `(bfloat16_t)(float)` cast causing compilation or precision defects on Ascend950DT.",
+      "root_cause": "Direct C-style scalar bf16 conversion bypasses vector conversion intrinsics.",
+      "trigger_condition": "TileLang/AscendC codegen emitting explicit scalar bf16 casts.",
+      "fix": "Use vectorized `T.cast` / `T.SimdVF` vector conversion instead of scalar casts.",
+      "executable_guard": "autotango precheck --file regex error gate on `bfloat16_t)(float`.",
+      "source_anchor": "autotango/cli.py:_audit_candidate_file",
+      "first_principle": "Vector ISA type conversions must remain in SIMD vector pipes to avoid scalarization faults.",
+      "archetypes": [
+        "all"
+      ],
+      "related_kir_ids": []
+    },
+    {
+      "lesson_id": "LL-006",
+      "title": "T.SimdVF Without Explicit `T.simd.alloc_var` Stack Overflow",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Vectorized TileLang kernel spilled registers onto thread stack inside `T.SimdVF`, risking stack overflow or severe slowdown.",
+      "root_cause": "Temporary vector registers declared implicitly instead of via `T.simd.alloc_var`.",
+      "trigger_condition": "Any TileLang 0.1.15 kernel using `with T.SimdVF():` blocks.",
+      "fix": "Declare all vector temporaries explicitly with `T.simd.alloc_var` and keep live vector registers bounded.",
+      "executable_guard": "autotango precheck --file `T.SimdVF` + `alloc_var` static warning gate.",
+      "source_anchor": "autotango/cli.py:_audit_candidate_file",
+      "first_principle": "Explicit vector register binding prevents compiler spill into slow thread-local stack memory.",
+      "archetypes": [
+        "elementwise",
+        "norm_quant",
+        "reduction",
+        "routing_scatter"
+      ],
+      "related_kir_ids": []
+    },
+    {
+      "lesson_id": "LL-007",
+      "title": "Hardcoded Standard-Shape Dispatch Overfitting Hidden Spectrum",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Operator gained on 20 Standard shapes but regressed sharply on 80 Hidden shapes (`Std - Hid > 15pt`).",
+      "root_cause": "Fast-path dispatch matched exact `(B, M, N)` tuples from Standard cases instead of generalized hardware-regime thresholds.",
+      "trigger_condition": "Adding `>=4` exact `shape == (...)` branches in Python dispatch wrappers.",
+      "fix": "Replace exact shape equality with general volume/alignment/tile-fit inequalities (`total_elems <= tile`, `grid = min(64, blocks)`).",
+      "executable_guard": "autotango precheck --file `exact shape == (...) >= 4` warning gate + Stage-1 12-shape synthetic Hidden sweep.",
+      "source_anchor": "autotango/cli.py:_audit_candidate_file",
+      "first_principle": "Eval Axiom E3: an optimizer left unconstrained will overfit the visible test slice unless dispatch predicates generalize across regimes.",
+      "archetypes": [
+        "all"
+      ],
+      "related_kir_ids": []
+    },
+    {
+      "lesson_id": "LL-008",
+      "title": "Eval Axiom E5: Unverified Self-Assessment Polluting Long-Term Memory",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Theoretical or unmeasured optimization claims polluted knowledge posteriors without actual NPU speedup evidence.",
+      "root_cause": "Feedback ingestion accepted `KEEP` verdicts without verifying concrete benchmark measurement markers.",
+      "trigger_condition": "Worker writes `KEEP` summary lacking `20/20` / measured score / A/B delta evidence.",
+      "fix": "Enforce E5 independent evidence gate in `worker-feedback`: only NPU-verified receipts may crystallize new `KIR-RSI-*` atoms or advance maturity past `L0`.",
+      "executable_guard": "autotango.kb.governance.EvalGovernanceGate.verify_feedback_evidence() hard gate.",
+      "source_anchor": "autotango/kb/governance.py:EvalGovernanceGate",
+      "first_principle": "Eval Axiom E5: unverified self-assessments must never enter factual memory as ground truth.",
+      "archetypes": [
+        "all"
+      ],
+      "related_kir_ids": []
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 179,
-  "total_learned_antipatterns": 136,
+  "total_learned_antipatterns": 137,
   "archetype_trajectory_counts": {
     "routing_scatter": 30,
     "matmul_conv": 34,
@@ -5129,6 +5129,16 @@
       "forbidden_signature": "DynamicQuant:ablated_route",
       "diagnostic_reason": "**1D 扁平非对齐 UB 访问证伪**：950DT VEC 指令严格要求 UB 地址对齐（`errcode 340: The address for VEC to access UB is not aligned`），不可直接 `S.vld(x_flat_ub[r*N])`；`c14` 4-row",
       "timestamp": "2026-12-17T06:53:31Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f2df492e66",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 Std=62.8190 (old=62.6597) | AB Δ=+0.1593 | zip=official/zips/DynamicQuant_tl_candidate.zip",
+      "timestamp": "2026-12-17T07:44:11Z"
     }
   ]
 }

@@ -1,15 +1,17 @@
-"""AutoTango v2.0: Language-Agnostic Ascend NPU Operator Generation & Autonomous RSI Foundation.
+"""AutoTango v3.0: Unified 3-Layer Ascend NPU Operator RSI & Multi-Agent Swarm Platform.
 
-Core Architecture (v2.0):
-  - Pillar 1 (`autotango.kb`): HardwareSpec + 20 RSI Seed Genes + Formal 5-Tuple `Tango-KIR`
-    (`KnowledgeAtomIR`) + `CANNbotKnowledgeIngestor` + 3 Backend Adapters (`TileLang`, `Triton`, `AscendNPU-IR`).
-  - Pillar 2 (`autotango.evolution`): Hierarchical `Tango-EGIR` (`RSIGenome`) + Structure-Aware
-    Mutations + Second-Order `MetaEvolutionAOS` + BiShengIR Schedule x Pass Co-Evolution.
-  - Pillar 3 (`autotango.verification`): Dual-Loop Feedback — Pre-Board Static Compile/Capacity,
-    IEEE Low-Precision & 20x Dirty-Buffer S3 Simulator, Calibrated `AscendAnalyticalCostModel`,
-    and On-Board Raw `MsprofReportParser` (8-CSV `msprof op` & 47-col `kernel_details.csv`).
-  - Pillar 4 (`autotango.memory`): `AutoTangoRSISession` uniting `ShortTermMemory` (`<=4KB` prompt
-    + `SessionTabooSet`), `LongTermMemory`, and autonomous `KnowledgeConsolidator` (`KIR-RSI-*`).
+Unified Architecture (v3.0):
+  - Layer 1 (`autotango.kb` / `evolution` / `verification` / `memory` / `worker_bridge`):
+    * Language-agnostic `Tango-KIR` (`L0-L4` Maturity Ladder) + 7-slot `LL-XXX` Lessons Ledger
+    * Eval Axioms `E2` (multi-dim veto), `E4` (platform failure metabolism), `E5` (anti-pollution)
+    * Hierarchical `Tango-EGIR` + `MetaEvolutionAOS` + BiShengIR Schedule x Pass Co-Evolution
+    * Dual-Loop Pre-Board / On-Board Verifier + `<=1200B` Worker Bridge
+  - Layer 2 (`autotango.swarm`):
+    * Declarative `SOP_LANES` + `Code-as-Harness` `FrictionLedger` (`>=2` -> auto-promote)
+    * `StructuredHandoffPackage` + stateless `FreshContextReviewer` (Hidden Red-Flag Finding Generator)
+    * `QuotaAwareSwarmRouter` (`3x Fast Fleet + 1x Specialist` with `82%/92%` quota guardrails)
+  - Layer 3 (`autotango.studio`):
+    * Unified `/api/autotango/v3` zero-secret telemetry & standalone/TriBody cockpit bridge.
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
-__version__ = "2.1.0"
+__version__ = "3.0.0"
 
 AUTOTANGO_ROOT: Path = Path(__file__).resolve().parent
 REPO_ROOT: Path = AUTOTANGO_ROOT.parent
@@ -95,6 +97,14 @@ _LAZY_SDK_EXPORTS = {
     "ShortTermMemory": ("autotango.memory.auto_memory", "ShortTermMemory"),
     "LongTermMemory": ("autotango.memory.auto_memory", "LongTermMemory"),
     "KnowledgeConsolidator": ("autotango.memory.auto_memory", "KnowledgeConsolidator"),
+    "LessonsLedger": ("autotango.kb.governance", "LessonsLedger"),
+    "LessonCard": ("autotango.kb.governance", "LessonCard"),
+    "EvalGovernanceGate": ("autotango.kb.governance", "EvalGovernanceGate"),
+    "FrictionLedger": ("autotango.swarm.harness", "FrictionLedger"),
+    "FreshContextReviewer": ("autotango.swarm.handoff", "FreshContextReviewer"),
+    "StructuredHandoffPackage": ("autotango.swarm.handoff", "StructuredHandoffPackage"),
+    "QuotaAwareSwarmRouter": ("autotango.swarm.router", "QuotaAwareSwarmRouter"),
+    "build_unified_v3_snapshot": ("autotango.studio.server", "build_unified_v3_snapshot"),
 }
 
 
@@ -132,4 +142,12 @@ __all__ = [
     "ShortTermMemory",
     "LongTermMemory",
     "KnowledgeConsolidator",
+    "LessonsLedger",
+    "LessonCard",
+    "EvalGovernanceGate",
+    "FrictionLedger",
+    "FreshContextReviewer",
+    "StructuredHandoffPackage",
+    "QuotaAwareSwarmRouter",
+    "build_unified_v3_snapshot",
 ]

@@ -102,7 +102,7 @@ MANDATORY_GENE_IDS = [
 
 class TestPillar1KnowledgeBase(unittest.TestCase):
     def test_hardware_specs_950dt_and_910b2(self) -> None:
-        self.assertEqual(__version__, "2.1.0")
+        self.assertEqual(__version__, "3.0.0")
         hw950 = get_hardware_spec("950DT")
         self.assertEqual(hw950.aic_cores, 32)
         self.assertEqual(hw950.aiv_cores, 64)
@@ -937,6 +937,218 @@ class TestV21FullEcosystemAndWorkerBridge(unittest.TestCase):
             # Ensure PII node alias was scrubbed from persisted assets
             ltm_txt = (tmp_assets / "long_term_memory.json").read_text(encoding="utf-8")
             self.assertNotIn(node_alias, ltm_txt)
+
+
+class TestV30UnifiedPlatformAndClowderAbsorption(unittest.TestCase):
+    def test_l0_l4_knowledge_maturity_ladder(self) -> None:
+        from autotango.kb.governance import evaluate_atom_maturity
+
+        self.assertEqual(evaluate_atom_maturity(trials=1, wins=1), "L0_EPISODE")
+        self.assertEqual(evaluate_atom_maturity(trials=2, wins=1), "L1_PATTERN")
+        self.assertEqual(evaluate_atom_maturity(trials=3, wins=2), "L2_DRAFT")
+        self.assertEqual(evaluate_atom_maturity(trials=0, wins=0, source_family="deepinfer_tilelang"), "L2_DRAFT")
+        self.assertEqual(evaluate_atom_maturity(trials=6, wins=5, distinct_ops=2), "L3_VALIDATED")
+        self.assertEqual(evaluate_atom_maturity(trials=12, wins=11, distinct_ops=3), "L4_STANDARD")
+        # Unverified claims cannot reach L3/L4
+        self.assertNotEqual(
+            evaluate_atom_maturity(trials=20, wins=20, distinct_ops=5, verified_npu=False),
+            "L4_STANDARD",
+        )
+
+    def test_ll_xxx_lessons_ledger_admission_and_e4_metabolism(self) -> None:
+        from autotango.kb.governance import EvalGovernanceGate, LessonCard, LessonsLedger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            ledger = LessonsLedger(ledger_path=tmp_dir / "lessons_learned.json", allowed_root=tmp_dir)
+            self.assertGreaterEqual(len(ledger.lessons), 8)
+
+            # Vague lesson without executable guard must be rejected
+            bad_card = LessonCard(
+                lesson_id="LL-099",
+                title="Vague advice",
+                status="draft",
+                updated_at="2026-12-17",
+                pitfall="Something failed on hidden cases.",
+                root_cause="Unknown subtle precision bug.",
+                trigger_condition="Some fp16 inputs.",
+                fix="Be careful when writing kernels.",
+                executable_guard="be careful next time",
+                source_anchor="docs/notes.md",
+            )
+            ok, errs = ledger.add_or_update(bad_card)
+            self.assertFalse(ok)
+            self.assertTrue(errs)
+
+            # E4 platform failure metabolism turns real Hidden crash into probe + lesson
+            meta = EvalGovernanceGate.metabolize_platform_failure(
+                op_name="SyntheticFusionOp",
+                case_id="case_99_hidden",
+                error_msg="ACL error 107000 EE1017 dyn_ubuf_bytes=264192 > 248 KiB",
+                archetype="elementwise",
+                ledger=ledger,
+            )
+            self.assertEqual(meta["category"], "ub_overflow_ee1017")
+            self.assertIn("wide_hidden_ub_clamp_probe", meta["synthesized_probe"])
+
+    def test_e2_multidim_vetoes_and_e5_anti_pollution_gate(self) -> None:
+        from autotango.kb.governance import EvalGovernanceGate
+
+        # E2: high AB gain cannot hide UB overflow or dirty-buffer failure
+        e2_bad = EvalGovernanceGate.evaluate_e2_multidim(
+            std_passed=20,
+            std_total=20,
+            ab_delta_pts=12.5,
+            determinism_20x_ok=False,
+            peak_ub_kb=258.0,
+        )
+        self.assertFalse(e2_bad["admitted"])
+        self.assertIn("determinism_20x_breach", e2_bad["vetoes"])
+        self.assertTrue(any("ub_capacity_breach" in v for v in e2_bad["vetoes"]))
+
+        # E5: unverified self-claimed KEEP must NOT crystallize into KIR or LTM
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            tmp_assets = tmp_dir / "assets"
+            tmp_assets.mkdir()
+            fake_result = tmp_dir / "RESULT.md"
+            fake_result.write_text("KEEP | I think this kernel is probably faster!\n", encoding="utf-8")
+            bridge = WorkerSupervisorBridge(repo_root=REPO_ROOT, assets_dir=tmp_assets, allowed_root=tmp_dir)
+            receipt = bridge.process_worker_feedback(op_name="RmsNorm", result_file=fake_result, backend="tilelang")
+            self.assertFalse(receipt["e5_evidence_verified"])
+            self.assertIsNone(receipt["crystallized_kir_atom"])
+            self.assertEqual(receipt["ltm_added_trajectories"], 0)
+
+    def test_precheck_file_catches_ee1017_atomic_and_lowp_hidden_traps(self) -> None:
+        from autotango.cli import _audit_candidate_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cand = Path(tmp) / "bad_hidden.py"
+            cand.write_text(
+                "@T.prim_func\n"
+                "def bad_kernel():\n"
+                "    a = T.alloc_shared((32768,), 'float32')\n"
+                "    b = T.alloc_shared((36864,), 'float32')\n"
+                "    T.atomic_add(a, b)\n"
+                "    y = T.exp(a)  # float16 softmax\n",
+                encoding="utf-8",
+            )
+            report = _audit_candidate_file(cand, backend="tilelang")
+            self.assertFalse(report["passed"])
+            self.assertTrue(any("EE1017" in e for e in report["errors"]))
+            self.assertTrue(any("atomic_add" in w for w in report["warnings"]))
+
+    def test_code_as_harness_friction_ledger_promotes_at_two(self) -> None:
+        from autotango.swarm.harness import FrictionLedger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            fl = FrictionLedger(ledger_path=tmp_dir / "friction.json", allowed_root=tmp_dir)
+            r1 = fl.record("fp16_tail_nan", "FP16 tail pad NaN", op_name="OpA", guardrail_proposal="add clamp")
+            self.assertEqual(r1.status, "observed")
+            r2 = fl.record("fp16_tail_nan", "FP16 tail pad NaN", op_name="OpB")
+            self.assertEqual(r2.status, "promote_to_harness")
+            self.assertIn("fp16_tail_nan", [p.friction_key for p in fl.pending_promotions()])
+            r3 = fl.mark_codified("fp16_tail_nan", "autotango/cli.py:precheck")
+            self.assertIsNotNone(r3)
+            self.assertEqual(r3.status, "codified")
+
+    def test_verify_bundle_imports_detects_missing_relative_module(self) -> None:
+        import zipfile
+        from autotango.swarm.harness import verify_bundle_imports
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            good_zip = tmp_dir / "good.zip"
+            with zipfile.ZipFile(good_zip, "w") as zf:
+                zf.writestr("cann_bench/__init__.py", "import tilelang\nfrom ._cand_rms import run\n")
+                zf.writestr("cann_bench/_cand_rms.py", "def run(x):\n    return x\n")
+            ok, errs = verify_bundle_imports(good_zip)
+            self.assertTrue(ok, errs)
+
+            bad_zip = tmp_dir / "bad.zip"
+            with zipfile.ZipFile(bad_zip, "w") as zf:
+                zf.writestr("cann_bench/__init__.py", "from .candidate import run\n")
+            ok_bad, errs_bad = verify_bundle_imports(bad_zip)
+            self.assertFalse(ok_bad)
+            self.assertTrue(any("unresolved relative import" in e for e in errs_bad))
+
+    def test_fresh_context_reviewer_finding_generator_and_handoff(self) -> None:
+        from autotango.swarm.handoff import FreshContextReviewer, StructuredHandoffPackage
+
+        reviewer = FreshContextReviewer()
+        bad_src = (
+            "@T.prim_func\n"
+            "def k():\n"
+            "    x = T.alloc_shared((70000,), 'float32')\n"
+            "    T.atomic_add(x, x)\n"
+        )
+        rep = reviewer.review_source(bad_src, file_label="test_op.py")
+        self.assertEqual(rep["role"], "fresh_context_finding_generator")
+        self.assertTrue(rep["has_blocking_findings"])
+        self.assertGreaterEqual(rep["severity_counts"]["CRITICAL"], 1)
+        self.assertNotIn("approved", rep)
+
+        pkg = StructuredHandoffPackage(
+            op_name="SwiGlu",
+            goal="Fix Hidden case 94 EE1017",
+            current_state="79/80 Hidden",
+            verified_facts=["Std 20/20 = 76.2"],
+            failed_attempts=["Unbounded dynamic tile width"],
+            next_hypothesis="Clamp tile <= 236KB",
+        )
+        md = pkg.to_markdown()
+        self.assertIn("Structured Handoff Package", md)
+        self.assertIn("Fix Hidden case 94 EE1017", md)
+
+    def test_quota_aware_swarm_router_3plus1_and_82pct_guard(self) -> None:
+        from autotango.swarm.router import QuotaAwareSwarmRouter, SwarmTask, WorkerQuotaState
+
+        tasks = [
+            SwarmTask(op_name="SwiGlu", lane="P0_HIDDEN_REPAIR", priority_score=100.0),
+            SwarmTask(op_name="Conv2D", lane="P1_HARD_OP", priority_score=80.0),
+            SwarmTask(op_name="Exp", lane="STANDARD_RSI", priority_score=50.0),
+            SwarmTask(op_name="Gather", lane="STANDARD_RSI", priority_score=45.0),
+        ]
+        # Normal quota (67%): specialist picks P0_HIDDEN_REPAIR first; fast fleet gets STANDARD_RSI
+        r1 = QuotaAwareSwarmRouter(WorkerQuotaState(specialist_7d_used_pct=67.0)).route(tasks)
+        self.assertEqual(r1["specialist_assignments"][0]["op_name"], "SwiGlu")
+        self.assertEqual(len(r1["fast_assignments"]), 2)
+
+        # Quota 85% (>82% P1 cap, <92% P0 cap): P1 must enter standby while P0 still allowed
+        p1_only = [SwarmTask(op_name="Conv2D", lane="P1_HARD_OP", priority_score=80.0)]
+        r2 = QuotaAwareSwarmRouter(WorkerQuotaState(specialist_7d_used_pct=85.0)).route(p1_only)
+        self.assertEqual(len(r2["specialist_assignments"]), 0)
+        self.assertIn("specialist_quota_guard_p1", r2["specialist_standby_reason"])
+
+    def test_studio_unified_v3_snapshot_and_zero_secret(self) -> None:
+        from autotango.studio.server import build_unified_v3_snapshot
+
+        snap = build_unified_v3_snapshot(repo_root=REPO_ROOT, assets_dir=ASSETS_DIR, allowed_root=AUTOTANGO_ROOT)
+        self.assertEqual(snap["version"], "3.0.0")
+        self.assertIn("kir_maturity_histogram", snap["layers"]["core"])
+        self.assertGreaterEqual(snap["layers"]["core"]["lessons_validated"], 8)
+        self.assertEqual(snap["layers"]["swarm"]["topology"], "3x_fast+1x_specialist")
+        raw = json.dumps(snap, ensure_ascii=False)
+        self.assertNotIn("AIza" + "Sy", raw)
+        self.assertNotIn("122." + "9.130", raw)
+
+    def test_cli_v3_subcommands_lessons_friction_studio_fresh_review(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            clean_py = Path(tmp) / "clean.py"
+            clean_py.write_text("def ok(x):\n    return x\n", encoding="utf-8")
+            for argv in (
+                ["fresh-review", "--file", str(clean_py), "--json"],
+                ["lessons", "--archetype", "attention", "--json"],
+                ["friction", "--json"],
+                ["studio", "--snapshot"],
+            ):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = cli_main(argv)
+                self.assertEqual(rc, 0, f"CLI failed for {argv}")
+                parsed = json.loads(buf.getvalue())
+                self.assertTrue(isinstance(parsed, (dict, list)))
 
 
 if __name__ == "__main__":

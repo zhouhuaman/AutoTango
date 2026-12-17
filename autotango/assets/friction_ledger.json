@@ -1,0 +1,58 @@
+{
+  "schema_version": "3.0.0",
+  "promotion_threshold": 2,
+  "total_frictions": 4,
+  "frictions": [
+    {
+      "friction_key": "candidate_py_bundle_collision",
+      "summary": "Packing >=2 ops using cann_bench/candidate.py caused ModuleNotFoundError on remote eval.",
+      "occurrences": 4,
+      "status": "codified",
+      "guardrail_proposal": "Auto-namespace candidate.py -> _cand_<snake>.py and run AST verify_bundle_imports.",
+      "codified_anchor": "autotango/swarm/harness.py:verify_bundle_imports",
+      "affected_ops": [
+        "Gather",
+        "GroupedMatmul",
+        "RmsNorm"
+      ],
+      "last_seen": "2026-12-17"
+    },
+    {
+      "friction_key": "ee1017_dynamic_ub_overflow",
+      "summary": "Wide Hidden shapes overflowed 248 KiB UB (ACL 107000 EE1017) despite 20/20 Standard pass.",
+      "occurrences": 3,
+      "status": "codified",
+      "guardrail_proposal": "Enforce per-prim_func cumulative UB <= 248KB error and >200KB+num_stages>=2 warning in precheck.",
+      "codified_anchor": "autotango/cli.py:_audit_candidate_file",
+      "affected_ops": [
+        "SwiGlu"
+      ],
+      "last_seen": "2026-12-17"
+    },
+    {
+      "friction_key": "dirty_buffer_perf_nondeterminism",
+      "summary": "Multi-invocation performance phase failed on stale output/accumulator buffers without host sync.",
+      "occurrences": 3,
+      "status": "codified",
+      "guardrail_proposal": "Flag atomic_add without zero-init in precheck + enforce 20x consecutive dirty-output probe.",
+      "codified_anchor": "autotango/swarm/handoff.py:FreshContextReviewer",
+      "affected_ops": [
+        "SparseFlashAttention",
+        "Conv2D"
+      ],
+      "last_seen": "2026-12-17"
+    },
+    {
+      "friction_key": "unverified_keep_memory_pollution",
+      "summary": "Unverified self-reported KEEP claims risked polluting Tango-KIR and LongTermMemory posteriors.",
+      "occurrences": 2,
+      "status": "codified",
+      "guardrail_proposal": "Gate LTM trajectory & KIR crystallization behind EvalGovernanceGate.verify_feedback_evidence (E5).",
+      "codified_anchor": "autotango/kb/governance.py:EvalGovernanceGate",
+      "affected_ops": [
+        "all"
+      ],
+      "last_seen": "2026-12-17"
+    }
+  ]
+}

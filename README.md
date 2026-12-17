@@ -1,12 +1,18 @@
-# AutoTango v2.1：面向昇腾 NPU 的语言无关算子自动生成与全生态 RSI 自演进底座
+# AutoTango v3.0：昇腾 NPU 语言无关算子自动生成与异构多 Agent 协作统一平台
 
-> **核心架构哲学**：*DSL（`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层语法投影；底层硬件物理不变量（Hardware Invariants）与规范化调度变换（Canonical Schedule Transformations）才是可跨语言复用的算子调优本体资产。*
+> **核心架构哲学**：*DSL（`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层语法投影；底层硬件物理不变量、形式化知识分级治理与 Code-as-Harness 异构多 Agent 协同才是可持续复用的核心资产。*
 
-`AutoTango v2.1` 继承自 `AutoTriton_v6 / v6.1-lite`（`CONTRACT`、`M0`、`ROUTES`、`S0→S3` 渐进合成、`F1/F2/F3` 归因），重构升级为**纯 Python 3.9+ 标准库实现（零外部第三方依赖）**的编译器-Agent 协同进化底座：
-1. **统一知识中间表示 `Tango-KIR`（内置 `227` 条五元组知识原子）**：将 **16 大昇腾生态开源算子库与知识源**（`CANNbot-knowledge`、`CANNbot-skills`、`DeepInfer`、`deepseek-ai/TileKernels`、`tile-ai/tilelang`、`DeepGEMM-Ascend / FlashMLA / DeepEP / DeepSelect`、华为官方 CANN `ops-transformer / ops-nn / ops-math / ops-cv / cann-samples 13 大性能专题`、`CATLASS`、`PyPTO`、`CANNBot-DSL`、`Triton-Ascend / FlagGems / vLLM-Ascend / MindSpeed / ATB`）与 **60 个昇腾 950DT 算子（1,200 算例）实战 RSI 经验** 统一编译为跨语言形式化知识资产；
-2. **专用 RSI 进化基因组 `Tango-EGIR` + 二阶元进化 `MetaEvolutionAOS`**：层次化分治调度语法树支持跨路线区间子树杂交与 `KIR` 定向结构变异，且进化算法本身的变异算子采样权重随实战自适应演化；
-3. **虚实双环验证反馈（上板前预检 + CostModel 内环 × 上板后 `msprof` 解析外环）**：上板前毫秒级执行 AST/MLIR 编译资源门禁（UB/L1/6KB 栈/32B 对齐）、IEEE FP16/BF16 精度与 `20x` 脏缓冲仿真、以及标定 **128MB L2 驻留拐点与 HBM 读写争用公式** 的解析型物理 `CostModel`；上板后原生解析 `msprof op` **8 大 CSV** 与 47 列 `kernel_details.csv` 驱动下一轮定向进化；
-4. **全自动长短期记忆与知识自结晶闭环（`AutoTangoRSISession` & `worker_bridge`）**：算子生成/调优任务中自动维护短期记忆与禁忌表、自动巩固跨算子长期记忆，并将高增益突破**自动结晶为新 `KIR-RSI-*` 知识原子沉淀回知识库**。
+`AutoTango v3.0` 将单算子 RSI 进化底座（`Core`）、异构多 Agent 协作编排（`Swarm`）与零敏感信息可视化遥测（`Studio`）彻底合而为一，全部采用**纯 Python 3.9+ 标准库实现（零外部第三方依赖）**：
+1. **Layer 1 · Core RSI 底座（`Tango-KIR` 350+ 原子 · `L0-L4` 知识成熟度 · `LL-XXX` 教训库 · `E2/E4/E5` 评测公理）**：
+   - 将 **16 大昇腾生态开源算子库**与 **60 个昇腾 950DT 算子实战 RSI 经验**编译为跨语言 `Tango-KIR`，引入 `L0_EPISODE → L4_STANDARD` 五级知识成熟度与 7 槽位 `LL-XXX` 失败教训台账；
+   - 落地评测公理 **`E2`**（多维不可抵消硬一票否决）、**`E4`**（线上 Hidden 失败自动代谢为本地回归探针与 `LL-XXX`）与 **`E5`**（防记忆污染门禁，拦截无实测证据的自我宣称污染知识库）；
+   - `Tango-EGIR` 进化树 + `MetaEvolutionAOS` 元进化 + 虚实双环验证（上板前 EE1017 `>248KB` UB 门禁 / 低精度仿真 / CostModel × 上板后 `msprof` 8-CSV 解析）+ `<=1.2KB` Worker 桥接。
+2. **Layer 2 · Swarm 异构多 Agent 协作层（`autotango/swarm/`）**：
+   - **声明式 SOP 泳道（`SOP_LANES`）+ `Code-as-Harness` 摩擦账本（`FrictionLedger`）**：同类摩擦复现 `>=2` 次自动升级为代码护栏（附带多算子 ZIP 打包 AST 导入校验 `verify_bundle_imports`）；
+   - **结构化跨模型交接包（`StructuredHandoffPackage`）+ 无偏 `FreshContextReviewer`**：在打 ZIP 前以全新无历史上下文状态执行 Hidden 红旗预审（严格定位为 Finding Generator，绝不越权审批）；
+   - **异构配额感知路由器（`QuotaAwareSwarmRouter`）**：内置「`3x` 高吞吐快车 + `1x` 深度专家」拓扑与 `82% P1 / 92% P0` 专家配额保护护栏。
+3. **Layer 3 · Studio 统一观测驾驶舱（`autotango/studio/`）**：
+   - 一键 `python3 -m autotango studio` 启动统一观测台，并对外提供零敏感信息的 `/api/autotango/v3` 遥测接口（可独立运行，也可无缝桥接 TriBody-Ascend 3D 轨道工作台）。
 
 ---
 
@@ -85,7 +91,13 @@ python3 -m autotango parse-msprof --input <path_to_OPPROF_dir_or_kernel_details_
 python3 -m autotango worker-hint --op LactTttChunk --backend tilelang
 python3 -m autotango worker-feedback --op RmsNorm --result-file <path_to_RESULT.md>
 
-# 7. 运行全套 25 项端到端单元测试与 Zero-Secret/Zero-PII 安全审计
+# 7. v3.0 新增：Fresh-Context Hidden 红旗预审、LL-XXX 教训库、Code-as-Harness 摩擦账本与统一 Studio 遥测
+python3 -m autotango fresh-review --file <path_to_candidate.py>
+python3 -m autotango lessons --archetype attention
+python3 -m autotango friction
+python3 -m autotango studio --snapshot
+
+# 8. 运行全套 35+ 项端到端单元测试与 Zero-Secret/Zero-PII 安全审计
 python3 -m unittest discover -s autotango/tests -v
 ```
 

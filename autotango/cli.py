@@ -16,12 +16,16 @@ from autotango.kb.adapters import ADAPTER_REGISTRY, get_backend_adapter
 from autotango.kb.cannbot_ingestor import CANNbotKnowledgeIngestor
 from autotango.kb.ecosystem_ingestor import AscendEcosystemIngestor
 from autotango.kb.genes import GeneBank
+from autotango.kb.governance import MATURITY_LEVELS, LessonsLedger, evaluate_atom_maturity
 from autotango.kb.hardware import get_hardware_spec, list_supported_hardware
 from autotango.kb.kir import KIRKnowledgeBase
 from autotango.memory.auto_memory import AutoTangoRSISession, LongTermMemory
 from autotango.memory.episodic import EpisodicLedger
 from autotango.memory.semantic import RSIAssetMiner, SemanticDistiller
 from autotango.memory.working import MAX_BRIEF_BYTES, WorkingMemoryBriefBuilder
+from autotango.studio.server import build_unified_v3_snapshot, launch_studio_server
+from autotango.swarm.handoff import FreshContextReviewer
+from autotango.swarm.harness import FrictionLedger
 from autotango.verification.contract import infer_operator_archetype, parse_operator_contract
 from autotango.verification.cost_model import AscendAnalyticalCostModel
 from autotango.verification.microscope import BOTTLENECK_TYPES, MsprofCausalMicroscope
@@ -376,7 +380,7 @@ def _audit_candidate_file(file_path: str, backend: str) -> dict:
     warnings: list[str] = []
     if not os.path.isfile(file_path):
         return {"passed": False, "file": file_path, "errors": [f"File not found: {file_path}"], "warnings": []}
-    src = open(file_path, encoding="utf-8", errors="ignore").read()
+    src = Path(file_path).read_text(encoding="utf-8", errors="ignore")
     # 1. Python AST syntax check
     try:
         ast.parse(src, filename=file_path)
@@ -397,21 +401,50 @@ def _audit_candidate_file(file_path: str, backend: str) -> dict:
             warnings.append("`T.SimdVF` used without `T.simd.alloc_var`: watch for scalar spill/stack overflow.")
         if re.search(r"bfloat16_t\s*\)\s*\(\s*float", src):
             errors.append("Forbidden scalar `(bfloat16_t)(float)` cast detected (bisheng compile/precision pitfall).")
-        # Heuristic UB static sum check for single prim_func alloc_shared calls
-        ub_allocs = re.findall(r"T\.alloc_shared\s*\(\s*\(([^)]+)\)\s*,\s*['\"](float32|float16|bfloat16|int32|int16|int8|uint8)['\"]", src)
+        # Heuristic UB static sum check per @T.prim_func (catches EE1017 dyn_ubuf_bytes > 248KB!)
         elem_bytes = {"float32": 4, "int32": 4, "float16": 2, "bfloat16": 2, "int16": 2, "int8": 1, "uint8": 1}
+        prim_blocks = re.split(r"(?=@T\.prim_func\b)", src)
         large_bufs = []
-        for shape_s, dt in ub_allocs:
-            dims = [d.strip() for d in shape_s.split(",") if d.strip()]
-            if all(d.isdigit() for d in dims):
-                prod = 1
-                for d in dims:
-                    prod *= int(d)
-                nbytes = prod * elem_bytes.get(dt, 4)
-                if nbytes > 240 * 1024:
-                    large_bufs.append(f"({shape_s},{dt})={nbytes // 1024}KB")
+        over_limit_funcs = []
+        for idx_b, blk in enumerate(prim_blocks):
+            if "@T.prim_func" not in blk and len(prim_blocks) > 1:
+                continue
+            ub_allocs = re.findall(
+                r"T\.alloc_shared\s*\(\s*\(([^)]+)\)\s*,\s*['\"](float32|float16|bfloat16|int32|int16|int8|uint8)['\"]",
+                blk,
+            )
+            func_total = 0
+            for shape_s, dt in ub_allocs:
+                dims = [d.strip() for d in shape_s.split(",") if d.strip()]
+                if all(d.isdigit() for d in dims):
+                    prod = 1
+                    for d in dims:
+                        prod *= int(d)
+                    nbytes = prod * elem_bytes.get(dt, 4)
+                    func_total += nbytes
+                    if nbytes > 240 * 1024:
+                        large_bufs.append(f"({shape_s},{dt})={nbytes // 1024}KB")
+            if func_total > 248 * 1024 and not large_bufs:
+                fn_m = re.search(r"def\s+([A-Za-z0-9_]+)\s*\(", blk)
+                fn_name = fn_m.group(1) if fn_m else f"prim_func_{idx_b}"
+                over_limit_funcs.append(f"{fn_name}={func_total // 1024}KB>248KB")
+            elif func_total > 200 * 1024 and re.search(r"num_stages\s*=\s*[2-9]", blk):
+                fn_m = re.search(r"def\s+([A-Za-z0-9_]+)\s*\(", blk)
+                fn_name = fn_m.group(1) if fn_m else f"prim_func_{idx_b}"
+                warnings.append(
+                    f"EE1017 risk in `{fn_name}`: static UB sum {func_total // 1024}KB + `num_stages>=2` may exceed 248KB hardware UB limit on wide Hidden shapes."
+                )
         if large_bufs:
             errors.append(f"Single static shared/UB buffer exceeds 240KB 950DT UB budget: {', '.join(large_bufs[:4])}")
+        if over_limit_funcs:
+            errors.append(f"Cumulative static UB in prim_func exceeds 248KB 950DT EE1017 limit: {', '.join(over_limit_funcs[:3])}")
+        # Hidden S3 non-determinism risk (back-to-back invocation dirty accumulator check)
+        if re.search(r"T\.atomic_add\b", src) and not re.search(r"\bzero_\s*\(|\bzeros_like\b|\bT\.clear\b|\bT\.fill\b", src):
+            warnings.append("`T.atomic_add` used without explicit zero-init (`zero_`/`T.clear`/`T.fill`): risk of invocation-7/8 dirty-buffer non-determinism on Hidden!")
+        # Hidden low-precision cancellation / small-value MARE risk
+        if re.search(r"['\"](?:float16|bfloat16)['\"]", src) and re.search(r"\b(?:exp|softmax|reduce_sum|sum)\b", src, re.I):
+            if "float32" not in src:
+                warnings.append("Low-precision (`fp16`/`bf16`) exp/softmax/reduction detected without `float32` accumulation — high risk of Hidden cancellation/small-value MARE failure!")
         # Warn against hardcoded exact-tuple shape branches (Std overfitting hurts Hidden!)
         exact_branches = len(re.findall(r"shape\s*==\s*\(\s*\d+\s*,", src))
         if exact_branches >= 4:
@@ -656,6 +689,23 @@ def cmd_stats(_: argparse.Namespace) -> int:
         f"\n[Tango-KIR Unified Knowledge Base] total={len(kir_kb)} atoms | "
         f"breakdown={json.dumps(kir_kb.counts_by_provenance())}"
     )
+    maturity_hist = {lvl: 0 for lvl in MATURITY_LEVELS}
+    for atom in kir_kb.all_atoms():
+        lvl = evaluate_atom_maturity(
+            trials=atom.posterior.trials,
+            wins=atom.posterior.wins,
+            distinct_ops=max(1, len(atom.posterior.evidence_ops)),
+            verified_npu=True,
+            source_family=str(atom.provenance.get("source_family", "")),
+        )
+        maturity_hist[lvl] = maturity_hist.get(lvl, 0) + 1
+    lessons_led = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+    friction_led = FrictionLedger(ledger_path=ASSETS_DIR / "friction_ledger.json", allowed_root=AUTOTANGO_ROOT)
+    print(f"[Tango-KIR L0-L4 Maturity Ladder] {json.dumps(maturity_hist)}")
+    print(
+        f"[Governance & Swarm Harness] LL-XXX Lessons={len(lessons_led.lessons)} | "
+        f"Friction Ledger={json.dumps(friction_led.summary_counts())}"
+    )
     print(
         f"[Autonomous RSI Memory] Episodic={len(episodes)} | "
         f"LTM Trajectories={len(ltm.trajectories)} | LTM AntiPatterns={len(ltm.antipatterns)}"
@@ -710,10 +760,81 @@ def cmd_stats(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fresh_review(args: argparse.Namespace) -> int:
+    reviewer = FreshContextReviewer()
+    report = reviewer.review_file(Path(args.file))
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        sc = report["severity_counts"]
+        print(
+            f"[AutoTango v{__version__} Fresh-Context Pre-Review] file={report['file']} | "
+            f"findings={report['finding_count']} (CRITICAL={sc['CRITICAL']}, HIGH={sc['HIGH']}, MEDIUM={sc['MEDIUM']})"
+        )
+        for f in report["findings"]:
+            print(f"  - [{f['severity']}] {f['rule_id']} (L{f['line']}): {f['message']}")
+            print(f"    Fix: {f['remediation']}")
+    return 2 if report["has_blocking_findings"] else 0
+
+
+def cmd_lessons(args: argparse.Namespace) -> int:
+    ledger = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+    items = (
+        ledger.query_for_archetype(args.archetype, limit=args.limit)
+        if args.archetype
+        else ledger.lessons[: args.limit]
+    )
+    if args.json:
+        print(json.dumps([l.to_dict() for l in items], indent=2, ensure_ascii=False))
+        return 0
+    print(f"[AutoTango v{__version__} LL-XXX Lessons Ledger] showing {len(items)}/{len(ledger.lessons)}")
+    for l in items:
+        print(f"  - {l.lesson_id} [{l.status}] {l.title}")
+        print(f"    Guard : {l.executable_guard}")
+    return 0
+
+
+def cmd_friction(args: argparse.Namespace) -> int:
+    ledger = FrictionLedger(ledger_path=ASSETS_DIR / "friction_ledger.json", allowed_root=AUTOTANGO_ROOT)
+    if args.record:
+        rec = ledger.record(
+            friction_key=args.record,
+            summary=args.summary or args.record,
+            op_name=args.op or "",
+            guardrail_proposal=args.guardrail or "",
+        )
+        print(json.dumps(rec.to_dict(), indent=2, ensure_ascii=False))
+        return 0
+    payload = {
+        "counts": ledger.summary_counts(),
+        "pending_promotions": [r.to_dict() for r in ledger.pending_promotions()],
+        "frictions": [r.to_dict() for r in ledger.records.values()],
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+    print(f"[AutoTango v{__version__} Code-as-Harness Friction Ledger] {json.dumps(payload['counts'])}")
+    for r in ledger.records.values():
+        print(f"  - {r.friction_key:<36} [{r.status:<18}] x{r.occurrences} :: {r.summary[:90]}")
+    return 0
+
+
+def cmd_studio(args: argparse.Namespace) -> int:
+    if args.snapshot:
+        snap = build_unified_v3_snapshot(
+            repo_root=REPO_ROOT,
+            assets_dir=ASSETS_DIR,
+            allowed_root=AUTOTANGO_ROOT,
+        )
+        print(json.dumps(snap, indent=2, ensure_ascii=False))
+        return 0
+    return launch_studio_server(host=args.host, port=args.port)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="autotango",
-        description="AutoTango v2.0: Language-Agnostic Ascend NPU Operator Generation & Autonomous RSI Foundation",
+        description="AutoTango v3.0: Unified 3-Layer Ascend NPU Operator RSI & Multi-Agent Swarm Platform",
     )
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
@@ -829,8 +950,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_fb.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_fb.set_defaults(func=cmd_feedback)
 
-    p_stats = sub.add_parser("stats", help="Display AutoTango v2.0 foundation, KIR & RSI statistics")
+    p_stats = sub.add_parser("stats", help="Display AutoTango v3.0 foundation, KIR L0-L4 & Swarm statistics")
     p_stats.set_defaults(func=cmd_stats)
+
+    p_fr = sub.add_parser(
+        "fresh-review",
+        help="Run stateless Fresh-Context Hidden red-flag Finding Generator on a candidate .py file",
+    )
+    p_fr.add_argument("--file", required=True, help="Path to candidate .py file")
+    p_fr.add_argument("--json", action="store_true")
+    p_fr.set_defaults(func=cmd_fresh_review)
+
+    p_ll = sub.add_parser("lessons", help="Inspect 7-slot LL-XXX failure lessons ledger")
+    p_ll.add_argument("--archetype", default="", help="Optional operator archetype filter")
+    p_ll.add_argument("--limit", type=int, default=20)
+    p_ll.add_argument("--json", action="store_true")
+    p_ll.set_defaults(func=cmd_lessons)
+
+    p_fric = sub.add_parser("friction", help="Inspect or record Code-as-Harness operational frictions")
+    p_fric.add_argument("--record", default="", help="Optional friction_key to increment/record")
+    p_fric.add_argument("--summary", default="", help="Friction summary when using --record")
+    p_fric.add_argument("--op", default="", help="Optional affected operator name")
+    p_fric.add_argument("--guardrail", default="", help="Optional guardrail proposal")
+    p_fric.add_argument("--json", action="store_true")
+    p_fric.set_defaults(func=cmd_friction)
+
+    p_st = sub.add_parser("studio", help="Launch AutoTango v3.0 Studio cockpit or dump unified JSON telemetry")
+    p_st.add_argument("--snapshot", action="store_true", help="Print unified v3.0 JSON snapshot and exit")
+    p_st.add_argument("--host", default="127.0.0.1")
+    p_st.add_argument("--port", type=int, default=8765)
+    p_st.set_defaults(func=cmd_studio)
 
     return parser
 

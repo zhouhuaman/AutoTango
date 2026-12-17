@@ -28,6 +28,12 @@ from autotango import (
 )
 from autotango.evolution.egir import MetaEvolutionAOS
 from autotango.kb.genes import BackendProjection, GeneBank
+from autotango.kb.governance import (
+    EvalGovernanceGate,
+    LessonsLedger,
+    MATURITY_WEIGHTS,
+    evaluate_atom_maturity,
+)
 from autotango.kb.hardware import get_hardware_spec
 from autotango.kb.kir import (
     AtomPosterior,
@@ -125,6 +131,10 @@ class WorkerSupervisorBridge:
         diag = MsprofCausalMicroscope(repo_root=self.repo_root).diagnose(op_name, arch=hw.arch_id)
         kir_kb = KIRKnowledgeBase.load_or_default(assets_dir=self.assets_dir)
         ltm = LongTermMemory(ltm_path=self.assets_dir / "long_term_memory.json", allowed_root=self.allowed_root)
+        lessons_ledger = LessonsLedger(
+            ledger_path=self.assets_dir / "lessons_learned.json",
+            allowed_root=self.allowed_root,
+        )
         _ = AscendAnalyticalCostModel(arch=hw.arch_id)
 
         active_b = diag.f3_hardware_bottleneck.get("active_bottlenecks", [diag.dominant_bottleneck])
@@ -136,17 +146,28 @@ class WorkerSupervisorBridge:
         ]
         reg_str = " / ".join(reg_parts) if reg_parts else diag.dominant_bottleneck
 
-        # 2. Top-3 General/KKB/CANNbot KIR Optimization Atoms
+        # 2. Top-3 General/KKB/CANNbot KIR Optimization Atoms (maturity-weighted L0-L4)
         core_provs = ("autotriton_v6_kkb", "cannbot_knowledge", "cannbot_skill", "rsi_crystallized")
-        top_kir = kir_kb.query(
+        raw_top_kir = kir_kb.query(
             archetype=archetype,
             bottlenecks=active_b,
             arch_id=hw.arch_id,
             kind="optimization",
-            top_k=3,
+            top_k=6,
             op_name=op_name,
             provenance_filter=core_provs,
         )
+        weighted_kir = []
+        for sc, atom in raw_top_kir:
+            mat = evaluate_atom_maturity(
+                trials=atom.posterior.trials,
+                wins=atom.posterior.wins,
+                distinct_ops=max(1, len(atom.posterior.evidence_ops)),
+                source_family=str(atom.provenance.get("source_family", "")),
+            )
+            weighted_kir.append((sc * MATURITY_WEIGHTS.get(mat, 1.0), atom))
+        weighted_kir.sort(key=lambda x: x[0], reverse=True)
+        top_kir = weighted_kir[:3]
 
         # 3. Top-2 Matched Open-Source Ascend Ecosystem References
         top_eco = kir_kb.query(
@@ -159,6 +180,9 @@ class WorkerSupervisorBridge:
             provenance_filter=ECOSYSTEM_PROVENANCES,
         )
 
+        # 4. Precision-routed LL-XXX failure lessons + learned dead-ends
+        matched_lessons = lessons_ledger.query_for_archetype(archetype, limit=2)
+        ll_tag = "/".join(l.lesson_id for l in matched_lessons)
         dead_ends = self._collect_dead_ends(op_name, archetype, ltm)
 
         # Progressive width budgets to guarantee UTF-8 length <= max_bytes (1200B)
@@ -193,9 +217,10 @@ class WorkerSupervisorBridge:
                 eco_items.append(f"[{fam}] `{e_atom.canonical_transforms[0]}`: {e_hint}")
             line3 = f"- **[昇腾生态算子库对标借鉴]** {' | '.join(eco_items)}"
 
+            ll_prefix = f"[{ll_tag}] " if ll_tag else ""
             guard_core = (
-                "必守20x脏输出缓冲核内清零(`AP01`)、FP32累加防相消/防fp16>65504拆分NaN(`AP02`)、"
-                "先夹紧下标禁`val*mask`(`AP03`)、`SimdVF<6KB`且`UB<=216KB`(`AP04`)、禁混用910`T.alloc_ub`(`TL-DIALECT`)"
+                f"{ll_prefix}必守20x脏输出清零(`AP01`)、FP32累加防相消(`AP02`)、"
+                "先夹紧下标禁`val*mask`(`AP03`)、`SimdVF<6KB`且`UB<=236KB`(`AP04`)、禁混用910`T.alloc_ub`"
             )
             if dead_w > 0 and dead_ends:
                 taboo_tail = " | 禁忌: " + "; ".join(d[:dead_w] for d in dead_ends[:2])
@@ -329,8 +354,9 @@ class WorkerSupervisorBridge:
         delta_pct = float(parsed["delta_pct"])
         matched_atoms = [a for a in parsed["matched_kir_atoms"] if a in kir_kb]
         transforms = list(parsed["matched_transforms"])
+        e5_ok, e5_reason = EvalGovernanceGate.verify_feedback_evidence(verdict, raw_md)
 
-        # 1. Record EpisodicLedger
+        # 1. Record EpisodicLedger (always recorded for full auditability)
         ep = ledger.append_episode(
             op_name=op_name,
             backend=backend_key,
@@ -342,22 +368,23 @@ class WorkerSupervisorBridge:
             note=parsed["headline"],
         )
 
-        # 2. Update GeneBank posteriors for any bridged `KIR-GENE-*`
-        for aid in matched_atoms:
-            if aid.startswith("KIR-GENE-"):
-                gid = aid.replace("KIR-GENE-", "", 1)
-                if gid in gbank:
-                    gbank.get(gid).update_posterior(verdict, delta_pct, op_name=op_name)
-        gbank.save(self.assets_dir / "gene_bank.json", allowed_root=self.allowed_root)
+        # 2. Update GeneBank posteriors for any bridged `KIR-GENE-*` (E5-gated on KEEP)
+        if e5_ok:
+            for aid in matched_atoms:
+                if aid.startswith("KIR-GENE-"):
+                    gid = aid.replace("KIR-GENE-", "", 1)
+                    if gid in gbank:
+                        gbank.get(gid).update_posterior(verdict, delta_pct, op_name=op_name)
+            gbank.save(self.assets_dir / "gene_bank.json", allowed_root=self.allowed_root)
 
-        # 3. Update MetaEvolutionAOS credit weights
-        aos.record_credit(archetype, "kir_guided_mutate", verdict, delta_pct)
-        aos.save(path=self.assets_dir / "meta_evolution_policy.json", allowed_root=self.allowed_root)
+            # 3. Update MetaEvolutionAOS credit weights
+            aos.record_credit(archetype, "kir_guided_mutate", verdict, delta_pct)
+            aos.save(path=self.assets_dir / "meta_evolution_policy.json", allowed_root=self.allowed_root)
 
-        # 4. Update LongTermMemory (ProvenTrajectory on KEEP + LearnedAntiPatterns on DROP / ablation)
+        # 4. Update LongTermMemory (E5-gated ProvenTrajectory on KEEP + LearnedAntiPatterns on DROP / ablation)
         added_traj = 0
         added_anti = 0
-        if verdict == "KEEP" and (delta_pct > 0 or parsed["ab_delta_pts"] > 0):
+        if e5_ok and verdict == "KEEP" and (delta_pct > 0 or parsed["ab_delta_pts"] > 0):
             thash = hashlib.sha256(
                 f"worker:{archetype}:{op_name}:{','.join(sorted(transforms))}".encode("utf-8")
             ).hexdigest()[:10]
@@ -401,32 +428,34 @@ class WorkerSupervisorBridge:
                 added_anti += 1
         ltm.save()
 
-        # 5. Update Tango-KIR Bayesian posteriors & crystallize high-gain worker KEEP into `KIR-RSI-WKR-*`
-        for aid in matched_atoms:
-            kir_kb.get(aid).posterior.update(verdict=verdict, delta_pct=delta_pct, op_name=op_name)
-
+        # 5. Update Tango-KIR Bayesian posteriors & crystallize E5-verified KEEP into `KIR-RSI-WKR-*`
         crystallized_id: Optional[str] = None
-        if verdict == "KEEP" and (delta_pct >= 5.0 or parsed["ab_delta_pts"] >= 0.4):
-            chash = hashlib.sha256(
-                f"wkr_crystal:{op_name}:{','.join(sorted(transforms[:4]))}".encode("utf-8")
-            ).hexdigest()[:8].upper()
-            cid = f"KIR-RSI-WKR-{chash}"
-            crystallized_id = cid
-            if cid in kir_kb:
-                kir_kb.get(cid).posterior.update("KEEP", delta_pct, op_name=op_name)
-            else:
-                gain = max(5.0, delta_pct)
-                projs = {
-                    b_name: BackendProjection(
-                        backend=b_name,
-                        primitives=transforms[:3],
-                        code_snippet=f"Battle-proven on {op_name}: {' + '.join(transforms[:3])}",
-                        compiler_flags=["TL-only"] if b_name == "tilelang" else [],
-                    )
-                    for b_name in ("tilelang", "triton", "ascend_npu_ir")
-                }
-                kir_kb.register(
-                    KnowledgeAtomIR(
+        maturity_level = "L0_EPISODE"
+        if e5_ok:
+            for aid in matched_atoms:
+                kir_kb.get(aid).posterior.update(verdict=verdict, delta_pct=delta_pct, op_name=op_name)
+
+            if verdict == "KEEP" and (delta_pct >= 5.0 or parsed["ab_delta_pts"] >= 0.4):
+                chash = hashlib.sha256(
+                    f"wkr_crystal:{op_name}:{','.join(sorted(transforms[:4]))}".encode("utf-8")
+                ).hexdigest()[:8].upper()
+                cid = f"KIR-RSI-WKR-{chash}"
+                crystallized_id = cid
+                if cid in kir_kb:
+                    atom_obj = kir_kb.get(cid)
+                    atom_obj.posterior.update("KEEP", delta_pct, op_name=op_name)
+                else:
+                    gain = max(5.0, delta_pct)
+                    projs = {
+                        b_name: BackendProjection(
+                            backend=b_name,
+                            primitives=transforms[:3],
+                            code_snippet=f"Battle-proven on {op_name}: {' + '.join(transforms[:3])}",
+                            compiler_flags=["TL-only"] if b_name == "tilelang" else [],
+                        )
+                        for b_name in ("tilelang", "triton", "ascend_npu_ir")
+                    }
+                    atom_obj = KnowledgeAtomIR(
                         atom_id=cid,
                         title=f"Worker Battle-Proven `{op_name}` Pattern: {' + '.join(transforms[:3])}",
                         kind="optimization",
@@ -461,9 +490,15 @@ class WorkerSupervisorBridge:
                             evidence_ops=[op_name],
                         ),
                     )
+                    kir_kb.register(atom_obj)
+                maturity_level = evaluate_atom_maturity(
+                    trials=atom_obj.posterior.trials,
+                    wins=atom_obj.posterior.wins,
+                    distinct_ops=max(1, len(atom_obj.posterior.evidence_ops)),
+                    verified_npu=True,
+                    source_family="rsi_crystallized",
                 )
-
-        kir_kb.save(self.assets_dir / "kir_knowledge_base.json", allowed_root=self.allowed_root)
+            kir_kb.save(self.assets_dir / "kir_knowledge_base.json", allowed_root=self.allowed_root)
 
         return {
             "status": "ok",
@@ -475,7 +510,10 @@ class WorkerSupervisorBridge:
             "delta_pct": delta_pct,
             "std_score": parsed["std_score"],
             "episode_id": ep.episode_id,
-            "updated_kir_atoms": matched_atoms,
+            "e5_evidence_verified": e5_ok,
+            "e5_reason": e5_reason,
+            "maturity_level": maturity_level,
+            "updated_kir_atoms": matched_atoms if e5_ok else [],
             "crystallized_kir_atom": crystallized_id,
             "ltm_added_trajectories": added_traj,
             "ltm_added_antipatterns": added_anti,

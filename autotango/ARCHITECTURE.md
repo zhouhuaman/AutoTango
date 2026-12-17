@@ -1,10 +1,14 @@
-# AutoTango v2.1 Architecture Specification
+# AutoTango v3.0 Unified Platform Architecture Specification
 
-## 1. Architectural Evolution: `AutoTriton_v6` -> `AutoTango v1.0` -> `v2.0` -> `v2.1`
+## 1. Architectural Evolution: `AutoTriton_v6` -> `AutoTango v1.0` -> `v2.1` -> `v3.0 Unified`
 
 - **`v1.0`**: Separated hardware scheduling invariants (`CanonicalScheduleIR` and 20 battle-tested RSI genes) from surface DSL projections (`TileLang`, `Triton-Ascend`, `AscendNPU-IR` / BiShengIR), mining 60 operators (1,200 benchmark cases).
 - **`v2.0`**: Introduced formal 5-tuple `Tango-KIR` (`KnowledgeAtomIR`), hierarchical evolvable `Tango-EGIR` (`RSIGenome` + `MetaEvolutionAOS`), dual-loop verification (`PreBoardCompileVerifier` + `PreBoardAccuracyVerifier` + calibrated `AscendAnalyticalCostModel` + raw 8-CSV/47-col `MsprofReportParser`), and autonomous `ShortTermMemory -> LongTermMemory -> KnowledgeConsolidator` crystallization.
-- **`v2.1`**: Expanded `Tango-KIR` across the **entire 16-library Ascend open-source operator ecosystem (`225+` atoms)** via `AscendEcosystemIngestor` and added **`WorkerSupervisorBridge` (`worker_bridge.py`)** providing `<= 1200B` (~250-token) zero-bloat prescription injection and automatic `RESULT.md` self-crystallizing feedback for live multi-worker scheduling.
+- **`v2.1`**: Expanded `Tango-KIR` across the **entire 16-library Ascend open-source operator ecosystem (`350+` atoms)** via `AscendEcosystemIngestor` and added **`WorkerSupervisorBridge` (`worker_bridge.py`)** providing `<= 1200B` (~250-token) zero-bloat prescription injection and automatic `RESULT.md` self-crystallizing feedback for live multi-worker scheduling.
+- **`v3.0` (Unified 3-Layer Platform)**: Unifies single-operator RSI Harness (`core`), heterogeneous multi-agent collaboration (`swarm`), and zero-secret visual telemetry (`studio`) into ONE repository while absorbing industrial multi-agent engineering disciplines:
+  - **Layer 1 · Core RSI Harness (`kb/`, `evolution/`, `verification/`, `memory/`, `worker_bridge.py`)**: adds 5-level `L0-L4` Knowledge Maturity Ladder, 7-slot `LL-XXX` failure-oriented `LessonsLedger`, and Eval Axioms `E2` (non-commensurable multi-dim veto), `E4` (platform failure metabolism into probes), and `E5` (anti-pollution gate blocking unverified `KEEP` claims).
+  - **Layer 2 · Multi-Agent Swarm (`autotango/swarm/`)**: adds declarative `SOP_LANES`, `Code-as-Harness` `FrictionLedger` (`>=2` recurring frictions auto-promote to harness guardrails), `StructuredHandoffPackage`, stateless `FreshContextReviewer` (Hidden Red-Flag Finding Generator, never an approver), reusable bundle AST `verify_bundle_imports`, and `QuotaAwareSwarmRouter` (`3x Fast Fleet + 1x Specialist` with `82%/92%` quota guardrails).
+  - **Layer 3 · Unified Studio (`autotango/studio/`)**: adds `autotango studio` CLI & `/api/autotango/v3` unified telemetry endpoint bridging seamlessly to TriBody-Ascend or running standalone with zero third-party dependencies.
 
 ---
 
