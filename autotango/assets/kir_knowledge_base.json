@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 352,
+  "total_atoms": 353,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 130
+    "rsi_crystallized": 131
   },
   "atoms": [
     {
@@ -254,11 +254,11 @@
         }
       },
       "posterior": {
-        "alpha": 87.6,
+        "alpha": 88.6,
         "beta": 45.3,
-        "wins": 119,
-        "trials": 165,
-        "win_rate": 0.6591,
+        "wins": 120,
+        "trials": 166,
+        "win_rate": 0.6617,
         "expected_gain_range_pct": [
           0.5,
           12.24
@@ -531,10 +531,10 @@
       },
       "posterior": {
         "alpha": 182.5,
-        "beta": 111.15,
+        "beta": 112.15,
         "wins": 208,
-        "trials": 313,
-        "win_rate": 0.6215,
+        "trials": 314,
+        "win_rate": 0.6194,
         "expected_gain_range_pct": [
           0.5,
           6.82
@@ -688,14 +688,14 @@
         }
       },
       "posterior": {
-        "alpha": 44.0,
+        "alpha": 45.0,
         "beta": 21.15,
-        "wins": 53,
-        "trials": 74,
-        "win_rate": 0.6754,
+        "wins": 54,
+        "trials": 75,
+        "win_rate": 0.6803,
         "expected_gain_range_pct": [
           0.5,
-          11.02
+          9.92
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -815,10 +815,10 @@
       },
       "posterior": {
         "alpha": 108.6,
-        "beta": 69.3,
+        "beta": 70.3,
         "wins": 135,
-        "trials": 201,
-        "win_rate": 0.6105,
+        "trials": 202,
+        "win_rate": 0.607,
         "expected_gain_range_pct": [
           0.5,
           8.04
@@ -1172,11 +1172,11 @@
         }
       },
       "posterior": {
-        "alpha": 52.05,
+        "alpha": 53.05,
         "beta": 16.15,
-        "wins": 63,
-        "trials": 79,
-        "win_rate": 0.7632,
+        "wins": 64,
+        "trials": 80,
+        "win_rate": 0.7666,
         "expected_gain_range_pct": [
           0.5,
           10.6
@@ -1210,7 +1210,8 @@
           "RmsNorm",
           "SwiGlu",
           "Gcd",
-          "GroupedMatmul"
+          "GroupedMatmul",
+          "KimiDeltaAttention"
         ]
       }
     },
@@ -2005,11 +2006,11 @@
         }
       },
       "posterior": {
-        "alpha": 237.45,
-        "beta": 140.5,
-        "wins": 242,
-        "trials": 374,
-        "win_rate": 0.6283,
+        "alpha": 238.45,
+        "beta": 143.0,
+        "wins": 243,
+        "trials": 377,
+        "win_rate": 0.6251,
         "expected_gain_range_pct": [
           0.0,
           4.98
@@ -14679,11 +14680,11 @@
         }
       },
       "posterior": {
-        "alpha": 47.0,
+        "alpha": 48.0,
         "beta": 18.5,
-        "wins": 44,
-        "trials": 61,
-        "win_rate": 0.7176,
+        "wins": 45,
+        "trials": 62,
+        "win_rate": 0.7218,
         "expected_gain_range_pct": [
           0.5,
           6.89
@@ -14896,10 +14897,10 @@
       },
       "posterior": {
         "alpha": 170.3,
-        "beta": 94.0,
+        "beta": 95.0,
         "wins": 158,
-        "trials": 248,
-        "win_rate": 0.6443,
+        "trials": 249,
+        "win_rate": 0.6419,
         "expected_gain_range_pct": [
           0.5,
           6.14
@@ -32711,6 +32712,89 @@
         ],
         "evidence_ops": [
           "Transpose"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-2DC6157D",
+      "title": "Worker Battle-Proven `CompressedSparseAttentionCore` Pattern: UBResidentChain",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/CompressedSparseAttentionCore/KIR-RSI-WKR-2DC6157D",
+        "target_ops": [
+          "CompressedSparseAttentionCore"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "UBResidentChain"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from CompressedSparseAttentionCore worker KEEP (AB delta=+1.47 pts, gain=+5.9%): UBResidentChain.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on CompressedSparseAttentionCore: UBResidentChain",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on CompressedSparseAttentionCore: UBResidentChain",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "UBResidentChain"
+          ],
+          "code_snippet": "Battle-proven on CompressedSparseAttentionCore: UBResidentChain",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.12,
+          7.36
+        ],
+        "evidence_ops": [
+          "CompressedSparseAttentionCore"
         ]
       }
     }
