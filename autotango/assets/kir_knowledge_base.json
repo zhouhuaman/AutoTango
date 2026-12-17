@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 496,
+  "total_atoms": 497,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 149
+    "rsi_crystallized": 150
   },
   "atoms": [
     {
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 215.95,
-        "beta": 133.95,
-        "wins": 235,
-        "trials": 366,
-        "win_rate": 0.6172,
+        "alpha": 216.95,
+        "beta": 134.95,
+        "wins": 236,
+        "trials": 368,
+        "win_rate": 0.6165,
         "expected_gain_range_pct": [
           0.5,
-          3.55
+          3.19
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -690,10 +690,10 @@
       },
       "posterior": {
         "alpha": 47.85,
-        "beta": 21.15,
+        "beta": 22.15,
         "wins": 56,
-        "trials": 77,
-        "win_rate": 0.6935,
+        "trials": 78,
+        "win_rate": 0.6836,
         "expected_gain_range_pct": [
           9.61,
           19.96
@@ -1174,10 +1174,10 @@
       },
       "posterior": {
         "alpha": 58.9,
-        "beta": 21.15,
+        "beta": 24.15,
         "wins": 69,
-        "trials": 90,
-        "win_rate": 0.7358,
+        "trials": 93,
+        "win_rate": 0.7092,
         "expected_gain_range_pct": [
           0.5,
           11.95
@@ -2010,14 +2010,14 @@
         }
       },
       "posterior": {
-        "alpha": 271.7,
-        "beta": 172.6,
-        "wins": 269,
-        "trials": 437,
-        "win_rate": 0.6115,
+        "alpha": 272.7,
+        "beta": 176.6,
+        "wins": 270,
+        "trials": 442,
+        "win_rate": 0.6069,
         "expected_gain_range_pct": [
           0.0,
-          3.55
+          3.19
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -16680,10 +16680,10 @@
       },
       "posterior": {
         "alpha": 4.2,
-        "beta": 1.0,
+        "beta": 2.0,
         "wins": 3,
-        "trials": 3,
-        "win_rate": 0.8077,
+        "trials": 4,
+        "win_rate": 0.6774,
         "expected_gain_range_pct": [
           10.0,
           35.0
@@ -19157,19 +19157,20 @@
         }
       },
       "posterior": {
-        "alpha": 4.2,
-        "beta": 2.0,
-        "wins": 3,
-        "trials": 4,
-        "win_rate": 0.6774,
+        "alpha": 5.2,
+        "beta": 3.0,
+        "wins": 4,
+        "trials": 6,
+        "win_rate": 0.6341,
         "expected_gain_range_pct": [
-          12.0,
-          48.0
+          1.83,
+          43.2
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant",
           "RmsNorm",
-          "SwiGlu"
+          "SwiGlu",
+          "Softmax"
         ]
       }
     },
@@ -45736,6 +45737,97 @@
         ],
         "evidence_ops": [
           "Scatter"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-74DF98E1",
+      "title": "Worker Battle-Proven `Softmax` Pattern: FastHardwareReciprocalDivFTZ + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Softmax/KIR-RSI-WKR-74DF98E1",
+        "target_ops": [
+          "Softmax"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "FastHardwareReciprocalDivFTZ",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Softmax worker KEEP (AB delta=+0.65 pts, gain=+5.0%): FastHardwareReciprocalDivFTZ, PipeDoubleBuffer(MTE2,VEC,MTE3), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FastHardwareReciprocalDivFTZ",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Softmax: FastHardwareReciprocalDivFTZ + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FastHardwareReciprocalDivFTZ",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Softmax: FastHardwareReciprocalDivFTZ + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FastHardwareReciprocalDivFTZ",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Softmax: FastHardwareReciprocalDivFTZ + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Softmax"
         ]
       }
     }

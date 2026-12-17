@@ -1,14 +1,14 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 193,
-  "total_learned_antipatterns": 158,
+  "total_proven_trajectories": 194,
+  "total_learned_antipatterns": 160,
   "archetype_trajectory_counts": {
     "routing_scatter": 34,
     "matmul_conv": 36,
     "sort_select": 14,
     "norm_quant": 23,
     "elementwise": 15,
-    "reduction": 14,
+    "reduction": 15,
     "attention": 41,
     "stencil_vm": 12,
     "gather_scatter": 1,
@@ -4069,6 +4069,26 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-17T17:29:56Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_18aad9d697",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "FastHardwareReciprocalDivFTZ",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.61,
+      "timestamp": "2026-12-17T17:59:45Z"
     }
   ],
   "learned_antipatterns": [
@@ -5651,6 +5671,26 @@
       "forbidden_signature": "UnsortedSegmentSum:ablated_route",
       "diagnostic_reason": "DROP | model=Gemini 4 Neon | tl_used=True | 20/20 score=54.1770 | AB Δ=+0.0000 | zip=official/zips/UnsortedSegmentSum_tl_candidate.zip",
       "timestamp": "2026-12-17T17:19:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_8d76b5e406",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gather:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Gather | worker=worker-14 | tl_used=True | 20/20=57.5857 (preserved; cand=55.2287) | AB Δ=-2.3570 | official/zips/Gather_tl_c",
+      "timestamp": "2026-12-17T18:21:08Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4dd212fb12",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Softmax:ablated_route",
+      "diagnostic_reason": "### ❌ 已证伪负收益轴（导致 `-1.5209`，下轮严禁复用）",
+      "timestamp": "2026-12-17T18:41:47Z"
     }
   ]
 }
