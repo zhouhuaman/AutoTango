@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 436,
+  "total_atoms": 437,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 139
+    "rsi_crystallized": 140
   },
   "atoms": [
     {
@@ -103,13 +103,13 @@
       },
       "posterior": {
         "alpha": 84.8,
-        "beta": 17.3,
+        "beta": 18.3,
         "wins": 108,
-        "trials": 126,
-        "win_rate": 0.8306,
+        "trials": 127,
+        "win_rate": 0.8225,
         "expected_gain_range_pct": [
-          8.15,
-          16.92
+          7.82,
+          16.25
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 199.45,
-        "beta": 123.95,
-        "wins": 219,
-        "trials": 340,
-        "win_rate": 0.6167,
+        "alpha": 203.95,
+        "beta": 126.95,
+        "wins": 223,
+        "trials": 347,
+        "win_rate": 0.6163,
         "expected_gain_range_pct": [
-          0.93,
-          1.93
+          0.92,
+          1.92
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -815,14 +815,14 @@
         }
       },
       "posterior": {
-        "alpha": 113.05,
+        "alpha": 115.55,
         "beta": 73.9,
-        "wins": 137,
-        "trials": 210,
-        "win_rate": 0.6047,
+        "wins": 139,
+        "trials": 212,
+        "win_rate": 0.6099,
         "expected_gain_range_pct": [
-          3.36,
-          6.98
+          3.51,
+          7.3
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1174,13 +1174,13 @@
       },
       "posterior": {
         "alpha": 55.9,
-        "beta": 18.15,
+        "beta": 19.15,
         "wins": 66,
-        "trials": 84,
-        "win_rate": 0.7549,
+        "trials": 85,
+        "win_rate": 0.7448,
         "expected_gain_range_pct": [
-          8.23,
-          17.09
+          7.9,
+          16.4
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1633,14 +1633,14 @@
         }
       },
       "posterior": {
-        "alpha": 109.65,
-        "beta": 47.6,
-        "wins": 102,
-        "trials": 147,
-        "win_rate": 0.6973,
+        "alpha": 111.65,
+        "beta": 49.6,
+        "wins": 104,
+        "trials": 151,
+        "win_rate": 0.6924,
         "expected_gain_range_pct": [
-          2.11,
-          4.38
+          1.91,
+          3.97
         ],
         "evidence_ops": [
           "Gcd",
@@ -2009,11 +2009,11 @@
         }
       },
       "posterior": {
-        "alpha": 255.2,
-        "beta": 157.6,
-        "wins": 253,
-        "trials": 406,
-        "win_rate": 0.6182,
+        "alpha": 259.7,
+        "beta": 160.6,
+        "wins": 257,
+        "trials": 413,
+        "win_rate": 0.6179,
         "expected_gain_range_pct": [
           0.0,
           0.0
@@ -40474,6 +40474,97 @@
         ],
         "evidence_ops": [
           "RmsNorm"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-14C2030A",
+      "title": "Worker Battle-Proven `SparseFlashAttention` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/SparseFlashAttention/KIR-RSI-WKR-14C2030A",
+        "target_ops": [
+          "SparseFlashAttention"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from SparseFlashAttention worker KEEP (AB delta=+5.36 pts, gain=+21.4%): PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.8,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8529,
+        "expected_gain_range_pct": [
+          15.01,
+          24.12
+        ],
+        "evidence_ops": [
+          "SparseFlashAttention"
         ]
       }
     }

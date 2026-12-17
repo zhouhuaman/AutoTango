@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 182,
-  "total_learned_antipatterns": 139,
+  "total_proven_trajectories": 183,
+  "total_learned_antipatterns": 145,
   "archetype_trajectory_counts": {
     "routing_scatter": 30,
     "matmul_conv": 34,
@@ -9,7 +9,7 @@
     "norm_quant": 21,
     "elementwise": 14,
     "reduction": 14,
-    "attention": 40,
+    "attention": 41,
     "stencil_vm": 12,
     "gather_scatter": 1,
     "scan": 1,
@@ -3837,6 +3837,28 @@
       ],
       "speedup_pct": 8.28,
       "timestamp": "2026-12-17T09:24:41Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_9b356a7be1",
+      "archetype": "attention",
+      "source_op": "KimiDeltaAttention",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-17T11:02:21Z"
     }
   ],
   "learned_antipatterns": [
@@ -5229,6 +5251,66 @@
       "forbidden_signature": "Exp:ablated_route",
       "diagnostic_reason": "**按 128 MiB L2 容量自适应读策略（`<=32 MiB` 放开 X 读 L2 默认策略，`>32 MiB` 维持 `NOTALLOC_KEEP` 保护 Y `NORMAL_FV`）**：实测 `<=32 MiB`（X+Y<=64 MiB）移除 X 端 `NOTALLOC_KEEP` 可避",
       "timestamp": "2026-12-17T08:34:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f0513ebc87",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Cummin:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Cummin | worker=worker-03 | tl_used=True (0.1.15) | 20/20 PASS 58.3905 vs 61.8465 | AB Δ=-3.4559 | zip=official/zips/Cummin_t",
+      "timestamp": "2026-12-17T09:39:32Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_dbd6ab0dba",
+      "archetype": "routing_scatter",
+      "source_op": "EmbeddingHashTableLookupOrInsert",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EmbeddingHashTableLookupOrInsert:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20=61.5194 (preserved; c0 HBM-blocked 18/20=48.70 vs base 15/20=31.65) | AB Δ=N/A(c0-OOM) | zip=official/zips/Embed",
+      "timestamp": "2026-12-17T10:07:57Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_51c2378cfd",
+      "archetype": "matmul_conv",
+      "source_op": "QuantMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "QuantMatmul:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=QuantMatmul | worker=worker-03 | tl_used=True (TileLang 0.1.15) | 20/20 PASS 67.8298 (incumbent kept) | AB Δ=-0.8183 | zip=of",
+      "timestamp": "2026-12-17T10:18:56Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_8e727b00c5",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "**L2 输入缓存策略 (`_l2in_resolve`) 64MB 阈值已最优 — 提高到 128MB 证伪**：",
+      "timestamp": "2026-12-17T10:41:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_cd10412ae1",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "**Register-Resident 1-Pass（去 `rwb` 逐行 SFU）证伪**：",
+      "timestamp": "2026-12-17T10:41:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_93b55e3fce",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ROIAlign:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20=40.4218 | AB Δ=+0.0000 | zip=official/zips/ROIAlign_tl_candidate.zip",
+      "timestamp": "2026-12-17T10:54:45Z"
     }
   ]
 }
