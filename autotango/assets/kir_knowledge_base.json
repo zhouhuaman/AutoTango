@@ -1174,10 +1174,10 @@
       },
       "posterior": {
         "alpha": 55.9,
-        "beta": 19.15,
+        "beta": 20.15,
         "wins": 66,
-        "trials": 85,
-        "win_rate": 0.7448,
+        "trials": 86,
+        "win_rate": 0.735,
         "expected_gain_range_pct": [
           7.9,
           16.4
@@ -1634,10 +1634,10 @@
       },
       "posterior": {
         "alpha": 111.65,
-        "beta": 49.6,
+        "beta": 50.6,
         "wins": 104,
-        "trials": 151,
-        "win_rate": 0.6924,
+        "trials": 152,
+        "win_rate": 0.6881,
         "expected_gain_range_pct": [
           1.91,
           3.97

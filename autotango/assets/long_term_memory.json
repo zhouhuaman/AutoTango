@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 183,
-  "total_learned_antipatterns": 145,
+  "total_learned_antipatterns": 146,
   "archetype_trajectory_counts": {
     "routing_scatter": 30,
     "matmul_conv": 34,
@@ -5311,6 +5311,16 @@
       "forbidden_signature": "ROIAlign:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-4-neon | tl_used=True | 20/20=40.4218 | AB Δ=+0.0000 | zip=official/zips/ROIAlign_tl_candidate.zip",
       "timestamp": "2026-12-17T10:54:45Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6a9534839f",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Transpose:ablated_route",
+      "diagnostic_reason": "**已证伪**：`c15` `_reverse_slab_b16` 慢于现有 `KF=3+CBV=2` 链式核；宽行跨步（`N=8193`）固定宽 `ABS_N=1` 的 `T.copy` 会退化为标量循环（`234us`）。",
+      "timestamp": "2026-12-17T11:39:54Z"
     }
   ]
 }

@@ -37,17 +37,17 @@
     },
     "elementwise": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.1658,
-        "regime_subtree_crossover": 0.2859,
-        "regime_split_mutate": 0.28,
-        "occam_prune_mutate": 0.2682
+        "kir_guided_mutate": 0.1606,
+        "regime_subtree_crossover": 0.2877,
+        "regime_split_mutate": 0.2818,
+        "occam_prune_mutate": 0.2699
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 34,
+          "trials": 35,
           "keeps": 17,
-          "ema_gain_pct": 4.288,
-          "success_rate": 0.5
+          "ema_gain_pct": 3.859,
+          "success_rate": 0.4857
         },
         "regime_subtree_crossover": {
           "trials": 2,

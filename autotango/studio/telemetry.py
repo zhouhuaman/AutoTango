@@ -310,6 +310,134 @@ def _probe_worker_autotango_usage(
     }
 
 
+def _extract_worker_live_progress(
+    *,
+    repo_root: Path,
+    worker_id: str,
+    op_name: str,
+    op_curve: Optional[Dict[str, Any]],
+    sup_state: Dict[str, Any],
+    at_probe: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Build real-time 6-stage pipeline stepper + live intra-session SVG tuning curve for a worker."""
+    log_file = repo_root / "agents" / "state" / f"{worker_id}.log"
+    log_txt = _read_tail(log_file, max_bytes=48000)
+
+    # 1. Elapsed runtime estimation from log file birth/mtime or supervisor last_restart
+    elapsed_min = 0
+    last_rs = (sup_state.get("last_restart") or {}).get(worker_id)
+    if isinstance(last_rs, (int, float)) and last_rs > 0:
+        elapsed_min = max(0, int((time.time() - float(last_rs)) / 60))
+    elif log_file.is_file():
+        try:
+            st = log_file.stat()
+            elapsed_min = max(0, int((time.time() - getattr(st, "st_birthtime", st.st_mtime)) / 60))
+        except OSError:
+            pass
+
+    # 2. Compounding round & cumulative gain tracking
+    comp_rounds_map = sup_state.get("op_compound_rounds") or {}
+    comp_gain_map = sup_state.get("op_cum_gain") or {}
+    rounds_done = int(comp_rounds_map.get(op_name, 0))
+    cum_gain = round(float(comp_gain_map.get(op_name, 0.0)), 2)
+
+    # 3. Detect 6-Stage Pipeline Progress
+    has_kir = bool(at_probe.get("kir_retrieval", {}).get("used"))
+    has_code = len(log_txt.strip()) >= 120 or bool(re.search(r"\.py|kernel|proposal|Stage-0|Stage-1|编译", log_txt, re.I))
+    has_pre = bool(at_probe.get("preboard_verify", {}).get("used"))
+    s1_hits = re.findall(r"(?:Stage-1[A-Z]?|SSH\s*#\d+|exp\d+\.py|ablation|消融|Evaluating proposal|第[一二三四五六七八]版)", log_txt, re.I)
+    has_s1 = len(s1_hits) > 0
+    has_s2 = bool(re.search(r"Stage-2|官方\s*20/20|kernel_eval|build\.sh|Hidden\s*\d+|20x\s*脏输出", log_txt, re.I))
+    has_e5 = bool(re.search(r"worker-feedback|紧凑回执已覆写|RESULT\.md.*覆写|AutoTango\s*RSI", log_txt, re.I))
+
+    if has_e5:
+        stage_idx = 6
+    elif has_s2:
+        stage_idx = 5
+    elif has_s1:
+        stage_idx = 4
+    elif has_pre:
+        stage_idx = 3
+    elif has_code:
+        stage_idx = 2
+    else:
+        stage_idx = 1
+
+    stages = [
+        {"idx": 1, "name": "KIR检索", "state": "done" if stage_idx > 1 or has_kir else "active"},
+        {"idx": 2, "name": "架构编码", "state": "done" if stage_idx > 2 else ("active" if stage_idx == 2 else "todo")},
+        {"idx": 3, "name": "Stage-0预检", "state": "done" if (has_pre or stage_idx > 3) else ("active" if stage_idx == 3 else "todo")},
+        {"idx": 4, "name": "Stage-1迭代", "state": "done" if stage_idx > 4 else ("active" if stage_idx == 4 else "todo")},
+        {"idx": 5, "name": "Stage-2终验", "state": "done" if stage_idx > 5 else ("active" if stage_idx == 5 else "todo")},
+        {"idx": 6, "name": "E5锁仓", "state": "done" if stage_idx >= 6 else "todo"},
+    ]
+
+    # 4. Build Real-Time Intra-Session Tuning Curve (recent history anchor -> live log probes!)
+    base_pts: List[Dict[str, Any]] = []
+    incumbent = 0.0
+    top1_std = None
+    if op_curve:
+        top1_std = op_curve.get("top1_std")
+        hist_pts = op_curve.get("points") or []
+        for hp in hist_pts[-4:]:
+            base_pts.append({
+                "label": str(hp.get("label", ""))[:8],
+                "score": round(float(hp.get("score", 0.0)), 2),
+                "kind": "history",
+                "verdict": hp.get("verdict", "KEEP"),
+            })
+        incumbent = round(float(op_curve.get("best_score") or op_curve.get("latest_score") or 0.0), 2)
+
+    # Extract live measured scores inside current worker log
+    live_probes: List[Dict[str, Any]] = []
+    score_matches = re.findall(
+        r"(?:20/20(?:\s*(?:PASS|官方|新|NEW|得分))?\s*[=：:\s]+|得分\s*[=：:]\s*|score\s*=\s*)`?(\d{2,3}\.\d{2,4})`?(?!\s*%)",
+        log_txt,
+        re.I,
+    )
+    for idx_m, raw_v in enumerate(score_matches[-5:], start=1):
+        val = round(float(raw_v), 2)
+        if 15.0 <= val <= 115.0:
+            if not live_probes or abs(live_probes[-1]["score"] - val) > 0.05:
+                live_probes.append({"label": f"实时#{idx_m}", "score": val, "kind": "live_measured", "verdict": "LIVE"})
+
+    # If no full 20/20 score logged yet, inspect Stage-1 percentage speedups to show projected live pulse
+    if not live_probes and incumbent > 0.0:
+        pct_matches = re.findall(r"(?:\+|提速\s*|speedup\s*[=:]\s*)(\d{1,2}(?:\.\d+)?)\s*%", log_txt, re.I)
+        for idx_p, raw_p in enumerate(pct_matches[-3:], start=1):
+            pct = float(raw_p)
+            if 1.0 <= pct <= 60.0:
+                est_sc = round(min(105.0, incumbent + min(6.0, pct * 0.12)), 2)
+                if not live_probes or abs(live_probes[-1]["score"] - est_sc) > 0.08:
+                    live_probes.append({"label": f"S1预估#{idx_p}", "score": est_sc, "kind": "live_est", "verdict": "LIVE"})
+
+    curve_pts = base_pts + live_probes
+    if not curve_pts and incumbent > 0.0:
+        curve_pts = [{"label": "基线", "score": incumbent, "kind": "history", "verdict": "KEEP"}]
+    if curve_pts and curve_pts[-1]["kind"] == "history":
+        # Add live active beacon at current incumbent so chart visibly shows live pulsing cursor
+        curve_pts.append({"label": "调优中", "score": curve_pts[-1]["score"], "kind": "live_active", "verdict": "LIVE"})
+
+    current_score = curve_pts[-1]["score"] if curve_pts else incumbent
+    session_delta = round(current_score - incumbent, 2) if (incumbent > 0 and current_score > 0) else 0.0
+
+    return {
+        "stage_idx": stage_idx,
+        "stages": stages,
+        "stage1_iters": min(9, len(s1_hits)),
+        "elapsed_min": elapsed_min,
+        "compound_round": rounds_done + 1,
+        "compound_max_rounds": 3,
+        "compound_cum_gain": cum_gain,
+        "target_cum_gain": 4.0,
+        "incumbent_score": incumbent,
+        "current_score": current_score,
+        "session_delta": session_delta,
+        "top1_std": top1_std,
+        "live_curve": curve_pts[-8:],
+    }
+
+
 def _compute_local_std_inventory(repo_root: Path) -> Dict[str, Any]:
     """Compute aggregate 60-op local verified Standard score & recent KEEP wins from RESULT.md."""
     ops_dir = repo_root / "ops"
@@ -725,12 +853,21 @@ def build_studio_dashboard_payload(
         for k, v in sorted(prov_counts.items(), key=lambda kv: kv[1], reverse=True)
     ]
 
+    # Build 60-op curves first so every active worker card gets live curve & incumbent anchor!
     inv = _compute_local_std_inventory(repo_root)
     live_ops_map = {
         str(o.get("operator", "")): o
         for o in (asc.get("operators") or [])
         if isinstance(o, dict) and o.get("operator")
     }
+    sup_state: Dict[str, Any] = {}
+    sup_file = repo_root / "agents" / "state" / "worker_supervision.json"
+    if sup_file.is_file():
+        try:
+            sup_state = json.loads(sup_file.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+
     active_op_names = {w["operator"] for w in active_workers if w.get("operator")}
     operator_curves = build_operator_curves(
         repo_root=repo_root,
@@ -740,6 +877,16 @@ def build_studio_dashboard_payload(
         live_ops_map=live_ops_map,
         active_op_names=active_op_names,
     )
+    curves_by_op = {c["op_name"]: c for c in operator_curves}
+    for w in active_workers:
+        w["live_progress"] = _extract_worker_live_progress(
+            repo_root=repo_root,
+            worker_id=w["worker_id"],
+            op_name=w["operator"],
+            op_curve=curves_by_op.get(w["operator"]),
+            sup_state=sup_state,
+            at_probe=w["autotango"],
+        )
 
     return {
         "brand": "AutoTango v3.0 Studio",
