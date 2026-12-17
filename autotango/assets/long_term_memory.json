@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 171,
-  "total_learned_antipatterns": 130,
+  "total_learned_antipatterns": 131,
   "archetype_trajectory_counts": {
     "routing_scatter": 27,
     "matmul_conv": 33,
@@ -4875,6 +4875,16 @@
       "forbidden_signature": "TensorProgramVm:ablated_route",
       "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | 20/20=36.2711（旧 20/20=36.2462） | AB Δ=+0.0249 | zip=official/zips/TensorProgramVm_tl_candidate.z",
       "timestamp": "2026-12-17T03:15:29Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_cf6d46b1b2",
+      "archetype": "attention",
+      "source_op": "SelectiveScan",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SelectiveScan:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=SelectiveScan | tl_used=True (TileLang 0.1.15) | 20/20=56.3803 (kept unchanged) | AB Δ=0.0000 | zip=official/zips/SelectiveSc",
+      "timestamp": "2026-12-17T03:38:14Z"
     }
   ]
 }
