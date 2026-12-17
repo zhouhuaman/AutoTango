@@ -1,14 +1,14 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 176,
-  "total_learned_antipatterns": 135,
+  "total_proven_trajectories": 179,
+  "total_learned_antipatterns": 136,
   "archetype_trajectory_counts": {
-    "routing_scatter": 29,
+    "routing_scatter": 30,
     "matmul_conv": 34,
     "sort_select": 13,
     "norm_quant": 19,
-    "elementwise": 13,
-    "reduction": 12,
+    "elementwise": 14,
+    "reduction": 13,
     "attention": 40,
     "stencil_vm": 12,
     "gather_scatter": 1,
@@ -3697,6 +3697,76 @@
       ],
       "speedup_pct": 15.7,
       "timestamp": "2026-12-17T05:39:55Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_8f4da6a68d",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.28,
+      "timestamp": "2026-12-17T05:58:18Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_7653513fd3",
+      "archetype": "reduction",
+      "source_op": "CrossEntropyLoss",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UBResidentChain",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 1.41,
+      "timestamp": "2026-12-17T06:10:05Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_00cec23707",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeMultiVersionPersistent(4)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.13,
+      "timestamp": "2026-12-17T06:50:16Z"
     }
   ],
   "learned_antipatterns": [
@@ -5049,6 +5119,16 @@
       "forbidden_signature": "MhcPostGrad:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MhcPostGrad | worker=worker-14 | tl_used=True | 20/20=52.4603 | AB Δ=-0.9565 (Stage-1 paired 20-case; best preserved) | zip=o",
       "timestamp": "2026-12-17T04:52:20Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f3e6ddf532",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicQuant:ablated_route",
+      "diagnostic_reason": "**1D 扁平非对齐 UB 访问证伪**：950DT VEC 指令严格要求 UB 地址对齐（`errcode 340: The address for VEC to access UB is not aligned`），不可直接 `S.vld(x_flat_ub[r*N])`；`c14` 4-row",
+      "timestamp": "2026-12-17T06:53:31Z"
     }
   ]
 }
