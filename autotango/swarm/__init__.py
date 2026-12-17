@@ -14,9 +14,14 @@ from autotango.swarm.harness import (
     verify_bundle_imports,
 )
 from autotango.swarm.router import (
+    CURVE_REGIME_RISING,
+    CURVE_REGIME_SATURATED,
+    CURVE_REGIME_STAGNANT,
+    CURVE_REGIME_STEADY,
     QuotaAwareSwarmRouter,
     SwarmTask,
     WorkerQuotaState,
+    classify_curve_regime,
 )
 
 __all__ = [
@@ -31,4 +36,9 @@ __all__ = [
     "SwarmTask",
     "WorkerQuotaState",
     "QuotaAwareSwarmRouter",
+    "CURVE_REGIME_RISING",
+    "CURVE_REGIME_STAGNANT",
+    "CURVE_REGIME_SATURATED",
+    "CURVE_REGIME_STEADY",
+    "classify_curve_regime",
 ]

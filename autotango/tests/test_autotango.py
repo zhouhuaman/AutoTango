@@ -1121,6 +1121,20 @@ class TestV30UnifiedPlatformAndClowderAbsorption(unittest.TestCase):
         self.assertEqual(len(r2["specialist_assignments"]), 0)
         self.assertIn("specialist_quota_guard_p1", r2["specialist_standby_reason"])
 
+        # Curve-slope triage classifier (Rising vs Stagnant Overhaul vs Saturated Freeze)
+        from autotango.swarm.router import (
+            CURVE_REGIME_RISING,
+            CURVE_REGIME_SATURATED,
+            CURVE_REGIME_STAGNANT,
+            classify_curve_regime,
+        )
+        t_rise = classify_curve_regime(std_gap_to_top1=7.4, last_verdict="KEEP", last_ab_delta=3.68)
+        self.assertEqual(t_rise["regime"], CURVE_REGIME_RISING)
+        t_stag = classify_curve_regime(std_gap_to_top1=18.1, hid_gap_to_top1=22.9, last_verdict="DROP", recent_drops=3)
+        self.assertEqual(t_stag["regime"], CURVE_REGIME_STAGNANT)
+        t_sat = classify_curve_regime(std_gap_to_top1=-1.2, beats_top1=True)
+        self.assertEqual(t_sat["regime"], CURVE_REGIME_SATURATED)
+
     def test_studio_unified_v3_snapshot_and_zero_secret(self) -> None:
         from autotango.studio import STUDIO_WEB_DIR, build_studio_dashboard_payload
         from autotango.studio.server import build_unified_v3_snapshot

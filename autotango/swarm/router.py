@@ -10,7 +10,65 @@ Models the battle-proven Ascend 950DT sprint topology:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+CURVE_REGIME_RISING = "RISING_FAST_TRACK"
+CURVE_REGIME_STAGNANT = "STAGNANT_OVERHAUL"
+CURVE_REGIME_SATURATED = "SATURATED_FREEZE"
+CURVE_REGIME_STEADY = "STEADY_MONITOR"
+
+
+def classify_curve_regime(
+    *,
+    std_gap_to_top1: Optional[float],
+    hid_gap_to_top1: Optional[float] = None,
+    beats_top1: bool = False,
+    last_verdict: str = "KEEP",
+    last_ab_delta: float = 0.0,
+    net_gain: float = 0.0,
+    recent_drops: int = 0,
+) -> Dict[str, str]:
+    """Classify an operator's tuning curve slope into an actionable Swarm routing regime.
+
+    Rules:
+      - `SATURATED_FREEZE`: already beats #1 or within physical ceiling (`std_gap<=1.2` & `hid_gap<=3.0`).
+      - `STAGNANT_OVERHAUL`: repeated DROPs or flat slope (`<0.25` pts) despite large gap (`std>=5` or `total>=14`)
+        -> ban fast-fleet micro-tuning, route to Specialist for paradigm-level architectural overhaul.
+      - `RISING_FAST_TRACK`: strong recent upward slope (`KEEP >= +0.35` or `net_gain >= 4.0` with `<=1` recent DROP
+        and `std_gap >= 2.0`) -> prioritize on Fast Fleet for highest point-per-token ROI.
+      - `STEADY_MONITOR`: intermediate regime.
+    """
+    sg = float(std_gap_to_top1) if std_gap_to_top1 is not None else 0.0
+    hg = float(hid_gap_to_top1) if hid_gap_to_top1 is not None else 0.0
+    tot_gap = max(0.0, sg) + max(0.0, hg)
+
+    if beats_top1 or (sg <= 1.2 and hg <= 3.0):
+        return {
+            "regime": CURVE_REGIME_SATURATED,
+            "label": "🧊 已饱和冻结",
+            "target_role": "freeze",
+            "action": "已反超榜一或贴近物理极限，冻结免派单以零损耗额度",
+        }
+    if (last_verdict != "KEEP" or (recent_drops >= 2 and last_ab_delta < 0.25)) and (sg >= 5.0 or tot_gap >= 14.0):
+        return {
+            "regime": CURVE_REGIME_STAGNANT,
+            "label": "⚡ 需专家大改",
+            "target_role": "specialist_expert",
+            "action": "局部微调已触顶/连DROP，停派快车，移交专家做 Cube/1-Launch 范式大改",
+        }
+    if (last_verdict == "KEEP" and last_ab_delta >= 0.35) or (net_gain >= 4.0 and recent_drops <= 1 and sg >= 2.0):
+        return {
+            "regime": CURVE_REGIME_RISING,
+            "label": "🔥 快车追涨",
+            "target_role": "fast_worker",
+            "action": "上升斜率陡峭且空间充足，优先分配快车舰队高 ROI 抢分",
+        }
+    return {
+        "regime": CURVE_REGIME_STEADY,
+        "label": "• 常规观察",
+        "target_role": "fast_worker",
+        "action": "按常规队列择机复查",
+    }
 
 
 @dataclass

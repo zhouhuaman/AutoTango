@@ -35,6 +35,7 @@ from autotango.kb.kir import KIRKnowledgeBase
 from autotango.memory.auto_memory import LongTermMemory
 from autotango.memory.episodic import EpisodicLedger
 from autotango.swarm.harness import SOP_LANES, FrictionLedger
+from autotango.swarm.router import classify_curve_regime
 from autotango.verification.contract import infer_operator_archetype
 from autotango.verification.microscope import BOTTLENECK_TYPES
 
@@ -461,12 +462,18 @@ def build_operator_curves(
         if off_std and 15.0 <= float(off_std) <= 115.0:
             raw_pts.append({"label": "官方已出分", "score": round(float(off_std), 2), "verdict": "KEEP", "source": "official", "note": f"CANNBench 官方 Std={float(off_std):.2f} / Hid={float(off_hid or 0):.2f}"})
 
-        # 6. Latest local ops/<Op>/RESULT.md (both old baseline if present + latest score)
+        # 6. Latest local ops/<Op>/RESULT.md (both old baseline if present + latest score + AB delta)
         resf = op_dir / "RESULT.md"
+        last_verdict = "KEEP"
+        last_ab_delta = 0.0
         if resf.is_file():
             rtxt = resf.read_text(encoding="utf-8", errors="ignore")[:900]
             sc_new, sc_old = _extract_score_and_old(rtxt)
             v_lat = "DROP" if re.search(r"\bDROP\b", rtxt[:120]) else "KEEP"
+            last_verdict = v_lat
+            m_ab = re.search(r"AB\s*[ΔDelta_ ]*分?\s*=\s*([+-]?[0-9]+(?:\.[0-9]+)?)", rtxt[:400])
+            if m_ab:
+                last_ab_delta = float(m_ab.group(1))
             first_ln = sanitize_text(rtxt.splitlines()[0])[:75] if rtxt.strip() else op_name
             if sc_old is not None and (not raw_pts or abs(raw_pts[-1]["score"] - sc_old) > 0.15):
                 raw_pts.append({"label": "旧包对照", "score": sc_old, "verdict": "KEEP", "source": "result_old", "note": "同窗 A/B 旧基线对照分"})
@@ -492,6 +499,19 @@ def build_operator_curves(
         top1_std = round(float(l_info.get("top1_std") or a_info.get("top1_std_score") or 0.0), 2)
         top1_hid = round(float(l_info.get("top1_hidden") or a_info.get("top1_hid_score") or 0.0), 2)
         net_gain = round(best_score - start_score, 2) if all_scores else 0.0
+        std_gap = round(top1_std - best_score, 2) if top1_std > 0 else None
+        hid_gap = round(top1_hid - float(off_hid), 2) if (top1_hid > 0 and off_hid) else None
+        beats1 = bool(top1_std > 0 and best_score >= top1_std)
+        recent_drops = sum(1 for e in op_eps[-4:] if e.verdict != "KEEP")
+        triage = classify_curve_regime(
+            std_gap_to_top1=std_gap,
+            hid_gap_to_top1=hid_gap,
+            beats_top1=beats1,
+            last_verdict=last_verdict,
+            last_ab_delta=last_ab_delta,
+            net_gain=net_gain,
+            recent_drops=recent_drops,
+        )
 
         curves.append({
             "op_name": op_name,
@@ -501,12 +521,17 @@ def build_operator_curves(
             "best_score": round(best_score, 2),
             "latest_score": round(latest_score, 2),
             "net_gain": net_gain,
+            "last_ab_delta": round(last_ab_delta, 2),
             "official_std": round(float(off_std), 2) if off_std else None,
             "official_hidden": round(float(off_hid), 2) if off_hid else None,
             "top1_std": top1_std if top1_std > 0 else None,
             "top1_hidden": top1_hid if top1_hid > 0 else None,
-            "std_gap_to_top1": round(top1_std - best_score, 2) if top1_std > 0 else None,
-            "beats_top1": bool(top1_std > 0 and best_score >= top1_std),
+            "std_gap_to_top1": std_gap,
+            "hid_gap_to_top1": hid_gap,
+            "beats_top1": beats1,
+            "regime": triage["regime"],
+            "regime_label": triage["label"],
+            "regime_action": triage["action"],
             "episode_count": len(op_eps),
             "crystal_count": len(crystals_by_op.get(op_name, [])),
             "keep_count": sum(1 for p in cleaned if p["verdict"] == "KEEP"),

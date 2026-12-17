@@ -497,9 +497,10 @@
         <input class="op-search" id="op-search" type="text" placeholder="搜索算子，如 SwiGlu / Cummin / RmsNorm..." oninput="renderCurveList()" />
         <div class="tabs" id="curve-filters" style="margin-bottom:8px;">
           <button class="tab-btn active" data-f="all" onclick="setCurveFilter('all')">全部</button>
+          <button class="tab-btn" data-f="rising" onclick="setCurveFilter('rising')">🔥追涨</button>
+          <button class="tab-btn" data-f="overhaul" onclick="setCurveFilter('overhaul')">⚡大改</button>
           <button class="tab-btn" data-f="active" onclick="setCurveFilter('active')">在跑中</button>
-          <button class="tab-btn" data-f="beat1" onclick="setCurveFilter('beat1')">超榜一</button>
-          <button class="tab-btn" data-f="gain" onclick="setCurveFilter('gain')">涨幅 Top</button>
+          <button class="tab-btn" data-f="frozen" onclick="setCurveFilter('frozen')">🧊饱和</button>
         </div>
         <div class="op-list" id="op-curve-list"></div>
       </div>
@@ -903,10 +904,11 @@
 
     function renderCurvesSection() {
       const curves = (STATE && STATE.operator_curves) || [];
-      const beatCnt = curves.filter(c => c.beats_top1).length;
-      document.getElementById("curves-count").textContent = `${curves.length} 算子 · ${beatCnt} 已超榜一`;
+      const risingCnt = curves.filter(c => c.regime === "RISING_FAST_TRACK").length;
+      const overhaulCnt = curves.filter(c => c.regime === "STAGNANT_OVERHAUL").length;
+      const frozenCnt = curves.filter(c => c.regime === "SATURATED_FREEZE").length;
+      document.getElementById("curves-count").textContent = `${curves.length} 算子 · 🔥${risingCnt} 追涨 · ⚡${overhaulCnt} 大改 · 🧊${frozenCnt} 饱和`;
       if (!selectedCurveOp && curves.length) {
-        // Default to first active op with >=2 points, else highest-gain op
         const pick = curves.find(c => c.is_active && (c.points || []).length >= 2) || curves.find(c => (c.points || []).length >= 3) || curves[0];
         selectedCurveOp = pick.op_name;
       }
@@ -918,25 +920,28 @@
       if (!STATE) return;
       const curves = STATE.operator_curves || [];
       const q = (document.getElementById("op-search")?.value || "").trim().toLowerCase();
-      let list = curves.filter(c => !q || c.op_name.toLowerCase().includes(q) || (c.archetype || "").toLowerCase().includes(q));
+      let list = curves.filter(c => !q || c.op_name.toLowerCase().includes(q) || (c.archetype || "").toLowerCase().includes(q) || (c.regime_label || "").includes(q));
       if (currentCurveFilter === "active") list = list.filter(c => c.is_active);
-      else if (currentCurveFilter === "beat1") list = list.filter(c => c.beats_top1);
-      else if (currentCurveFilter === "gain") list = [...list].sort((a, b) => (b.net_gain || 0) - (a.net_gain || 0));
+      else if (currentCurveFilter === "rising") list = list.filter(c => c.regime === "RISING_FAST_TRACK").sort((a, b) => (b.last_ab_delta || 0) - (a.last_ab_delta || 0));
+      else if (currentCurveFilter === "overhaul") list = list.filter(c => c.regime === "STAGNANT_OVERHAUL").sort((a, b) => (b.std_gap_to_top1 || 0) - (a.std_gap_to_top1 || 0));
+      else if (currentCurveFilter === "frozen") list = list.filter(c => c.regime === "SATURATED_FREEZE");
 
       const box = document.getElementById("op-curve-list");
       if (!list.length) {
         box.innerHTML = `<div style="color:var(--muted);font-size:0.76rem;padding:10px;">无匹配算子</div>`;
         return;
       }
-      box.innerHTML = list.map(c => `
+      box.innerHTML = list.map(c => {
+        const rIcon = c.regime === "RISING_FAST_TRACK" ? "🔥" : c.regime === "STAGNANT_OVERHAUL" ? "⚡" : c.regime === "SATURATED_FREEZE" ? "🧊" : "";
+        return `
         <div class="op-row ${c.op_name === selectedCurveOp ? 'selected' : ''}" onclick="selectCurveOp('${esc(c.op_name)}')">
           <div style="min-width:0;">
             <div class="op-row-name">
               ${c.is_active ? '<span class="dot ok" style="width:6px;height:6px;flex:none;"></span>' : ''}
               <span style="overflow:hidden;text-overflow:ellipsis;">${esc(c.op_name)}</span>
-              ${c.beats_top1 ? '<span style="color:#fbbf24;font-size:0.68rem;">★</span>' : ''}
+              ${rIcon ? `<span style="font-size:0.68rem;" title="${esc(c.regime_label || '')}">${rIcon}</span>` : ''}
             </div>
-            <div class="op-row-sub">${(c.points||[]).length} 节点 · ${c.episode_count} 轨迹</div>
+            <div class="op-row-sub">${esc(c.regime_label || '')} · ${(c.points||[]).length} 节点</div>
           </div>
           <div>${buildSparklineSvg(c.points)}</div>
           <div>
@@ -944,7 +949,8 @@
             <div class="op-row-gain" style="color:${c.net_gain >= 0 ? 'var(--emerald)' : 'var(--muted)'}">${c.net_gain >= 0 ? '+' : ''}${Number(c.net_gain || 0).toFixed(1)}</div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function showPointInspector(idx) {
@@ -1052,9 +1058,11 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="font-size:1.15rem;color:#fff;">${esc(c.op_name)}</strong>
               <span class="mini-chip">${esc(c.archetype)}</span>
+              ${c.regime_label ? `<span class="mini-chip ${c.regime==='RISING_FAST_TRACK'?'ll':c.regime==='STAGNANT_OVERHAUL'?'lane-p0':''}">${esc(c.regime_label)}</span>` : ''}
               ${c.is_active ? '<span class="mini-chip ll">● 正在调优中</span>' : ''}
               ${c.beats_top1 ? '<span class="mini-chip lane-p0">🏆 已超越榜一 Std</span>' : (c.std_gap_to_top1 != null ? `<span class="mini-chip">距榜一 ${c.std_gap_to_top1 > 0 ? '-' + c.std_gap_to_top1.toFixed(2) : '+' + Math.abs(c.std_gap_to_top1).toFixed(2)}</span>` : '')}
             </div>
+            ${c.regime_action ? `<div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">🧭 AutoTango 调度建议：${esc(c.regime_action)}</div>` : ''}
           </div>
           <div class="sync-meta">KEEP ${c.keep_count} · DROP ${c.drop_count} · 轨迹 ${c.episode_count} · KIR 结晶 ${c.crystal_count}</div>
         </div>
