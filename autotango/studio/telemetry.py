@@ -41,6 +41,7 @@ from autotango.verification.microscope import BOTTLENECK_TYPES
 _ASTRA_QUOTA_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
 _DAEMON_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
 _GIT_CACHE: Tuple[float, str] = (0.0, "")
+_CURVES_CACHE: Tuple[float, List[Dict[str, Any]]] = (0.0, [])
 
 
 def _read_tail(path: Path, max_bytes: int = 32768) -> str:
@@ -340,6 +341,185 @@ def _compute_local_std_inventory(repo_root: Path) -> Dict[str, Any]:
     return {"recent_keeps": recent_keeps}
 
 
+def _extract_score_and_old(text: str) -> Tuple[Optional[float], Optional[float]]:
+    """Extract (new_score, optional_old_score) in valid [15.0, 115.0] CANNBench range."""
+    new_sc: Optional[float] = None
+    old_sc: Optional[float] = None
+    head = text[:900]
+    new_pats = (
+        r"20/20(?:\s*(?:PASS|官方|新|NEW|得分|B\s*=))?\s*[=：:\s]+`?(\d{2,3}\.\d{2,4})`?(?!\s*%)",
+        r"(?:得分|综合分|score|NEW)\s*[=:：]?\s*`?(\d{2,3}\.\d{2,4})`?(?!\s*%)",
+        r"B\s*=\s*`?(\d{2,3}\.\d{2,4})`?(?!\s*%)",
+    )
+    for pat in new_pats:
+        m = re.search(pat, head, re.I)
+        if m:
+            val = float(m.group(1))
+            if 15.0 <= val <= 115.0:
+                new_sc = round(val, 2)
+                break
+    old_pats = (
+        r"(?:旧(?:\s*20/20)?|原包\s*20/20|OLD|基线|vs|A\s*=)\s*[=:：\s]*`?(\d{2,3}\.\d{2,4})`?(?!\s*%)",
+    )
+    for pat in old_pats:
+        m = re.search(pat, head, re.I)
+        if m:
+            val = float(m.group(1))
+            if 15.0 <= val <= 115.0 and (new_sc is None or abs(val - new_sc) > 0.01):
+                old_sc = round(val, 2)
+                break
+    return new_sc, old_sc
+
+
+def build_operator_curves(
+    *,
+    repo_root: Path,
+    assets_dir: Path,
+    episodes_by_op: Dict[str, List[Any]],
+    crystals_by_op: Dict[str, List[str]],
+    live_ops_map: Dict[str, Dict[str, Any]],
+    active_op_names: set,
+) -> List[Dict[str, Any]]:
+    """Build real chronological tuning score curves for all 60 operators (cached 20s)."""
+    global _CURVES_CACHE
+    now = time.time()
+    if now - _CURVES_CACHE[0] < 20.0 and _CURVES_CACHE[1]:
+        # Refresh live active flag quickly without re-scanning disk
+        cached = _CURVES_CACHE[1]
+        for item in cached:
+            item["is_active"] = item["op_name"] in active_op_names
+        return cached
+
+    assets_ops: Dict[str, Any] = {}
+    assets_file = assets_dir / "rsi_60ops_assets.json"
+    if assets_file.is_file():
+        try:
+            assets_ops = json.loads(assets_file.read_text(encoding="utf-8")).get("operators", {})
+        except Exception:  # noqa: BLE001
+            pass
+
+    all_op_names = sorted(set(assets_ops.keys()) | set(live_ops_map.keys()) | set(episodes_by_op.keys()))
+    curves: List[Dict[str, Any]] = []
+
+    for op_name in all_op_names:
+        a_info = assets_ops.get(op_name, {})
+        l_info = live_ops_map.get(op_name, {})
+        op_dir = repo_root / "ops" / op_name
+        raw_pts: List[Dict[str, Any]] = []
+
+        # 1. Historical round-numbered RESULT.r*.md files
+        if op_dir.is_dir():
+            rfiles = []
+            for rf in op_dir.glob("RESULT.r*.md"):
+                m = re.search(r"r(\d+)", rf.name)
+                if m:
+                    rfiles.append((int(m.group(1)), rf))
+            for rnum, rf in sorted(rfiles)[-10:]:
+                txt = rf.read_text(encoding="utf-8", errors="ignore")[:900]
+                sc, _ = _extract_score_and_old(txt)
+                if sc is not None:
+                    v = "DROP" if re.search(r"\bDROP\b", txt[:180]) else "KEEP"
+                    raw_pts.append({"label": f"r{rnum}", "score": sc, "verdict": v, "source": "archive", "note": sanitize_text(txt.splitlines()[0])[:70]})
+
+            # 2. STATE.md dated/round historical milestones (reverse to chronological)
+            stf = op_dir / "STATE.md"
+            if stf.is_file():
+                st_txt = stf.read_text(encoding="utf-8", errors="ignore")
+                blocks = re.split(r"(?m)^(?:## |> 第 \d+ 轮)", st_txt)
+                st_pts: List[Dict[str, Any]] = []
+                for blk in blocks[:18]:
+                    m_d = re.search(r"(2026-\d{2}-\d{2})|r(\d{2,3})", blk[:180])
+                    sc, _ = _extract_score_and_old(blk[:900])
+                    if sc is not None and m_d:
+                        lbl = m_d.group(1)[5:] if m_d.group(1) else f"r{m_d.group(2)}"
+                        v = "DROP" if re.search(r"\bDROP\b", blk[:350]) else "KEEP"
+                        st_pts.append({"label": lbl, "score": sc, "verdict": v, "source": "state", "note": sanitize_text(blk.splitlines()[0])[:70]})
+                st_pts.reverse()
+                raw_pts.extend(st_pts[-6:])
+
+        # 3. AutoTango baseline snapshot (12-13 mined asset)
+        mined_std = a_info.get("current_std_score")
+        if mined_std and 15.0 <= float(mined_std) <= 115.0:
+            raw_pts.append({"label": "12-13基线", "score": round(float(mined_std), 2), "verdict": "KEEP", "source": "asset", "note": "AutoTango 12-13 60算子基线快照"})
+
+        # 4. AutoTango Episodic Ledger records (chronological)
+        op_eps = episodes_by_op.get(op_name, [])
+        for ep in op_eps:
+            if ep.std_score is not None and 15.0 <= float(ep.std_score) <= 115.0:
+                ts_lbl = str(ep.timestamp or "")[5:16].replace("T", " ") or "RSI"
+                raw_pts.append({
+                    "label": ts_lbl,
+                    "score": round(float(ep.std_score), 2),
+                    "verdict": ep.verdict,
+                    "source": "episodic",
+                    "note": sanitize_text(ep.note)[:75],
+                })
+
+        # 5. Official leaderboard live std anchor
+        off_std = l_info.get("ours_std")
+        off_hid = l_info.get("ours_hidden")
+        if off_std and 15.0 <= float(off_std) <= 115.0:
+            raw_pts.append({"label": "官方已出分", "score": round(float(off_std), 2), "verdict": "KEEP", "source": "official", "note": f"CANNBench 官方 Std={float(off_std):.2f} / Hid={float(off_hid or 0):.2f}"})
+
+        # 6. Latest local ops/<Op>/RESULT.md (both old baseline if present + latest score)
+        resf = op_dir / "RESULT.md"
+        if resf.is_file():
+            rtxt = resf.read_text(encoding="utf-8", errors="ignore")[:900]
+            sc_new, sc_old = _extract_score_and_old(rtxt)
+            v_lat = "DROP" if re.search(r"\bDROP\b", rtxt[:120]) else "KEEP"
+            first_ln = sanitize_text(rtxt.splitlines()[0])[:75] if rtxt.strip() else op_name
+            if sc_old is not None and (not raw_pts or abs(raw_pts[-1]["score"] - sc_old) > 0.15):
+                raw_pts.append({"label": "旧包对照", "score": sc_old, "verdict": "KEEP", "source": "result_old", "note": "同窗 A/B 旧基线对照分"})
+            if sc_new is not None:
+                raw_pts.append({"label": "最新实测", "score": sc_new, "verdict": v_lat, "source": "result", "note": first_ln})
+
+        # Clean consecutive duplicates (same score within 0.05 & same verdict) and cap to 18 points
+        cleaned: List[Dict[str, Any]] = []
+        for pt in raw_pts:
+            if cleaned and abs(cleaned[-1]["score"] - pt["score"]) <= 0.05 and cleaned[-1]["verdict"] == pt["verdict"]:
+                cleaned[-1] = pt  # keep fresher label/note
+            else:
+                cleaned.append(pt)
+        if len(cleaned) > 18:
+            cleaned = [cleaned[0]] + cleaned[-17:]
+
+        # Keep scores for stats (prefer KEEP points for best_score)
+        keep_scores = [p["score"] for p in cleaned if p["verdict"] == "KEEP"]
+        all_scores = [p["score"] for p in cleaned]
+        start_score = all_scores[0] if all_scores else round(float(off_std or mined_std or 0.0), 2)
+        best_score = max(keep_scores) if keep_scores else (max(all_scores) if all_scores else start_score)
+        latest_score = all_scores[-1] if all_scores else best_score
+        top1_std = round(float(l_info.get("top1_std") or a_info.get("top1_std_score") or 0.0), 2)
+        top1_hid = round(float(l_info.get("top1_hidden") or a_info.get("top1_hid_score") or 0.0), 2)
+        net_gain = round(best_score - start_score, 2) if all_scores else 0.0
+
+        curves.append({
+            "op_name": op_name,
+            "archetype": str(a_info.get("archetype") or infer_operator_archetype(op_name)),
+            "is_active": op_name in active_op_names,
+            "start_score": round(start_score, 2),
+            "best_score": round(best_score, 2),
+            "latest_score": round(latest_score, 2),
+            "net_gain": net_gain,
+            "official_std": round(float(off_std), 2) if off_std else None,
+            "official_hidden": round(float(off_hid), 2) if off_hid else None,
+            "top1_std": top1_std if top1_std > 0 else None,
+            "top1_hidden": top1_hid if top1_hid > 0 else None,
+            "std_gap_to_top1": round(top1_std - best_score, 2) if top1_std > 0 else None,
+            "beats_top1": bool(top1_std > 0 and best_score >= top1_std),
+            "episode_count": len(op_eps),
+            "crystal_count": len(crystals_by_op.get(op_name, [])),
+            "keep_count": sum(1 for p in cleaned if p["verdict"] == "KEEP"),
+            "drop_count": sum(1 for p in cleaned if p["verdict"] != "KEEP"),
+            "points": cleaned,
+        })
+
+    # Sort default order: active ops first, then highest net_gain, then alphabetical
+    curves.sort(key=lambda x: (0 if x["is_active"] else 1, -x["net_gain"], -len(x["points"]), x["op_name"]))
+    _CURVES_CACHE = (now, curves)
+    return curves
+
+
 def build_studio_dashboard_payload(
     *,
     repo_root: Path = REPO_ROOT,
@@ -521,6 +701,20 @@ def build_studio_dashboard_payload(
     ]
 
     inv = _compute_local_std_inventory(repo_root)
+    live_ops_map = {
+        str(o.get("operator", "")): o
+        for o in (asc.get("operators") or [])
+        if isinstance(o, dict) and o.get("operator")
+    }
+    active_op_names = {w["operator"] for w in active_workers if w.get("operator")}
+    operator_curves = build_operator_curves(
+        repo_root=repo_root,
+        assets_dir=assets_dir,
+        episodes_by_op=episodes_by_op,
+        crystals_by_op=crystals_by_op,
+        live_ops_map=live_ops_map,
+        active_op_names=active_op_names,
+    )
 
     return {
         "brand": "AutoTango v3.0 Studio",
@@ -591,4 +785,5 @@ def build_studio_dashboard_payload(
             "recent_episodes": recent_episodes,
         },
         "recent_keeps": inv["recent_keeps"],
+        "operator_curves": operator_curves,
     }
