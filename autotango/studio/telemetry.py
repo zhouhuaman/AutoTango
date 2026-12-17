@@ -1,0 +1,594 @@
+"""AutoTango v3.0 Studio Rich Telemetry & Per-Worker Knowledge/Verification Probe.
+
+Inspects live tuning workers and AutoTango v3.0 assets to surface:
+  1. Per-worker real-time AutoTango engagement across 3 stages:
+     - Stage A (`kir_retrieval`): whether the worker injected `autotango worker-hint`
+       (Tango-KIR genes + CostModel + archetype-matched `LL-XXX` guardrails).
+     - Stage B (`preboard_verify`): whether the worker executed `autotango precheck`
+       and/or `autotango fresh-review` static UB/AST/Hidden red-flag checks.
+     - Stage C (`feedback_loop`): whether the worker/operator executed Stage-2 verification,
+       `msprof` parsing, and closed the `E5` `worker-feedback` self-crystallization loop.
+  2. AutoTango Knowledge Base health (`Tango-KIR` 350+ atoms, `L0-L4` maturity ladder,
+     provenance distribution, Top-6 UCB genes, `LL-XXX` lessons, `Code-as-Harness` frictions,
+     latest `KIR-RSI-*` crystals, and latest episodic closed-loop events).
+  3. Live Sprint Status (merged cleanly from workspace state when available, with graceful
+     standalone fallback and zero secret exposure).
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from autotango import ASSETS_DIR, AUTOTANGO_ROOT, REPO_ROOT, __version__, sanitize_text
+from autotango.evolution.selector import CausalBayesianGeneSelector
+from autotango.kb.genes import GeneBank
+from autotango.kb.governance import MATURITY_LEVELS, LessonsLedger, evaluate_atom_maturity
+from autotango.kb.hardware import get_hardware_spec
+from autotango.kb.kir import KIRKnowledgeBase
+from autotango.memory.auto_memory import LongTermMemory
+from autotango.memory.episodic import EpisodicLedger
+from autotango.swarm.harness import SOP_LANES, FrictionLedger
+from autotango.verification.contract import infer_operator_archetype
+from autotango.verification.microscope import BOTTLENECK_TYPES
+
+_ASTRA_QUOTA_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
+_DAEMON_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
+_GIT_CACHE: Tuple[float, str] = (0.0, "")
+
+
+def _read_tail(path: Path, max_bytes: int = 32768) -> str:
+    if not path.is_file():
+        return ""
+    try:
+        sz = path.stat().st_size
+        with path.open("rb") as fh:
+            if sz > max_bytes:
+                fh.seek(sz - max_bytes)
+            return fh.read().decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def _probe_astra_quota() -> Dict[str, Any]:
+    """Read ChatGPT Pro Astra 7-day quota from local codex session logs (cached 30s)."""
+    global _ASTRA_QUOTA_CACHE
+    now = time.time()
+    if now - _ASTRA_QUOTA_CACHE[0] < 30.0 and _ASTRA_QUOTA_CACHE[1]:
+        return _ASTRA_QUOTA_CACHE[1]
+    res: Dict[str, Any] = {
+        "used_pct": None,
+        "remaining_pct": None,
+        "p1_cap_pct": 82.0,
+        "p0_cap_pct": 92.0,
+        "resets_at": None,
+        "status": "unknown",
+    }
+    try:
+        sess_glob = os.path.expanduser("~/.codex/sessions/**/*.jsonl")
+        files = sorted(glob.glob(sess_glob, recursive=True), key=os.path.getmtime, reverse=True)[:12]
+        for cf in files:
+            with open(cf, encoding="utf-8", errors="ignore") as fh:
+                for line in fh:
+                    if "rate_limits" in line and "used_percent" in line:
+                        try:
+                            obj = json.loads(line)
+                            payload = obj.get("payload", obj)
+                            rl = payload.get("rate_limits") or {}
+                            sec = rl.get("secondary") or rl.get("primary") or {}
+                            if "used_percent" in sec:
+                                used = float(sec["used_percent"])
+                                resets_ts = sec.get("resets_at")
+                                resets_str = (
+                                    datetime.fromtimestamp(int(resets_ts)).strftime("%m-%d %H:%M")
+                                    if isinstance(resets_ts, (int, float))
+                                    else None
+                                )
+                                res = {
+                                    "used_pct": round(used, 1),
+                                    "remaining_pct": round(max(0.0, 100.0 - used), 1),
+                                    "p1_cap_pct": 82.0,
+                                    "p0_cap_pct": 92.0,
+                                    "resets_at": resets_str,
+                                    "status": (
+                                        "p0_guard" if used >= 92.0
+                                        else "p1_standby" if used >= 82.0
+                                        else "healthy"
+                                    ),
+                                }
+                        except Exception:  # noqa: BLE001
+                            pass
+            if res["used_pct"] is not None:
+                break
+    except Exception:  # noqa: BLE001
+        pass
+    _ASTRA_QUOTA_CACHE = (now, res)
+    return res
+
+
+def _probe_daemons() -> Dict[str, Any]:
+    """Check health of the 5 core AutoTango v3.0 tuning daemons (cached 10s)."""
+    global _DAEMON_CACHE
+    now = time.time()
+    if now - _DAEMON_CACHE[0] < 10.0 and _DAEMON_CACHE[1]:
+        return _DAEMON_CACHE[1]
+    checks = {
+        "studio": ("AutoTango Studio", ["autotango studio", "tribody_ascend"]),
+        "worker_supervisor": ("快车调度 Supervisor", ["agents/worker_supervisor.py"]),
+        "codex_pro_runner": ("Astra 专家调度", ["agents/codex_pro_runner.py"]),
+        "slot_filler": ("5账户打榜打包器", ["agents/slot_filler.py"]),
+        "hidden_watch": ("Hidden 自动监控", ["agents/hidden_watch.py"]),
+    }
+    out: Dict[str, Any] = {}
+    try:
+        ps = subprocess.check_output(["ps", "-axo", "pid,etime,command"], text=True, timeout=3)
+        lines = [l.strip() for l in ps.splitlines() if l.strip()]
+        for key, (label, needles) in checks.items():
+            matched_pid = None
+            matched_etime = None
+            for ln in lines:
+                if any(n in ln for n in needles) and "python3 - <<" not in ln:
+                    parts = ln.split(None, 2)
+                    if len(parts) >= 2:
+                        matched_pid = parts[0]
+                        matched_etime = parts[1]
+                        break
+            out[key] = {
+                "label": label,
+                "alive": matched_pid is not None,
+                "pid": matched_pid,
+                "uptime": matched_etime or "-",
+            }
+    except Exception:  # noqa: BLE001
+        for key, (label, _) in checks.items():
+            out[key] = {"label": label, "alive": False, "pid": None, "uptime": "-"}
+    _DAEMON_CACHE = (now, out)
+    return out
+
+
+def _probe_gitcode_head(repo_root: Path) -> str:
+    global _GIT_CACHE
+    now = time.time()
+    if now - _GIT_CACHE[0] < 30.0 and _GIT_CACHE[1]:
+        return _GIT_CACHE[1]
+    head = ""
+    rel_repo = repo_root / "oss_release" / "AutoTango"
+    if (rel_repo / ".git").exists():
+        try:
+            head = subprocess.check_output(
+                ["git", "-C", str(rel_repo), "log", "-1", "--format=%h · %ar"],
+                text=True,
+                timeout=3,
+            ).strip()
+        except Exception:  # noqa: BLE001
+            head = ""
+    _GIT_CACHE = (now, head)
+    return head
+
+
+def _probe_worker_autotango_usage(
+    *,
+    repo_root: Path,
+    worker_id: str,
+    op_name: str,
+    is_specialist: bool,
+    episodes_by_op: Dict[str, List[Any]],
+    crystals_by_op: Dict[str, List[str]],
+    lessons_ledger: LessonsLedger,
+) -> Dict[str, Any]:
+    """Inspect real task prompt, live log, and episodic ledger for a worker's AutoTango usage."""
+    state_dir = repo_root / "agents" / "state"
+    task_file = state_dir / f"{worker_id}.task"
+    log_file = state_dir / f"{worker_id}.log"
+    op_dir = repo_root / "ops" / op_name if op_name else None
+
+    task_txt = _read_tail(task_file, max_bytes=12000)
+    log_txt = _read_tail(log_file, max_bytes=40000)
+    archetype = infer_operator_archetype(op_name) if op_name else "general"
+    matched_ll = [l.lesson_id for l in lessons_ledger.query_for_archetype(archetype, limit=3)]
+
+    # 1. KIR Retrieval (`worker-hint` injection)
+    kir_used = False
+    kir_atoms_in_prompt: List[str] = []
+    if "[AutoTango CostModel" in task_txt or "[Tango-KIR" in task_txt:
+        kir_used = True
+        kir_atoms_in_prompt = re.findall(r"`([A-Z0-9_-]{4,28})`", task_txt)[:4]
+    elif is_specialist:
+        # `run_codex_expert_worker.sh` injects `python3 -m autotango worker-hint` directly into Turn 1
+        runner_sh = repo_root / "agents" / "run_codex_expert_worker.sh"
+        if runner_sh.is_file() and "autotango worker-hint" in runner_sh.read_text(encoding="utf-8", errors="ignore"):
+            kir_used = True
+
+    has_handoff = bool(op_dir and (op_dir / "HANDOFF_PACKAGE.md").is_file())
+    has_hidden_brief = bool(op_dir and (op_dir / "HIDDEN_FIX_BRIEF.md").is_file())
+
+    kir_detail_parts: List[str] = []
+    if kir_used:
+        kir_detail_parts.append(f"已注入 <=1.2KB 处方 ({archetype})")
+        if matched_ll:
+            kir_detail_parts.append("护栏 " + "/".join(matched_ll[:2]))
+        if has_hidden_brief and is_specialist:
+            kir_detail_parts.append("含 Hidden 诊断包")
+        elif has_handoff and is_specialist:
+            kir_detail_parts.append("含跨模型交接包")
+    else:
+        kir_detail_parts.append("待注入 worker-hint")
+
+    # 2. Pre-Board Verification (`autotango precheck` / `fresh-review` / Stage-0)
+    precheck_hit = bool(
+        re.search(
+            r"autotango\s+(?:precheck|fresh-review)|Stage-0\s*预检|AutoTango\s*检查|静态扫描|峰值\s*UB|0\s*errors?\s*/\s*0\s*warnings?",
+            log_txt,
+            re.I,
+        )
+    )
+    fresh_hit = bool(re.search(r"fresh-review|两项\s*AutoTango|Fresh-Context", log_txt, re.I))
+    ub_match = re.findall(r"(?:UB[=：:\s]*|UB\s*预算峰值为\s*)([0-9]+(?:\.[0-9]+)?\s*Ki?B)", log_txt, re.I)
+    ub_note = f"峰值 UB {ub_match[-1]}" if ub_match else ""
+    if precheck_hit:
+        pre_status = "passed"
+        pre_label = "已过预检" + (" + 预审" if fresh_hit else "")
+        pre_detail = " · ".join(x for x in ["Stage-0 静态门禁通过", ub_note] if x)
+    elif len(log_txt.strip()) < 80:
+        pre_status = "pending"
+        pre_label = "启动分析中"
+        pre_detail = "正在读 COMPACT_BRIEF 与源码"
+    else:
+        pre_status = "active"
+        pre_label = "编码迭代中"
+        pre_detail = "准备触发 precheck / fresh-review"
+
+    # 3. Verification Feedback Closed-Loop (Stage-2 / msprof / E5 worker-feedback)
+    op_eps = episodes_by_op.get(op_name, [])
+    op_crystals = crystals_by_op.get(op_name, [])
+    stage2_hit = bool(re.search(r"Stage-2|20/20\s*PASS|官方\s*20/20|20\s*次脏输出|parse-msprof", log_txt, re.I))
+    fb_hit = bool(re.search(r"worker-feedback|AutoTango\s*RSI", log_txt, re.I))
+    if fb_hit or (op_crystals and stage2_hit):
+        fb_status = "closed"
+        fb_label = "E5 已回流"
+        fb_detail = f"累计 {len(op_eps)} 条轨迹 · {len(op_crystals)} 条 KIR 结晶"
+    elif stage2_hit:
+        fb_status = "verifying"
+        fb_label = "上板终验中"
+        fb_detail = f"20/20 & Hidden 校验中（历史 {len(op_eps)} 条轨迹）"
+    elif op_eps:
+        fb_status = "warm"
+        fb_label = f"复用 {len(op_eps)} 轨迹"
+        fb_detail = f"历史已有 {len(op_crystals)} 条 KIR 结晶，待本轮 E5 回流"
+    else:
+        fb_status = "pending"
+        fb_label = "待本轮回流"
+        fb_detail = "完成后自动触发 E5 证据校验入库"
+
+    # Clean 1-line live stage snippet from worker log
+    live_snippet = ""
+    for raw_ln in reversed(log_txt.splitlines()):
+        s = raw_ln.strip()
+        if not s or len(s) < 12:
+            continue
+        if any(skip in s for skip in ("root agent idle", "Counter({", "float32 ", "codex", ">>>", "Traceback")):
+            continue
+        live_snippet = sanitize_text(s)[:115]
+        break
+
+    return {
+        "archetype": archetype,
+        "matched_lessons": matched_ll,
+        "has_hidden_brief": has_hidden_brief,
+        "has_handoff_pkg": has_handoff,
+        "kir_retrieval": {
+            "used": kir_used,
+            "status": "active" if kir_used else "pending",
+            "label": "已检索 KIR" if kir_used else "待检索",
+            "detail": " · ".join(kir_detail_parts),
+            "atoms": kir_atoms_in_prompt,
+        },
+        "preboard_verify": {
+            "used": precheck_hit,
+            "fresh_review": fresh_hit,
+            "status": pre_status,
+            "label": pre_label,
+            "detail": pre_detail,
+        },
+        "feedback_loop": {
+            "used": bool(fb_hit or stage2_hit or op_eps),
+            "status": fb_status,
+            "label": fb_label,
+            "detail": fb_detail,
+            "op_episodes": len(op_eps),
+            "op_crystals": len(op_crystals),
+        },
+        "live_snippet": live_snippet,
+    }
+
+
+def _compute_local_std_inventory(repo_root: Path) -> Dict[str, Any]:
+    """Compute aggregate 60-op local verified Standard score & recent KEEP wins from RESULT.md."""
+    ops_dir = repo_root / "ops"
+    recent_keeps: List[Dict[str, Any]] = []
+    if not ops_dir.is_dir():
+        return {"recent_keeps": []}
+    now = time.time()
+    for res_file in sorted(ops_dir.glob("*/RESULT.md"), key=lambda p: p.stat().st_mtime, reverse=True):
+        op_name = res_file.parent.name
+        try:
+            head = res_file.read_text(encoding="utf-8", errors="ignore").splitlines()[:3]
+            first = " ".join(head)
+            if "KEEP" not in first:
+                continue
+            m_ab = re.search(r"AB\s*[ΔDelta_ ]*分?\s*=\s*([+-]?[0-9]+(?:\.[0-9]+)?)", first)
+            m_sc = re.search(r"(?:得分\s*=\s*|PASS\s+|NEW\s+)([0-9]{2,3}\.[0-9]{2,4})", first)
+            recent_keeps.append(
+                {
+                    "op": op_name,
+                    "score": float(m_sc.group(1)) if m_sc else None,
+                    "ab_delta": float(m_ab.group(1)) if m_ab else None,
+                    "age_min": max(0, int((now - res_file.stat().st_mtime) / 60)),
+                    "headline": sanitize_text(head[0])[:100],
+                }
+            )
+            if len(recent_keeps) >= 10:
+                break
+        except OSError:
+            continue
+    return {"recent_keeps": recent_keeps}
+
+
+def build_studio_dashboard_payload(
+    *,
+    repo_root: Path = REPO_ROOT,
+    assets_dir: Path = ASSETS_DIR,
+    allowed_root: Path = AUTOTANGO_ROOT,
+    live_state: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Assemble the complete AutoTango v3.0 Studio payload (tuning state + KB + per-worker telemetry)."""
+    kir_kb = KIRKnowledgeBase.load_or_default(assets_dir=assets_dir)
+    lessons = LessonsLedger(ledger_path=assets_dir / "lessons_learned.json", allowed_root=allowed_root)
+    frictions = FrictionLedger(ledger_path=assets_dir / "friction_ledger.json", allowed_root=allowed_root)
+    ltm = LongTermMemory(ltm_path=assets_dir / "long_term_memory.json", allowed_root=allowed_root)
+    episodes = EpisodicLedger(ledger_path=assets_dir / "episodic_ledger.jsonl", allowed_root=allowed_root).load_all()
+    bank = GeneBank.load_or_seed(assets_dir / "gene_bank.json")
+    hw = get_hardware_spec("950DT")
+
+    # Index episodes & crystallized atoms by operator
+    episodes_by_op: Dict[str, List[Any]] = {}
+    for ep in episodes:
+        episodes_by_op.setdefault(ep.op_name, []).append(ep)
+
+    crystals_by_op: Dict[str, List[str]] = {}
+    maturity_hist: Dict[str, int] = {lvl: 0 for lvl in MATURITY_LEVELS}
+    rsi_crystals: List[Dict[str, Any]] = []
+    for atom in kir_kb.all_atoms():
+        src_fam = str(atom.provenance.get("source_family", ""))
+        lvl = evaluate_atom_maturity(
+            trials=atom.posterior.trials,
+            wins=atom.posterior.wins,
+            distinct_ops=max(1, len(atom.posterior.evidence_ops)),
+            verified_npu=True,
+            source_family=src_fam,
+        )
+        maturity_hist[lvl] = maturity_hist.get(lvl, 0) + 1
+        if atom.atom_id.startswith("KIR-RSI-"):
+            for target_op in atom.provenance.get("target_ops", []):
+                crystals_by_op.setdefault(str(target_op), []).append(atom.atom_id)
+            rsi_crystals.append(
+                {
+                    "atom_id": atom.atom_id,
+                    "title": sanitize_text(atom.title)[:78],
+                    "ops": list(atom.provenance.get("target_ops", []))[:2],
+                    "transforms": list(atom.canonical_transforms)[:3],
+                    "win_rate": round(atom.posterior.win_rate * 100.0, 1),
+                    "trials": atom.posterior.trials,
+                    "maturity": lvl,
+                }
+            )
+
+    # Top-6 Bayesian UCB Genes
+    selector = CausalBayesianGeneSelector(bank)
+    ranked_genes = selector.rank_genes(
+        hw=hw,
+        active_bottlenecks=list(BOTTLENECK_TYPES),
+        archetype="any",
+        mode="ucb",
+    )
+    top_genes = [
+        {
+            "gene_id": g.gene_id,
+            "ucb": round(ucb, 3),
+            "win_rate_pct": round(g.posterior_win_rate * 100.0, 1),
+            "wins": g.wins,
+            "trials": g.trials,
+            "mean_gain_pct": round(g.mean_gain_pct, 1),
+            "ops_hit": len(g.mined_op_hits),
+        }
+        for ucb, g in ranked_genes[:6]
+    ]
+
+    # Recent episodic closed-loop events (newest first)
+    recent_episodes = [
+        {
+            "episode_id": ep.episode_id,
+            "op_name": ep.op_name,
+            "backend": ep.backend,
+            "verdict": ep.verdict,
+            "delta_pct": round(float(ep.delta_pct), 1),
+            "std_score": ep.std_score,
+            "timestamp": ep.timestamp,
+            "note": sanitize_text(ep.note)[:95],
+        }
+        for ep in reversed(episodes[-14:])
+    ]
+
+    # Live workers + per-worker AutoTango telemetry
+    asc = (live_state or {}).get("ascend") or {}
+    raw_workers = asc.get("workers") or []
+    active_workers: List[Dict[str, Any]] = []
+    for w in raw_workers:
+        if not w.get("is_active") and w.get("state") not in ("ACTIVE", "WORKING_NO_ZIP_YET", "DRAINING_FINAL"):
+            continue
+        wid = str(w.get("worker_id", ""))
+        op_name = str(w.get("operator", "") or "")
+        is_spec = wid.startswith("codex-pro") or "GPT" in str(w.get("tl_mode", ""))
+        at_probe = _probe_worker_autotango_usage(
+            repo_root=repo_root,
+            worker_id=wid,
+            op_name=op_name,
+            is_specialist=is_spec,
+            episodes_by_op=episodes_by_op,
+            crystals_by_op=crystals_by_op,
+            lessons_ledger=lessons,
+        )
+        active_workers.append(
+            {
+                "worker_id": wid,
+                "role": "specialist" if is_spec else "fast_fleet",
+                "model_label": "GPT-6.3 Astra 专家" if is_spec else "Gemini 4 Neon 快车",
+                "state": str(w.get("state", "ACTIVE")),
+                "host_card": sanitize_text(str(w.get("host_card", w.get("card", "-")))),
+                "card_short": str(w.get("card", "-")),
+                "operator": op_name,
+                "act_age_sec": w.get("act_age_sec"),
+                "lane": (
+                    "P0 Hidden 修复" if (is_spec and at_probe["has_hidden_brief"])
+                    else "P0 专家攻坚" if is_spec
+                    else "Standard RSI"
+                ),
+                "autotango": at_probe,
+            }
+        )
+
+    # Sort specialist first, then worker-01, worker-03, worker-14
+    active_workers.sort(key=lambda x: (0 if x["role"] == "specialist" else 1, x["worker_id"]))
+
+    # Aggregate AutoTango engagement KPI across live workers
+    total_w = len(active_workers)
+    kir_active_cnt = sum(1 for w in active_workers if w["autotango"]["kir_retrieval"]["used"])
+    pre_active_cnt = sum(1 for w in active_workers if w["autotango"]["preboard_verify"]["used"])
+    fb_active_cnt = sum(1 for w in active_workers if w["autotango"]["feedback_loop"]["used"])
+
+    # Astra P0 escalation queue
+    p0_queue: List[Dict[str, Any]] = []
+    esc_file = repo_root / "agents" / "state" / "astra_escalations.json"
+    if esc_file.is_file():
+        try:
+            for item in json.loads(esc_file.read_text(encoding="utf-8")):
+                if item.get("status") in ("pending", "running"):
+                    p0_queue.append(
+                        {
+                            "op": str(item.get("op", "")),
+                            "status": str(item.get("status", "pending")),
+                            "priority": str(item.get("priority", "P0")),
+                            "reason": sanitize_text(str(item.get("reason", "")))[:90],
+                        }
+                    )
+        except Exception:  # noqa: BLE001
+            pass
+
+    # Accounts summary (5 accounts)
+    accounts = [
+        {
+            "account": a.get("account"),
+            "active_count": a.get("active_count", 0),
+            "slot_cap": a.get("slot_cap", 5),
+            "jobs": [
+                {
+                    "job_id": j.get("job_id"),
+                    "status": j.get("status"),
+                    "type": j.get("type", "standard"),
+                    "tag": sanitize_text(str(j.get("tag", "")))[:40],
+                }
+                for j in (a.get("active_jobs") or [])[:5]
+            ],
+        }
+        for a in (asc.get("accounts") or [])
+    ]
+
+    # Quotas (Ultra Neon + Astra Specialist)
+    raw_q = (live_state or {}).get("quotas") or {}
+    hub_q = raw_q.get("hub") or {}
+    astra_q = _probe_astra_quota()
+
+    prov_counts = kir_kb.counts_by_provenance()
+    prov_sorted = [
+        {"family": k, "count": v}
+        for k, v in sorted(prov_counts.items(), key=lambda kv: kv[1], reverse=True)
+    ]
+
+    inv = _compute_local_std_inventory(repo_root)
+
+    return {
+        "brand": "AutoTango v3.0 Studio",
+        "version": __version__,
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "local_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "gitcode_head": _probe_gitcode_head(repo_root),
+        "leaderboard": asc.get("leaderboard") or {
+            "team": "AutoTriton",
+            "rank": "-",
+            "score": 0.0,
+            "standard_score": 0.0,
+            "hidden_score": 0.0,
+            "target_score": 7000.0,
+            "top1_score": 0.0,
+            "gap_to_target": 0.0,
+            "progress_pct": 0.0,
+        },
+        "quotas": {
+            "ultra_neon": {
+                "five_hour_remaining_pct": hub_q.get("remaining_pct"),
+                "weekly_remaining_pct": hub_q.get("weekly_remaining_pct"),
+                "label": "Ultra Gemini 4 Neon (3× 快车)",
+            },
+            "astra_specialist": astra_q,
+        },
+        "daemons": _probe_daemons(),
+        "swarm": {
+            "topology": "3× Ultra Neon + 1× Astra Specialist",
+            "sop_lanes": list(SOP_LANES.keys()),
+            "active_workers": active_workers,
+            "engagement": {
+                "active_total": total_w,
+                "kir_injected": kir_active_cnt,
+                "precheck_verified": pre_active_cnt,
+                "feedback_connected": fb_active_cnt,
+            },
+            "p0_queue": p0_queue[:8],
+            "accounts": accounts,
+            "total_queued_jobs": asc.get("total_queued_jobs", sum(a["active_count"] for a in accounts)),
+        },
+        "autotango_kb": {
+            "kir_total": len(kir_kb),
+            "kir_rsi_crystals": len(rsi_crystals),
+            "provenance_breakdown": prov_sorted,
+            "maturity_histogram": maturity_hist,
+            "top_ucb_genes": top_genes,
+            "lessons_total": len(lessons.lessons),
+            "lessons": [
+                {
+                    "id": l.lesson_id,
+                    "title": l.title,
+                    "status": l.status,
+                    "archetypes": l.archetypes,
+                    "guard": l.executable_guard,
+                    "pitfall": l.pitfall,
+                }
+                for l in lessons.lessons
+            ],
+            "friction_counts": frictions.summary_counts(),
+            "frictions": [r.to_dict() for r in frictions.records.values()],
+            "memory": {
+                "episodes_total": len(episodes),
+                "ltm_trajectories": len(ltm.trajectories),
+                "ltm_antipatterns": len(ltm.antipatterns),
+            },
+            "latest_crystals": list(reversed(rsi_crystals[-10:])),
+            "recent_episodes": recent_episodes,
+        },
+        "recent_keeps": inv["recent_keeps"],
+    }

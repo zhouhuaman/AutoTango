@@ -21,7 +21,10 @@ from autotango.kb.governance import MATURITY_LEVELS, LessonsLedger, evaluate_ato
 from autotango.kb.kir import KIRKnowledgeBase
 from autotango.memory.auto_memory import LongTermMemory
 from autotango.memory.episodic import EpisodicLedger
+from autotango.studio.telemetry import build_studio_dashboard_payload
 from autotango.swarm.harness import SOP_LANES, FrictionLedger
+
+STUDIO_WEB_DIR: Path = Path(__file__).resolve().parent / "web"
 
 
 def build_unified_v3_snapshot(
@@ -132,19 +135,34 @@ def launch_studio_server(host: str = "127.0.0.1", port: int = 8765) -> int:
 
     class _Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            snap = build_unified_v3_snapshot()
-            if self.path.startswith("/api/autotango/v3"):
+            if self.path.startswith("/api/autotango/studio"):
+                payload = build_studio_dashboard_payload()
+                body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path.startswith("/api/autotango/v3"):
+                snap = build_unified_v3_snapshot()
                 body = json.dumps(snap, indent=2, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
             else:
-                body = _render_standalone_html(snap).encode("utf-8")
+                index_file = STUDIO_WEB_DIR / "index.html"
+                if index_file.is_file():
+                    body = index_file.read_bytes()
+                else:
+                    body = _render_standalone_html(build_unified_v3_snapshot()).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
 

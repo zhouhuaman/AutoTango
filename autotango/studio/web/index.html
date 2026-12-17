@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoTango v3.0 Studio · 昇腾算子自演进工作台</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-radial-1: rgba(56, 189, 248, 0.10);
+      --bg-radial-2: rgba(167, 139, 250, 0.09);
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-solid: #0f172a;
+      --surface-2: rgba(30, 41, 59, 0.55);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #f1f5f9;
+      --text-2: #cbd5e1;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #60a5fa;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      min-height: 100vh;
+      background-image:
+        radial-gradient(900px 500px at 12% -10%, var(--bg-radial-1), transparent 60%),
+        radial-gradient(800px 460px at 88% -8%, var(--bg-radial-2), transparent 60%);
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px 24px 40px; }
+
+    /* Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 14px 20px; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(14px);
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(167,139,250,0.26));
+      border: 1px solid rgba(56,189,248,0.38);
+      box-shadow: 0 0 24px rgba(56,189,248,0.18);
+    }
+    .brand-title { display: flex; align-items: baseline; gap: 10px; }
+    .brand-title h1 { margin: 0; font-size: 1.24rem; font-weight: 700; letter-spacing: -0.02em; background: linear-gradient(90deg, #f8fafc, #7dd3fc, #c4b5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .ver-pill {
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 999px; color: var(--cyan); background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.28);
+    }
+    .brand-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .daemon-strip { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(15,23,42,0.7); border: 1px solid var(--border); }
+    .daemon-dot { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--text-2); padding: 2px 6px; border-radius: 999px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px rgba(52,211,153,0.75); }
+    .dot.bad { background: var(--rose); box-shadow: 0 0 8px rgba(251,113,133,0.75); }
+    .dot.pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.25); } }
+
+    .nav-btn {
+      font-size: 0.76rem; color: var(--text-2); text-decoration: none; cursor: pointer;
+      padding: 6px 11px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border);
+      transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .nav-btn:hover { border-color: rgba(56,189,248,0.45); color: #fff; background: rgba(56,189,248,0.12); }
+    .sync-meta { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+
+    /* KPI Row */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; backdrop-filter: blur(12px);
+    }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .kpi-value { font-size: 1.72rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; display: flex; align-items: baseline; gap: 8px; }
+    .kpi-value .unit { font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+    .kpi-sub { font-size: 0.78rem; color: var(--text-2); margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .bar-track { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.14); overflow: hidden; margin-top: 10px; position: relative; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+    .bar-cyan { background: linear-gradient(90deg, #0ea5e9, #38bdf8, #818cf8); }
+    .bar-emerald { background: linear-gradient(90deg, #10b981, #34d399); }
+    .bar-violet { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+    .bar-amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .bar-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(251,191,36,0.9); }
+
+    .engage-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .engage-pill {
+      padding: 7px 8px; border-radius: 10px; background: rgba(15,23,42,0.72); border: 1px solid var(--border);
+      text-align: center;
+    }
+    .engage-pill .num { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; color: var(--emerald); }
+    .engage-pill .lbl { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+    /* Section Titles */
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; flex-wrap: wrap; }
+    .sec-title { font-size: 0.96rem; font-weight: 650; display: flex; align-items: center; gap: 8px; color: #f8fafc; }
+    .sec-badge { font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan); background: rgba(56,189,248,0.10); border: 1px solid rgba(56,189,248,0.24); padding: 2px 8px; border-radius: 999px; }
+
+    /* Worker Cards */
+    .workers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 960px) { .workers-grid { grid-template-columns: 1fr; } }
+
+    .worker-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; position: relative; overflow: hidden; transition: border-color 0.2s ease;
+    }
+    .worker-card:hover { border-color: var(--border-strong); }
+    .worker-card.specialist {
+      border-color: rgba(167,139,250,0.34);
+      background: linear-gradient(160deg, rgba(88,28,135,0.16), rgba(15,23,42,0.85) 48%);
+    }
+    .worker-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .worker-id-group { display: flex; align-items: center; gap: 8px; }
+    .worker-id { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 700; color: #fff; }
+    .role-tag { font-size: 0.71rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .role-tag.spec { color: #ddd6fe; background: rgba(139,92,246,0.24); border: 1px solid rgba(167,139,250,0.4); }
+    .role-tag.fast { color: #bae6fd; background: rgba(14,165,233,0.18); border: 1px solid rgba(56,189,248,0.34); }
+    .card-chip { font-family: var(--font-mono); font-size: 0.71rem; color: var(--muted); background: rgba(30,41,59,0.75); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); }
+
+    .worker-op-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .op-name { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.01em; color: #f8fafc; }
+    .op-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mini-chip { font-family: var(--font-mono); font-size: 0.69rem; padding: 2px 7px; border-radius: 6px; background: rgba(30,41,59,0.7); color: var(--text-2); border: 1px solid var(--border); }
+    .mini-chip.lane-p0 { color: #fde68a; background: rgba(245,158,11,0.16); border-color: rgba(251,191,36,0.38); }
+    .mini-chip.ll { color: #6ee7b7; background: rgba(16,185,129,0.12); border-color: rgba(52,211,153,0.32); }
+
+    /* AutoTango 3-Stage Engagement Matrix inside Worker Card */
+    .at-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .at-stages { grid-template-columns: 1fr; } }
+    .at-stage {
+      padding: 9px 10px; border-radius: 11px; border: 1px solid var(--border); background: rgba(7,11,20,0.55);
+    }
+    .at-stage.ok { border-color: rgba(52,211,153,0.36); background: rgba(16,185,129,0.08); }
+    .at-stage.run { border-color: rgba(56,189,248,0.34); background: rgba(56,189,248,0.08); }
+    .at-stage.warm { border-color: rgba(251,191,36,0.30); background: rgba(245,158,11,0.07); }
+    .at-stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.72rem; font-weight: 600; margin-bottom: 4px; }
+    .at-stage-title { color: var(--text-2); }
+    .at-badge { font-size: 0.68rem; font-weight: 650; padding: 1px 6px; border-radius: 999px; }
+    .at-badge.ok { color: #6ee7b7; background: rgba(16,185,129,0.2); }
+    .at-badge.run { color: #7dd3fc; background: rgba(56,189,248,0.2); }
+    .at-badge.warm { color: #fde68a; background: rgba(245,158,11,0.2); }
+    .at-badge.idle { color: var(--muted); background: rgba(148,163,184,0.14); }
+    .at-stage-detail { font-size: 0.71rem; color: var(--muted); line-height: 1.35; }
+
+    .live-log {
+      font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-2);
+      background: rgba(7,11,20,0.68); border: 1px solid rgba(148,163,184,0.12);
+      border-radius: 8px; padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* P0 Queue Strip */
+    .p0-strip {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 12px; margin-bottom: 18px;
+      background: rgba(139,92,246,0.08); border: 1px solid rgba(167,139,250,0.24);
+      font-size: 0.78rem;
+    }
+    .p0-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 8px; background: rgba(15,23,42,0.78); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.73rem; }
+
+    /* Two-column Knowledge & Evolution Grid */
+    .main-split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 1040px) { .main-split { grid-template-columns: 1fr; } }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      font-size: 0.75rem; font-weight: 550; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+      color: var(--muted); background: rgba(30,41,59,0.45); border: 1px solid var(--border); transition: all 0.15s;
+    }
+    .tab-btn.active { color: #fff; background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); }
+
+    .stat-row { display: grid; grid-template-columns: 138px 1fr 48px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 0.76rem; }
+    .stat-name { font-family: var(--font-mono); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-val { font-family: var(--font-mono); text-align: right; color: var(--cyan); font-weight: 600; }
+
+    .list-item {
+      padding: 10px 12px; border-radius: 10px; background: rgba(7,11,20,0.5); border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .list-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 0.8rem; }
+    .list-item-sub { font-size: 0.73rem; color: var(--muted); line-height: 1.4; }
+
+    .v-pill { font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; }
+    .v-pill.KEEP { color: #6ee7b7; background: rgba(16,185,129,0.18); }
+    .v-pill.DROP { color: #fda4af; background: rgba(244,63,94,0.16); }
+    .v-pill.OTHER { color: #fde68a; background: rgba(245,158,11,0.16); }
+
+    /* Accounts Footer Strip */
+    .acct-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 960px) { .acct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .acct-card { padding: 11px 13px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+    .acct-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 650; }
+    .acct-tags { margin-top: 7px; display: flex; flex-direction: column; gap: 3px; }
+    .acct-tag { font-family: var(--font-mono); font-size: 0.67rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .scroll-box { max-height: 370px; overflow-y: auto; padding-right: 4px; }
+    .scroll-box::-webkit-scrollbar { width: 5px; }
+    .scroll-box::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 999px; }
+
+    .quota-row { margin-top: 8px; }
+    .quota-line { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-2); margin-bottom: 4px; }
+    .mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Brand Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <path d="M5 19.5C7.2 12.2 11.4 7.5 17.5 6.5C20.6 6 22.8 7.8 22.5 10.6C22.1 14.3 17.6 16.5 12.5 16.2" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M23 8.5C20.8 15.8 16.6 20.5 10.5 21.5C7.4 22 5.2 20.2 5.5 17.4C5.9 13.7 10.4 11.5 15.5 11.8" stroke="#A78BFA" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="14" cy="14" r="2.4" fill="#34D399"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <h1>AutoTango</h1>
+            <span class="ver-pill" id="ver-pill">v3.0.0 Studio</span>
+            <span class="ver-pill" id="git-pill" style="color:#c4b5fd;background:rgba(167,139,250,0.12);border-color:rgba(167,139,250,0.28);">GitCode · 同步中</span>
+          </div>
+          <div class="brand-sub">昇腾 NPU 语言无关算子自演进平台 · Core RSI 底座 × 异构多 Agent Swarm × 验证反馈闭环</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="daemon-strip" id="daemon-strip"></div>
+        <a class="nav-btn" href="/orbit" target="_blank">✦ 3D 轨道星图</a>
+        <a class="nav-btn" href="/api/autotango/studio" target="_blank">{ } JSON API</a>
+        <button class="nav-btn" onclick="refreshData()">↻ 立即刷新</button>
+        <span class="sync-meta" id="sync-time">--:--:--</span>
+      </div>
+    </header>
+
+    <!-- Row 1: 4 Executive KPI Cards -->
+    <section class="kpi-grid">
+      <!-- 1. Leaderboard Sprint -->
+      <div class="card">
+        <div class="kpi-label">
+          <span>🏆 7000 分冲刺进度</span>
+          <span class="mono" id="lb-rank">Rank #-</span>
+        </div>
+        <div class="kpi-value">
+          <span id="lb-score">----.--</span>
+          <span class="unit">/ 7000</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill bar-cyan" id="lb-bar" style="width:0%"></div></div>
+        <div class="kpi-sub">
+          <span id="lb-split">Std -- · Hid --</span>
+          <span class="mono" id="lb-gap" style="color:var(--cyan);">距目标 --</span>
+        </div>
+      </div>
+
+      <!-- 2. Heterogeneous Fleet Quotas -->
+      <div class="card">
+        <div class="kpi-label">
+          <span>⚡ 异构配额护栏 (3+1)</span>
+          <span class="mono" id="astra-reset">Astra --</span>
+        </div>
+        <div class="quota-row" style="margin-top:2px;">
+          <div class="quota-line"><span>Ultra Neon (3×快车 5h/7d)</span><span class="mono" id="q-neon">--% / --%</span></div>
+          <div class="bar-track" style="margin-top:3px;"><div class="bar-fill bar-emerald" id="q-neon-bar" style="width:0%"></div></div>
+        </div>
+        <div class="quota-row">
+          <div class="quota-line"><span>GPT-6.3 Astra 7d 已用 (82%/92%)</span><span class="mono" id="q-astra">--%</span></div>
+          <div class="bar-track" style="margin-top:3px;">
+            <div class="bar-fill bar-violet" id="q-astra-bar" style="width:0%"></div>
+            <div class="bar-marker" style="left:82%" title="82% P1 停机红线"></div>
+            <div class="bar-marker" style="left:92%;background:#fb7185;" title="92% P0 红线"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. AutoTango Knowledge Base -->
+      <div class="card">
+        <div class="kpi-label">
+          <span>🧠 AutoTango 知识库引擎</span>
+          <span class="mono" id="kb-ll">LL-XXX --</span>
+        </div>
+        <div class="kpi-value">
+          <span id="kb-kir">---</span>
+          <span class="unit">Tango-KIR 原子</span>
+        </div>
+        <div class="kpi-sub" style="margin-top:10px;">
+          <span>实战自结晶 <strong class="mono" style="color:var(--emerald);" id="kb-rsi">--</strong></span>
+          <span>LTM <strong class="mono" style="color:var(--cyan);" id="kb-ltm">--/--</strong></span>
+        </div>
+        <div class="kpi-sub" style="margin-top:4px;color:var(--muted);">
+          <span id="kb-ep">Episodic 闭环记录 -- 条</span>
+          <span id="kb-fric">摩擦护栏 -- 已固化</span>
+        </div>
+      </div>
+
+      <!-- 4. Per-Worker AutoTango Engagement -->
+      <div class="card">
+        <div class="kpi-label">
+          <span>🔄 Worker × AutoTango 赋能率</span>
+          <span class="mono" id="eng-total">-- 路在跑</span>
+        </div>
+        <div class="engage-pills">
+          <div class="engage-pill">
+            <div class="num" id="eng-kir">-/-</div>
+            <div class="lbl">📚 知识库检索</div>
+          </div>
+          <div class="engage-pill">
+            <div class="num" id="eng-pre">-/-</div>
+            <div class="lbl">🛡️ 上板前预检</div>
+          </div>
+          <div class="engage-pill">
+            <div class="num" id="eng-fb">-/-</div>
+            <div class="lbl">🔬 验证反馈闭环</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Active Worker Cards + Per-Worker AutoTango Usage -->
+    <div class="sec-head">
+      <div class="sec-title">
+        <span>🛰️ 实时 Worker 调优舰队 &amp; AutoTango 赋能探针</span>
+        <span class="sec-badge" id="swarm-topo">3× Ultra Neon + 1× Astra Specialist</span>
+      </div>
+      <span class="sync-meta">每路卡片实时核验：KIR 知识库注入 · Stage-0 预检/预审 · Stage-2/E5 闭环回流</span>
+    </div>
+    <section class="workers-grid" id="workers-grid"></section>
+
+    <!-- P0 Hidden Repair Queue Ribbon -->
+    <div class="p0-strip" id="p0-strip"></div>
+
+    <!-- Row 3: AutoTango Knowledge Base & Live Self-Evolution Split -->
+    <section class="main-split">
+      <!-- Left: Knowledge Base Architecture -->
+      <div class="card">
+        <div class="sec-head" style="margin-top:0;">
+          <div class="sec-title">📚 AutoTango 知识库全景 &amp; 治理护栏</div>
+          <span class="sec-badge">L0–L4 分级 · 16 生态库</span>
+        </div>
+        <div class="tabs" id="kb-tabs">
+          <button class="tab-btn active" data-tab="maturity" onclick="switchKbTab('maturity')">L0-L4 成熟度 &amp; 生态分布</button>
+          <button class="tab-btn" data-tab="genes" onclick="switchKbTab('genes')">Top-6 贝叶斯基因</button>
+          <button class="tab-btn" data-tab="lessons" onclick="switchKbTab('lessons')">LL-XXX 教训护栏</button>
+          <button class="tab-btn" data-tab="frictions" onclick="switchKbTab('frictions')">Code-as-Harness 摩擦账本</button>
+        </div>
+        <div class="scroll-box" id="kb-panel"></div>
+      </div>
+
+      <!-- Right: Live Evolution & Impact Feed -->
+      <div class="card">
+        <div class="sec-head" style="margin-top:0;">
+          <div class="sec-title">⚡ AutoTango 实战效用 &amp; 自演进闭环流</div>
+          <span class="sec-badge">E5 防污染门禁 · 自动结晶</span>
+        </div>
+        <div class="tabs" id="evo-tabs">
+          <button class="tab-btn active" data-tab="episodes" onclick="switchEvoTab('episodes')">最新 E5 闭环回流</button>
+          <button class="tab-btn" data-tab="crystals" onclick="switchEvoTab('crystals')">最新自结晶 KIR-RSI</button>
+          <button class="tab-btn" data-tab="keeps" onclick="switchEvoTab('keeps')">近期 KEEP 提分战果</button>
+        </div>
+        <div class="scroll-box" id="evo-panel"></div>
+      </div>
+    </section>
+
+    <!-- Row 4: 5-Account Submission Queue -->
+    <div class="sec-head">
+      <div class="sec-title">
+        <span>📦 5 账户评测槽位监控</span>
+        <span class="sec-badge" id="acct-total">-- 任务在途</span>
+      </div>
+      <span class="sync-meta">风险算子自动单算子隔离 · 其余自动多算子合并打包</span>
+    </div>
+    <section class="acct-grid" id="acct-grid"></section>
+  </div>
+
+  <script>
+    let STATE = null;
+    let currentKbTab = "maturity";
+    let currentEvoTab = "episodes";
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    const PROV_LABELS = {
+      rsi_crystallized: "实战自结晶 (KIR-RSI)",
+      cannbot_knowledge: "CANNbot Knowledge",
+      deepgemm_flashmla_deepep: "DeepGEMM / FlashMLA / 950HW",
+      autotriton_v6_kkb: "AutoTriton v6 KKB 基因",
+      deepinfer_tilelang: "DeepInfer TileLang (34核)",
+      cann_samples_950_stories: "CANN 950 官方性能专题",
+      cannbot_skill: "CANNbot Ascend Skills",
+      cann_ops_transformer_nn_math_cv: "CANN 官方算子库",
+      tilelang_950_native: "TileLang 950 原生原语",
+      deepseek_tilekernels: "DeepSeek TileKernels",
+      cannbot_dsl: "CANNBot-DSL 跨核原语",
+      pypto_catlass: "PyPTO / CATLASS",
+      triton_flaggems_vllm_mindspeed_atb: "Triton / FlagGems / vLLM",
+    };
+
+    function stageClass(status) {
+      if (status === "active" || status === "passed" || status === "closed") return "ok";
+      if (status === "verifying") return "run";
+      if (status === "warm") return "warm";
+      return "";
+    }
+    function badgeClass(status) {
+      if (status === "active" || status === "passed" || status === "closed") return "ok";
+      if (status === "verifying") return "run";
+      if (status === "warm") return "warm";
+      return "idle";
+    }
+    function formatAge(sec) {
+      if (sec === null || sec === undefined) return "活跃中";
+      if (sec < 60) return `${sec}s 前`;
+      if (sec < 3600) return `${Math.floor(sec/60)}m 前`;
+      return `${(sec/3600).toFixed(1)}h 前`;
+    }
+
+    function renderAll(d) {
+      STATE = d;
+      document.getElementById("ver-pill").textContent = `v${d.version} Studio`;
+      document.getElementById("git-pill").textContent = d.gitcode_head ? `GitCode · ${d.gitcode_head}` : "GitCode · 已同步";
+      document.getElementById("sync-time").textContent = `更新 ${d.local_time.split(" ")[1] || d.local_time}`;
+
+      // Daemons
+      const dStrip = document.getElementById("daemon-strip");
+      dStrip.innerHTML = Object.values(d.daemons || {}).map(x => `
+        <span class="daemon-dot" title="PID ${esc(x.pid || '-')} · 运行 ${esc(x.uptime)}">
+          <span class="dot ${x.alive ? 'ok' : 'bad'}"></span>${esc(x.label.replace("AutoTango ", ""))}
+        </span>
+      `).join("");
+
+      // Leaderboard
+      const lb = d.leaderboard || {};
+      document.getElementById("lb-rank").textContent = `Rank #${lb.rank ?? "-"}`;
+      document.getElementById("lb-score").textContent = Number(lb.score || 0).toFixed(2);
+      document.getElementById("lb-bar").style.width = `${Math.min(100, Number(lb.progress_pct || 0))}%`;
+      document.getElementById("lb-split").textContent = `Std ${Number(lb.standard_score||0).toFixed(1)} · Hid ${Number(lb.hidden_score||0).toFixed(1)}`;
+      document.getElementById("lb-gap").textContent = `距目标 -${Number(lb.gap_to_target||0).toFixed(1)}`;
+
+      // Quotas
+      const qn = (d.quotas || {}).ultra_neon || {};
+      const qa = (d.quotas || {}).astra_specialist || {};
+      const n5 = qn.five_hour_remaining_pct;
+      const n7 = qn.weekly_remaining_pct;
+      document.getElementById("q-neon").textContent = `${n5 != null ? n5.toFixed(1)+'%' : '--'} / ${n7 != null ? n7.toFixed(1)+'%' : '--'}`;
+      document.getElementById("q-neon-bar").style.width = `${Math.min(100, Number(n5 || 0))}%`;
+      const au = qa.used_pct;
+      document.getElementById("q-astra").textContent = au != null ? `${au.toFixed(1)}% (余 ${(100-au).toFixed(1)}%)` : "--";
+      document.getElementById("q-astra-bar").style.width = `${Math.min(100, Number(au || 0))}%`;
+      document.getElementById("astra-reset").textContent = qa.resets_at ? `重置 ${qa.resets_at}` : "Astra 7d";
+
+      // KB KPI
+      const kb = d.autotango_kb || {};
+      document.getElementById("kb-kir").textContent = kb.kir_total ?? 0;
+      document.getElementById("kb-rsi").textContent = kb.kir_rsi_crystals ?? 0;
+      document.getElementById("kb-ll").textContent = `LL-XXX ${kb.lessons_total ?? 0} 条`;
+      document.getElementById("kb-ltm").textContent = `${kb.memory?.ltm_trajectories ?? 0} 轨 / ${kb.memory?.ltm_antipatterns ?? 0} 反`;
+      document.getElementById("kb-ep").textContent = `Episodic 闭环 ${kb.memory?.episodes_total ?? 0} 条`;
+      document.getElementById("kb-fric").textContent = `摩擦护栏 ${kb.friction_counts?.codified ?? 0} 已固化`;
+
+      // Engagement KPI
+      const eng = (d.swarm || {}).engagement || {};
+      const tot = eng.active_total ?? 0;
+      document.getElementById("eng-total").textContent = `${tot} 路满载`;
+      document.getElementById("eng-kir").textContent = `${eng.kir_injected ?? 0}/${tot}`;
+      document.getElementById("eng-pre").textContent = `${eng.precheck_verified ?? 0}/${tot}`;
+      document.getElementById("eng-fb").textContent = `${eng.feedback_connected ?? 0}/${tot}`;
+
+      // Workers Grid
+      const wGrid = document.getElementById("workers-grid");
+      const workers = (d.swarm || {}).active_workers || [];
+      if (!workers.length) {
+        wGrid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--muted);">当前暂无运行中的 Worker。</div>`;
+      } else {
+        wGrid.innerHTML = workers.map(w => {
+          const at = w.autotango || {};
+          const kir = at.kir_retrieval || {};
+          const pre = at.preboard_verify || {};
+          const fb = at.feedback_loop || {};
+          const isSpec = w.role === "specialist";
+          const llHtml = (at.matched_lessons || []).slice(0, 2).map(id => `<span class="mini-chip ll">${esc(id)}</span>`).join("");
+          return `
+            <article class="worker-card ${isSpec ? 'specialist' : ''}">
+              <div class="worker-top">
+                <div class="worker-id-group">
+                  <span class="dot ok pulse"></span>
+                  <span class="worker-id">${esc(w.worker_id)}</span>
+                  <span class="role-tag ${isSpec ? 'spec' : 'fast'}">${esc(w.model_label)}</span>
+                </div>
+                <div class="worker-id-group">
+                  <span class="card-chip">${esc(w.card_short)}</span>
+                  <span class="sync-meta">${formatAge(w.act_age_sec)}</span>
+                </div>
+              </div>
+
+              <div class="worker-op-row">
+                <div class="op-name">${esc(w.operator || '空闲待命')}</div>
+                <div class="op-meta">
+                  <span class="mini-chip ${w.lane.includes('P0') ? 'lane-p0' : ''}">${esc(w.lane)}</span>
+                  <span class="mini-chip">${esc(at.archetype || 'general')}</span>
+                  ${llHtml}
+                </div>
+              </div>
+
+              <div class="at-stages">
+                <div class="at-stage ${stageClass(kir.status)}">
+                  <div class="at-stage-head">
+                    <span class="at-stage-title">📚 知识库检索</span>
+                    <span class="at-badge ${badgeClass(kir.status)}">${esc(kir.label || '待检')}</span>
+                  </div>
+                  <div class="at-stage-detail">${esc(kir.detail || '')}</div>
+                </div>
+
+                <div class="at-stage ${stageClass(pre.status)}">
+                  <div class="at-stage-head">
+                    <span class="at-stage-title">🛡️ 上板前预检</span>
+                    <span class="at-badge ${badgeClass(pre.status)}">${esc(pre.label || '待检')}</span>
+                  </div>
+                  <div class="at-stage-detail">${esc(pre.detail || '')}</div>
+                </div>
+
+                <div class="at-stage ${stageClass(fb.status)}">
+                  <div class="at-stage-head">
+                    <span class="at-stage-title">🔬 验证反馈闭环</span>
+                    <span class="at-badge ${badgeClass(fb.status)}">${esc(fb.label || '待检')}</span>
+                  </div>
+                  <div class="at-stage-detail">${esc(fb.detail || '')}</div>
+                </div>
+              </div>
+
+              <div class="live-log" title="${esc(at.live_snippet || '')}">▸ ${esc(at.live_snippet || '正在初始化上下文与算子诊断...')}</div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      // P0 Queue Strip
+      const p0s = (d.swarm || {}).p0_queue || [];
+      const p0Strip = document.getElementById("p0-strip");
+      if (p0s.length) {
+        p0Strip.style.display = "flex";
+        p0Strip.innerHTML = `<strong style="color:#ddd6fe;">🎯 Astra P0 优先修复队列：</strong>` +
+          p0s.map(x => `<span class="p0-item" title="${esc(x.reason)}"><span class="dot ${x.status==='running'?'ok':'bad'}" style="background:${x.status==='running'?'#34d399':'#a78bfa'}"></span>${esc(x.op)}</span>`).join("");
+      } else {
+        p0Strip.style.display = "none";
+      }
+
+      renderKbPanel();
+      renderEvoPanel();
+
+      // Accounts Grid
+      const accts = (d.swarm || {}).accounts || [];
+      document.getElementById("acct-total").textContent = `${(d.swarm||{}).total_queued_jobs ?? 0} 任务在途`;
+      document.getElementById("acct-grid").innerHTML = accts.map(a => {
+        const pct = Math.min(100, Math.round((a.active_count / Math.max(1, a.slot_cap)) * 100));
+        return `
+          <div class="acct-card">
+            <div class="acct-head">
+              <span>${esc(a.account)}</span>
+              <span style="color:${a.active_count >= a.slot_cap ? 'var(--amber)' : 'var(--emerald)'}">${a.active_count}/${a.slot_cap}</span>
+            </div>
+            <div class="bar-track" style="margin-top:6px;height:5px;"><div class="bar-fill ${pct>=95?'bar-amber':'bar-cyan'}" style="width:${pct}%"></div></div>
+            <div class="acct-tags">
+              ${(a.jobs || []).slice(0, 3).map(j => `<div class="acct-tag">· [${esc(j.type==='hidden'?'HID':'STD')}] ${esc(j.tag || j.job_id)}</div>`).join("") || `<div class="acct-tag">槽位空闲可立即提交</div>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchKbTab(tab) {
+      currentKbTab = tab;
+      document.querySelectorAll("#kb-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      renderKbPanel();
+    }
+
+    function switchEvoTab(tab) {
+      currentEvoTab = tab;
+      document.querySelectorAll("#evo-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      renderEvoPanel();
+    }
+
+    function renderKbPanel() {
+      if (!STATE) return;
+      const kb = STATE.autotango_kb || {};
+      const el = document.getElementById("kb-panel");
+
+      if (currentKbTab === "maturity") {
+        const mh = kb.maturity_histogram || {};
+        const maxM = Math.max(1, ...Object.values(mh));
+        const lvlColors = { L0_EPISODE: "bar-amber", L1_PATTERN: "bar-violet", L2_DRAFT: "bar-cyan", L3_VALIDATED: "bar-emerald", L4_STANDARD: "bar-emerald" };
+        const lvlHtml = Object.entries(mh).map(([lvl, cnt]) => `
+          <div class="stat-row">
+            <span class="stat-name">${esc(lvl)}</span>
+            <div class="bar-track" style="margin:0;height:8px;"><div class="bar-fill ${lvlColors[lvl]||'bar-cyan'}" style="width:${Math.max(3, Math.round(cnt/maxM*100))}%"></div></div>
+            <span class="stat-val">${cnt}</span>
+          </div>
+        `).join("");
+
+        const provs = kb.provenance_breakdown || [];
+        const maxP = Math.max(1, ...provs.map(p => p.count));
+        const provHtml = provs.map(p => `
+          <div class="stat-row" style="grid-template-columns:190px 1fr 44px;">
+            <span class="stat-name" title="${esc(p.family)}">${esc(PROV_LABELS[p.family] || p.family)}</span>
+            <div class="bar-track" style="margin:0;height:7px;"><div class="bar-fill ${p.family==='rsi_crystallized'?'bar-emerald':'bar-cyan'}" style="width:${Math.max(3, Math.round(p.count/maxP*100))}%"></div></div>
+            <span class="stat-val">${p.count}</span>
+          </div>
+        `).join("");
+
+        el.innerHTML = `
+          <div style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;font-weight:600;">L0 → L4 知识成熟度阶梯</div>
+          ${lvlHtml}
+          <div style="font-size:0.74rem;color:var(--muted);margin:14px 0 8px;font-weight:600;">Tango-KIR 生态与实战来源分布（共 ${kb.kir_total} 条）</div>
+          ${provHtml}
+        `;
+      } else if (currentKbTab === "genes") {
+        el.innerHTML = (kb.top_ucb_genes || []).map((g, i) => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <strong class="mono" style="color:var(--cyan);">#${i+1} ${esc(g.gene_id)}</strong>
+              <span class="v-pill KEEP">UCB ${g.ucb} · 胜率 ${g.win_rate_pct}%</span>
+            </div>
+            <div class="list-item-sub">平均提速 <strong>+${g.mean_gain_pct}%</strong> · 实战命中 ${g.ops_hit} 个算子 (${g.wins}/${g.trials} 胜)</div>
+          </div>
+        `).join("");
+      } else if (currentKbTab === "lessons") {
+        el.innerHTML = (kb.lessons || []).map(l => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <strong><span class="mono" style="color:var(--emerald);margin-right:6px;">${esc(l.id)}</span>${esc(l.title)}</strong>
+              <span class="mini-chip ll">${esc(l.status)}</span>
+            </div>
+            <div class="list-item-sub">🛡️ 可执行护栏：${esc(l.guard)}</div>
+          </div>
+        `).join("");
+      } else if (currentKbTab === "frictions") {
+        el.innerHTML = (kb.frictions || []).map(f => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <strong class="mono" style="color:#f8fafc;">${esc(f.friction_key)}</strong>
+              <span class="v-pill ${f.status==='codified'?'KEEP':'OTHER'}">${esc(f.status)} ×${f.occurrences}</span>
+            </div>
+            <div class="list-item-sub">${esc(f.summary)}<br/><span class="mono" style="color:var(--cyan);">锚点: ${esc(f.codified_anchor || f.guardrail_proposal)}</span></div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderEvoPanel() {
+      if (!STATE) return;
+      const kb = STATE.autotango_kb || {};
+      const el = document.getElementById("evo-panel");
+
+      if (currentEvoTab === "episodes") {
+        el.innerHTML = (kb.recent_episodes || []).map(ep => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <span><strong>${esc(ep.op_name)}</strong> <span class="mono" style="color:var(--muted);font-size:0.72rem;">(${esc(ep.backend)})</span></span>
+              <span class="v-pill ${ep.verdict==='KEEP'?'KEEP':ep.verdict==='DROP'?'DROP':'OTHER'}">${esc(ep.verdict)} ${ep.delta_pct>=0?'+':''}${ep.delta_pct}%</span>
+            </div>
+            <div class="list-item-sub">${esc(ep.note)} · <span class="mono">${esc((ep.timestamp||'').replace('T',' ').replace('Z',''))}</span></div>
+          </div>
+        `).join("");
+      } else if (currentEvoTab === "crystals") {
+        el.innerHTML = (kb.latest_crystals || []).map(c => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <strong class="mono" style="color:var(--emerald);">${esc(c.atom_id)}</strong>
+              <span class="mini-chip">${esc(c.maturity)} · 胜率 ${c.win_rate}%</span>
+            </div>
+            <div class="list-item-sub">${esc(c.title)}<br/>变换原语：<code>${esc((c.transforms||[]).join(' + '))}</code></div>
+          </div>
+        `).join("");
+      } else if (currentEvoTab === "keeps") {
+        el.innerHTML = (STATE.recent_keeps || []).map(k => `
+          <div class="list-item">
+            <div class="list-item-top">
+              <strong>${esc(k.op)}</strong>
+              <span class="v-pill KEEP">${k.score != null ? k.score.toFixed(2)+'分' : 'KEEP'}${k.ab_delta != null ? ' (Δ +' + k.ab_delta.toFixed(2) + ')' : ''}</span>
+            </div>
+            <div class="list-item-sub">${esc(k.headline)} · ${k.age_min} 分钟前</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function refreshData() {
+      try {
+        const res = await fetch("/api/autotango/studio", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderAll(data);
+      } catch (err) {
+        console.error("AutoTango Studio refresh error:", err);
+      }
+    }
+
+    refreshData();
+    setInterval(refreshData, 15000);
+  </script>
+</body>
+</html>

@@ -1122,6 +1122,7 @@ class TestV30UnifiedPlatformAndClowderAbsorption(unittest.TestCase):
         self.assertIn("specialist_quota_guard_p1", r2["specialist_standby_reason"])
 
     def test_studio_unified_v3_snapshot_and_zero_secret(self) -> None:
+        from autotango.studio import STUDIO_WEB_DIR, build_studio_dashboard_payload
         from autotango.studio.server import build_unified_v3_snapshot
 
         snap = build_unified_v3_snapshot(repo_root=REPO_ROOT, assets_dir=ASSETS_DIR, allowed_root=AUTOTANGO_ROOT)
@@ -1132,6 +1133,17 @@ class TestV30UnifiedPlatformAndClowderAbsorption(unittest.TestCase):
         raw = json.dumps(snap, ensure_ascii=False)
         self.assertNotIn("AIza" + "Sy", raw)
         self.assertNotIn("122." + "9.130", raw)
+
+        # Verify AutoTango v3.0 Studio HTML & rich dashboard payload
+        self.assertTrue((STUDIO_WEB_DIR / "index.html").is_file())
+        dash = build_studio_dashboard_payload(repo_root=REPO_ROOT, assets_dir=ASSETS_DIR, allowed_root=AUTOTANGO_ROOT)
+        self.assertEqual(dash["brand"], "AutoTango v3.0 Studio")
+        self.assertIn("autotango_kb", dash)
+        self.assertIn("swarm", dash)
+        self.assertGreaterEqual(dash["autotango_kb"]["kir_total"], 210)
+        dash_raw = json.dumps(dash, ensure_ascii=False)
+        self.assertNotIn("AIza" + "Sy", dash_raw)
+        self.assertNotIn("122." + "9.130", dash_raw)
 
     def test_cli_v3_subcommands_lessons_friction_studio_fresh_review(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
