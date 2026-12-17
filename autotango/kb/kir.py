@@ -35,6 +35,7 @@ VALID_PROVENANCE_FAMILIES = (
     "cannbot_dsl",
     "pypto_catlass",
     "triton_flaggems_vllm_mindspeed_atb",
+    "ascend_history_fa",
 )
 
 # Mapping from v1.0 schedule primitives to formal Tango-KIR algebraic transforms
@@ -492,7 +493,11 @@ class KIRKnowledgeBase:
         for g in gbank.all_genes():
             kb.register(gene_to_kir_atom(g))
 
-        for cname in ("kir_cannbot_corpus.json", "kir_ecosystem_corpus.json"):
+        for cname in (
+            "kir_cannbot_corpus.json",
+            "kir_ecosystem_corpus.json",
+            "kir_history_corpus.json",
+        ):
             corpus_path = assets_dir / cname
             if corpus_path.is_file():
                 raw_c = json.loads(corpus_path.read_text(encoding="utf-8"))

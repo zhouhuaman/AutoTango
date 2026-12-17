@@ -17,6 +17,7 @@ from autotango import (
     REPO_ROOT,
     AscendAnalyticalCostModel,
     AscendEcosystemIngestor,
+    AscendHistoryIngestor,
     AutoTangoRSISession,
     CANNbotKnowledgeIngestor,
     KIRKnowledgeBase,
@@ -1175,6 +1176,139 @@ class TestV30UnifiedPlatformAndClowderAbsorption(unittest.TestCase):
                 self.assertEqual(rc, 0, f"CLI failed for {argv}")
                 parsed = json.loads(buf.getvalue())
                 self.assertTrue(isinstance(parsed, (dict, list)))
+
+
+class TestV3HistoryFlashAttentionDistillation(unittest.TestCase):
+    def test_history_ingestor_11_groups_offline_and_idempotent(self) -> None:
+        from autotango.kb.history_ingestor import HISTORY_CORPUS_SCHEMA
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            ingestor = AscendHistoryIngestor(
+                repo_root=Path(tmp) / "empty_clone",
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            hist_atoms, unified_kb = ingestor.ingest()
+            self.assertGreaterEqual(len(hist_atoms), 70)
+            self.assertEqual(len({a.atom_id for a in hist_atoms}), len(hist_atoms))
+
+            groups: dict = {}
+            for atom in hist_atoms:
+                self.assertEqual(atom.provenance["source_family"], "ascend_history_fa")
+                group = atom.provenance["history_group"]
+                groups[group] = groups.get(group, 0) + 1
+                self.assertEqual(set(atom.projections), {"tilelang", "triton", "ascend_npu_ir"})
+                for proj in atom.projections.values():
+                    self.assertTrue(proj.code_snippet.strip())
+                    self.assertTrue(proj.primitives)
+            for expected_group in (
+                "910a_fa", "v2c", "exp", "tsa", "decode", "bwd",
+                "short", "long", "sync", "fp8", "npuir",
+            ):
+                self.assertGreater(groups.get(expected_group, 0), 0, f"Missing history group {expected_group}")
+
+            corpus = json.loads((tmp_assets / "kir_history_corpus.json").read_text(encoding="utf-8"))
+            self.assertEqual(corpus["schema_version"], HISTORY_CORPUS_SCHEMA)
+            self.assertTrue(corpus["zero_pii_sanitized"])
+            self.assertEqual(corpus["ingested_count"], len(hist_atoms))
+            self.assertEqual(len(corpus["history_family_breakdown"]), 11)
+            self.assertEqual(unified_kb.counts_by_provenance().get("ascend_history_fa"), len(hist_atoms))
+
+            # Re-ingest is deterministic/idempotent for the history family
+            hist_atoms_2, kb_2 = ingestor.ingest()
+            self.assertEqual([a.atom_id for a in hist_atoms_2], [a.atom_id for a in hist_atoms])
+            self.assertEqual(kb_2.counts_by_provenance().get("ascend_history_fa"), len(hist_atoms))
+
+    def test_history_corpus_preserved_by_ecosystem_and_cannbot_reingest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            for fname in (
+                "gene_bank.json",
+                "kir_cannbot_corpus.json",
+                "kir_ecosystem_corpus.json",
+                "kir_history_corpus.json",
+            ):
+                src = ASSETS_DIR / fname
+                if src.is_file():
+                    shutil.copy2(src, tmp_assets / fname)
+            raw_hist = json.loads((tmp_assets / "kir_history_corpus.json").read_text(encoding="utf-8"))
+            n_hist = len(raw_hist["atoms"])
+            self.assertGreaterEqual(n_hist, 70)
+
+            empty_clone = Path(tmp) / "empty_clone"
+            empty_clone.mkdir()
+            eco_ing = AscendEcosystemIngestor(
+                repo_root=empty_clone,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            _, eco_kb = eco_ing.ingest()
+            self.assertEqual(eco_kb.counts_by_provenance().get("ascend_history_fa"), n_hist)
+
+            cb_ing = CANNbotKnowledgeIngestor(
+                repo_root=empty_clone,
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            _, cb_kb = cb_ing.ingest(limit=1)
+            self.assertEqual(cb_kb.counts_by_provenance().get("ascend_history_fa"), n_hist)
+
+    def test_history_atoms_query_and_maturity_curation(self) -> None:
+        from autotango.kb.governance import evaluate_atom_maturity
+        from autotango.kb.kir import VALID_PROVENANCE_FAMILIES
+
+        self.assertIn("ascend_history_fa", VALID_PROVENANCE_FAMILIES)
+        self.assertEqual(
+            evaluate_atom_maturity(trials=0, wins=0, source_family="ascend_history_fa"),
+            "L2_DRAFT",
+        )
+        kb = KIRKnowledgeBase.load_or_default(ASSETS_DIR)
+        self.assertGreaterEqual(kb.counts_by_provenance().get("ascend_history_fa", 0), 70)
+        hits = kb.query(
+            archetype="attention",
+            bottlenecks=["CUBE_OFFLOAD_CANDIDATE", "UB_SPILL_OR_SYNC_STALL"],
+            arch_id="910B2",
+            kind="optimization",
+            top_k=40,
+            op_name="FlashAttentionScoreGradEnhance",
+            provenance_filter=("ascend_history_fa",),
+        )
+        self.assertGreaterEqual(len(hits), 5)
+        ir_snips = "\n".join(atom.projections["ascend_npu_ir"].code_snippet for _, atom in hits)
+        self.assertGreater(len(ir_snips), 100)
+
+        # 950DT architecture also accepts history atoms whose platforms include 950
+        hits_950 = kb.query(
+            archetype="attention",
+            bottlenecks=["CUBE_OFFLOAD_CANDIDATE"],
+            arch_id="950DT",
+            kind="optimization",
+            top_k=10,
+            op_name="FlashAttention",
+            provenance_filter=("ascend_history_fa",),
+        )
+        self.assertGreaterEqual(len(hits_950), 1)
+
+    def test_history_lessons_seeded_valid_and_cli_parser(self) -> None:
+        from autotango.cli import build_parser
+        from autotango.kb.governance import LessonsLedger, default_ascend_lessons
+
+        cards = default_ascend_lessons()
+        ids = {c.lesson_id for c in cards}
+        for ll_id in (
+            "LL-009", "LL-010", "LL-011", "LL-012", "LL-013",
+            "LL-014", "LL-015", "LL-016", "LL-017",
+        ):
+            self.assertIn(ll_id, ids)
+        for card in cards:
+            ok, errs = card.validate()
+            self.assertTrue(ok, f"{card.lesson_id} invalid: {errs}")
+        ledger = LessonsLedger()
+        self.assertGreaterEqual(len(ledger.lessons), 17)
+
+        args = build_parser().parse_args(["ingest-history"])
+        self.assertEqual(args.func.__name__, "cmd_ingest_history")
 
 
 if __name__ == "__main__":

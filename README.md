@@ -72,9 +72,14 @@ cd AutoTango
 # 1. 查看 v2.1 全景看板（硬件规格、三后端、227+ Tango-KIR 生态分布、LTM 记忆、60 算子 1200 算例瓶颈）
 python3 -m autotango stats
 
-# 2. 检索指定算子匹配的跨生态 Tango-KIR 知识原子（CANNbot + DeepInfer + TileKernels + CANN 等）
+# 2. 检索指定算子匹配的跨生态 Tango-KIR 知识原子（CANNbot + DeepInfer + TileKernels + CANN + 历史 FA 蒸馏等）
 python3 -m autotango query-kir --op MoeReRouting
 python3 -m autotango query-kir --op LactTttChunk --bottleneck MULTI_KERNEL_CHAIN
+python3 -m autotango query-kir --op FlashAttentionScoreGradEnhance --arch 910B2
+
+# 2.1 重新蒸馏历史昇腾 FlashAttention 方案与代码知识（910A TIK / TiledSelfAttention /
+#     TurboAttention / GradTurboAttention / FP8 Attention / AscendNPU-IR 调优开关）
+python3 -m autotango ingest-history
 
 # 3. 执行上板前编译合法性 + 低精度对抗仿真 + 解析型物理 CostModel 毫秒级预检
 python3 -m autotango precheck --op MoeReRouting --backend tilelang --arch 950DT
@@ -114,5 +119,6 @@ python3 -m unittest discover -s autotango/tests -v
 | `tilelang_950_native` & `deepseek_tilekernels` (13 条) | `tile-ai/tilelang`、`deepseek-ai/TileKernels`、`QwenLM/FlashQLA`、`tilelang-ascend` | KDA/Mamba Chunk-Scan、`vdiv(ftz_true)`、`StridedTensor` RoPE、⛔ A2/A3 `T.alloc_ub` vs 950 方言隔离红线 |
 | `cannbot_dsl` / `pypto_catlass` / `triton_flaggems_*` (14 条) | `CANNBot-DSL`、`CATLASS`、`PyPTO`、`Triton-Ascend`、`FlagGems`、`vLLM-Ascend`、`MindSpeed`、`ATB` | `RingBuffer` FIFO 空半区禁跳防死锁、`flag_id<=15` 守卫、`L0C→UB` 直通、原子级代数/Tiling 结构复用准则 |
 | `autotriton_v6_kkb` & `rsi_crystallized` (25+ 条) | `AutoTriton_v6` + 60 算子实战 + 在线 Worker 自演进结晶 | 20 条基础基因 + 每次调优实战自动结晶并持续增长的 `KIR-RSI-*` 新生知识原子 |
+| `ascend_history_fa` (75 条) | 历史昇腾 FlashAttention 方案/代码蒸馏（910A TIK FA v1/v2、TiledSelfAttention、TurboAttention/Short/Long、GradTurboAttention、Vector→Cube 代数、EXP 精度分层、FP8 FlashAttention 与 AscendNPU-IR 编译器调优） | 11 大知识组：FracNZ/UB 预算 Tiling、Q-Outer UB 常驻、Next-K 预取、Cube 单矩阵行归约、GQA 合轴与分块 Sync、L2 空间换时间、Backward 反读改写/原子累加、FP8 分块反量化与 dS 标量量化、AscendNPU-IR multibuffer/sync_solver/compile_hint 调优表 |
 
 详细架构规范请参见 [ARCHITECTURE.md](./ARCHITECTURE.md)。

@@ -60,6 +60,7 @@ ECOSYSTEM_PROVENANCES = (
     "cannbot_dsl",
     "pypto_catlass",
     "triton_flaggems_vllm_mindspeed_atb",
+    "ascend_history_fa",
 )
 
 # Technical cues in `ops/<Op>/RESULT.md` -> canonical transforms & KIR atom search cues

@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0.0",
-  "total_lessons": 8,
+  "total_lessons": 17,
   "lessons": [
     {
       "lesson_id": "LL-001",
@@ -154,6 +154,203 @@
         "all"
       ],
       "related_kir_ids": []
+    },
+    {
+      "lesson_id": "LL-009",
+      "title": "FFTS Cross-Core Sync Counter/Flag-ID Overflow Hang",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Mixed cube/vector attention kernel with long sync loops intermittently hung or stalled silently once sync events exceeded the flag counter limit.",
+      "root_cause": "ffts_cross_core_sync/wait_flag_dev flag_id slots are limited to [0,15) and the per-flag counter saturates at 15 outstanding events; unbounded loop-index flag ids or un-paced notify loops wrap/hang.",
+      "trigger_condition": "Manual cross-core sync in long KV loops with flag_id derived from loop counters or more than 15 in-flight notify events.",
+      "fix": "Bound flag_id with modulo 16 (or parity ping-pong pairs) and gate producers at 15 outstanding events (++sync_cnt >= 15 -> wait_flag_dev then sync_cnt -= 15), draining remaining flags at task end; prefer compiler graph sync solver where possible.",
+      "executable_guard": "precheck AST gate: flag_id computation contains % 16 / parity and sync loop has a >= 15 drain gate; long-loop (>16 sync period) stress probe.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Hardware event counters are finite saturating resources; any unbounded producer must be flow-controlled by a bounded window with an end-of-task drain.",
+      "archetypes": [
+        "attention",
+        "softmax",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-SYNC-01-FFTS_FLAG_COUNTER_GUARD",
+        "KIR-HIST-NPUIR-02-GRAPH_SYNC_SOLVER_DEBUG"
+      ]
+    },
+    {
+      "lesson_id": "LL-010",
+      "title": "FP16 Softmax RowSum/Approximate Exp Precision Collapse",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "exp_m8_v2 fp16 gained ~1.45-1.52x throughput with accuracy 1.00 only when row-sum stayed fp32; exp_fast fp16 had maxDiff 0.00463 and accuracy 0.69/0.998; fp16 row-sum with fp16 exp was near-optimal even with higher-precision exp.",
+      "root_cause": "Long reduction rows accumulated in fp16 lose significant bits and approximate exp error compounds before normalization; the bottleneck under fp16 rowsum is the accumulation, not exp precision.",
+      "trigger_condition": "Softmax/attention kernels using fp16 exp output or fp16 row-sum over BLOCK_N >= 128.",
+      "fix": "Keep row-sum and online m/l accumulators fp32; compute l_ij = tl.sum(p_fp32, 1) before casting p to fp16/fp8; reject exp_fast fp16 unless tolerance accepts maxDiff >= 4.6e-3.",
+      "executable_guard": "precheck fp32 accumulation gate on softmax reduce + accuracy test asserting max|diff| on fp32 row-sum reference for long rows.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Reduction precision dominates approximation error; never trade accumulator width before measuring the accumulator itself.",
+      "archetypes": [
+        "attention",
+        "softmax",
+        "reduction"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-EXP-02-EXP_M8_V2_FP16_GUARD",
+        "KIR-HIST-EXP-03-EXP_DTYPE_ROWSUM_MATCHING",
+        "KIR-HIST-FP8-02-P_FP8_PV_FP32_ROWSUM"
+      ]
+    },
+    {
+      "lesson_id": "LL-011",
+      "title": "Mask Fill -Inf / Non-Finite Producing NaN in Attention Softmax",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Attention rows containing fully masked or out-of-range blocks produced NaN after exp/matmul when masking used raw -inf or out-of-range tile loads.",
+      "root_cause": "exp(-inf) combined with running max/rescale or low-precision cast yields NaN through subtract (inf - inf) and dot; masked tile pointers reading beyond bounds inject Inf/NaN.",
+      "trigger_condition": "Causal, sliding-window, or GQA-variable-seqlen attention with fully masked rows/blocks or block-pointer loops crossing the diagonal.",
+      "fix": "Use finite additive mask fill -1e4 with tl.where/propagate_nan=ALL before softmax, clip masked blocks via loop bounds, and keep max/sum computations in fp32.",
+      "executable_guard": "precheck mask constant != -inf gate + synthetic fully-masked-row probe asserting no NaN/Inf in output and lse.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "NaN is absorbing under IEEE arithmetic; masked/empty reductions must be represented by finite identities so every later operation stays finite.",
+      "archetypes": [
+        "attention",
+        "softmax"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-SYNC-04-NUMERIC_GUARD_ATTN",
+        "KIR-HIST-FP8-12-ATTN_MASK_BLOCK"
+      ]
+    },
+    {
+      "lesson_id": "LL-012",
+      "title": "Full-Row Softmax UB Overflow Above ~9K KV Tokens",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Short-sequence attention path that keeps the entire KV row in UB (no online-softmax accumulator) silently degrades or overflows when KV length exceeds ~9K tokens; ping-pong is disabled above 9*1024 and the AIV head step drops from 4 to 2.",
+      "root_cause": "Full-row score + probability buffers (fp32/fp16 pair plus stats/masks) plus ping-pong copies exceed 192KB UB; the row length bound is kv_seqlen_max_with_pingpong = 9*1024.",
+      "trigger_condition": "Attention kernel selecting a single-pass full-row softmax without online rescaling for seq_len > ~9K or with multiple ping-pong buffers.",
+      "fix": "Gate single-pass full-row softmax on row byte budget <= 192KB (with ping-pong), else switch to online tiled softmax or the multi-core slice-and-merge path; keep buffer layout 256B/NZ aligned.",
+      "executable_guard": "precheck UB byte-budget computation gate (rows*dtype bytes*2 <= 192KB) + stress probe at seq_len 9K/10K boundary.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "On-chip SRAM capacity bounds the maximum row evaluated in one pass; regime switches must be driven by explicit byte budgets.",
+      "archetypes": [
+        "attention",
+        "softmax"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-SHORT-05-FINE_GRAIN_CV_SYNC",
+        "KIR-HIST-LONG-02-EXACT_SEGMENTED_SOFTMAX_MERGE"
+      ]
+    },
+    {
+      "lesson_id": "LL-013",
+      "title": "Vector->Cube Offload Without UB->L0 Staging Path and Cost Gate",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Moving reductions or scalar muls to cube via ones/diagonal matrices regressed ~0.5-0.9x for small cols/tiles and failed when assuming a direct UB->L0 transfer.",
+      "root_cause": "There is no UB->L0A/L0B path on Ascend (exchange goes through L1 or L2); cube offload only wins when cols >= 128 and rows >= 64 (measured ~2.8-3.5x) because staging + cube setup dominate small shapes.",
+      "trigger_condition": "Cube offload of vector reductions/scaling with cols < 128, tiny tiles, or code attempting ub-to-l0 copies.",
+      "fix": "Gate cube offload on cols >= 128 and rows >= 64 with cost model (vector ~128 fp16/cycle vs cube 16x16 matmul/cycle), stage via L1/GM/L2 workspace, and keep constructed ones/diagonal matrices resident across loop iterations.",
+      "executable_guard": "precheck cube-offload cost gate (cols >= 128 && rows >= 64) + layout verifier rejecting UB->L0 copy paths.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Transform profitability is bounded by data-movement topology and staging cost, not by op-count reduction alone.",
+      "archetypes": [
+        "attention",
+        "softmax",
+        "reduction"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-V2C-04-COST_MODEL_THRESHOLDS",
+        "KIR-HIST-V2C-05-UB_TO_L0_NOT_DIRECT",
+        "KIR-HIST-V2C-01-REDUCTION_TO_GEMV_ONES"
+      ]
+    },
+    {
+      "lesson_id": "LL-014",
+      "title": "FP8 Backward dS Quant-Scale Saturation / Ratio Swap Silent Error",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "FP8 attention backward dQ/dK accuracy collapsed silently when dS*ds_scale saturated FP8 range or dequant ratios (d_scale_k/ds_scale, d_scale_q/ds_scale) were swapped or omitted.",
+      "root_cause": "Scalar-quantized dS is cast to fp8 (range 448 e4m3fn / 57344 e5m2); too-large ds_scale or wrong ratio reintroduces missing scaling in dQ/dK with no NaN.",
+      "trigger_condition": "FP8 backward using scalar ds_scale (default ~3.5) with large dP-delta magnitudes or mismatched dequant scale tensors.",
+      "fix": "Choose ds_scale to keep |ds*ds_scale| within dtype range, apply dq *= d_scale_k_scalar/ds_scale_scalar and dk *= d_scale_q_scalar/ds_scale_scalar, and validate both dtypes with golden/reference tolerance atol=rtol=1e-2.",
+      "executable_guard": "test gate comparing dq/dk/dv against fag_fp8_reference with torch.testing.assert_close(atol=1e-2, rtol=1e-2) for both e4m3fn and e5m2.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Low-bit quantized backward gradients must preserve unit consistency through every dequant-quant boundary; verify both range saturation and scale ratios by golden comparison.",
+      "archetypes": [
+        "attention",
+        "softmax"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-FP8-05-BWD_DS_QUANT_SCALE",
+        "KIR-HIST-FP8-14-FP8_RANGE_GUARD",
+        "KIR-HIST-FP8-09-GOLDEN_TOLERANCE"
+      ]
+    },
+    {
+      "lesson_id": "LL-015",
+      "title": "L0C Cannot Scalar-Multiply In Place; Buffering Needs Space-For-Time Budget",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Backward/attention kernels attempted per-block L0C rescale or multi-buffered L0C accumulators (dk/dv) and got fixp traffic blowup or compiler reversion to single-buffer.",
+      "root_cause": "L0C has no in-place scalar multiply path and accumulators cannot be duplicated as multi-buffers (no-l0c); per-block fixp writes dominate unless outputs are accumulated in L0C across segments and rescaled via diagonal matmul or vector pass.",
+      "trigger_condition": "Cube accumulator updates in a loop with per-block fixpipe writes, or launch flags enabling l0c multibuffer on accumulating outputs.",
+      "fix": "Accumulate dV/dK/O in L0C across the inner loop with a single segment-end write, use L2 space-for-time N-block buffering (optimal N=32 -> 16x fewer fixp writes) with delayed cross-core sync M <= N, and keep limit_auto_multi_buffer_of_local_buffer='no-l0c' for backward.",
+      "executable_guard": "precheck detects L0C rescale ops inside loops / l0c multi-buffer flags on accumulators + msprof cube/fixp ratio verification.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Space-for-time buffering trades L2 capacity for reduced result-pipe writes; choose the depth where fixp traffic and sync cost are minimized under SRAM capacity.",
+      "archetypes": [
+        "attention",
+        "matmul_conv"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-BWD-01-SPACE_FOR_TIME_NBLOCK",
+        "KIR-HIST-TSA-06-ONCHIP_L0C_ACCUM_UPDATE",
+        "KIR-HIST-FP8-04-LAUNCH_HINT_MULTIBUFFER"
+      ]
+    },
+    {
+      "lesson_id": "LL-016",
+      "title": "Attention Shape/Stride Divisibility Contract Violations",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "FP8/Triton attention kernels produced OOB tiles or reshape errors on non-divisible shapes when host did not enforce N_CTX % BLOCK == 0, HEAD_DIM % 16 == 0, HEAD_DIM in {16..256}, or equal strides.",
+      "root_cause": "Block-pointer loops, per-block scale reshape (S//PER_BLOCK_SIZE), and fp32-to-fp8 tile casts assume tile-divisible dimensions and identical q/k/v/o/do strides.",
+      "trigger_condition": "Attention launches with seq_len/head_dim not divisible by block sizes, mismatched tensor strides, or non-contiguous dO.",
+      "fix": "Add explicit host asserts (N_CTX % PRE_BLOCK == 0, N_CTX % BM/BN == 0, HEAD_DIM % 16 == 0, HEAD_DIM in {16,32,64,128,256}, contiguous dO, matching strides) or implement tail masking; skip or reject non-divisible test cases explicitly.",
+      "executable_guard": "precheck attention divisibility assert gate + test harness skip/reject for non-divisible shapes.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Kernel launch preconditions belong in host guards; block-tiling code must never silently read outside the true tensor bounds.",
+      "archetypes": [
+        "attention",
+        "softmax"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-SYNC-05-ATTN_ALIGNMENT_CONTRACT",
+        "KIR-HIST-FP8-11-SCALE_BLOCK_PTR_SHAPE"
+      ]
+    },
+    {
+      "lesson_id": "LL-017",
+      "title": "AscendNPU-IR Multibuffer PlanMemory Silent Fallback / L1 OOB Across Two Matmuls",
+      "status": "validated",
+      "updated_at": "2026-12-17",
+      "pitfall": "Raising multibuffer depth or chaining two dots (QK then PV) under auto multibuffer silently disabled multibuffer on PlanMemory overflow or hit L1 OOB because tiling fell back to a single tile shape across matmuls.",
+      "root_cause": "bishengir auto-multibuffer retries by disabling buffer levels when PlanMemory overflows (unless --enable-tuning-mode), and mixed-kernel tiling for a second dot needs an explicit tile_mix_cube_num hint when the compiler cannot infer it.",
+      "trigger_condition": "MIX/two-dot attention kernels with deep multi-buffer, ub/l0c slot increases, or chained tl.dot without tiling hints.",
+      "fix": "Use multibuffer_mode per-level slots from measured SRAM budgets, keep workspace multibuffer depth for CV overlap, attach compile_hint(pv, 'hivm.tile_mix_cube_num', 2) on the second dot, and dump generated IR to confirm multibuffer slots and tile attrs.",
+      "executable_guard": "compiler tuning-mode/IR check gate: --enable-tuning-mode for overflow probes + IR assertion that hivm.loop_multi_buffer and tile_mix_cube_num marks survived.",
+      "source_anchor": "autotango/kb/history_ingestor.py:AscendHistoryIngestor",
+      "first_principle": "Compiler auto-tuning passes may trade away concurrency silently on capacity overflow; always verify the generated schedule against intended resource levels.",
+      "archetypes": [
+        "attention",
+        "matmul_conv",
+        "softmax"
+      ],
+      "related_kir_ids": [
+        "KIR-HIST-NPUIR-01-MULTIBUFFER_MODE_DEFAULTS",
+        "KIR-HIST-NPUIR-03-COMPILE_HINTS_AND_EXTENSION_OPS"
+      ]
     }
   ]
 }

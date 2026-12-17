@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from autotango.kb.cannbot_ingestor import CANNbotKnowledgeIngestor
 from autotango.kb.ecosystem_ingestor import AscendEcosystemIngestor
+from autotango.kb.history_ingestor import AscendHistoryIngestor
 from autotango.kb.genes import (
     BackendProjection,
     BaseGene,
@@ -47,4 +48,5 @@ __all__ = [
     "kir_atom_to_gene",
     "CANNbotKnowledgeIngestor",
     "AscendEcosystemIngestor",
+    "AscendHistoryIngestor",
 ]
