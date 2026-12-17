@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 166,
+  "total_proven_trajectories": 167,
   "total_learned_antipatterns": 128,
   "archetype_trajectory_counts": {
     "routing_scatter": 27,
@@ -9,7 +9,7 @@
     "norm_quant": 17,
     "elementwise": 12,
     "reduction": 12,
-    "attention": 38,
+    "attention": 39,
     "stencil_vm": 11,
     "gather_scatter": 1,
     "scan": 1,
@@ -3471,6 +3471,24 @@
       ],
       "speedup_pct": 4.65,
       "timestamp": "2026-12-16T22:31:58Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f37de4ea29",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 6.89,
+      "timestamp": "2026-12-17T01:03:23Z"
     }
   ],
   "learned_antipatterns": [

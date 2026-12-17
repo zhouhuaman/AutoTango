@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 348,
+  "total_atoms": 349,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 126
+    "rsi_crystallized": 127
   },
   "atoms": [
     {
@@ -2002,14 +2002,14 @@
         }
       },
       "posterior": {
-        "alpha": 232.45,
+        "alpha": 233.45,
         "beta": 139.5,
-        "wins": 237,
-        "trials": 368,
-        "win_rate": 0.6249,
+        "wins": 238,
+        "trials": 369,
+        "win_rate": 0.626,
         "expected_gain_range_pct": [
           0.0,
-          8.42
+          7.58
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -14675,14 +14675,14 @@
         }
       },
       "posterior": {
-        "alpha": 46.0,
+        "alpha": 47.0,
         "beta": 18.5,
-        "wins": 43,
-        "trials": 60,
-        "win_rate": 0.7132,
+        "wins": 44,
+        "trials": 61,
+        "win_rate": 0.7176,
         "expected_gain_range_pct": [
           0.5,
-          6.05
+          6.89
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -32344,6 +32344,93 @@
         ],
         "evidence_ops": [
           "KvCacheAppend"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-2B111B2D",
+      "title": "Worker Battle-Proven `LactTttChunk` Pattern: ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LactTttChunk/KIR-RSI-WKR-2B111B2D",
+        "target_ops": [
+          "LactTttChunk"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LactTttChunk worker KEEP (AB delta=+1.72 pts, gain=+6.9%): ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LactTttChunk: ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LactTttChunk: ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LactTttChunk: ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.82,
+          8.61
+        ],
+        "evidence_ops": [
+          "LactTttChunk"
         ]
       }
     }

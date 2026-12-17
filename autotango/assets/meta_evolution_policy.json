@@ -3,17 +3,17 @@
   "archetype_policies": {
     "attention": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.1546,
-        "regime_subtree_crossover": 0.2894,
-        "regime_split_mutate": 0.2837,
-        "occam_prune_mutate": 0.2723
+        "kir_guided_mutate": 0.1602,
+        "regime_subtree_crossover": 0.2875,
+        "regime_split_mutate": 0.2818,
+        "occam_prune_mutate": 0.2705
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 85,
-          "keeps": 46,
-          "ema_gain_pct": 3.485,
-          "success_rate": 0.5412
+          "trials": 86,
+          "keeps": 47,
+          "ema_gain_pct": 4.506,
+          "success_rate": 0.5465
         },
         "regime_subtree_crossover": {
           "trials": 2,
