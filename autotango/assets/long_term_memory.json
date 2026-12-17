@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 167,
+  "total_proven_trajectories": 170,
   "total_learned_antipatterns": 128,
   "archetype_trajectory_counts": {
     "routing_scatter": 27,
-    "matmul_conv": 32,
+    "matmul_conv": 33,
     "sort_select": 13,
     "norm_quant": 17,
-    "elementwise": 12,
+    "elementwise": 13,
     "reduction": 12,
     "attention": 39,
-    "stencil_vm": 11,
+    "stencil_vm": 12,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -3489,6 +3489,74 @@
       ],
       "speedup_pct": 6.89,
       "timestamp": "2026-12-17T01:03:23Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_9ebe55cb1a",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.98,
+      "timestamp": "2026-12-17T01:18:24Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_416f3f97c3",
+      "archetype": "stencil_vm",
+      "source_op": "FusedCausalConv1d",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.01,
+      "timestamp": "2026-12-17T01:51:30Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_fea5c8eff1",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "speedup_pct": 3.38,
+      "timestamp": "2026-12-17T02:20:45Z"
     }
   ],
   "learned_antipatterns": [
