@@ -2009,14 +2009,14 @@
         }
       },
       "posterior": {
-        "alpha": 259.7,
+        "alpha": 260.7,
         "beta": 160.6,
-        "wins": 257,
-        "trials": 413,
-        "win_rate": 0.6179,
+        "wins": 258,
+        "trials": 414,
+        "win_rate": 0.6188,
         "expected_gain_range_pct": [
           0.0,
-          0.0
+          2.23
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19056,14 +19056,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.2,
+        "alpha": 5.2,
         "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.8077,
+        "wins": 4,
+        "trials": 4,
+        "win_rate": 0.8387,
         "expected_gain_range_pct": [
-          12.0,
-          48.0
+          1.56,
+          43.2
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -43742,14 +43742,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.5,
+        "alpha": 5.5,
         "beta": 1.0,
-        "wins": 2,
-        "trials": 2,
-        "win_rate": 0.8182,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
         "expected_gain_range_pct": [
-          4.82,
-          8.61
+          1.56,
+          7.75
         ],
         "evidence_ops": [
           "LactTttChunk"

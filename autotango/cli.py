@@ -20,6 +20,7 @@ from autotango.kb.genes import GeneBank
 from autotango.kb.governance import MATURITY_LEVELS, LessonsLedger, evaluate_atom_maturity
 from autotango.kb.hardware import get_hardware_spec, list_supported_hardware
 from autotango.kb.kir import KIRKnowledgeBase
+from autotango.kb.retriever import RetrievalQuery, TangoHGRRetriever, benchmark_hgr_vs_legacy_ucb
 from autotango.memory.auto_memory import AutoTangoRSISession, LongTermMemory
 from autotango.memory.episodic import EpisodicLedger
 from autotango.memory.semantic import RSIAssetMiner, SemanticDistiller
@@ -175,6 +176,7 @@ def cmd_worker_feedback(args: argparse.Namespace) -> int:
 
 def cmd_query_kir(args: argparse.Namespace) -> int:
     kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+    lessons_led = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
     archetype = infer_operator_archetype(args.op)
     if args.bottleneck:
         b_list = [args.bottleneck]
@@ -182,13 +184,37 @@ def cmd_query_kir(args: argparse.Namespace) -> int:
         diag = MsprofCausalMicroscope(repo_root=REPO_ROOT).diagnose(args.op, arch=args.arch)
         b_list = diag.f3_hardware_bottleneck.get("active_bottlenecks", [diag.dominant_bottleneck])
 
-    results = kb.query(
-        archetype=archetype,
-        bottlenecks=b_list,
-        arch_id=args.arch,
-        kind=None,
-        top_k=args.top_k,
-    )
+    mode = getattr(args, "mode", "hgr")
+    err_sig = [getattr(args, "error", "")] if getattr(args, "error", "") else []
+    bound_lessons = []
+    if mode == "hgr":
+        retriever = TangoHGRRetriever(kir_kb=kb, lessons_ledger=lessons_led)
+        bundle = retriever.retrieve(
+            RetrievalQuery(
+                op_name=args.op,
+                archetype=archetype,
+                bottlenecks=b_list,
+                arch_id=args.arch,
+                kind=None,
+                error_signals=err_sig,
+            ),
+            top_k=args.top_k,
+            lesson_limit=3,
+        )
+        results = [(r.final_score, r.atom) for r in bundle.results]
+        bound_lessons = bundle.bound_lessons
+        meta_tail = f"mode=Tango-HGR | div={bundle.transform_diversity:.2f} | {bundle.latency_ms:.1f}ms"
+    else:
+        results = kb.query(
+            archetype=archetype,
+            bottlenecks=b_list,
+            arch_id=args.arch,
+            kind=None,
+            top_k=args.top_k,
+            op_name=args.op,
+        )
+        meta_tail = "mode=legacy-ucb"
+
     if args.json:
         payload = [
             {"ucb_utility": score, "atom": atom.to_dict()}
@@ -198,20 +224,41 @@ def cmd_query_kir(args: argparse.Namespace) -> int:
         return 0
 
     print(
-        f"=== Tango-KIR Query: op={args.op} (archetype={archetype}) | "
+        f"=== Tango-KIR Query ({meta_tail}): op={args.op} (archetype={archetype}) | "
         f"bottlenecks={b_list} | arch={args.arch} ==="
     )
     for rank, (score, atom) in enumerate(results, start=1):
         prov = atom.provenance.get("source_family", "unknown")
         cat = atom.provenance.get("category_path", "")
         print(
-            f"{rank}. [{atom.atom_id}] (utility={score:.3f}, win={atom.posterior.win_rate:.1%}, "
+            f"{rank}. [{atom.atom_id}] (score={score:.3f}, win={atom.posterior.win_rate:.1%}, "
             f"gain={list(atom.posterior.expected_gain_range_pct)}%) :: {atom.title}"
         )
         print(f"   Provenance : {prov} ({cat})")
         print(f"   Transforms : {', '.join(atom.canonical_transforms)}")
         if atom.falsification_boundary:
             print(f"   Falsify [!] : {atom.falsification_boundary[0]}")
+    if bound_lessons:
+        print("\n[1-Hop Graph-Bound LL-XXX Guardrails]")
+        for card in bound_lessons:
+            print(f"  - {card.lesson_id}: {card.title} -> {card.executable_guard}")
+    return 0
+
+
+def cmd_bench_retrieval(args: argparse.Namespace) -> int:
+    kb = KIRKnowledgeBase.load_or_default(assets_dir=ASSETS_DIR)
+    lessons_led = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+    report = benchmark_hgr_vs_legacy_ucb(kb, lessons_led)
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+    u = report["legacy_ucb"]
+    h = report["tango_hgr"]
+    print(f"=== Tango-HGR vs Legacy UCB Retrieval Benchmark ({report['kir_pool_size']} KIR Atoms, {report['total_cases']} Ops) ===")
+    print(f"  Legacy UCB : P@3={u['precision_at_3']:.1%} | Diversity={u['mean_diversity']:.3f} | Bound LL={u['distinct_lessons_bound']} | Latency={u['mean_latency_ms']:.2f}ms")
+    print(f"  Tango-HGR  : P@3={h['precision_at_3']:.1%} | Diversity={h['mean_diversity']:.3f} | Bound LL={h['distinct_lessons_bound']} | Latency={h['mean_latency_ms']:.2f}ms")
+    for c in report["cases"]:
+        print(f"  - {c['op']:<30} UCB={c['ucb_p3']:.2f} -> HGR={c['hgr_p3']:.2f} | LL={c['hgr_lessons']} | {c['latency_ms']:.1f}ms | {c['hgr_top3']}")
     return 0
 
 
@@ -906,13 +953,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_wf.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_wf.set_defaults(func=cmd_worker_feedback)
 
-    p_qkir = sub.add_parser("query-kir", help="Query unified Tango-KIR knowledge atoms for an operator")
+    p_qkir = sub.add_parser("query-kir", help="Query unified Tango-KIR knowledge atoms via Tango-HGR or legacy UCB")
     p_qkir.add_argument("--op", required=True, help="Operator name (e.g. FlashAttentionScoreGradEnhance)")
     p_qkir.add_argument("--bottleneck", default=None, help="Optional explicit bottleneck filter")
     p_qkir.add_argument("--arch", default="950DT", choices=["950DT", "910B2"])
     p_qkir.add_argument("--top-k", type=int, default=6)
+    p_qkir.add_argument("--mode", default="hgr", choices=["hgr", "ucb"], help="Retrieval engine (default: hgr)")
+    p_qkir.add_argument("--error", default="", help="Optional runtime error signal (e.g. EE1017, MARE, NaN)")
     p_qkir.add_argument("--json", action="store_true")
     p_qkir.set_defaults(func=cmd_query_kir)
+
+    p_bret = sub.add_parser("bench-retrieval", help="Benchmark Tango-HGR vs legacy UCB retrieval precision & diversity")
+    p_bret.add_argument("--json", action="store_true")
+    p_bret.set_defaults(func=cmd_bench_retrieval)
 
     p_diag = sub.add_parser("diagnose", help="Run 20-case MsprofCausalMicroscope bottleneck attribution")
     p_diag.add_argument("--op", required=True, help="Target operator name")

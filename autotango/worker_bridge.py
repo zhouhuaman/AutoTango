@@ -42,6 +42,7 @@ from autotango.kb.kir import (
     KnowledgeAtomIR,
     SemanticSignature,
 )
+from autotango.kb.retriever import RetrievalQuery, TangoHGRRetriever
 from autotango.memory.auto_memory import LearnedAntiPattern, LongTermMemory, ProvenTrajectory
 from autotango.memory.episodic import EpisodicLedger
 from autotango.verification.contract import infer_operator_archetype
@@ -147,44 +148,50 @@ class WorkerSupervisorBridge:
         ]
         reg_str = " / ".join(reg_parts) if reg_parts else diag.dominant_bottleneck
 
-        # 2. Top-3 General/KKB/CANNbot KIR Optimization Atoms (maturity-weighted L0-L4)
-        core_provs = ("autotriton_v6_kkb", "cannbot_knowledge", "cannbot_skill", "rsi_crystallized")
-        raw_top_kir = kir_kb.query(
-            archetype=archetype,
-            bottlenecks=active_b,
-            arch_id=hw.arch_id,
-            kind="optimization",
-            top_k=6,
-            op_name=op_name,
-            provenance_filter=core_provs,
-        )
-        weighted_kir = []
-        for sc, atom in raw_top_kir:
-            mat = evaluate_atom_maturity(
-                trials=atom.posterior.trials,
-                wins=atom.posterior.wins,
-                distinct_ops=max(1, len(atom.posterior.evidence_ops)),
-                source_family=str(atom.provenance.get("source_family", "")),
-            )
-            weighted_kir.append((sc * MATURITY_WEIGHTS.get(mat, 1.0), atom))
-        weighted_kir.sort(key=lambda x: x[0], reverse=True)
-        top_kir = weighted_kir[:3]
-
-        # 3. Top-2 Matched Open-Source Ascend Ecosystem References
-        top_eco = kir_kb.query(
-            archetype=archetype,
-            bottlenecks=active_b,
-            arch_id=hw.arch_id,
-            kind="optimization",
-            top_k=2,
-            op_name=op_name,
-            provenance_filter=ECOSYSTEM_PROVENANCES,
-        )
-
-        # 4. Precision-routed LL-XXX failure lessons + learned dead-ends
-        matched_lessons = lessons_ledger.query_for_archetype(archetype, limit=2)
-        ll_tag = "/".join(l.lesson_id for l in matched_lessons)
+        # 2. Tango-HGR Multi-Channel Hybrid Graph-Bandit Retrieval (BM25F + HW-Cosine + UCB + RRF + MMR + 1-Hop LL)
         dead_ends = self._collect_dead_ends(op_name, archetype, ltm)
+        retriever = TangoHGRRetriever(kir_kb=kir_kb, lessons_ledger=lessons_ledger)
+
+        core_provs = ("autotriton_v6_kkb", "cannbot_knowledge", "cannbot_skill", "rsi_crystallized")
+        core_bundle = retriever.retrieve(
+            RetrievalQuery(
+                op_name=op_name,
+                archetype=archetype,
+                bottlenecks=active_b,
+                arch_id=hw.arch_id,
+                kind="optimization",
+                provenance_filter=core_provs,
+                dead_ends=dead_ends,
+            ),
+            top_k=3,
+            lesson_limit=2,
+        )
+        top_kir = [(r.final_score, r.atom) for r in core_bundle.results]
+
+        # 3. Top-2 Orthogonal Open-Source Ecosystem & Historical FA References via Tango-HGR
+        eco_bundle = retriever.retrieve(
+            RetrievalQuery(
+                op_name=op_name,
+                archetype=archetype,
+                bottlenecks=active_b,
+                arch_id=hw.arch_id,
+                kind="optimization",
+                provenance_filter=ECOSYSTEM_PROVENANCES,
+                dead_ends=dead_ends,
+            ),
+            top_k=2,
+            lesson_limit=2,
+        )
+        top_eco = [(r.final_score, r.atom) for r in eco_bundle.results]
+
+        # 4. 1-Hop Graph-Bound LL-XXX failure lessons (fusing core + eco graph hits)
+        merged_ll: List[str] = []
+        for card in list(eco_bundle.bound_lessons) + list(core_bundle.bound_lessons):
+            if card.lesson_id not in merged_ll:
+                merged_ll.append(card.lesson_id)
+            if len(merged_ll) >= 2:
+                break
+        ll_tag = "/".join(merged_ll)
 
         # Progressive width budgets to guarantee UTF-8 length <= max_bytes (1200B)
         for snip_w, eco_w, dead_w in ((54, 72, 58), (38, 52, 42), (24, 36, 26), (0, 22, 0)):

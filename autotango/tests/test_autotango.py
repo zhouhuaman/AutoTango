@@ -1311,5 +1311,75 @@ class TestV3HistoryFlashAttentionDistillation(unittest.TestCase):
         self.assertEqual(args.func.__name__, "cmd_ingest_history")
 
 
+class TestV31TangoHGRHybridGraphRetriever(unittest.TestCase):
+    def test_tango_hgr_outperforms_legacy_ucb_in_precision_diversity_and_ll_binding(self) -> None:
+        from autotango.kb.governance import LessonsLedger
+        from autotango.kb.retriever import benchmark_hgr_vs_legacy_ucb
+
+        kb = KIRKnowledgeBase.load_or_default(ASSETS_DIR)
+        ledger = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+        rep = benchmark_hgr_vs_legacy_ucb(kb, ledger)
+        hgr = rep["tango_hgr"]
+        ucb = rep["legacy_ucb"]
+        self.assertGreaterEqual(hgr["precision_at_3"], ucb["precision_at_3"])
+        self.assertGreaterEqual(hgr["precision_at_3"], 0.90)
+        self.assertGreaterEqual(hgr["mean_diversity"], ucb["mean_diversity"])
+        self.assertGreater(hgr["distinct_lessons_bound"], ucb["distinct_lessons_bound"])
+        self.assertLess(hgr["mean_latency_ms"], 50.0)
+
+    def test_tango_hgr_1hop_graph_binds_error_and_fa_lessons(self) -> None:
+        from autotango.kb.governance import LessonsLedger
+        from autotango.kb.retriever import RetrievalQuery, TangoHGRRetriever
+
+        kb = KIRKnowledgeBase.load_or_default(ASSETS_DIR)
+        ledger = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+        ret = TangoHGRRetriever(kb, ledger)
+        b_gqa = ret.retrieve(
+            RetrievalQuery(op_name="GQA", archetype="attention", bottlenecks=("CUBE_OFFLOAD_CANDIDATE",), error_signals=("ffts_cross_core_sync", "flag_id")),
+            top_k=3,
+            lesson_limit=3,
+        )
+        ll_ids = [c.lesson_id for c in b_gqa.bound_lessons]
+        self.assertIn("LL-009", ll_ids)
+
+    def test_tango_hgr_falsification_counter_penalty_demotes_dead_ends(self) -> None:
+        from autotango.kb.governance import LessonsLedger
+        from autotango.kb.retriever import RetrievalQuery, TangoHGRRetriever
+
+        kb = KIRKnowledgeBase.load_or_default(ASSETS_DIR)
+        ledger = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+        ret = TangoHGRRetriever(kb, ledger)
+        b_clean = ret.retrieve(
+            RetrievalQuery(op_name="SwiGlu", archetype="elementwise", bottlenecks=("HBM_BW_OR_TAIL_SPLIT",)),
+            top_k=5,
+        )
+        top_atom = b_clean.results[0].atom
+        dead_phrase = " ".join(top_atom.canonical_transforms) + " " + " ".join(top_atom.falsification_boundary)
+        b_pen = ret.retrieve(
+            RetrievalQuery(
+                op_name="SwiGlu",
+                archetype="elementwise",
+                bottlenecks=("HBM_BW_OR_TAIL_SPLIT",),
+                dead_ends=(dead_phrase,),
+            ),
+            top_k=20,
+        )
+        pen_item = next((r for r in b_pen.results if r.atom.atom_id == top_atom.atom_id), None)
+        if pen_item is not None:
+            self.assertLessEqual(pen_item.falsification_factor, 0.5)
+
+    def test_cli_bench_retrieval_and_query_kir_hgr(self) -> None:
+        for argv in (
+            ["bench-retrieval", "--json"],
+            ["query-kir", "--op", "MhcSinkhorn", "--mode", "hgr", "--top-k", "3", "--json"],
+        ):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cli_main(argv)
+            self.assertEqual(rc, 0)
+            parsed = json.loads(buf.getvalue())
+            self.assertTrue(isinstance(parsed, (dict, list)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,13 @@ from autotango.kb.kir import (
     gene_to_kir_atom,
     kir_atom_to_gene,
 )
+from autotango.kb.retriever import (
+    RetrievalBundle,
+    RetrievalQuery,
+    RetrievedAtom,
+    TangoHGRRetriever,
+    benchmark_hgr_vs_legacy_ucb,
+)
 
 __all__ = [
     "ASCEND_910B2",
