@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 171,
-  "total_learned_antipatterns": 131,
+  "total_proven_trajectories": 173,
+  "total_learned_antipatterns": 135,
   "archetype_trajectory_counts": {
-    "routing_scatter": 27,
+    "routing_scatter": 28,
     "matmul_conv": 33,
     "sort_select": 13,
-    "norm_quant": 17,
+    "norm_quant": 18,
     "elementwise": 13,
     "reduction": 12,
     "attention": 40,
@@ -3573,6 +3573,54 @@
       ],
       "speedup_pct": 5.89,
       "timestamp": "2026-12-17T02:51:30Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f4663c0143",
+      "archetype": "routing_scatter",
+      "source_op": "EmbeddingHashTableLookupOrInsert",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 6.66,
+      "timestamp": "2026-12-17T04:09:54Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_711f223284",
+      "archetype": "norm_quant",
+      "source_op": "DynamicMxQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.95,
+      "timestamp": "2026-12-17T04:23:00Z"
     }
   ],
   "learned_antipatterns": [
@@ -4885,6 +4933,46 @@
       "forbidden_signature": "SelectiveScan:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=SelectiveScan | tl_used=True (TileLang 0.1.15) | 20/20=56.3803 (kept unchanged) | AB Δ=0.0000 | zip=official/zips/SelectiveSc",
       "timestamp": "2026-12-17T03:38:14Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_37f3afb6e7",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
+      "diagnostic_reason": "**根因证伪（关键架构结论，供下轮直接避坑）**：",
+      "timestamp": "2026-12-17T04:04:20Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_c0d92e1663",
+      "archetype": "attention",
+      "source_op": "SelectiveScan",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SelectiveScan:ablated_route",
+      "diagnostic_reason": "KEEP | PRIMARY=SelectiveScan | model=gpt-6.3-astra | worker=codex-pro-0 | tl_used=True (TileLang 0.1.15) | 20/20=56.6654 | AB Δ=+0.1892 | zi",
+      "timestamp": "2026-12-17T04:15:58Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d612da2700",
+      "archetype": "norm_quant",
+      "source_op": "DequantSwigluQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DequantSwigluQuant:ablated_route",
+      "diagnostic_reason": "## Stage-1 实测证伪与硬件边界定量证据（Median us，8x 交替 + CacheClean）",
+      "timestamp": "2026-12-17T04:26:24Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1cdf15ca2e",
+      "archetype": "matmul_conv",
+      "source_op": "MhcPostGrad",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcPostGrad:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MhcPostGrad | worker=worker-14 | tl_used=True | 20/20=52.4603 | AB Δ=-0.9565 (Stage-1 paired 20-case; best preserved) | zip=o",
+      "timestamp": "2026-12-17T04:52:20Z"
     }
   ]
 }
