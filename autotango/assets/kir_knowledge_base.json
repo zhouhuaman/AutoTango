@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 358,
+  "total_atoms": 359,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -14,7 +14,7 @@
     "cannbot_dsl": 6,
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
-    "rsi_crystallized": 136
+    "rsi_crystallized": 137
   },
   "atoms": [
     {
@@ -254,14 +254,14 @@
         }
       },
       "posterior": {
-        "alpha": 93.6,
+        "alpha": 94.9,
         "beta": 47.3,
-        "wins": 125,
-        "trials": 173,
-        "win_rate": 0.6643,
+        "wins": 126,
+        "trials": 174,
+        "win_rate": 0.6674,
         "expected_gain_range_pct": [
           0.5,
-          7.24
+          14.72
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -530,14 +530,14 @@
         }
       },
       "posterior": {
-        "alpha": 190.8,
+        "alpha": 192.1,
         "beta": 123.15,
-        "wins": 216,
-        "trials": 332,
-        "win_rate": 0.6077,
+        "wins": 217,
+        "trials": 333,
+        "win_rate": 0.6094,
         "expected_gain_range_pct": [
           0.5,
-          14.13
+          14.72
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1632,14 +1632,14 @@
         }
       },
       "posterior": {
-        "alpha": 100.0,
+        "alpha": 101.3,
         "beta": 50.0,
-        "wins": 98,
-        "trials": 143,
-        "win_rate": 0.6667,
+        "wins": 99,
+        "trials": 144,
+        "win_rate": 0.6695,
         "expected_gain_range_pct": [
           0.5,
-          4.98
+          14.72
         ],
         "evidence_ops": [
           "Gcd",
@@ -14898,14 +14898,14 @@
         }
       },
       "posterior": {
-        "alpha": 178.6,
+        "alpha": 179.9,
         "beta": 104.0,
-        "wins": 166,
-        "trials": 265,
-        "win_rate": 0.632,
+        "wins": 167,
+        "trials": 266,
+        "win_rate": 0.6337,
         "expected_gain_range_pct": [
           0.5,
-          12.72
+          14.72
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -14959,7 +14959,8 @@
           "KvCacheAppend",
           "WeightQuantBatchMatmul",
           "Unique",
-          "DynamicMxQuant"
+          "DynamicMxQuant",
+          "Cummin"
         ]
       }
     },
@@ -33262,6 +33263,98 @@
         ],
         "evidence_ops": [
           "Gather"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-08871B0C",
+      "title": "Worker Battle-Proven `Cummin` Pattern: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Cummin/KIR-RSI-WKR-08871B0C",
+        "target_ops": [
+          "Cummin"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Cummin worker KEEP (AB delta=+3.68 pts, gain=+14.7%): OutputL2NormalFVPairing, SingleLaunchDAGFusion, PipeDoubleBuffer(MTE2,VEC,MTE3), UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Cummin: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Cummin: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Cummin: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          10.3,
+          18.4
+        ],
+        "evidence_ops": [
+          "Cummin"
         ]
       }
     }

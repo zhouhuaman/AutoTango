@@ -121,6 +121,15 @@ def _render_standalone_html(snapshot: Dict[str, Any]) -> str:
 
 def launch_studio_server(host: str = "127.0.0.1", port: int = 8765) -> int:
     """Launch unified Studio cockpit (prefers local TriBody-Ascend dashboard if present)."""
+    try:
+        from tribody_ascend.server import run_server as _run_tribody_server
+
+        print(f"[AutoTango v{__version__} Studio] Bridging unified 3D Cockpit + /v3 + /api/autotango/v3 on http://{host}:{port}", flush=True)
+        _run_tribody_server(host=host, port=port)
+        return 0
+    except ImportError:
+        pass
+
     class _Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
             snap = build_unified_v3_snapshot()

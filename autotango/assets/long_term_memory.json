@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 179,
+  "total_proven_trajectories": 180,
   "total_learned_antipatterns": 137,
   "archetype_trajectory_counts": {
     "routing_scatter": 30,
@@ -8,7 +8,7 @@
     "sort_select": 13,
     "norm_quant": 19,
     "elementwise": 14,
-    "reduction": 13,
+    "reduction": 14,
     "attention": 40,
     "stencil_vm": 12,
     "gather_scatter": 1,
@@ -3767,6 +3767,28 @@
       ],
       "speedup_pct": 2.13,
       "timestamp": "2026-12-17T06:50:16Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_5623e07536",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 14.72,
+      "timestamp": "2026-12-17T07:49:14Z"
     }
   ],
   "learned_antipatterns": [
