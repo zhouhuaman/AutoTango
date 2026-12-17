@@ -1,6 +1,21 @@
 """Pillar 2: Language-Agnostic Schedule Evolution, Tango-EGIR, Bayesian Selector & Co-Evolution."""
 from __future__ import annotations
 
+from autotango.evolution.asir import (
+    AnchorBinding,
+    ASIRVerificationReport,
+    BufferResidencyDirective,
+    CVScheduleDirective,
+    FixpipeFuseDirective,
+    PreBoardASIRVerifier,
+    RecurrenceEdge,
+    TangoASIR,
+    VerificationContract,
+    apply_kir_atom_to_asir,
+    build_fp8_fa_backward_asir,
+    build_fp8_fa_forward_asir,
+    parse_compiler_schedule_report,
+)
 from autotango.evolution.coevolution import (
     BiShengIRCoEvolutionEngine,
     CoEvoIndividual,

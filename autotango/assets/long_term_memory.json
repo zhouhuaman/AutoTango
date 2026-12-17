@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 186,
-  "total_learned_antipatterns": 153,
+  "total_proven_trajectories": 189,
+  "total_learned_antipatterns": 155,
   "archetype_trajectory_counts": {
-    "routing_scatter": 30,
+    "routing_scatter": 32,
     "matmul_conv": 35,
     "sort_select": 13,
     "norm_quant": 23,
-    "elementwise": 14,
+    "elementwise": 15,
     "reduction": 14,
     "attention": 41,
     "stencil_vm": 12,
@@ -3917,6 +3917,66 @@
       ],
       "speedup_pct": 4.04,
       "timestamp": "2026-12-17T12:51:03Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_80f80ca53a",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-17T15:13:59Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_1e1eec1b7d",
+      "archetype": "routing_scatter",
+      "source_op": "Scatter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.75,
+      "timestamp": "2026-12-17T15:35:21Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_57730ccd29",
+      "archetype": "routing_scatter",
+      "source_op": "Scatter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.75,
+      "timestamp": "2026-12-17T16:19:11Z"
     }
   ],
   "learned_antipatterns": [
@@ -5449,6 +5509,26 @@
       "forbidden_signature": "LactTttChunk:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=LactTttChunk | worker=worker-01 | card=<NPU_NODE>-c0 | tl_used=True | 20/20=70.9190 (retained; v6 cand=12/20 32.3482) | AB Δ=",
       "timestamp": "2026-12-17T14:59:39Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a5056ab91f",
+      "archetype": "routing_scatter",
+      "source_op": "StridedSlice",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "StridedSlice:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=StridedSlice | model=gemini-4-neon | tl_used=True | 20/20=60.4027 (preserved 63.5918) | AB Δ=-3.1891 (Stage-2 --repeat 3 jitt",
+      "timestamp": "2026-12-17T15:34:15Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e5c9ed80df",
+      "archetype": "attention",
+      "source_op": "CompressedSparseAttentionCore",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "CompressedSparseAttentionCore:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=CompressedSparseAttentionCore | worker=codex-pro-0 | tl_used=True | 20/20=45.9134 | AB Δ=+0.6420 | zip=",
+      "timestamp": "2026-12-17T15:51:51Z"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 490,
+  "total_atoms": 494,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 143
+    "rsi_crystallized": 147
   },
   "atoms": [
     {
@@ -103,10 +103,10 @@
       },
       "posterior": {
         "alpha": 84.8,
-        "beta": 18.3,
+        "beta": 19.3,
         "wins": 108,
-        "trials": 127,
-        "win_rate": 0.8225,
+        "trials": 128,
+        "win_rate": 0.8146,
         "expected_gain_range_pct": [
           7.82,
           16.25
@@ -256,10 +256,10 @@
       },
       "posterior": {
         "alpha": 97.95,
-        "beta": 50.3,
+        "beta": 51.3,
         "wins": 127,
-        "trials": 178,
-        "win_rate": 0.6607,
+        "trials": 179,
+        "win_rate": 0.6563,
         "expected_gain_range_pct": [
           3.13,
           6.49
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 206.95,
-        "beta": 130.95,
-        "wins": 226,
-        "trials": 354,
-        "win_rate": 0.6125,
+        "alpha": 208.95,
+        "beta": 132.95,
+        "wins": 228,
+        "trials": 358,
+        "win_rate": 0.6111,
         "expected_gain_range_pct": [
           0.92,
-          4.04
+          3.28
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -816,10 +816,10 @@
       },
       "posterior": {
         "alpha": 115.55,
-        "beta": 78.9,
+        "beta": 80.9,
         "wins": 139,
-        "trials": 217,
-        "win_rate": 0.5942,
+        "trials": 219,
+        "win_rate": 0.5882,
         "expected_gain_range_pct": [
           3.51,
           7.3
@@ -1063,14 +1063,14 @@
         }
       },
       "posterior": {
-        "alpha": 37.65,
+        "alpha": 38.65,
         "beta": 16.35,
-        "wins": 42,
-        "trials": 58,
-        "win_rate": 0.6972,
+        "wins": 43,
+        "trials": 59,
+        "win_rate": 0.7027,
         "expected_gain_range_pct": [
-          15.11,
-          31.39
+          1.92,
+          28.25
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1173,14 +1173,14 @@
         }
       },
       "posterior": {
-        "alpha": 55.9,
-        "beta": 20.15,
-        "wins": 66,
-        "trials": 86,
-        "win_rate": 0.735,
+        "alpha": 57.9,
+        "beta": 21.15,
+        "wins": 68,
+        "trials": 89,
+        "win_rate": 0.7324,
         "expected_gain_range_pct": [
-          7.9,
-          16.4
+          0.5,
+          13.28
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1633,14 +1633,14 @@
         }
       },
       "posterior": {
-        "alpha": 114.65,
+        "alpha": 116.65,
         "beta": 54.6,
-        "wins": 107,
-        "trials": 159,
-        "win_rate": 0.6774,
+        "wins": 109,
+        "trials": 161,
+        "win_rate": 0.6812,
         "expected_gain_range_pct": [
-          1.91,
-          4.04
+          0.5,
+          3.28
         ],
         "evidence_ops": [
           "Gcd",
@@ -2009,14 +2009,14 @@
         }
       },
       "posterior": {
-        "alpha": 263.7,
-        "beta": 170.6,
-        "wins": 261,
-        "trials": 427,
-        "win_rate": 0.6072,
+        "alpha": 265.7,
+        "beta": 172.6,
+        "wins": 263,
+        "trials": 431,
+        "win_rate": 0.6062,
         "expected_gain_range_pct": [
           0.0,
-          4.04
+          3.28
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19056,21 +19056,22 @@
         }
       },
       "posterior": {
-        "alpha": 7.2,
+        "alpha": 10.2,
         "beta": 3.5,
-        "wins": 6,
-        "trials": 8,
-        "win_rate": 0.6729,
+        "wins": 9,
+        "trials": 11,
+        "win_rate": 0.7445,
         "expected_gain_range_pct": [
           1.17,
-          34.99
+          25.51
         ],
         "evidence_ops": [
           "LactTttChunk",
           "FusedCausalConv1d",
           "FlashAttentionScoreGradEnhance",
           "Q4_0DequantMatmul",
-          "DynamicMxQuant"
+          "DynamicMxQuant",
+          "Scatter"
         ]
       }
     },
@@ -19253,19 +19254,20 @@
         }
       },
       "posterior": {
-        "alpha": 4.2,
+        "alpha": 5.2,
         "beta": 5.0,
-        "wins": 3,
-        "trials": 7,
-        "win_rate": 0.4565,
+        "wins": 4,
+        "trials": 8,
+        "win_rate": 0.5098,
         "expected_gain_range_pct": [
-          12.0,
-          48.0
+          1.22,
+          43.2
         ],
         "evidence_ops": [
           "RmsNorm",
           "AddRmsNormDynamicQuant",
-          "SwiGlu"
+          "SwiGlu",
+          "Scatter"
         ]
       }
     },
@@ -45114,14 +45116,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.5,
+        "alpha": 5.5,
         "beta": 1.0,
-        "wins": 2,
-        "trials": 2,
-        "win_rate": 0.8182,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
         "expected_gain_range_pct": [
-          3.5,
-          6.25
+          1.79,
+          5.62
         ],
         "evidence_ops": [
           "DynamicMxQuant"
@@ -45216,6 +45218,337 @@
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-E73F7316",
+      "title": "Worker Battle-Proven `Scatter` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3) + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Scatter/KIR-RSI-WKR-E73F7316",
+        "target_ops": [
+          "Scatter"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Scatter worker KEEP (AB delta=+0.69 pts, gain=+5.0%): PipeDoubleBuffer(MTE2,VEC,MTE3), UBHistogramRadixBucket(256), ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Scatter: PipeDoubleBuffer(MTE2,VEC,MTE3) + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Scatter: PipeDoubleBuffer(MTE2,VEC,MTE3) + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Scatter: PipeDoubleBuffer(MTE2,VEC,MTE3) + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Scatter"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ASIR-950DT-STRUCTURAL-SKEW-TCB",
+      "title": "AscendNPU-IR 950DT Tango-ASIR: Structural Skew+TCB Pipeline Bypassing ShapeRegistry",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "target_ops": [
+          "FlashAttention",
+          "FlashAttentionScoreGradEnhance"
+        ],
+        "verified_device": "Ascend950DT_9582"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "seq_len >= 1024",
+          "dtype in {fp8_e4m3fn, fp8_e5m2}"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "ub_overflow_in_default_bwd || cv_bubble_high"
+        ],
+        "microscope_bottlenecks": [
+          "UB_SPILL_OR_SYNC_STALL",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "StructuralSkewTCB",
+        "FourStageCVPreload",
+        "BypassShapeRegistryWhitelist"
+      ],
+      "falsification_boundary": [
+        "Do not enable PipelineV2 with unverified UB fixpipe fusion on causal attention; validate all 8 Tango-ASIR diagnostic gates and peak UB <= 248 KiB."
+      ],
+      "principle_summary": "Replace hardcoded ShapeRegistry kernel-name allowlists with structural TCB and 4-stage Skew CV pipelining driven by Tango-ASIR (tango.pipeline=\"skew\", tango.structural). Verified on Ascend950DT_9582: 2.37x-2.55x FP8 FA backward speedup (up to 297.1 TFLOPS) and 1.21x-1.42x FP8 FA forward speedup with zero Triton source edits.",
+      "projections": {
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "tango.pipeline=\"skew\"",
+            "tango.structural",
+            "--agent-schedule-file",
+            "--agent-schedule-strict=true",
+            "--agent-schedule-report"
+          ],
+          "code_snippet": "module { module @main attributes { tango.pipeline = \"skew\", tango.structural, tango.reassociate } {} }",
+          "compiler_flags": [
+            "--agent-schedule-strict=true",
+            "--vf-fusion-mode=all-op",
+            "--enable-lib-call-no-inline=false",
+            "--cann92-mmad-abi"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 6.9,
+        "beta": 1.0,
+        "wins": 6,
+        "trials": 6,
+        "win_rate": 0.8734,
+        "expected_gain_range_pct": [
+          21.0,
+          155.0
+        ],
+        "evidence_ops": [
+          "FP8FlashAttentionForward",
+          "FP8FlashAttentionBackward"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ASIR-950DT-FP8-SCALE-REASSOC-VF-ALLOP",
+      "title": "AscendNPU-IR 950DT Tango-ASIR: Scalar Dequant Chain Reassociation + VF All-Op Fusion + FP8 MSCostModel",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "target_ops": [
+          "FlashAttention",
+          "FlashAttentionScoreGradEnhance"
+        ],
+        "verified_device": "Ascend950DT_9582"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "dtype in {fp8_e4m3fn, fp8_e5m2}"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "scalar_mul_chain >= 2 || ms_cost_model_fp8_reject"
+        ],
+        "microscope_bottlenecks": [
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "ScalarScaleReassociationHoist",
+        "VFFusionAllOp",
+        "FP8MSCostModelDispatch"
+      ],
+      "falsification_boundary": [
+        "Verify elementwise allclose (fwd atol=rtol=2e-2, bwd f16 atol=rtol=5e-2) after scalar scale reassociation; keep guarded UB FixPipe fusion opt-in."
+      ],
+      "principle_summary": "Reassociate and hoist sequential block-dequant scalar multiplies (reducing backward vector multiplies from 7 to 4 and folding 2-4 scalar muls), combine with --vf-fusion-mode=all-op and native FP8 E4M3FN/E5M2 MSCostModel support.",
+      "projections": {
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "tango.reassociate",
+            "MSCostModel::FP8",
+            "--vf-fusion-mode=all-op"
+          ],
+          "code_snippet": "module { module @main attributes { tango.pipeline = \"skew\", tango.structural, tango.reassociate } {} }",
+          "compiler_flags": [
+            "--vf-fusion-mode=all-op",
+            "--enable-lib-call-no-inline=false"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 5.6,
+        "beta": 1.0,
+        "wins": 4,
+        "trials": 4,
+        "win_rate": 0.8485,
+        "expected_gain_range_pct": [
+          9.0,
+          82.0
+        ],
+        "evidence_ops": [
+          "FP8FlashAttentionForward",
+          "FP8FlashAttentionBackward"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-C39DCBDF",
+      "title": "Worker Battle-Proven `Scatter` Pattern: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Scatter/KIR-RSI-WKR-C39DCBDF",
+        "target_ops": [
+          "Scatter"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Scatter worker KEEP (AB delta=+0.44 pts, gain=+5.0%): OutputL2NormalFVPairing, ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on Scatter: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Scatter"
         ]
       }
     }

@@ -4,6 +4,12 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Sequence
 
+from autotango.evolution.asir import (
+    PreBoardASIRVerifier,
+    TangoASIR,
+    build_fp8_fa_backward_asir,
+    build_fp8_fa_forward_asir,
+)
 from autotango.evolution.coevolution import PassChromosome
 from autotango.evolution.ir import REGIME_LARGE, REGIME_MID, REGIME_TINY, CanonicalScheduleIR
 from autotango.kb.adapters.base import BackendAdapter, ProjectedArtifact
@@ -236,4 +242,51 @@ module attributes {{
             ],
             applied_genes=[g.gene_id for g in genes],
             applied_guards=[g.gene_id for g in guards],
+        )
+
+    def project_asir(
+        self,
+        asir: TangoASIR,
+        hw: HardwareSpec,
+        schedule_file_path: str = "",
+    ) -> ProjectedArtifact:
+        """Project a first-class `TangoASIR` schedule into MLIR Transform IR + `bishengir-compile` flags."""
+        verifier = PreBoardASIRVerifier()
+        report = verifier.verify_and_score(asir, hw=hw)
+        mlir_schedule = asir.to_mlir_transform()
+        flags = asir.to_bishengir_flags()
+        if schedule_file_path:
+            flags.extend(
+                [
+                    f"--agent-schedule-file={schedule_file_path}",
+                    f"--agent-schedule-entry={asir.schedule_name}",
+                ]
+            )
+        return ProjectedArtifact(
+            op_name=asir.kernel_symbol or asir.schedule_name,
+            backend="ascend_npu_ir",
+            arch_id=hw.arch_id,
+            ir_hash=asir.compute_hash(),
+            code_skeleton=mlir_schedule,
+            compile_options=flags,
+            opt_pass_pipeline=[
+                "--hivm-verify-capability=strict=true",
+                "--hivm-plan-memory",
+                "--hivm-graph-sync-solver",
+            ],
+            tuning_space={
+                "cv_mode": ["skew", "sms", "v2", "unroll"],
+                "workspace_depth": [2, 3],
+                "l0c_slots": [1, 2],
+                "vf_fusion_mode": ["max-parallel", "ub-aware-op", "all-op"],
+                "plan_memory_strategy": ["default", "largest-first"],
+            },
+            purity_constraints=[
+                f"Pre-Board 8-Gate passed={report.passed} (II={report.estimated_ii_cycles} cycles, score={report.predicted_score})",
+                "Zero modification to upstream Triton Python source",
+                "Preserve native FP8 MmadL1 dots and FP32 accumulation invariants",
+                "Never delete synchronization ops directly; prove disjointness and rerun GSS",
+            ],
+            applied_genes=list(asir.applied_kir_atoms),
+            applied_guards=["G1_structure", "G2_capability", "G3_numeric", "G4_memory", "G6_cv_sync"],
         )
