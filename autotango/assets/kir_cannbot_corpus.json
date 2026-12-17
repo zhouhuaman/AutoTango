@@ -1,8 +1,8 @@
 {
   "schema_version": "autotango.kir_cannbot_corpus.v2",
-  "generated_at": "2026-12-13T15:18:36Z",
+  "generated_at": "2026-12-17T11:13:58Z",
   "zero_pii_sanitized": true,
-  "ingested_count": 110,
+  "ingested_count": 160,
   "atoms": [
     {
       "atom_id": "KIR-SK-001-SKILL",
@@ -8943,7 +8943,442 @@
       }
     },
     {
-      "atom_id": "KIR-CB-102-REDUCTION_AMAX_MEDIUM",
+      "atom_id": "KIR-CB-102-FLUX_TIMESTEP_GUIDANCE_PROJE",
+      "title": "FluxTimestepGuidanceProjectionEmbedding 实测优化经验（910B2C）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/flux_timestep_guidance_projection_embedding.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536",
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**FUSE_EMB（把 sin/cos 内联进 gemm1）**：tiny case 35→**1553–1613us（+45x）**（mcts-1105b r1）；12.6→211.8us（17x，gene-fusion-1105 r5）；12.5→119–128us 三档配置一致（mcts-1",
+        "**pack tile 轴**：TN/TK 无单调门控（收益符号由 (R,K) 二维决定，第 4 次同向结论，G088）；TK=4096 全形状 MLIR 编译失败；TN=32 UB 溢出；去掩码快路无效且破正确性（c24 直接失败）；按「尾块浪费最小」选 TK 档在 7 个真实形状无一胜出——pa"
+      ],
+      "principle_summary": "FluxTimestepGuidanceProjectionEmbedding 在 910B2C 上的实测优化轨迹：embed→gemm1+SiLU→SPLIT_DUAL→split-K",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          4.7,
+          145.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-103-GROUPED_MATMUL_SWIGLU_QUANT",
+      "title": "GroupedMatmulSwigluQuant 实测优化经验（910B2C）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/grouped_matmul_swiglu_quant.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant",
+          "reduction",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "G > 1 && Sq <= 16"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "AxisFold(BatchOrGroup->M)",
+        "ScalarEliminationSIMDVectorize"
+      ],
+      "falsification_boundary": [
+        "| 编译诊断可当测量用（报错直接给预算 bits 数） | PlanMemory/UB 溢出 | 报错 bits 差值即超出的量 |",
+        "**K2 全行 [R,H] tile（CH=H）与跨行摊薄**：H≥1024 全部 PlanMemory 失败（0.42KB/列 × H）；H=512 持平、H=768/R=4 UB 溢出（2,851,328 vs 1,572,864 bits）；2-D 形态 UB 单价 ≈116 B/列/行，比 "
+      ],
+      "principle_summary": "GroupedMatmulSwigluQuant 在 910B2C 上的实测优化轨迹：两 kernel 分解 + 三条 dispatch",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "AxisFold(BatchOrGroup->M)",
+            "ScalarEliminationSIMDVectorize"
+          ],
+          "code_snippet": "T.reshape / fold G*M into contiguous M rows for T.gemm_v0 | Eliminate device scalar loops; fuse SwiGLU/activation in T.SimdVF",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "AxisFold(BatchOrGroup->M)",
+            "ScalarEliminationSIMDVectorize"
+          ],
+          "code_snippet": "Fold (B, G, Sq, D) -> (B*G*Sq, D) before tl.dot | Replace Python/scalar indexing with vectorized tl.arange SIMD expressions",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "AxisFold(BatchOrGroup->M)",
+            "ScalarEliminationSIMDVectorize"
+          ],
+          "code_snippet": "tensor.collapse_shape [[0, 1], [2]] before hivm.hir.mmadL1 | --enable-vf-unroll-and-forward=true --enable-loop-invariant-promotion=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          2.0,
+          150.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-104-KPOOL_BATCHED_DECODE_HISTORY",
+      "title": "KPool 解码按请求顺序更新并连续读取历史窗口",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/kpool_batched_decode_history_span.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter",
+          "stencil_vm"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "KPool 解码同时更新尾缓存和量化 KV 时，按闭池分布对照请求分核与历史读取的收益。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-105-KPOOL_SELECTED_PAYLOAD_LOAD",
+      "title": "KPool Seed Tail Cache 按保留槽读取双平面载荷",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/kpool_selected_payload_load.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant",
+          "routing_scatter",
+          "stencil_vm"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "KPool Seed Tail Cache 写槽稀疏时，比较预先筛选写槽和直接读取双平面载荷的开销。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-106-MHC_CHANNEL_MAJOR_SINKHORN",
+      "title": "mHC coefficients 的通道主序 Sinkhorn 归约",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/mhc_channel_major_sinkhorn.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "mHC 投影按通道写出数据时，比较固定 4×4 Sinkhorn 后处理的两种归约布局。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-107-REDUCTION_AMAX_MEDIUM",
       "title": "中等规模 Amax 归约优化",
       "kind": "optimization",
       "provenance": {
@@ -8978,431 +9413,6 @@
         "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
       ],
       "principle_summary": "中等规模归约（amax）优化：计算重组（循环内累加、循环外归约）减少归约次数，grid=40等于核数时性能最优（25.73us），适用于非reduce轴中等、reduce轴较大（千万级元素）的2D归约场景",
-      "projections": {
-        "tilelang": {
-          "backend": "tilelang",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
-          "compiler_flags": [
-            "TL-only",
-            "T.SimdVF"
-          ]
-        },
-        "triton": {
-          "backend": "triton",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
-          "compiler_flags": [
-            "multibuffer=True"
-          ]
-        },
-        "ascend_npu_ir": {
-          "backend": "ascend_npu_ir",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
-          "compiler_flags": [
-            "--enable-auto-multi-buffer=true",
-            "--enable-hivm-graph-sync-solver=true"
-          ]
-        }
-      },
-      "posterior": {
-        "alpha": 3.5,
-        "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.7778,
-        "expected_gain_range_pct": [
-          5.0,
-          22.0
-        ],
-        "evidence_ops": []
-      }
-    },
-    {
-      "atom_id": "KIR-CB-103-REDUCTION_AMAX_SMALL",
-      "title": "极小规模 Amax 归约优化",
-      "kind": "optimization",
-      "provenance": {
-        "source_family": "cannbot_knowledge",
-        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amax_small.md",
-        "doc_type": "Runbook",
-        "aliases": []
-      },
-      "semantic_signature": {
-        "compute_archetypes": [
-          "reduction"
-        ],
-        "shape_predicates": [
-          "ws_bytes <= 65536"
-        ],
-        "platforms": [
-          "950",
-          "a2",
-          "a3"
-        ]
-      },
-      "bottleneck_trigger": {
-        "cost_model_predicates": [
-          "nk > 1 || launch_overhead_ratio > 0.30",
-          "task_duration_us <= 12.0 && block_dim > 16"
-        ],
-        "microscope_bottlenecks": [
-          "MULTI_KERNEL_CHAIN",
-          "LAUNCH_TAX_BOUND"
-        ]
-      },
-      "canonical_transforms": [
-        "MultiRegimeWaveBalancedDispatch"
-      ],
-      "falsification_boundary": [
-        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
-      ],
-      "principle_summary": "极小规模归约（amax）优化：单核处理（grid=1）优于多核并行（2.16us vs 3.51us），避免并行化带来的调度开销，适用于数据规模很小（<1000元素）的归约场景",
-      "projections": {
-        "tilelang": {
-          "backend": "tilelang",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Dynamic TilingKey / sub-wave grid=min(8, blocks) for tiny shapes, wave-aligned for large",
-          "compiler_flags": [
-            "TL-only",
-            "T.SimdVF"
-          ]
-        },
-        "triton": {
-          "backend": "triton",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Regime-specialized grid=lambda m: (min(phys_cores, cdiv(N, BLOCK)),)",
-          "compiler_flags": [
-            "multibuffer=True"
-          ]
-        },
-        "ascend_npu_ir": {
-          "backend": "ascend_npu_ir",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Host multi-regime --block-dim specialization (sub-wave 1..8 vs full wave)",
-          "compiler_flags": [
-            "--enable-auto-multi-buffer=true",
-            "--enable-hivm-graph-sync-solver=true"
-          ]
-        }
-      },
-      "posterior": {
-        "alpha": 3.5,
-        "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.7778,
-        "expected_gain_range_pct": [
-          5.0,
-          22.0
-        ],
-        "evidence_ops": []
-      }
-    },
-    {
-      "atom_id": "KIR-CB-104-REDUCTION_AMIN_LARGE",
-      "title": "极大规模 1D Amin 归约优化",
-      "kind": "optimization",
-      "provenance": {
-        "source_family": "cannbot_knowledge",
-        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amin_large.md",
-        "doc_type": "Runbook",
-        "aliases": []
-      },
-      "semantic_signature": {
-        "compute_archetypes": [
-          "reduction"
-        ],
-        "shape_predicates": [
-          "ws_bytes >= 16777216"
-        ],
-        "platforms": [
-          "950",
-          "a2",
-          "a3"
-        ]
-      },
-      "bottleneck_trigger": {
-        "cost_model_predicates": [
-          "measured_us > 1.5 * theoretical_floor_us"
-        ],
-        "microscope_bottlenecks": [
-          "HBM_BW_OR_TAIL_SPLIT"
-        ]
-      },
-      "canonical_transforms": [
-        "TiledVectorPipelineOpt"
-      ],
-      "falsification_boundary": [
-        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
-      ],
-      "principle_summary": "极大规模1D归约（amin）优化：二次切分避免超UB+计算重组减少归约次数，网格数接近AI Core数量（grid=32）、UB用满、无尾块时性能最优（9.61us），适用于极大规模1D数据（400万级元素）的全量归约场景",
-      "projections": {
-        "tilelang": {
-          "backend": "tilelang",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
-          "compiler_flags": [
-            "TL-only",
-            "T.SimdVF"
-          ]
-        },
-        "triton": {
-          "backend": "triton",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
-          "compiler_flags": [
-            "multibuffer=True"
-          ]
-        },
-        "ascend_npu_ir": {
-          "backend": "ascend_npu_ir",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
-          "compiler_flags": [
-            "--enable-auto-multi-buffer=true",
-            "--enable-hivm-graph-sync-solver=true"
-          ]
-        }
-      },
-      "posterior": {
-        "alpha": 3.5,
-        "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.7778,
-        "expected_gain_range_pct": [
-          5.0,
-          22.0
-        ],
-        "evidence_ops": []
-      }
-    },
-    {
-      "atom_id": "KIR-CB-105-REDUCTION_AMIN_MEDIUM",
-      "title": "大规模 2D Amin 归约优化",
-      "kind": "optimization",
-      "provenance": {
-        "source_family": "cannbot_knowledge",
-        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amin_medium.md",
-        "doc_type": "Runbook",
-        "aliases": []
-      },
-      "semantic_signature": {
-        "compute_archetypes": [
-          "reduction"
-        ],
-        "shape_predicates": [],
-        "platforms": [
-          "950",
-          "a2",
-          "a3"
-        ]
-      },
-      "bottleneck_trigger": {
-        "cost_model_predicates": [
-          "measured_us > 1.5 * theoretical_floor_us"
-        ],
-        "microscope_bottlenecks": [
-          "HBM_BW_OR_TAIL_SPLIT"
-        ]
-      },
-      "canonical_transforms": [
-        "TiledVectorPipelineOpt"
-      ],
-      "falsification_boundary": [
-        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
-      ],
-      "principle_summary": "大规模2D归约（amin）reduce轴很大优化：在优先占满UB前提下为reduce轴分配较大切分尺寸（BLOCK_SIZE_N=16384最优），减少循环次数但需权衡单次迭代负载，适用于非reduce轴中等、reduce轴很大（50万级元素）的场景",
-      "projections": {
-        "tilelang": {
-          "backend": "tilelang",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
-          "compiler_flags": [
-            "TL-only",
-            "T.SimdVF"
-          ]
-        },
-        "triton": {
-          "backend": "triton",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
-          "compiler_flags": [
-            "multibuffer=True"
-          ]
-        },
-        "ascend_npu_ir": {
-          "backend": "ascend_npu_ir",
-          "primitives": [
-            "TiledVectorPipelineOpt"
-          ],
-          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
-          "compiler_flags": [
-            "--enable-auto-multi-buffer=true",
-            "--enable-hivm-graph-sync-solver=true"
-          ]
-        }
-      },
-      "posterior": {
-        "alpha": 3.5,
-        "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.7778,
-        "expected_gain_range_pct": [
-          5.0,
-          22.0
-        ],
-        "evidence_ops": []
-      }
-    },
-    {
-      "atom_id": "KIR-CB-106-REDUCTION_AMIN_SMALL",
-      "title": "中等规模 1D Amin 归约优化",
-      "kind": "optimization",
-      "provenance": {
-        "source_family": "cannbot_knowledge",
-        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amin_small.md",
-        "doc_type": "Runbook",
-        "aliases": []
-      },
-      "semantic_signature": {
-        "compute_archetypes": [
-          "reduction"
-        ],
-        "shape_predicates": [
-          "ws_bytes <= 65536"
-        ],
-        "platforms": [
-          "950",
-          "a2",
-          "a3"
-        ]
-      },
-      "bottleneck_trigger": {
-        "cost_model_predicates": [
-          "task_duration_us <= 12.0 && block_dim > 16"
-        ],
-        "microscope_bottlenecks": [
-          "LAUNCH_TAX_BOUND"
-        ]
-      },
-      "canonical_transforms": [
-        "MultiRegimeWaveBalancedDispatch"
-      ],
-      "falsification_boundary": [
-        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
-      ],
-      "principle_summary": "中等规模1D归约（amin）优化：适中并行度（grid=8时最优2.21us），存在最优平衡点（过小导致单块负载过重、过大引入调度开销），适用于中等规模1D数据（6万级元素）的全量归约场景",
-      "projections": {
-        "tilelang": {
-          "backend": "tilelang",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Dynamic TilingKey / sub-wave grid=min(8, blocks) for tiny shapes, wave-aligned for large",
-          "compiler_flags": [
-            "TL-only",
-            "T.SimdVF"
-          ]
-        },
-        "triton": {
-          "backend": "triton",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Regime-specialized grid=lambda m: (min(phys_cores, cdiv(N, BLOCK)),)",
-          "compiler_flags": [
-            "multibuffer=True"
-          ]
-        },
-        "ascend_npu_ir": {
-          "backend": "ascend_npu_ir",
-          "primitives": [
-            "MultiRegimeWaveBalancedDispatch"
-          ],
-          "code_snippet": "Host multi-regime --block-dim specialization (sub-wave 1..8 vs full wave)",
-          "compiler_flags": [
-            "--enable-auto-multi-buffer=true",
-            "--enable-hivm-graph-sync-solver=true"
-          ]
-        }
-      },
-      "posterior": {
-        "alpha": 3.5,
-        "beta": 1.0,
-        "wins": 3,
-        "trials": 3,
-        "win_rate": 0.7778,
-        "expected_gain_range_pct": [
-          5.0,
-          22.0
-        ],
-        "evidence_ops": []
-      }
-    },
-    {
-      "atom_id": "KIR-CB-107-REDUCTION_MEAN_LARGE",
-      "title": "大规模 Mean 归约优化（行二次切分）",
-      "kind": "optimization",
-      "provenance": {
-        "source_family": "cannbot_knowledge",
-        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_mean_large.md",
-        "doc_type": "Runbook",
-        "aliases": []
-      },
-      "semantic_signature": {
-        "compute_archetypes": [
-          "reduction"
-        ],
-        "shape_predicates": [
-          "ws_bytes >= 16777216"
-        ],
-        "platforms": [
-          "950",
-          "a2",
-          "a3"
-        ]
-      },
-      "bottleneck_trigger": {
-        "cost_model_predicates": [
-          "measured_us > 1.5 * theoretical_floor_us"
-        ],
-        "microscope_bottlenecks": [
-          "HBM_BW_OR_TAIL_SPLIT"
-        ]
-      },
-      "canonical_transforms": [
-        "TiledVectorPipelineOpt"
-      ],
-      "falsification_boundary": [
-        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
-      ],
-      "principle_summary": "大规模reduce最后根轴（mean）行二次切分优化：每个kernel计算多行减少线程块数量、kernel内二次切分避免超UB，grid=40且SUB切分不含尾块时性能最优（16.00us），尾块计算会显著降低性能，适用于非reduce轴中等、reduce轴较大的2D归约场景",
       "projections": {
         "tilelang": {
           "backend": "tilelang",
@@ -9698,6 +9708,4376 @@
             "L2TileSwizzleResidency"
           ],
           "code_snippet": "hivm.hir.load L2 residency hint + grouped block scheduling",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-111-BUFFERING_AND_DATA_MOVEMENT",
+      "title": "Buffering 与数据搬运",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/buffering_and_data_movement.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "L1/L0/UB buffering、复用与 GM 流量优化的可证伪策略。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-112-EVIDENCE_GATES",
+      "title": "优化证据门禁",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/evidence_gates.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "将源码启发、profile 假设、正确性和 benchmark 结论严格分离。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-113-LINEAR_ATTENTION_DESIGN_GENE",
+      "title": "Linear Attention 端到端设计、生成与优化",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/linear_attention_design_generation_optimization.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "routing_scatter",
+          "elementwise"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "| 两步设计、SIMD、依赖、地址、容量、同步与数值检查 | 按当前计算图和目标 DSL 能力采用；不适用项记录依据 |",
+        "| `HV/HK/CG` 分核 | 接口存在相应 head 轴与映射；其他接口按实际独立轴设计并说明不适用规则 |"
+      ],
+      "principle_summary": "CATLASS Python DSL Linear Attention 的两步设计、SIMD、Stage 与同步原则，以及按计算结构选用的局部块、共享操作数和矩阵逆候选。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-114-MAKESPAN_SCHEDULING_GAP",
+      "title": "整调度 makespan 空转判定与二维再切分",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/makespan_scheduling_gap.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "nk > 1 || launch_overhead_ratio > 0.30"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "MULTI_KERNEL_CHAIN"
+        ]
+      },
+      "canonical_transforms": [
+        "MultiRegimeWaveBalancedDispatch"
+      ],
+      "falsification_boundary": [
+        "两种形态按序评估同一组候选：**尾轮再切**（只对溢出轮的块沿第二维再切，本案例 4 块 × 7",
+        "**修法（按序评估候选）**：候选 A 尾轮再切——只对 `ceil` 溢出轮的块沿第二维再切成约"
+      ],
+      "principle_summary": "总块数略超核数时 ceil(块数/核数) 使整程耗时成倍；先用零成本算术与边界形状实验判定，再把工作单元切二维并在整除因子里选组数。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Dynamic TilingKey / sub-wave grid=min(8, blocks) for tiny shapes, wave-aligned for large",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Regime-specialized grid=lambda m: (min(phys_cores, cdiv(N, BLOCK)),)",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Host multi-regime --block-dim specialization (sub-wave 1..8 vs full wave)",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-115-MATMUL_AND_GROUPED",
+      "title": "CANN Performance：MatMul 与 Grouped MatMul 模板选择",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/matmul_and_grouped.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "从 MatMul/GMM 递进样例提取按 Bound 选模板、组间连续排核、动态 M 均衡、Scale/Weight 布局和 L2 bypass 候选。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-116-MATMUL_MEMORY_AND_LAYOUT",
+      "title": "CANN 样例：MatMul 片上复用与布局候选",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/matmul_memory_and_layout.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0",
+          "has_causal_mask || sliding_window > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "nk > 1 || launch_overhead_ratio > 0.30",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "MULTI_KERNEL_CHAIN",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "L1IBShareResidentPreload"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "从 CANN Features 样例提取全载、L1 Bank 隔离、Scale 聚合缓存、SWAT 遍历和预转换权重候选。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "T.alloc_L1 persistent stationary operand across N/M loop",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "eviction_policy='evict_last' + persistent L1 block reuse",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "hivm.hir.load {hivm.tcore_type = #hivm.tcore_type<CUBE>} stationary L1 reuse",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-117-MATMUL_PIPELINE_AND_PRELOAD",
+      "title": "CANN 样例：MatMul 深流水与预取候选",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/matmul_pipeline_and_preload.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "L1IBShareResidentPreload"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "从 CANN Features 样例提取 N-buffer、MMAD/Fixpipe unit flag 和跨 tile MTE2 预取实验。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "T.alloc_L1 persistent stationary operand across N/M loop",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "eviction_policy='evict_last' + persistent L1 block reuse",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "hivm.hir.load {hivm.tcore_type = #hivm.tcore_type<CUBE>} stationary L1 reuse",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-118-MIXED_CUBE_VECTOR_KDA",
+      "title": "Linear Attention 与 Mixed Cube/Vector 局部块候选",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/optimizations/mixed_cube_vector_kda.md",
+        "doc_type": "Optimization",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "AsyncCVRingPipeline(1:2)"
+      ],
+      "falsification_boundary": [
+        "缺少这些计算结构时记录不适用，不要求将每种候选纳入所有 Linear Attention 设计；因公式、"
+      ],
+      "principle_summary": "面向包含独立局部块的 Linear Attention 等 mixed 算子的任务聚合、双 AIV、共享操作数与条件 solve 候选。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "AsyncCVRingPipeline(1:2)"
+          ],
+          "code_snippet": "with T.MixedKernel(32, is_npu=True): T.gemm_v0 + SimdVF epilogue",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "AsyncCVRingPipeline(1:2)"
+          ],
+          "code_snippet": "Fused tl.dot + FP32 vector epilogue in singleMIX_AIC launch",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "AsyncCVRingPipeline(1:2)"
+          ],
+          "code_snippet": "#hivm.module_core_type<MIX>, #hivm.core_ratio<1, 2> + --enable-tla-cv-pipelining=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-119-BF16_TIES_TO_EVEN",
+      "title": "在 SIMD 中复现 bf16 的 ties-to-even 舍入",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/bf16_ties_to_even.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "FP32AccumWelfordGuard"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "SIMD 的 f32→bf16 转换默认 round-half-away-from-zero，与 GEMM 的 round-half-to-even 不一致，需位运算仿真。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "Upcast BF16/FP16 -> FP32 T.alloc_ub accumulator + Welford/TwoSum norm guard",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "x.to(tl.float32) + tl.zeros(..., dtype=tl.float32) accumulator",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "arith.extf bf16/f16 -> f32 + --enable-deterministic-computing=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-120-BROADCAST_AND_SIMT_EPILOGUE",
+      "title": "广播加载与 SIMT 收尾",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/broadcast_and_simt_epilogue.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant",
+          "reduction",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "优先做不改算法的那件事：tile 内**原地复用**（读出 → 改写 → 写回同一块）。SIMT region"
+      ],
+      "principle_summary": "用 DIST_BRC_B32 做行广播，用 simt 模式的 thread_block_dim 处理非对齐标量写；混合 pattern 先按 UB 空间反推 tile 面积，再调旋钮。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-121-CAPACITY_DRIVEN_TILING",
+      "title": "容量反推 tiling",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/capacity_driven_tiling.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "先枚举 L1/L0A/L0B/L0C/UB 的可用字节，再反推 tile 形状，而不是先定 tile 再撞容量。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-122-CROSS_FLAG_BIDIRECTIONAL",
+      "title": "单个 cross flag 的双向互斥用法",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/cross_flag_bidirectional.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "用一个 cross flag 在 CUBE 与 VECTOR 之间交替传递所有权，代替 ready/free 两个单向 flag。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-123-DECLARE_SUPPORT_DOMAIN",
+      "title": "显式声明支持域，禁止静默回退",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/declare_support_domain.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "显式声明支持域，禁止静默回退"
+      ],
+      "principle_summary": "用前置断言声明算子支持域；不得在 host 侧静默回退到 torch/vendor 实现。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-124-GEMM_OPTIMIZATION_LADDER",
+      "title": "GEMM 主导 kernel 的优化阶梯",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/gemm_optimization_ladder.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 134217728"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "0. **定位关键路径**（探针消融，不改正式代码）"
+      ],
+      "principle_summary": "当时间集中在 MAC 与 MTE2 两条管道时，先用容量/名义量/流水强度做测前解析预筛，再按\\\"定位 → 波次量化 → L1 双缓冲 → L0 双侧双缓冲 → 判停\\\"的顺序推进，并记录各级的结构上限。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2)",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "tl.range(..., num_stages=2)",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "scf.for {...} {hivm.loop_multi_buffer = 2 : i32} + --enable-auto-multi-buffer=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-125-JIT_STAGE_DECOMPOSITION",
+      "title": "用 @tla.jit 把 kernel 拆成可独立验证的 stage",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/jit_stage_decomposition.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "把缩放/统计更新/收集/写回拆成 @tla.jit 函数，主 kernel 变短且每个 stage 可单独编译验证。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-126-L0C_TO_UB_SPLIT_M",
+      "title": "L0C 经 SPLIT_M 直通 UB",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/l0c_to_ub_split_m.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "累加结束后用 CopyL0C2DstParams(SPLIT_M) 一次搬进两个 AIV 的 UB，中间结果不落 GM。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-127-L1_HALF_REGION_DOUBLE_BUFFER",
+      "title": "L1 半区偏移与双缓冲 flag 配对",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/l1_half_region_double_buffer.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "any"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536",
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "L1IBShareResidentPreload"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "用固定字节偏移把 L1 分成两个半区，每半区放 A 与 B tile，配合两套 flag 实现搬运与计算重叠。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) | T.alloc_L1 persistent stationary operand across N/M loop",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "tl.range(..., num_stages=2) | eviction_policy='evict_last' + persistent L1 block reuse",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "L1IBShareResidentPreload"
+          ],
+          "code_snippet": "scf.for {...} {hivm.loop_multi_buffer = 2 : i32} + --enable-auto-multi-buffer=true | hivm.hir.load {hivm.tcore_type = #hivm.tcore_type<CUBE>} stationary L1 reuse",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-128-ONLINE_SOFTMAX_STATS",
+      "title": "在线 softmax 的统计量递推",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/online_softmax_stats.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "OnlineRescaleCausalPrune"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "逐块更新 running max 与 running sum，并正确处理 rescale、尾块掩码与缩放顺序。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "Causal/window KV loop bound shrink + FP32 running (m_i, l_i) rescale in UB",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "Shrink [kv_lo, kv_hi) causal bounds + paired BLOCK_N amplification + tl.dot",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "scf.for [kv_lo..kv_hi] online rescaled hfusion.elemwise_unary<exp> + mmadL1",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-129-PRECOMPUTED_INDEX_STRUCTURE",
+      "title": "预计算索引结构（bucket + 链表 / scatter run 表）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/guides/implementation_patterns/precomputed_index_structure.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "若放弃逐项语义、改用先聚合再写回的优化，必须明确这是改变了结合顺序的数值候选，"
+      ],
+      "principle_summary": "逐 chunk 寄存器 gather 的成本随 V 线性增长（O(M·K·V/64)）；预计算索引把它降到 O(M·K + M·V/BN)。gather 用 bucket + 链表，scatter 用按 tile 分组的 CSR / run 表。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-130-AICERROR_EXCEPTION_LOCALIZAT",
+      "title": "AICError 异常定位与 msDebug Core dump 解析",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/aicerror_exception_localization.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "task_duration_us <= 12.0 && block_dim > 16",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "LAUNCH_TAX_BOUND",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "采集 AICError 现场、加载异常算子 Core dump，并从异常核、调用栈、寄存器和内存逐层定位到 CATLASS Python 代码。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          0.0,
+          0.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-131-ATOMIC_RESIDUE_PATTERN_DIAGN",
+      "title": "原子累加残值分布诊断",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/atomic_residue_pattern_diagnostic.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "InKernelZeroInitAndBarrierAudit"
+      ],
+      "falsification_boundary": [
+        "并累加到目标。[^params] 二者是同一个 `tla.copy` 的不同参数，因此可以在不改动任何数据流、",
+        "残值位置随运行变化：同步或所有权问题，粒度指纹不适用。"
+      ],
+      "principle_summary": "把 atomic add 临时降级为普通写入，用残值元素的模粒度指纹定位未初始化搬运、写者所有权或同步缺口。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "Explicit T.fill(acc_ub, 0.0) in kernel + balanced PIPE_ALL / cross-core flags",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "Zero-init output tiles before atomic_add / balanced barrier placement",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "hivm.hir.load init_out_buffer = true + --enable-hivm-graph-sync-solver=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          0.0,
+          0.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-132-CUBE_VECTOR_DEADLOCK_AND_CRE",
+      "title": "Cube Vector 死锁与 Credit 审计",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/cube_vector_deadlock_and_credit_audit.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "InKernelZeroInitAndBarrierAudit"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "用资源所有权表审计 Cube、FIX、MTE 与 Vector 的 set/wait、启动 credit、循环归还和阶段排空。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "Explicit T.fill(acc_ub, 0.0) in kernel + balanced PIPE_ALL / cross-core flags",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "Zero-init output tiles before atomic_add / balanced barrier placement",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "InKernelZeroInitAndBarrierAudit"
+          ],
+          "code_snippet": "hivm.hir.load init_out_buffer = true + --enable-hivm-graph-sync-solver=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          0.0,
+          0.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-133-DEVICE_PRINTING",
+      "title": "debug_print、print_tensor 与最小复现",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/device_printing.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "设备标量/张量打印的适用范围、同步要求和最小复现方法。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-134-MULTI_KERNEL_PRECISION_LOCAL",
+      "title": "多 kernel 精度定位与标杆对齐",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/multi_kernel_precision_localization.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "any"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "偏差/容差实测限 NPU 上 1~2 个最大用例、单例 ≤60s；禁止 CPU 全尺寸复现标杆分块；"
+      ],
+      "principle_summary": "以跨 kernel 中间量为切点，区分局部 kernel、真实链路和误差传播，定位首个偏差边并做双向替换归因。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-135-RUNTIME_AND_CORRECTNESS",
+      "title": "Runtime、DLPack 与正确性诊断",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/runtime_and_correctness.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "Launch、device、DLPack、数值 oracle 和 layout 不一致的排查顺序。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-136-TAIL_CORRUPTION_LOCALIZATION",
+      "title": "尾块数据损坏定位",
+      "kind": "guard",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/catlass-dsl/runbooks/runtime/tail_corruption_localization.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "ExactMainPeelClampedTail"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "按 batch、head、tile、row 和 lane 聚合误差，区分源 workspace、搬运、计算消费和写回阶段的尾块损坏。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Peel aligned main loop + single clamped T.min(N, base+BLK) tail block",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Branchless aligned main loop + clamped safe_offs + tl.where tail",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Exact aligned scf.for + predicated hivm.hir.vsel tail epilogue",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          0.0,
+          0.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-137-CHUNK_GDN_KDA_TASK_PARTITION",
+      "title": "Chunk GDN/KDA 的任务切分",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/tilelang/guides/chunk_gdn_kda_task_partition.md",
+        "doc_type": "Guide",
+        "aliases": [
+          "chunk_gdn",
+          "chunk_kda",
+          "opt_gdn",
+          "chunk_h"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "说明准备与输出按 chunk 并行、状态更新按 head 分核且核内顺序遍历 chunk 的依据。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-138-CHUNK_TRIANGULAR_BLOCK_INVER",
+      "title": "Chunk 下三角矩阵的分块求逆",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/tilelang/guides/chunk_triangular_block_inverse.md",
+        "doc_type": "Guide",
+        "aliases": [
+          "solve_tril",
+          "triangular inverse",
+          "chunk inverse"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "elementwise"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "讲解单位下三角矩阵的小块逐行求解与大块递归合并，以及 Vector/Cube 的计算分工。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-139-FLASH_ATTENTION_TASK_PARTITI",
+      "title": "Flash Attention 的任务切分与流水排布",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/tilelang/guides/flash_attention_task_partition_and_pipeline.md",
+        "doc_type": "Guide",
+        "aliases": [
+          "flash_attention",
+          "expert_v3"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "G > 1 && Sq <= 16",
+          "has_causal_mask || sliding_window > 0"
+        ],
+        "platforms": [
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OnlineRescaleCausalPrune"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "说明按 Q 块分核、核内遍历 KV，以及 QK、softmax、PV、输出累加的三槽连续流水。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "Causal/window KV loop bound shrink + FP32 running (m_i, l_i) rescale in UB",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "Shrink [kv_lo, kv_hi) causal bounds + paired BLOCK_N amplification + tl.dot",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OnlineRescaleCausalPrune"
+          ],
+          "code_snippet": "scf.for [kv_lo..kv_hi] online rescaled hfusion.elemwise_unary<exp> + mmadL1",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-140-KDA_GATE_FACTORIZATION_AND_N",
+      "title": "KDA 的门控分解与数值稳定性",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/tilelang/guides/kda_gate_factorization_and_numerical_stability.md",
+        "doc_type": "Guide",
+        "aliases": [
+          "KDA gate factorization",
+          "Kplus Kminus"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "衰减门控的 \\(g\\le0\\)，累计后的 G 沿时间单调递减。直接计算 \\(e^G\\) 和 \\(e^{-G}\\)，会产生一侧很小、另一侧很大的中间值，即使最终的 \\(e^{G_i-G_j}\\) 没有溢出，分解后的因子也可能先溢出或下溢。引入逐通道参考值 R，改写为："
+      ],
+      "principle_summary": "解释逐通道累计门控如何拆成矩阵乘法、为何选子块中点作参考，以及门控与求逆中间量的精度安排。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-141-REDUCTION_AMAX_SMALL",
+      "title": "极小规模 Amax 归约优化",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amax_small.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536"
+        ],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "nk > 1 || launch_overhead_ratio > 0.30",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "MULTI_KERNEL_CHAIN",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "MultiRegimeWaveBalancedDispatch"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "极小规模归约（amax）优化：单核处理（grid=1）优于多核并行（2.16us vs 3.51us），避免并行化带来的调度开销，适用于数据规模很小（<1000元素）的归约场景",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Dynamic TilingKey / sub-wave grid=min(8, blocks) for tiny shapes, wave-aligned for large",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Regime-specialized grid=lambda m: (min(phys_cores, cdiv(N, BLOCK)),)",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "MultiRegimeWaveBalancedDispatch"
+          ],
+          "code_snippet": "Host multi-regime --block-dim specialization (sub-wave 1..8 vs full wave)",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-142-REDUCTION_AMIN_LARGE",
+      "title": "极大规模 1D Amin 归约优化",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/runbooks/performance/reduction_amin_large.md",
+        "doc_type": "Runbook",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "ws_bytes >= 16777216"
+        ],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "极大规模1D归约（amin）优化：二次切分避免超UB+计算重组减少归约次数，网格数接近AI Core数量（grid=32）、UB用满、无尾块时性能最优（9.61us），适用于极大规模1D数据（400万级元素）的全量归约场景",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-143-ATTENTION_DECODER_MHA_ATTENT",
+      "title": "decoder_mha_attention 算子 NPU 优化手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/attention__decoder_mha_attention.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "norm_quant",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "a2",
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "当前适配 page size = 1 的 MHA decode 场景；paged/大 page 场景需另行评估。",
+        "UB 估算以 bf16、`Lk = Lv = 128` 为前提；head dim 变化时重新计算。",
+        "平台范围按 Triton-Ascend README（`ae07d3d1`）的支持范围表推定（README 列 Atlas A2/A3、950PR/950DT；对应芯片 910B/910C/950），非本卡实测；性能结论来自上游作者单环境实践，采用前按本平台 benchmark 复测。"
+      ],
+      "principle_summary": "decode 阶段 MHA（page size=1）算子的优化重点在 KV cache 读取：BLOCK_N 与 UB 容量估算及溢出处置顺序、index_select_simd 的“外层离散尾轴连续”使用约束、stage1/stage2 分核与 num_kv_splits 按 batch/head/seq 动态选择的经验公式。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-144-ATTENTION_MULTIHEADATTENTION",
+      "title": "MultiHeadAttention 算子（mha） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/attention__multiheadattention.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**小 D 桶 BQ 翻倍是最大单项收益**：小 C 档 BQ 32→64（BKV 保持、PV1=1 省 p2 buffer",
+        "**IR 层确认无 Triton 源码层剩余空间**：每 KV 迭代 scores/acc 经 GM workspace 往返",
+        "**★ 静态 UB 估算禁止判死大 D 桶（硬）**：估算公式对大档系统性高估（编译器 buffer",
+        "**真墙存在但要实测才配写**：plain@1024 的 BQ≥32 全档 plan-memory 编译失败（910_93",
+        "**hazard 也是环境函数**：[mha_constraints.md](../constraints/mha_constraints.md) §6.3 的 plain@896"
+      ],
+      "principle_summary": "典型特征: queryB,S_Q,D / key,valueB,S_K,D，n_heads 为 attr。含家族相邻写法（无投影单头大",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-145-CONVOLUTION_CONVDEPTHWISE2D",
+      "title": "ConvDepthwise2d 算子（2D depthwise） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/convolution__convdepthwise2d.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**fan_in**（G1）：depthwise `groups==C_in`，故 `fan_in = kH * kW`（**禁止** 写成 `out_channels * kH * kW`）。",
+        "depthwise **禁止** `tl.dot`（A4）。"
+      ],
+      "principle_summary": "算子类别：convolutiondepthwise2d　典型特征：(N, C, H, W) × weight C, 1, kH, kW（groups==C），无跨通道规约。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-146-CONVOLUTION_CONVSTANDARD1D",
+      "title": "ConvStandard1d 算子（1D 标准卷积） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/convolution__convstandard1d.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter",
+          "stencil_vm"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**C1d-NO-LAYOUT-OPS ⚠️ `forward()` 禁止 `torch.unfold` / `torch.permute` / `F.pad` 等布局接口**：padding、im2col、weight 重排必须改用 AST 白名单纯内存操作（`zeros`/`fill_`/`co"
+      ],
+      "principle_summary": "算子类别：convolution1d　典型特征：(N, C_in, L) × weight C_out, C_in//groups, K",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          6.0,
+          14.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-147-CONVOLUTION_CONVSTANDARD2D",
+      "title": "ConvStandard2d 算子（2D 标准/grouped 卷积） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/convolution__convstandard2d.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter",
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "a2",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**How to apply:** **禁止** computed-offset pointer load 直喂 dot；三选一：物化 im2col / NCHWc C0 内层 pack / gather 进 UB tile 再单 dot。",
+        "**C2d-S2-VECTOR-LOAD-FORBIDDEN ⚠️ stride≥2 的向量化输入 load 一律禁止**（masked/unmasked、块指针/计算指针所有写法均中招）。"
+      ],
+      "principle_summary": "典型特征: (N, C_in, H, W) × weight [C_out, C_in//groups, K, K] → (N, C_out,",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-148-CONVOLUTION_CONVSTANDARD3D",
+      "title": "ConvStandard3d 算子（3D 标准 / grouped，源 benchmark 实际 `kernel_size=(k,k,1)`） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/convolution__convstandard3d.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "ExactMainPeelClampedTail"
+      ],
+      "falsification_boundary": [
+        "**kernel_size 退化维显式处理**：任一维为 1 时坐标直接按 `ox*stride - pad` 计算，**禁止**写该维 `for k in range(1)` 循环。",
+        "**batch 偏移必须用每 batch 平面体积**（⚠️致命）：`base = x_ptr + n * CDHW + ...`，其中 `CDHW = C*D*H*W`。**禁止**用 `n * NCDHW`（会跳到第 N 个 batch 之后，batch>1 时后续 batch 全零/越界）。"
+      ],
+      "principle_summary": "算子类别：convolution3dstandardgrouped\\t典型特征：(N, C, D, H, W) × weight C_out,\\",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Peel aligned main loop + single clamped T.min(N, base+BLK) tail block",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Branchless aligned main loop + clamped safe_offs + tl.where tail",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "ExactMainPeelClampedTail"
+          ],
+          "code_snippet": "Exact aligned scf.for + predicated hivm.hir.vsel tail epilogue",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          13.3,
+          21.3
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-149-CONVOLUTION_CONVTRANSPOSE2D",
+      "title": "ConvTranspose2d 算子（2D 转置卷积） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/convolution__convtranspose2d.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "Coalesced2DTileTranspose(32B)"
+      ],
+      "falsification_boundary": [
+        "**权重空间翻转必须在 Triton kernel 内**（按 `KH-1-kh`/`KW-1-kw` 读），**禁止** host 侧 `torch.flip`。",
+        "**host 侧禁止任何 torch 计算/布局操作**：对 weight 禁 `permute/flip/pad/reshape/contiguous`；对输出禁 `permute/reshape`（禁止为 NHWC→NCHW 转换做 host 侧布局操作）。NHWC workspace → NC"
+      ],
+      "principle_summary": "算子类别：convolutiontranspose2d　典型特征：weight (in_channels, out_channels, KH,",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "Coalesced2DTileTranspose(32B)"
+          ],
+          "code_snippet": "32B-aligned 2D T.copy -> T.transpose in UB -> contiguous MTE3 store",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "Coalesced2DTileTranspose(32B)"
+          ],
+          "code_snippet": "tl.make_block_ptr(order=(1,0)) + in-register tl.trans(tile)",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "Coalesced2DTileTranspose(32B)"
+          ],
+          "code_snippet": "hivm.hir.vtranspose + --enable-layout-optimization=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          6.6,
+          14.6
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-150-CV_ATTN_AGG_COTATTENTION",
+      "title": "CoTAttention 算子（cotattention） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/cv_attn_agg__cotattention.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536",
+          "ws_bytes >= 16777216"
+        ],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "方案 -> 几何平均",
+        "**主线：CANN conv 路由 + Triton attention 融合链** -> **1.5147x**",
+        "**并行线：纯 Triton 约束线** -> **1.1775x**",
+        "`grouped_conv_implicit_kernel`：Cube MTE2 40.9% / SCALAR 27.2% / CUBE 9.6% → **MTE2 访存 staging bound**。ghost-pad 隐式 GEMM 对 kk=9 tap 各做一次 x tile 的 L1 ND2NZ 转换 sta",
+        "`att1_kernel`：Cube SCALAR 55.6% / CUBE 9.9% → **SCALAR 标量降级 bound**（dual-dot 每轮 4×block_ptr load 地址算术标量化）。小 shape 信号，真实大 shape 不转移（见 §4.1.1 约束 6）。"
+      ],
+      "principle_summary": "典型特征: 空间-通道双 attention——Coordinate Attention：grouped conv key embed",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          14.2,
+          60.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-151-CV_ATTN_AGG_DOUBLEATTENTION",
+      "title": "DoubleAttention 算子（doubleattention） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/cv_attn_agg__doubleattention.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "ws_bytes <= 65536"
+        ],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "conv tile fine-sweep（P8） -> **无普适赢面**（conv 是 MTE2 带宽 bound，128/256/128 近最优；BM=64/BN=512 在 case36/37/48 UB overflow 编译失败）",
+        "out_gemm tile fine-sweep（P8） -> **单 shape 4-6% 收益被稀释**（无普适规则，现状 (256,128,256) 已合理）",
+        "conv BM 128→256（P8/P9） -> **证伪**（5 个高 conv 占比 shape fine-sweep 从未获胜；并行度/UB 压力盖过 MTE2 带宽节省，唯一候选是横向加宽 BN 而非放大 BM）",
+        "conv512 按 band 门控 `(b≥4&hw≥2500&ci≤512)` -> **不可泛化**（case38 band 内 +7.5% 有害、case19 +0.7% 中性；MTE2 burst 收益按 shape 极不均匀，必须精确 signature 白名单锁定，见 T12）",
+        "conv3 直连 cube 效率门收紧（G030） -> **中性**（kk<32 且 c/kk≥128 才回退，翻转 shape 无净变）"
+      ],
+      "principle_summary": "典型特征: conv 特征-双 softmax 汇聚——conv1x1 变换（convA/convB/convV）→ 2 次 softmax-over-hw",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          4.1,
+          127.9
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-152-CV_ATTN_AGG_S2ATTENTION",
+      "title": "S2Attention 算子（s2attention） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/cv_attn_agg__s2attention.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "reduction"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "压缩 mlp3/mlp4/softmax -> **没空间**（合计 <6%）",
+        "apply 合并成单 dot -> **不可行**（k=3 非矩阵乘形态）",
+        "mean 普通顺序累加 -> **精度崩**（fp32 尘埃 ~2e-5 边界翻转）",
+        "GeLU erf 精确式 -> **偏差 4.7e-4**（NPU 是 tanh 近似）",
+        "apply 用硬件原生乘 -> **MER 方差放大**（NPU fp16 mul 非完全 RNE）"
+      ],
+      "principle_summary": "典型特征: 通道扩展-分支分发——通道先扩 3x（Linear C→3C）拆 3 分支做 spatial shift，mean 归约到",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          127.0,
+          135.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-153-DIFFUSION_EMBEDDING_FLUX_TIM",
+      "title": "FluxTimestepGuidanceProjectionEmbedding 算子（diffusion-embedding） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/diffusion_embedding__flux_timestep_guidance_projection_embedding.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "norm_quant",
+          "routing_scatter",
+          "stencil_vm",
+          "elementwise"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "BK = 128                                        # 缩小全线回归，不试",
+        "| 256+ | 7 | **0.730x** | [0.62, 0.86] | 回归段：vector 外积 < aclnn Cube |"
+      ],
+      "principle_summary": "典型特征: timestep[B]×1000 → 外积 freqs[384] → sin/cos concat 得 [B,768]；Linear(768→3072)+SiLU+Linear(3072→768)",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          40.8,
+          138.3
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-154-DUAL_BRANCH_ATTENTION_BAM",
+      "title": "BAM 算子（bam） 实现手册",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/operator_playbooks/dual_branch_attention__bam.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "reduction",
+          "routing_scatter",
+          "stencil_vm"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**清零 kernel 极慢（百 µs 级）**：行循环微型 store / 混合 mask → §3.2 三段式纯连续。",
+        "**标量 bool 与向量 mask 组合再触发 507015**：谓词组合编译缺陷（conv2b `kmask & row_ok & col_ok`）→",
+        "**平面化后下游读入 garbage**：输出 halo 列未清 → halo_zero 三段式 / `IN_CORE` constexpr 屏蔽。",
+        "证伪：block_ptr 全量替换 masked load **-24~-29%**（小 tile 下固定开销超 gather 节省）；"
+      ],
+      "principle_summary": "典型特征: BAM：通道 GAP→MLP(C→C/r→C)→sigmoid 支与空间 k×k 膨胀 conv 支加性门控 out=x·(1+sigmoid(ch+sp))，k×k",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-155-CASE_MOE_ROUTING_PATTERNS",
+      "title": "MoE 路由 pattern 与用例覆盖（local/cross/hot/duplicate/collapsed/churn）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/case_moe_routing_patterns.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction",
+          "routing_scatter",
+          "sort_select"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_us > 1.5 * theoretical_floor_us"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "**容量溢出**：构造超过上界的接收行数；期望 host 侧**报错并打印实际/上限**，而不是产生错误结果。",
+        "[ ] 容量贴边、容量溢出、空 rank 各一例。"
+      ],
+      "principle_summary": "生成 MoE/EP 任务时应覆盖的路由分布与其验证期望：本地命中、跨 rank、均衡、热点、重复、坍缩与逐轮抖动，给出触发条件、构造方式与必须检查的布局/容量/梯度项。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-156-MOE_DIST_CONSTRAINTS",
+      "title": "MoE host 编排分布式算子约束（M1）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/moe_dist_constraints.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter",
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "L1.3 容量要有证明，溢出必须报错",
+        "`capacity_factor` 对宽 world 要单独放大；溢出时**抛错并打印实际/上限**，不得静默截断或丢弃尾行。"
+      ],
+      "principle_summary": "通信由 host 集合调用编排、本地计算按 expert 起 kernel 的 MoE/EP 算子的强制约束：拓扑来源、对称计数重建、容量证明、缓冲区生命周期、通信计算边界、执行顺序与逐 rank 精度判据。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-157-MOE_DIST_WRITING_CLASSIFICAT",
+      "title": "MoE 分布式/融合算子写法分类（定 category 的路由索引）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/moe_dist_writing_classification.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "task_duration_us <= 12.0 && block_dim > 16",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "LAUNCH_TAX_BOUND",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "Falsified if S2 interleaved ABBA latency regresses or UB > 85% capacity."
+      ],
+      "principle_summary": "MoE、EP、MC2 与带 `_dist.json` 任务的唯一分类入口：按「通信与计算由谁编排、kernel 如何组织」分为 host 编排、融合单 kernel、整步反向三类，给出判别顺序、叠加约束卡与生成形态要求。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-158-MOE_FUSED_CONSTRAINTS",
+      "title": "MoE 融合单 kernel 约束（M2）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/moe_fused_constraints.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "禁止裸读 peer 内存、裸写 signal，或只 wait 不 consume。",
+        "`BM*BN` 超过 `128*256` 的配置必须同时置 `no-l0c` 多 buffer 限制；否则 L0C 溢出。"
+      ],
+      "principle_summary": "前向融合单 kernel 形态的强制约束：每方向一次 launch、核内显式同步、lane 0 发布、fence+signal+token 可见性链、phase 串行、L0C tile 预算、launch options 与编译稳定性。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-159-MOE_GRADIENT_CONSTRAINTS",
+      "title": "MoE 反向梯度约束（精度链、确定性归约、routing 梯度）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/moe_gradient_constraints.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "norm_quant",
+          "routing_scatter",
+          "sort_select",
+          "elementwise"
+        ],
+        "shape_predicates": [],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "nk > 1 || launch_overhead_ratio > 0.30"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "MULTI_KERNEL_CHAIN"
+        ]
+      },
+      "canonical_transforms": [
+        "FP32AccumWelfordGuard"
+      ],
+      "falsification_boundary": [
+        "反向使用的 workspace 必须校验 stream id；跨 stream 借用时放弃复用并重分配。"
+      ],
+      "principle_summary": "MoE 整步反向的强制约束：每个梯度的 producer→transport→accumulator→output dtype 链、partial 与最终累加用 FP32、routing 梯度 FP32 无损输出与 BF16 位拆分、按 descriptor 序的确定性归约、dropless 与单次飞行缓冲前提。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "Upcast BF16/FP16 -> FP32 T.alloc_ub accumulator + Welford/TwoSum norm guard",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "x.to(tl.float32) + tl.zeros(..., dtype=tl.float32) accumulator",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FP32AccumWelfordGuard"
+          ],
+          "code_snippet": "arith.extf bf16/f16 -> f32 + --enable-deterministic-computing=true",
+          "compiler_flags": [
+            "--enable-auto-multi-buffer=true",
+            "--enable-hivm-graph-sync-solver=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 3.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.7778,
+        "expected_gain_range_pct": [
+          5.0,
+          22.0
+        ],
+        "evidence_ops": []
+      }
+    },
+    {
+      "atom_id": "KIR-CB-160-MOE_GROUPED_GEMM_CONSTRAINTS",
+      "title": "MoE grouped GEMM 约束（tile 预算、专家映射、wgrad 分块）",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "cannbot_knowledge",
+        "category_path": "cannbot/ops/triton/guides/constraints/moe_grouped_gemm_constraints.md",
+        "doc_type": "Guide",
+        "aliases": []
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv",
+          "reduction",
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "row_bytes % 32 != 0 || tail_elems > 0"
+        ],
+        "platforms": [
+          "950",
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "mte2_ratio > 0.50 || mte3_ratio > 0.45",
+          "aic_mac_ratio < 0.25 || mte1_wait_ratio > 0.20",
+          "aiv_vec_total_cflt_ratio > 0.05 || core_imbalance_ratio > 0.15"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "CUBE_OFFLOAD_CANDIDATE",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TiledVectorPipelineOpt"
+      ],
+      "falsification_boundary": [
+        "激活阶段按 FC1 的行分组进行；若激活改变行宽（`2F→F`），只改 `BN`/列索引，不改 `BM`。"
+      ],
+      "principle_summary": "MoE 中 FC1/FC2 与权重梯度的 grouped GEMM 强制约束：L0A/L0B/L0C 分账、expert→tile 映射、tile 表与路由表解耦、FC1 与 combine 的 BM 对齐、wgrad 分块与跨 rank 写所有权。",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "T.Pipelined(num_stages=2) + aligned T.alloc_ub",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "@triton.autotune aligned BLOCK_SIZE + num_stages=2",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TiledVectorPipelineOpt"
+          ],
+          "code_snippet": "--enable-auto-multi-buffer=true --hivm-auto-blockify-loop",
           "compiler_flags": [
             "--enable-auto-multi-buffer=true",
             "--enable-hivm-graph-sync-solver=true"

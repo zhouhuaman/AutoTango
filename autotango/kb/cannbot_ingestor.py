@@ -259,6 +259,7 @@ class CANNbotKnowledgeIngestor:
             rel = file_path.resolve().relative_to(self.repo_root.resolve()).as_posix()
         except ValueError:
             rel = file_path.name
+        rel = rel.replace("refs_ops/cannbot-knowledge/knowledge/", "cannbot/")
         rel = rel.replace("refs/cannbot-knowledge/knowledge/", "cannbot/")
         rel = rel.replace(".claude/skills/", "skills/")
         return sanitize_text(rel, repo_root=self.repo_root)
@@ -296,7 +297,9 @@ class CANNbotKnowledgeIngestor:
             for rel_sk in target_skills:
                 _add(skills_root / rel_sk, "cannbot_skill")
 
-        cb_root = self.repo_root / "refs" / "cannbot-knowledge" / "knowledge"
+        cb_root = self.repo_root / "refs_ops" / "cannbot-knowledge" / "knowledge"
+        if not cb_root.is_dir():
+            cb_root = self.repo_root / "refs" / "cannbot-knowledge" / "knowledge"
         if cb_root.is_dir():
             # 2. Priority AscendC performance/accuracy/dispatch playbooks
             perf_dir = cb_root / "contrib" / "ascendc" / "runbooks" / "performance"
@@ -326,14 +329,19 @@ class CANNbotKnowledgeIngestor:
                         for p in sorted(sd.glob("*.md"))[:12]:
                             _add(p, "cannbot_knowledge")
 
-            # 5. TileLang / AscendC / Shared guides in cannbot-knowledge
+            # 5. TileLang / AscendC / Triton-Ascend 950 / MoE / Shared guides & runbooks in cannbot-knowledge
             for sub_glob in (
                 "ops/tilelang/guides/**/*.md",
                 "ops/tilelang/optimizations/**/*.md",
+                "ops/triton/runbooks/performance/*.md",
+                "ops/triton/guides/operator_playbooks/*.md",
+                "ops/triton/guides/constraints/*moe*.md",
+                "ops/triton/optimizations/techniques/*.md",
+                "ops/triton/guides/triton_ascend/simt_compile_mode_950.md",
                 "ops/ascendc/optimizations/**/*.md",
                 "ops/shared/guides/*.md",
             ):
-                for p in sorted(cb_root.glob(sub_glob))[:8]:
+                for p in sorted(cb_root.glob(sub_glob))[:12]:
                     _add(p, "cannbot_knowledge")
 
             # 6. Fill remaining quota with additional AscendC P-playbooks
