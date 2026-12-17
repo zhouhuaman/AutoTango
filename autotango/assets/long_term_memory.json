@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 194,
-  "total_learned_antipatterns": 160,
+  "total_proven_trajectories": 196,
+  "total_learned_antipatterns": 163,
   "archetype_trajectory_counts": {
-    "routing_scatter": 34,
+    "routing_scatter": 36,
     "matmul_conv": 36,
     "sort_select": 14,
     "norm_quant": 23,
@@ -4089,6 +4089,60 @@
       ],
       "speedup_pct": 2.61,
       "timestamp": "2026-12-17T17:59:45Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_c462c40c4f",
+      "archetype": "routing_scatter",
+      "source_op": "CategoricalEmbeddingBag",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 12.28,
+      "timestamp": "2026-12-17T18:55:33Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_1720ff84d1",
+      "archetype": "routing_scatter",
+      "source_op": "CategoricalEmbeddingBag",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 11.52,
+      "timestamp": "2026-12-17T19:44:31Z"
     }
   ],
   "learned_antipatterns": [
@@ -5691,6 +5745,36 @@
       "forbidden_signature": "Softmax:ablated_route",
       "diagnostic_reason": "### ❌ 已证伪负收益轴（导致 `-1.5209`，下轮严禁复用）",
       "timestamp": "2026-12-17T18:41:47Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_74ff4c5b61",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "**其他已证伪轴（下轮禁止重复）**：",
+      "timestamp": "2026-12-17T19:25:22Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2a36932651",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LactTttChunk:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=LactTttChunk | tl_used=True | 20/20 得分=70.9190（保留），候选 20/20=70.7718 | AB Δ=+0.0000（留仓），试验差值=-0.1472 | z",
+      "timestamp": "2026-12-17T19:27:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6a0d3c3b72",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Transpose:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Transpose | worker=worker-03 | tl_used=True | official=20/20 得分=55.1287 (base=57.9540) | AB Δ=-2.8253 | zip=official/zips/Tra",
+      "timestamp": "2026-12-17T19:34:55Z"
     }
   ]
 }
