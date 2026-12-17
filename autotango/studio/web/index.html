@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AutoTango v3.0 Studio · 昇腾算子自演进工作台</title>
+  <script src="/i18n.js" defer></script>
+  <script src="/orbit.js" defer></script>
   <style>
     :root {
       --bg: #070b14;
@@ -261,6 +263,84 @@
     }
     .op-link { cursor: pointer; transition: color 0.15s; }
     .op-link:hover { color: var(--cyan); text-decoration: underline; }
+
+    /* Native Embedded 3D Orbital Star-Map Hero */
+    :root {
+      --teal: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --ink-1: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+      --surface-1: #0b1222;
+      --surface-2: #162138;
+      --hairline: rgba(148, 163, 184, 0.16);
+      --hairline-strong: rgba(56, 189, 248, 0.42);
+      --radius-m: 16px;
+      --radius-s: 10px;
+    }
+    .orbit-hero-wrap { margin-bottom: 18px; }
+    .orbit-view {
+      position: relative; padding: 14px 18px 16px; border: 1px solid rgba(56,189,248,0.24);
+      border-radius: var(--radius); overflow: hidden;
+      background:
+        radial-gradient(ellipse at 36% 46%, rgba(14, 74, 110, 0.36) 0, transparent 58%),
+        radial-gradient(ellipse at 78% 24%, rgba(124, 58, 237, 0.18) 0, transparent 40%),
+        #050a14;
+      box-shadow: 0 12px 36px rgba(2, 6, 23, 0.55);
+    }
+    .orbit-view::before, .orbit-view::after {
+      content: ""; position: absolute; width: 20px; height: 20px; pointer-events: none;
+      border-color: rgba(56, 189, 248, 0.65); border-style: solid; z-index: 3;
+    }
+    .orbit-view::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+    .orbit-view::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+    .orbit-view header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font: 11px var(--font-mono); color: var(--muted); margin-bottom: 6px;
+    }
+    .orbit-wordmark { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); }
+    .orbit-sync { color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .orbit-stage { position: relative; width: 100%; height: clamp(330px, 42vh, 450px); user-select: none; -webkit-user-select: none; contain: layout style paint; }
+    .orbit-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    .orbit-stage:has(canvas:active) { cursor: grabbing; }
+    .orbit-demo-badge { position: absolute; top: 8px; right: 8px; z-index: 160; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--warn); color: var(--warn); background: rgba(15,23,42,0.85); font: 600 10px var(--font-mono); letter-spacing: 0.12em; pointer-events: none; }
+    .orbit-demo-badge[hidden] { display: none; }
+    .orbit-nodes, .orbit-route-labels { position: absolute; inset: 0; pointer-events: none; }
+    .orbit-nodes button {
+      position: absolute; pointer-events: auto; width: max-content; min-height: 38px;
+      padding: 2px 9px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+      background: rgba(11, 18, 34, 0.68); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      border: 0; border-left: 2px solid var(--node-color, var(--cyan)); border-radius: 0 6px 6px 0;
+      color: var(--text); text-align: left; cursor: pointer;
+    }
+    .orbit-nodes button strong { font-size: 13px; font-weight: 650; white-space: nowrap; }
+    .orbit-nodes button small { font-size: 10px; color: var(--text-2); white-space: nowrap; }
+    .orbit-nodes button[aria-pressed="true"] { background: rgba(22, 33, 56, 0.92); box-shadow: 0 0 0 1px var(--hairline-strong); }
+    .orbit-route-labels span { position: absolute; transform: translate(-50%, -50%); font: 600 11px var(--font-mono); padding: 2px 6px; border-radius: 4px; background: rgba(11,18,34,0.8); color: var(--cyan); opacity: 0; transition: opacity 0.25s ease; }
+    .orbit-route-labels span.lit { opacity: 1; }
+    .orbit-route-labels span[data-route="receipt"] { color: var(--emerald); }
+    .orbit-route-labels span[data-route="consult"] { color: var(--amber); }
+    .orbit-toolbar { position: absolute; right: 6px; bottom: 6px; z-index: 150; display: flex; align-items: center; gap: 10px; }
+    .orbit-hint { margin: 0; font: 10px var(--font-mono); color: var(--muted); }
+    .orbit-tools { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: rgba(15,23,42,0.88); }
+    .orbit-tools button { border: 0; background: transparent; padding: 5px 10px; font-size: 11px; color: var(--text-2); cursor: pointer; }
+    .orbit-tools button:hover { background: rgba(56,189,248,0.16); color: #fff; }
+    .orbit-card { position: relative; margin-top: 12px; padding: 14px 36px 12px 14px; border-top: 1px solid var(--border); background: rgba(22,33,56,0.72); border-radius: var(--radius-sm); }
+    .orbit-card[hidden] { display: none; }
+    .orbit-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; font-size: 16px; background: transparent; border: 0; color: var(--muted); cursor: pointer; }
+    .orbit-card-heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .orbit-card-heading h2 { margin: 0; font-size: 15px; }
+    .orbit-card dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+    .orbit-card dt { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .orbit-card dd { margin: 0; font: 600 17px var(--font-mono); }
+    .orbit-sats h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .orbit-sats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .orbit-sats li { font: 11px var(--font-mono); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: rgba(11,18,34,0.8); }
+    .orbit-events { margin-top: 10px; border-top: 1px solid var(--border); font-size: 12px; }
+    .orbit-events summary { padding: 8px 0 4px; cursor: pointer; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; }
+    .orbit-events ol { list-style: none; margin: 6px 0 0; padding: 0; max-height: 160px; overflow: auto; }
+    .orbit-events li { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 12px; }
   </style>
 </head>
 <body>
@@ -374,6 +454,21 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Row 1.5: AutoTango 3D Orbital Star-Map Hero -->
+    <section class="orbit-hero-wrap" id="orbit-hero-wrap" style="display:none;">
+      <div class="sec-head">
+        <div class="sec-title">
+          <span>🌌 AutoTango 3D 协同星图</span>
+          <span class="sec-badge">实时异构轨道 · 卫星同步</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="sync-meta">拖拽旋转视角 · 滚轮缩放 · 点击行星查看轨道详情</span>
+          <a class="nav-btn" href="/orbit" target="_blank" style="padding:4px 10px;">⛶ 独立大屏</a>
+        </div>
+      </div>
+      <div id="at-orbit-host"></div>
     </section>
 
     <!-- Row 2: Active Worker Cards + Per-Worker AutoTango Usage -->
@@ -1029,6 +1124,37 @@
         console.error("AutoTango Studio refresh error:", err);
       }
     }
+
+    let orbitScene = null;
+    async function initOrbitHero() {
+      const wrap = document.getElementById("orbit-hero-wrap");
+      const host = document.getElementById("at-orbit-host");
+      if (!wrap || !host || !window.TriBodyOrbit || !window.TriBodyI18n) return;
+      wrap.style.display = "block";
+      orbitScene = window.TriBodyOrbit.mount(host, { standalone: false });
+      const wm = host.querySelector(".orbit-wordmark");
+      if (wm) wm.textContent = "AUTOTANGO v3.0 · 3D COLLABORATION ORBIT";
+      await pollOrbit();
+      setInterval(pollOrbit, 5000);
+    }
+
+    async function pollOrbit() {
+      if (!orbitScene) return;
+      try {
+        const res = await fetch("/api/orbit", { cache: "no-store" });
+        if (!res.ok) return;
+        const orb = await res.json();
+        orbitScene.update(orb);
+        const wm = document.querySelector("#at-orbit-host .orbit-wordmark");
+        if (wm) wm.textContent = "AUTOTANGO v3.0 · 3D COLLABORATION ORBIT";
+      } catch {
+        // ignore transient network glitches
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initOrbitHero();
+    });
 
     refreshData();
     setInterval(refreshData, 15000);
