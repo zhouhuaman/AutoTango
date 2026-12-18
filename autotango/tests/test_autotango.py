@@ -1381,5 +1381,61 @@ class TestV31TangoHGRHybridGraphRetriever(unittest.TestCase):
             self.assertTrue(isinstance(parsed, (dict, list)))
 
 
+class TestBigJumpDiagnosticEngine(unittest.TestCase):
+    def test_clean_slate_and_hidden_cliff_classification_and_cli(self) -> None:
+        import zipfile
+        from autotango.eval.big_jump_diag import build_big_jump_prescription
+
+        with tempfile.TemporaryDirectory() as tmp:
+            z_valley = Path(tmp) / "Valley_tl_candidate.zip"
+            with zipfile.ZipFile(z_valley, "w") as zf:
+                big_code = "import tilelang\n" + "\n".join(
+                    f"@T.prim_func\ndef k_{i}():\n    pass\n" for i in range(25)
+                )
+                zf.writestr("cann_bench/valley.py", big_code)
+
+            p_valley = build_big_jump_prescription(
+                op_name="GridSampler3D",
+                archetype="stencil_vm",
+                zip_path=z_valley,
+                official_std=36.8,
+                official_hidden=34.8,
+                top1_std=59.0,
+                top1_hidden=54.2,
+            )
+            self.assertEqual(p_valley.mode, "CLEAN_SLATE_REWRITE")
+            self.assertEqual(p_valley.audit.prim_func_count, 25)
+            self.assertFalse(p_valley.audit.uses_pipeline)
+            self.assertEqual(p_valley.max_ssh_budget, 10)
+            md = p_valley.to_markdown()
+            self.assertIn("白板极简重写模式", md)
+
+            p_cliff = build_big_jump_prescription(
+                op_name="GroupedMatmulSwigluQuant",
+                archetype="matmul_conv",
+                zip_path=z_valley,
+                official_std=72.7,
+                official_hidden=49.9,
+                top1_std=79.8,
+                top1_hidden=65.9,
+            )
+            self.assertEqual(p_cliff.mode, "HIDDEN_CLIFF_REPAIR")
+            self.assertLess(p_cliff.hidden_cliff, -20.0)
+            self.assertIn("0.45*Std + 0.55*SynthHidden", p_cliff.to_markdown())
+
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cli_main([
+                    "big-jump-diag", "--op", "GridSampler3D",
+                    "--zip", str(z_valley),
+                    "--std", "36.8", "--hid", "34.8",
+                    "--top1-std", "59.0", "--top1-hid", "54.2",
+                    "--json",
+                ])
+            self.assertEqual(rc, 0)
+            parsed = json.loads(buf.getvalue())
+            self.assertEqual(parsed["mode"], "CLEAN_SLATE_REWRITE")
+
+
 if __name__ == "__main__":
     unittest.main()

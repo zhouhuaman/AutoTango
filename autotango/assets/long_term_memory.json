@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 203,
-  "total_learned_antipatterns": 170,
+  "total_proven_trajectories": 205,
+  "total_learned_antipatterns": 171,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 38,
     "sort_select": 15,
     "norm_quant": 23,
-    "elementwise": 15,
+    "elementwise": 16,
     "reduction": 16,
-    "attention": 43,
+    "attention": 44,
     "stencil_vm": 12,
     "gather_scatter": 1,
     "scan": 1,
@@ -4299,6 +4299,58 @@
       ],
       "speedup_pct": 4.5,
       "timestamp": "2026-12-17T22:08:29Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_a99b8a1894",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBHistogramRadixBucket(256)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.26,
+      "timestamp": "2026-12-17T22:46:53Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_3528af8c3c",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.32,
+      "timestamp": "2026-12-18T01:07:54Z"
     }
   ],
   "learned_antipatterns": [
@@ -6001,6 +6053,16 @@
       "forbidden_signature": "Q4_0DequantMatmul:ablated_route",
       "diagnostic_reason": "**【已证伪】**：(1) 向量核扩核至 `grid=48/64`（`c01/c04/c05/c08/c20` 触发多核派发悬崖倒退 16%–45%）；(2) `fast_1x4`/`fast_2x4`（`MR=4` 降并行或增加寄存器压力均慢于 `MR=2`）；(3) `pack96`（`vsel",
       "timestamp": "2026-12-17T20:52:31Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_aa217e9b65",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Softmax:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Softmax | model=gpt-6.3-astra | tl_used=True | 20/20 PASS | score=63.1905 (incumbent=63.2179) | AB Δ=-0.0274 | zip=official/z",
+      "timestamp": "2026-12-17T22:19:35Z"
     }
   ]
 }

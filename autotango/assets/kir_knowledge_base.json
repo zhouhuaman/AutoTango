@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 504,
+  "total_atoms": 505,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 157
+    "rsi_crystallized": 158
   },
   "atoms": [
     {
@@ -102,14 +102,14 @@
         }
       },
       "posterior": {
-        "alpha": 88.4,
+        "alpha": 91.4,
         "beta": 19.3,
-        "wins": 111,
-        "trials": 131,
-        "win_rate": 0.8208,
+        "wins": 114,
+        "trials": 134,
+        "win_rate": 0.8257,
         "expected_gain_range_pct": [
           0.5,
-          11.84
+          8.63
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 103.85,
+        "alpha": 104.85,
         "beta": 54.3,
-        "wins": 132,
-        "trials": 187,
-        "win_rate": 0.6567,
+        "wins": 133,
+        "trials": 188,
+        "win_rate": 0.6588,
         "expected_gain_range_pct": [
           1.47,
-          9.38
+          8.44
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 228.15,
-        "beta": 139.95,
-        "wins": 246,
-        "trials": 383,
-        "win_rate": 0.6198,
+        "alpha": 231.15,
+        "beta": 141.95,
+        "wins": 249,
+        "trials": 388,
+        "win_rate": 0.6195,
         "expected_gain_range_pct": [
           0.5,
-          9.6
+          7.0
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1063,14 +1063,14 @@
         }
       },
       "posterior": {
-        "alpha": 41.65,
+        "alpha": 42.65,
         "beta": 18.35,
-        "wins": 46,
-        "trials": 64,
-        "win_rate": 0.6942,
+        "wins": 47,
+        "trials": 65,
+        "win_rate": 0.6992,
         "expected_gain_range_pct": [
           1.47,
-          20.6
+          18.54
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1174,14 +1174,14 @@
         }
       },
       "posterior": {
-        "alpha": 60.2,
+        "alpha": 62.2,
         "beta": 25.15,
-        "wins": 70,
-        "trials": 95,
-        "win_rate": 0.7053,
+        "wins": 72,
+        "trials": 97,
+        "win_rate": 0.7121,
         "expected_gain_range_pct": [
           0.5,
-          11.52
+          9.33
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1635,14 +1635,14 @@
         }
       },
       "posterior": {
-        "alpha": 131.55,
+        "alpha": 133.55,
         "beta": 59.6,
-        "wins": 123,
-        "trials": 180,
-        "win_rate": 0.6882,
+        "wins": 125,
+        "trials": 182,
+        "win_rate": 0.6914,
         "expected_gain_range_pct": [
           0.5,
-          6.84
+          5.54
         ],
         "evidence_ops": [
           "Gcd",
@@ -2012,14 +2012,14 @@
         }
       },
       "posterior": {
-        "alpha": 285.2,
-        "beta": 181.6,
-        "wins": 281,
-        "trials": 458,
-        "win_rate": 0.611,
+        "alpha": 290.2,
+        "beta": 183.6,
+        "wins": 286,
+        "trials": 465,
+        "win_rate": 0.6125,
         "expected_gain_range_pct": [
           0.0,
-          8.64
+          5.1
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -2078,7 +2078,8 @@
           "EmbeddingHashTableLookupOrInsert",
           "AggregateHidden",
           "Cummin",
-          "FusedCausalConv1d"
+          "FusedCausalConv1d",
+          "Transpose"
         ]
       }
     },
@@ -19161,20 +19162,21 @@
         }
       },
       "posterior": {
-        "alpha": 5.2,
+        "alpha": 6.2,
         "beta": 3.0,
-        "wins": 4,
-        "trials": 6,
-        "win_rate": 0.6341,
+        "wins": 5,
+        "trials": 7,
+        "win_rate": 0.6739,
         "expected_gain_range_pct": [
-          1.83,
-          43.2
+          1.58,
+          38.88
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant",
           "RmsNorm",
           "SwiGlu",
-          "Softmax"
+          "Softmax",
+          "SparseFlashAttention"
         ]
       }
     },
@@ -19260,14 +19262,14 @@
         }
       },
       "posterior": {
-        "alpha": 17.4,
-        "beta": 8.0,
-        "wins": 15,
-        "trials": 22,
-        "win_rate": 0.685,
+        "alpha": 18.4,
+        "beta": 10.0,
+        "wins": 16,
+        "trials": 25,
+        "win_rate": 0.6479,
         "expected_gain_range_pct": [
           0.5,
-          13.55
+          12.2
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -46484,6 +46486,99 @@
         ],
         "evidence_ops": [
           "MLA"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-52A7E139",
+      "title": "Worker Battle-Proven `SparseFlashAttention` Pattern: OutputL2NormalFVPairing + FastHardwareReciprocalDivFTZ + SubWaveDynamicGrid(1..8)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/SparseFlashAttention/KIR-RSI-WKR-52A7E139",
+        "target_ops": [
+          "SparseFlashAttention"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from SparseFlashAttention worker KEEP (AB delta=+0.57 pts, gain=+5.0%): OutputL2NormalFVPairing, FastHardwareReciprocalDivFTZ, SubWaveDynamicGrid(1..8), SingleLaunchDAGFusion.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FastHardwareReciprocalDivFTZ",
+            "SubWaveDynamicGrid(1..8)"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: OutputL2NormalFVPairing + FastHardwareReciprocalDivFTZ + SubWaveDynamicGrid(1..8)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FastHardwareReciprocalDivFTZ",
+            "SubWaveDynamicGrid(1..8)"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: OutputL2NormalFVPairing + FastHardwareReciprocalDivFTZ + SubWaveDynamicGrid(1..8)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FastHardwareReciprocalDivFTZ",
+            "SubWaveDynamicGrid(1..8)"
+          ],
+          "code_snippet": "Battle-proven on SparseFlashAttention: OutputL2NormalFVPairing + FastHardwareReciprocalDivFTZ + SubWaveDynamicGrid(1..8)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "SparseFlashAttention"
         ]
       }
     }

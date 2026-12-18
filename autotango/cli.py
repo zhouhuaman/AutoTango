@@ -905,6 +905,76 @@ def cmd_studio(args: argparse.Namespace) -> int:
     return launch_studio_server(host=args.host, port=args.port)
 
 
+def cmd_big_jump_diag(args: argparse.Namespace) -> int:
+    import os
+    from autotango.eval.big_jump_diag import build_big_jump_prescription
+
+    op = args.op
+    root = Path(os.getcwd())
+    zip_path = Path(args.zip) if getattr(args, "zip", "") else (root / "official" / "zips" / f"{op}_tl_candidate.zip")
+    op_dir = root / "ops" / op
+    arch = infer_operator_archetype(op)
+
+    ostd = float(getattr(args, "std", 0.0) or 0.0)
+    ohid = float(getattr(args, "hid", 0.0) or 0.0)
+    tstd = float(getattr(args, "top1_std", 0.0) or 0.0)
+    thid = float(getattr(args, "top1_hid", 0.0) or 0.0)
+
+    # Auto-enrich from local Studio telemetry when scores are omitted
+    if ostd == 0.0 and tstd == 0.0:
+        try:
+            import urllib.request
+            with urllib.request.urlopen("http://127.0.0.1:8765/api/autotango/studio", timeout=2.5) as resp:
+                snap = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            for c in snap.get("operator_curves") or []:
+                if c.get("op_name") == op:
+                    ostd = float(c.get("official_std") or 0.0)
+                    ohid = float(c.get("official_hidden") or 0.0)
+                    tstd = float(c.get("top1_std") or 0.0)
+                    thid = float(c.get("top1_hidden") or 0.0)
+                    arch = str(c.get("archetype") or arch)
+                    break
+        except Exception:
+            pass
+
+    presc = build_big_jump_prescription(
+        op_name=op,
+        archetype=arch,
+        zip_path=zip_path,
+        op_dir=op_dir,
+        official_std=ostd,
+        official_hidden=ohid,
+        top1_std=tstd,
+        top1_hidden=thid,
+        force_mode=getattr(args, "mode", None) or None,
+    )
+    md = presc.to_markdown()
+    if getattr(args, "write", False):
+        op_dir.mkdir(parents=True, exist_ok=True)
+        (op_dir / "BIG_JUMP_DIAG.md").write_text(md, encoding="utf-8")
+    if getattr(args, "json", False):
+        out = {
+            "op_name": presc.op_name,
+            "mode": presc.mode,
+            "std_gap": presc.std_gap,
+            "hid_gap": presc.hid_gap,
+            "hidden_cliff": presc.hidden_cliff,
+            "target_jump_pts": presc.target_jump_pts,
+            "max_ssh_budget": presc.max_ssh_budget,
+            "total_lines": presc.audit.total_lines,
+            "prim_func_count": presc.audit.prim_func_count,
+            "uses_pipeline": presc.audit.uses_pipeline,
+            "uses_gemm": presc.audit.uses_gemm,
+            "uses_simdvf": presc.audit.uses_simdvf,
+            "has_torch_npu_fallback": presc.audit.has_torch_npu_fallback,
+            "bottlenecks": presc.bottlenecks,
+        }
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(md)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="autotango",
@@ -1066,6 +1136,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.add_argument("--host", default="127.0.0.1")
     p_st.add_argument("--port", type=int, default=8765)
     p_st.set_defaults(func=cmd_studio)
+
+    p_bj = sub.add_parser(
+        "big-jump-diag",
+        help="Run Roofline + Bloat Audit + Synthetic-Hidden Big-Jump prescription for an operator",
+    )
+    p_bj.add_argument("--op", required=True, help="Operator name")
+    p_bj.add_argument("--zip", default="", help="Optional candidate zip path")
+    p_bj.add_argument("--mode", default="", choices=["", "CLEAN_SLATE_REWRITE", "HIDDEN_CLIFF_REPAIR", "BIG_JUMP_PARADIGM"])
+    p_bj.add_argument("--std", type=float, default=0.0)
+    p_bj.add_argument("--hid", type=float, default=0.0)
+    p_bj.add_argument("--top1-std", type=float, default=0.0)
+    p_bj.add_argument("--top1-hid", type=float, default=0.0)
+    p_bj.add_argument("--write", action="store_true", help="Write prescription to ops/<op>/BIG_JUMP_DIAG.md")
+    p_bj.add_argument("--json", action="store_true")
+    p_bj.set_defaults(func=cmd_big_jump_diag)
 
     return parser
 
