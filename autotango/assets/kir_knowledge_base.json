@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 510,
+  "total_atoms": 511,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 163
+    "rsi_crystallized": 164
   },
   "atoms": [
     {
@@ -102,14 +102,14 @@
         }
       },
       "posterior": {
-        "alpha": 92.4,
-        "beta": 20.3,
-        "wins": 115,
-        "trials": 136,
-        "win_rate": 0.8199,
+        "alpha": 93.4,
+        "beta": 21.3,
+        "wins": 116,
+        "trials": 138,
+        "win_rate": 0.8143,
         "expected_gain_range_pct": [
           0.5,
-          7.77
+          6.99
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 109.15,
+        "alpha": 111.15,
         "beta": 56.3,
-        "wins": 137,
-        "trials": 194,
-        "win_rate": 0.6597,
+        "wins": 139,
+        "trials": 196,
+        "win_rate": 0.6638,
         "expected_gain_range_pct": [
           0.5,
-          23.61
+          19.12
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -532,10 +532,10 @@
       },
       "posterior": {
         "alpha": 239.75,
-        "beta": 152.95,
+        "beta": 156.95,
         "wins": 257,
-        "trials": 407,
-        "win_rate": 0.6105,
+        "trials": 411,
+        "win_rate": 0.6044,
         "expected_gain_range_pct": [
           0.5,
           33.43
@@ -816,10 +816,10 @@
       },
       "posterior": {
         "alpha": 128.15,
-        "beta": 96.9,
+        "beta": 99.9,
         "wins": 151,
-        "trials": 247,
-        "win_rate": 0.5694,
+        "trials": 250,
+        "win_rate": 0.5619,
         "expected_gain_range_pct": [
           1.09,
           9.6
@@ -1174,14 +1174,14 @@
         }
       },
       "posterior": {
-        "alpha": 63.5,
+        "alpha": 64.5,
         "beta": 26.15,
-        "wins": 73,
-        "trials": 99,
-        "win_rate": 0.7083,
+        "wins": 74,
+        "trials": 100,
+        "win_rate": 0.7115,
         "expected_gain_range_pct": [
           0.5,
-          23.61
+          21.25
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1636,10 +1636,10 @@
       },
       "posterior": {
         "alpha": 135.55,
-        "beta": 63.6,
+        "beta": 65.6,
         "wins": 127,
-        "trials": 188,
-        "win_rate": 0.6806,
+        "trials": 190,
+        "win_rate": 0.6739,
         "expected_gain_range_pct": [
           0.5,
           4.49
@@ -2012,14 +2012,14 @@
         }
       },
       "posterior": {
-        "alpha": 298.5,
-        "beta": 199.6,
-        "wins": 294,
-        "trials": 489,
-        "win_rate": 0.5993,
+        "alpha": 300.5,
+        "beta": 204.6,
+        "wins": 296,
+        "trials": 496,
+        "win_rate": 0.5949,
         "expected_gain_range_pct": [
           0.0,
-          23.61
+          19.12
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19164,21 +19164,22 @@
         }
       },
       "posterior": {
-        "alpha": 7.2,
+        "alpha": 8.2,
         "beta": 3.0,
-        "wins": 6,
-        "trials": 8,
-        "win_rate": 0.7059,
+        "wins": 7,
+        "trials": 9,
+        "win_rate": 0.7321,
         "expected_gain_range_pct": [
-          1.58,
-          34.99
+          0.62,
+          31.49
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant",
           "RmsNorm",
           "SwiGlu",
           "Softmax",
-          "SparseFlashAttention"
+          "SparseFlashAttention",
+          "Gcd"
         ]
       }
     },
@@ -19265,10 +19266,10 @@
       },
       "posterior": {
         "alpha": 23.7,
-        "beta": 14.0,
+        "beta": 16.0,
         "wins": 21,
-        "trials": 34,
-        "win_rate": 0.6286,
+        "trials": 36,
+        "win_rate": 0.597,
         "expected_gain_range_pct": [
           0.5,
           23.61
@@ -47020,6 +47021,93 @@
         ],
         "evidence_ops": [
           "Gcd"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-8D098A94",
+      "title": "Worker Battle-Proven `GridSampler3D` Pattern: SingleLaunchDAGFusion + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GridSampler3D/KIR-RSI-WKR-8D098A94",
+        "target_ops": [
+          "GridSampler3D"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "SingleLaunchDAGFusion",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from GridSampler3D worker KEEP (AB delta=+1.57 pts, gain=+6.3%): SingleLaunchDAGFusion, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GridSampler3D: SingleLaunchDAGFusion + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GridSampler3D: SingleLaunchDAGFusion + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GridSampler3D: SingleLaunchDAGFusion + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.4,
+          7.85
+        ],
+        "evidence_ops": [
+          "GridSampler3D"
         ]
       }
     }
