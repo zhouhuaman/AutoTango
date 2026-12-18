@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 206,
-  "total_learned_antipatterns": 171,
+  "total_proven_trajectories": 207,
+  "total_learned_antipatterns": 172,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 38,
+    "matmul_conv": 39,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 16,
@@ -4377,6 +4377,24 @@
       ],
       "speedup_pct": 3.15,
       "timestamp": "2026-12-18T02:25:23Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_70a73dfc45",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmulSwigluQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 56.6,
+      "timestamp": "2026-12-18T03:36:59Z"
     }
   ],
   "learned_antipatterns": [
@@ -6089,6 +6107,16 @@
       "forbidden_signature": "Softmax:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=Softmax | model=gpt-6.3-astra | tl_used=True | 20/20 PASS | score=63.1905 (incumbent=63.2179) | AB Δ=-0.0274 | zip=official/z",
       "timestamp": "2026-12-17T22:19:35Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_b291ef969f",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GQA:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=GQA | tl_used=True | 20/20 得分=64.2634（旧包 64.4434） | AB Δ=-0.1800 | zip=official/zips/GQA_tl_candidate.z",
+      "timestamp": "2026-12-18T02:49:44Z"
     }
   ]
 }
