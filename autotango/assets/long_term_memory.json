@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 205,
+  "total_proven_trajectories": 206,
   "total_learned_antipatterns": 171,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
@@ -9,7 +9,7 @@
     "norm_quant": 23,
     "elementwise": 16,
     "reduction": 16,
-    "attention": 44,
+    "attention": 45,
     "stencil_vm": 12,
     "gather_scatter": 1,
     "scan": 1,
@@ -4351,6 +4351,32 @@
       ],
       "speedup_pct": 1.32,
       "timestamp": "2026-12-18T01:07:54Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_661cd7ff60",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.15,
+      "timestamp": "2026-12-18T02:25:23Z"
     }
   ],
   "learned_antipatterns": [
