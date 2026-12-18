@@ -413,7 +413,21 @@ class TangoASIR:
         if self.cv_schedule.reorder_pairs:
             attrs.append("tango.reorder")
         if include_buffers and self.residency_plan:
-            buf_entries = [f'"{b.space}:{b.slots}"' for b in self.residency_plan if b.space in ("L1", "L0C", "UB")]
+            role_map = {"L1": "l1_load", "L0C": "l0c", "UB": "ub_load"}
+            elem_map = {1: "f8E4M3FN", 2: "f16", 4: "f32"}
+            buf_entries: List[str] = []
+            for b in self.residency_plan:
+                if b.space not in role_map:
+                    continue
+                role = "ub_store" if (b.space == "UB" and "store" in b.role.lower()) else role_map[b.space]
+                elem_ty = elem_map.get(b.elem_bytes, "f32")
+                elems = 1
+                for d in b.shape:
+                    elems *= max(1, d)
+                depth = max(1, min(4, int(b.slots)))
+                buf_entries.append(
+                    f'{{role = "{role}", element = {elem_ty}, elements = {elems} : i64, depth = {depth} : i64}}'
+                )
             if buf_entries:
                 attrs.append(f'tango.buffers = [{", ".join(buf_entries)}]')
         return f"module {{ module @{entry_name} attributes {{ {', '.join(attrs)} }} {{}} }}\n"

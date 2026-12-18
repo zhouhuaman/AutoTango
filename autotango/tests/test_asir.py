@@ -93,6 +93,16 @@ class TestTangoASIR(unittest.TestCase):
         self.assertIn("tango.structural", mlir)
         self.assertIn("tango.reassociate", mlir)
 
+        mlir_bufs = fwd.to_driver_schedule_mlir(
+            entry_name="main", structural=True, reassociate=True, include_buffers=True
+        )
+        self.assertIn('tango.buffers = [', mlir_bufs)
+        self.assertIn('role = "l1_load"', mlir_bufs)
+        self.assertIn('role = "l0c"', mlir_bufs)
+        self.assertIn('role = "ub_load"', mlir_bufs)
+        self.assertIn('elements = 16384 : i64', mlir_bufs)
+        self.assertIn('depth = 2 : i64', mlir_bufs)
+
         sample_report = {
             "address_high_water_bytes": {"L0C": 262144, "L1": 294912, "UB": 246528},
             "cost": {"resource_ii_estimate_ns": 1490, "score": 2049, "model_errors": 0},

@@ -121,4 +121,17 @@ python3 -m unittest discover -s autotango/tests -v
 | `autotriton_v6_kkb` & `rsi_crystallized` (25+ 条) | `AutoTriton_v6` + 60 算子实战 + 在线 Worker 自演进结晶 | 20 条基础基因 + 每次调优实战自动结晶并持续增长的 `KIR-RSI-*` 新生知识原子 |
 | `ascend_history_fa` (75 条) | 历史昇腾 FlashAttention 方案/代码蒸馏（910A TIK FA v1/v2、TiledSelfAttention、TurboAttention/Short/Long、GradTurboAttention、Vector→Cube 代数、EXP 精度分层、FP8 FlashAttention 与 AscendNPU-IR 编译器调优） | 11 大知识组：FracNZ/UB 预算 Tiling、Q-Outer UB 常驻、Next-K 预取、Cube 单矩阵行归约、GQA 合轴与分块 Sync、L2 空间换时间、Backward 反读改写/原子累加、FP8 分块反量化与 dS 标量量化、AscendNPU-IR multibuffer/sync_solver/compile_hint 调优表 |
 
+---
+
+## 四、与 `Tango-ASIR` 编译器底座协同（AscendNPU-IR / 950DT）
+
+`AutoTango` 与配套编译器仓 [**Tango-ASIR**](https://gitcode.com/zhou_huaman/Tango-ASIR)（基于 `AscendNPU-IR master@09a80f8` 扩展构建）构成 **CAKE 编译器–Agent 内外双环协同演进** 闭环，支持在 **不修改上层 Triton Python 算子源码** 的前提下，直接将知识库优化策略注入 `bishengir-compile`：
+
+- **双向 IR 映射（`autotango/evolution/asir.py`）**：
+  - `TangoASIR`（5-Tuple 强类型调度基因组）↔ `Tango-KIR`（`apply_kir_atom_to_asir()`），已结晶 950DT 实证原子 `KIR-RSI-ASIR-950DT-STRUCTURAL-SKEW-TCB` 与 `KIR-RSI-ASIR-950DT-FP8-SCALE-REASSOC-VF-ALLOP`；
+  - `PreBoardASIRVerifier` 提供本地毫秒级 C310 容量/无环预筛；`to_driver_schedule_mlir()` 导出与 `bishengir-compile --agent-schedule-file` 严格对齐的 `module @main { tango.* }` 调度；
+  - `parse_compiler_schedule_report()` 直接回流编译器 `--agent-schedule-report` 的 8-Gate 门禁与 FP8 `MSCostModel` JSON；
+  - `AscendNPUIRAdapter.project_asir()`（`autotango/kb/adapters/ascend_npu_ir_adapter.py`）一键投影 MLIR 调度与编译参数。
+- **950DT FP8 FlashAttention 真机验证**：在 `Ascend950DT_9582`（32 AIC / 64 AIV）上零改动优化上游 `fa_forward_fp8.py` / `fa_backward_fp8.py`，相比原版 Bundled 1.0 提速 **Forward 1.21×–1.42× / Backward 2.37×–2.55×（297.1 TFLOPS）**，相比同版无调度 Master 2.1 修复 Backward 896B UB 溢出并实现 **1.73×–1.81×** 纯增量加速（5/5 精度全检通过）。完整设计文档、使用指南与复现脚本见 [**Tango-ASIR**](https://gitcode.com/zhou_huaman/Tango-ASIR)。
+
 详细架构规范请参见 [ARCHITECTURE.md](./ARCHITECTURE.md)。
