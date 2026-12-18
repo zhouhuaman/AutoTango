@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 209,
-  "total_learned_antipatterns": 172,
+  "total_proven_trajectories": 211,
+  "total_learned_antipatterns": 176,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 40,
+    "matmul_conv": 41,
     "sort_select": 15,
     "norm_quant": 23,
-    "elementwise": 16,
+    "elementwise": 17,
     "reduction": 16,
     "attention": 45,
     "stencil_vm": 13,
@@ -4441,6 +4441,52 @@
       ],
       "speedup_pct": 2.25,
       "timestamp": "2026-12-18T04:39:26Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_415c4eceda",
+      "archetype": "matmul_conv",
+      "source_op": "QuantMatmul",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-18T04:44:59Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f8e984b79a",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 23.61,
+      "timestamp": "2026-12-18T09:04:49Z"
     }
   ],
   "learned_antipatterns": [
@@ -6163,6 +6209,46 @@
       "forbidden_signature": "GQA:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=GQA | tl_used=True | 20/20 得分=64.2634（旧包 64.4434） | AB Δ=-0.1800 | zip=official/zips/GQA_tl_candidate.z",
       "timestamp": "2026-12-18T02:49:44Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_bf1ba609d5",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ROIAlign:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=36.8267（旧包 20/20=37.9784） | AB Δ=-1.1517 | zip=official/zips/ROIAlign_tl_candidate.zip",
+      "timestamp": "2026-12-18T05:07:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_63930b1b21",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Conv2D | worker=worker-01 | tl_used=True | 20/20 得分=37.72 (18/20) | AB Δ=-10.4370 (vs 48.1570 保留原包) | SynthHidden=22/24 (det=",
+      "timestamp": "2026-12-18T05:33:37Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_74f0a4a7f5",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MLA:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=MLA | tl_used=True | 20/20 得分=57.080988 | AB Δ=-3.6975 | zip=official/zips/MLA_tl_candidate.zip",
+      "timestamp": "2026-12-18T06:03:09Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_080f850606",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Conv2D | model=gpt-6.3-astra | tl_used=True | 20/20 得分=46.9096 | AB Δ=-1.7088 | zip=official/zips/Conv2D_tl_candidate.zip（保留原",
+      "timestamp": "2026-12-18T06:49:47Z"
     }
   ]
 }
