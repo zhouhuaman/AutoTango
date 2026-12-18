@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 505,
+  "total_atoms": 506,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -46579,6 +46579,77 @@
         ],
         "evidence_ops": [
           "SparseFlashAttention"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-ASIR-950DT-C310-FIXPIPE-UB-VECV1-ALLOP",
+      "title": "Tango-ASIR v2: C310 L0C->UB FixPipe Scalar Materialization + VectorizeV1 + All-Op VF",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "target_ops": [
+          "FlashAttention",
+          "FlashAttentionScoreGradEnhance"
+        ],
+        "verified_device": "Ascend950DT_9582"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "dtype in {fp8_e4m3fn, fp8_e5m2}"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "scalar_mul_chain >= 2 || ms_cost_model_fp8_reject"
+        ],
+        "microscope_bottlenecks": [
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "TangoASIRFixpipeScalarMaterialize",
+        "C310FixpipeL0CToUBQuantScale",
+        "TangoASIRVectorizeV1WithAllOpVF"
+      ],
+      "falsification_boundary": [
+        "Verify elementwise allclose (fwd atol=rtol=2e-2, bwd f16 atol=rtol=5e-2) after scalar scale reassociation; keep guarded UB FixPipe fusion opt-in."
+      ],
+      "principle_summary": "On Ascend 950DT (Dav_C310), FP8 FlashAttention Forward is 90.85% AIV VF-bound. Materializing private 1-element scalar scale loads into pure memref.load enables guarded C310 L0C->UB FixPipe scalar-scale fusion (fixpipe_ub), which combined with vectorize_v1 and vf_fusion_mode=all-op inside Dialect/TangoASIR slashes AIV VF active time by 31.4% (789.27 -> 541.62 us in msprof), delivering 1.37x causal (197.4 TFLOPS) and 1.44x non-causal (240.8 TFLOPS) over unmarked 2.1.0 with 45/45 full-size accuracy PASS.",
+      "projections": {
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "tango.reassociate",
+            "MSCostModel::FP8",
+            "--vf-fusion-mode=all-op"
+          ],
+          "code_snippet": "module { module @main attributes { tango.pipeline = \"skew\", tango.structural, tango.reassociate } {} }",
+          "compiler_flags": [
+            "--vf-fusion-mode=all-op",
+            "--enable-lib-call-no-inline=false"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 5.6,
+        "beta": 1.0,
+        "wins": 4,
+        "trials": 4,
+        "win_rate": 0.8485,
+        "expected_gain_range_pct": [
+          9.0,
+          82.0
+        ],
+        "evidence_ops": [
+          "FP8FlashAttentionForward",
+          "FP8FlashAttentionBackward"
         ]
       }
     }

@@ -103,6 +103,22 @@ class TestTangoASIR(unittest.TestCase):
         self.assertIn('elements = 16384 : i64', mlir_bufs)
         self.assertIn('depth = 2 : i64', mlir_bufs)
 
+        plan_mlir = fwd.to_tango_plan_mlir(
+            entry_name="main",
+            structural=True,
+            reassociate=True,
+            fixpipe_ub=True,
+            vectorize_v1=True,
+            vf_fusion_mode="all-op",
+            include_buffers=True,
+        )
+        self.assertIn("tango.plan @main {", plan_mlir)
+        self.assertIn("pipeline = #tango.pipeline<skew>", plan_mlir)
+        self.assertIn("fixpipe_ub", plan_mlir)
+        self.assertIn("vectorize_v1", plan_mlir)
+        self.assertIn('vf_fusion_mode = "all-op"', plan_mlir)
+        self.assertIn('#tango.buffer_rule<role = "l1_load"', plan_mlir)
+
         sample_report = {
             "address_high_water_bytes": {"L0C": 262144, "L1": 294912, "UB": 246528},
             "cost": {"resource_ii_estimate_ns": 1490, "score": 2049, "model_errors": 0},

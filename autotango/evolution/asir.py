@@ -432,6 +432,55 @@ class TangoASIR:
                 attrs.append(f'tango.buffers = [{", ".join(buf_entries)}]')
         return f"module {{ module @{entry_name} attributes {{ {', '.join(attrs)} }} {{}} }}\n"
 
+    def to_tango_plan_mlir(
+        self,
+        entry_name: str = "main",
+        structural: bool = True,
+        reassociate: bool = True,
+        fixpipe_ub: bool = False,
+        vectorize_v1: bool = False,
+        resident_l1: bool = False,
+        vf_fusion_mode: Optional[str] = None,
+        include_buffers: bool = False,
+    ) -> str:
+        """Emit typed v2 `TangoASIR` Dialect `tango.plan` op consumed by `CompileFlow::TangoASIR`."""
+        mode = self.cv_schedule.cv_mode if self.cv_schedule.cv_mode in ("skew", "sms", "v2", "off") else "skew"
+        fields: List[str] = [f"pipeline = #tango.pipeline<{mode}>"]
+        if structural:
+            fields.append("structural")
+        if vectorize_v1:
+            fields.append("vectorize_v1")
+        if fixpipe_ub:
+            fields.append("fixpipe_ub")
+        if reassociate:
+            fields.append("reassociate")
+        if resident_l1:
+            fields.append("resident_l1")
+        if self.cv_schedule.reorder_pairs:
+            fields.append("reorder")
+        vf = vf_fusion_mode or self.cv_schedule.vf_fusion_mode
+        if vf:
+            fields.append(f'vf_fusion_mode = "{vf}"')
+        if include_buffers and self.residency_plan:
+            role_map = {"L1": "l1_load", "L0C": "l0c", "UB": "ub_load"}
+            elem_map = {1: "f8E4M3FN", 2: "f16", 4: "f32"}
+            rules: List[str] = []
+            for b in self.residency_plan:
+                if b.space not in role_map:
+                    continue
+                role = "ub_store" if (b.space == "UB" and "store" in b.role.lower()) else role_map[b.space]
+                elem_ty = elem_map.get(b.elem_bytes, "f32")
+                elems = 1
+                for d in b.shape:
+                    elems *= max(1, d)
+                depth = max(1, min(4, int(b.slots)))
+                rules.append(
+                    f'#tango.buffer_rule<role = "{role}", element = {elem_ty}, elements = {elems}, depth = {depth}>'
+                )
+            if rules:
+                fields.append(f'buffers = [{", ".join(rules)}]')
+        return f"tango.plan @{entry_name} {{{', '.join(fields)}}}\n"
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "schedule_name": self.schedule_name,

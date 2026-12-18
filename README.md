@@ -123,15 +123,15 @@ python3 -m unittest discover -s autotango/tests -v
 
 ---
 
-## 四、与 `Tango-ASIR` 编译器底座协同（AscendNPU-IR / 950DT）
+## 四、与 `Tango-ASIR` 一等方言编译器底座协同（AscendNPU-IR / 950DT）
 
-`AutoTango` 与配套编译器仓 [**Tango-ASIR**](https://gitcode.com/zhou_huaman/Tango-ASIR)（基于 `AscendNPU-IR master@09a80f8` 扩展构建）构成 **CAKE 编译器–Agent 内外双环协同演进** 闭环，支持在 **不修改上层 Triton Python 算子源码** 的前提下，直接将知识库优化策略注入 `bishengir-compile`：
+`AutoTango` 与配套编译器仓 [**Tango-ASIR v2 (`v0.2-dialect`)**](https://gitcode.com/zhou_huaman/Tango-ASIR)（基于 `AscendNPU-IR master@09a80f8` 建设的独立一等 MLIR 方言 `Dialect/TangoASIR` 与独立编译分支 `CompileFlow::TangoASIR`，对上游 9 个核心 HIVM 文件 **零侵入**）构成 **CAKE 编译器–Agent 内外双环协同演进** 闭环：
 
-- **双向 IR 映射（`autotango/evolution/asir.py`）**：
-  - `TangoASIR`（5-Tuple 强类型调度基因组）↔ `Tango-KIR`（`apply_kir_atom_to_asir()`），已结晶 950DT 实证原子 `KIR-RSI-ASIR-950DT-STRUCTURAL-SKEW-TCB` 与 `KIR-RSI-ASIR-950DT-FP8-SCALE-REASSOC-VF-ALLOP`；
-  - `PreBoardASIRVerifier` 提供本地毫秒级 C310 容量/无环预筛；`to_driver_schedule_mlir()` 导出与 `bishengir-compile --agent-schedule-file` 严格对齐的 `module @main { tango.* }` 调度；
-  - `parse_compiler_schedule_report()` 直接回流编译器 `--agent-schedule-report` 的 8-Gate 门禁与 FP8 `MSCostModel` JSON；
+- **前端 `@tango.jit` 显式路由 & 双向 IR 映射（`autotango/evolution/asir.py`）**：
+  - 普通 `@triton.jit` 走 100% 原版默认栈（12/12 二进制逐字节一致）；带 `@tango.jit` / `@triton.tango_jit(...)`（或零改动 `--compile-flow=tango-asir`）自动进入 `CompileFlow::TangoASIR`；
+  - `TangoASIR`（5-Tuple 强类型调度基因组）↔ `Tango-KIR`（`apply_kir_atom_to_asir()`），已结晶 3 条 950DT 实证原子：`KIR-RSI-ASIR-950DT-STRUCTURAL-SKEW-TCB`、`KIR-RSI-ASIR-950DT-FP8-SCALE-REASSOC-VF-ALLOP` 与 **`KIR-RSI-ASIR-950DT-C310-FIXPIPE-UB-VECV1-ALLOP`**；
+  - `to_tango_plan_mlir()` 直接导出 v2 强类型 `tango.plan @main { pipeline = #tango.pipeline<skew>, ... }`，`parse_compiler_schedule_report()` 回流 8-Gate 门禁与 FP8/AVE `TangoCostModel` JSON；
   - `AscendNPUIRAdapter.project_asir()`（`autotango/kb/adapters/ascend_npu_ir_adapter.py`）一键投影 MLIR 调度与编译参数。
-- **950DT FP8 FlashAttention 真机验证**：在 `Ascend950DT_9582`（32 AIC / 64 AIV）上零改动优化上游 `fa_forward_fp8.py` / `fa_backward_fp8.py`，相比原版 Bundled 1.0 提速 **Forward 1.21×–1.42× / Backward 2.37×–2.55×（297.1 TFLOPS）**，相比同版无调度 Master 2.1 修复 Backward 896B UB 溢出并实现 **1.73×–1.81×** 纯增量加速（5/5 精度全检通过）。完整设计文档、使用指南与复现脚本见 [**Tango-ASIR**](https://gitcode.com/zhou_huaman/Tango-ASIR)。
+- **950DT FP8 FlashAttention 真机验证（45/45 全尺寸精度 PASS，零改动 Triton 源码）**：在 `Ascend950DT_9582`（32 AIC / 64 AIV）上，相比同版默认 Master 2.1（M）实现 **Forward Causal 1.37×（197.4 TFLOPS）/ Forward Non-Causal 1.44×（240.8 TFLOPS，msprof 实测 AIV VF 活跃耗时下降 31.4%）/ Backward 1.81×（297.3 TFLOPS，修复 896B UB 溢出）**；相比原版 Bundled 1.0 达 **1.68×–2.55×**。完整双栈架构图、v2 方言文档与复现脚本见 [**Tango-ASIR**](https://gitcode.com/zhou_huaman/Tango-ASIR)。
 
 详细架构规范请参见 [ARCHITECTURE.md](./ARCHITECTURE.md)。
