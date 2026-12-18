@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 207,
+  "total_proven_trajectories": 209,
   "total_learned_antipatterns": 172,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 39,
+    "matmul_conv": 40,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 16,
     "reduction": 16,
     "attention": 45,
-    "stencil_vm": 12,
+    "stencil_vm": 13,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -4395,6 +4395,52 @@
       ],
       "speedup_pct": 56.6,
       "timestamp": "2026-12-18T03:36:59Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f583264e90",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.84,
+      "timestamp": "2026-12-18T03:41:20Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_6d1b5dc9ba",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.25,
+      "timestamp": "2026-12-18T04:39:26Z"
     }
   ],
   "learned_antipatterns": [
