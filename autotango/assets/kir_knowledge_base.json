@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 514,
+  "total_atoms": 515,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 167
+    "rsi_crystallized": 168
   },
   "atoms": [
     {
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 118.45,
+        "alpha": 119.45,
         "beta": 61.3,
-        "wins": 146,
-        "trials": 208,
-        "win_rate": 0.659,
+        "wins": 147,
+        "trials": 209,
+        "win_rate": 0.6609,
         "expected_gain_range_pct": [
           0.5,
-          27.53
+          24.78
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 245.05,
-        "beta": 164.95,
-        "wins": 262,
-        "trials": 424,
-        "win_rate": 0.5977,
+        "alpha": 247.05,
+        "beta": 166.95,
+        "wins": 264,
+        "trials": 428,
+        "win_rate": 0.5967,
         "expected_gain_range_pct": [
           0.5,
-          24.78
+          20.07
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1065,10 +1065,10 @@
       },
       "posterior": {
         "alpha": 42.65,
-        "beta": 19.35,
+        "beta": 21.35,
         "wins": 47,
-        "trials": 66,
-        "win_rate": 0.6879,
+        "trials": 68,
+        "win_rate": 0.6664,
         "expected_gain_range_pct": [
           1.47,
           18.54
@@ -1636,14 +1636,14 @@
         }
       },
       "posterior": {
-        "alpha": 138.85,
+        "alpha": 139.85,
         "beta": 67.6,
-        "wins": 130,
-        "trials": 195,
-        "win_rate": 0.6726,
+        "wins": 131,
+        "trials": 196,
+        "win_rate": 0.6741,
         "expected_gain_range_pct": [
           0.5,
-          30.59
+          27.53
         ],
         "evidence_ops": [
           "Gcd",
@@ -2013,14 +2013,14 @@
         }
       },
       "posterior": {
-        "alpha": 306.8,
-        "beta": 212.6,
-        "wins": 302,
-        "trials": 510,
-        "win_rate": 0.5907,
+        "alpha": 308.8,
+        "beta": 214.6,
+        "wins": 304,
+        "trials": 514,
+        "win_rate": 0.59,
         "expected_gain_range_pct": [
           0.0,
-          24.78
+          20.07
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19062,14 +19062,14 @@
         }
       },
       "posterior": {
-        "alpha": 20.7,
+        "alpha": 21.7,
         "beta": 7.5,
-        "wins": 18,
-        "trials": 24,
-        "win_rate": 0.734,
+        "wins": 19,
+        "trials": 25,
+        "win_rate": 0.7432,
         "expected_gain_range_pct": [
           0.5,
-          41.27
+          37.14
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19083,7 +19083,8 @@
           "Gcd",
           "Conv3DBackpropFilter",
           "SelectiveScan",
-          "LSTM"
+          "LSTM",
+          "KimiDeltaAttention"
         ]
       }
     },
@@ -19271,14 +19272,14 @@
         }
       },
       "posterior": {
-        "alpha": 29.0,
+        "alpha": 30.0,
         "beta": 18.0,
-        "wins": 26,
-        "trials": 43,
-        "win_rate": 0.617,
+        "wins": 27,
+        "trials": 44,
+        "win_rate": 0.625,
         "expected_gain_range_pct": [
           0.5,
-          24.78
+          22.3
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19297,7 +19298,8 @@
           "Gcd",
           "SelectiveScan",
           "ApplyRotaryPosEmb",
-          "LSTM"
+          "LSTM",
+          "KimiDeltaAttention"
         ]
       }
     },
@@ -47393,6 +47395,97 @@
         "expected_gain_range_pct": [
           3.5,
           6.25
+        ],
+        "evidence_ops": [
+          "LSTM"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-311E311B",
+      "title": "Worker Battle-Proven `LSTM` Pattern: SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LSTM/KIR-RSI-WKR-311E311B",
+        "target_ops": [
+          "LSTM"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LSTM worker KEEP (AB delta=+1.45 pts, gain=+5.8%): SingleLaunchDAGFusion, PipeDoubleBuffer(MTE2,VEC,MTE3), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.05,
+          7.23
         ],
         "evidence_ops": [
           "LSTM"
