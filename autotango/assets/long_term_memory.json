@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 214,
-  "total_learned_antipatterns": 181,
+  "total_proven_trajectories": 215,
+  "total_learned_antipatterns": 186,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 42,
+    "matmul_conv": 43,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 18,
@@ -4555,6 +4555,26 @@
       ],
       "speedup_pct": 5.83,
       "timestamp": "2026-12-19T01:28:00Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_6ab744e5f3",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T02:27:55Z"
     }
   ],
   "learned_antipatterns": [
@@ -6367,6 +6387,56 @@
       "forbidden_signature": "Conv3DBackpropFilter:ablated_route",
       "diagnostic_reason": "## 已证伪方向（供后续轮次避坑）",
       "timestamp": "2026-12-19T01:28:00Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_fcb95d82c7",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Dilation2D:ablated_route",
+      "diagnostic_reason": "DROP | tl_used=True | 20/20 得分=N/A(Stage-2未跑, Stage-1 Std-13 AB 0.77x) | AB Δ=N/A(DROP) | SynthHidden=0.68x(Hid-8 AB) | zip=official/zips/Di",
+      "timestamp": "2026-12-19T02:14:47Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4297528412",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv3DBackpropFilter:ablated_route",
+      "diagnostic_reason": "## 本轮已证伪方向（供后续轮次避坑）",
+      "timestamp": "2026-12-19T02:27:55Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_df946ddd50",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Dilation2D:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=49.9205（旧包 20/20 57.5627） | AB Δ=-7.6422 | zip=official/zips/Dilation2D_tl_candidate.zi",
+      "timestamp": "2026-12-19T02:51:23Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_16992fc0a2",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "### 已证伪轴与关键根因（下轮严禁重复）",
+      "timestamp": "2026-12-19T03:05:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2b79dc6b1f",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "**小中 Batch 强扩 64 核 + In-Vector `vselr` 归约已证伪**：950DT 上 `B<=1024, H<=4` 启动 64 核比 `ceil(B/64)` 核多 `+0.5~0.9us` 核发射地板税（`c02` 1 核 `1.058` vs 16 核 `1.477us",
+      "timestamp": "2026-12-19T03:05:38Z"
     }
   ]
 }
