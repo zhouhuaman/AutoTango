@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 213,
-  "total_learned_antipatterns": 178,
+  "total_proven_trajectories": 214,
+  "total_learned_antipatterns": 181,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 41,
+    "matmul_conv": 42,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 18,
@@ -4529,6 +4529,32 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-18T13:15:35Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_865a1cf616",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.83,
+      "timestamp": "2026-12-19T01:28:00Z"
     }
   ],
   "learned_antipatterns": [
@@ -6311,6 +6337,36 @@
       "forbidden_signature": "DepthwiseConv2D:ablated_route",
       "diagnostic_reason": "**已证伪/失分根因**：",
       "timestamp": "2026-12-18T09:08:04Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_cadc4b8500",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "**R3**（570 行，Shared-V `main_coop`）：`for hi` 串行 `vsqrt/vdiv/vexp` 与 Phase-2 `x_win` UB 往返使 `#4/#6/#7/#8` 慢至 `11~78us`（`Δ=-6.97`），证伪串行多头循环。",
+      "timestamp": "2026-12-18T13:56:18Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_cfb113ef6e",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "### 3. 已证伪方向 & 后续攻坚建议",
+      "timestamp": "2026-12-18T13:56:18Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_bc3d3b9be0",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv3DBackpropFilter:ablated_route",
+      "diagnostic_reason": "## 已证伪方向（供后续轮次避坑）",
+      "timestamp": "2026-12-19T01:28:00Z"
     }
   ]
 }
