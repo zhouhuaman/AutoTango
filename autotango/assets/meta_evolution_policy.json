@@ -71,17 +71,17 @@
     },
     "matmul_conv": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.1295,
-        "regime_subtree_crossover": 0.2978,
-        "regime_split_mutate": 0.2921,
-        "occam_prune_mutate": 0.2806
+        "kir_guided_mutate": 0.1363,
+        "regime_subtree_crossover": 0.2954,
+        "regime_split_mutate": 0.2898,
+        "occam_prune_mutate": 0.2785
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 141,
-          "keeps": 69,
-          "ema_gain_pct": 1.614,
-          "success_rate": 0.4894
+          "trials": 143,
+          "keeps": 71,
+          "ema_gain_pct": 2.761,
+          "success_rate": 0.4965
         },
         "regime_subtree_crossover": {
           "trials": 2,
@@ -139,17 +139,17 @@
     },
     "reduction": {
       "sampling_probabilities": {
-        "kir_guided_mutate": 0.1611,
-        "regime_subtree_crossover": 0.2875,
-        "regime_split_mutate": 0.2816,
-        "occam_prune_mutate": 0.2698
+        "kir_guided_mutate": 0.1628,
+        "regime_subtree_crossover": 0.2869,
+        "regime_split_mutate": 0.281,
+        "occam_prune_mutate": 0.2692
       },
       "credits": {
         "kir_guided_mutate": {
-          "trials": 36,
-          "keeps": 20,
-          "ema_gain_pct": 1.192,
-          "success_rate": 0.5556
+          "trials": 37,
+          "keeps": 21,
+          "ema_gain_pct": 0.978,
+          "success_rate": 0.5676
         },
         "regime_subtree_crossover": {
           "trials": 2,

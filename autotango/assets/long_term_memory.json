@@ -1,14 +1,14 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 226,
-  "total_learned_antipatterns": 200,
+  "total_proven_trajectories": 229,
+  "total_learned_antipatterns": 201,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 44,
+    "matmul_conv": 46,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 19,
-    "reduction": 16,
+    "reduction": 17,
     "attention": 54,
     "stencil_vm": 14,
     "gather_scatter": 1,
@@ -4823,6 +4823,68 @@
       ],
       "speedup_pct": 15.3,
       "timestamp": "2026-12-19T13:03:47Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_0705eb074e",
+      "archetype": "reduction",
+      "source_op": "LinearCrossEntropy",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T14:05:07Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_395cec3bfa",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 8.58,
+      "timestamp": "2026-12-19T14:58:57Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_16e818224d",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T16:16:24Z"
     }
   ],
   "learned_antipatterns": [
@@ -6825,6 +6887,16 @@
       "forbidden_signature": "Exp:ablated_route",
       "diagnostic_reason": "**Stage-2 官方同卡 20/20 A/B（`--warmup 3 --repeat 3`）实测证伪**：`NEW=66.1910` vs `OLD=67.0508`（`AB Δ=-0.8598`，`20/20 PASS`，`W/T/L=5/0/15`，60/60 严格 `1-launch`；",
       "timestamp": "2026-12-19T14:04:04Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ab17c50923",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "**现役大中小型主干零回退保留**：经 Stage-1/2 实测证伪在 `_panel_kernel_16` 内改 `T.copy(IDX)` 抢占 MTE2、在 `_tiny_fp32_simd_kernel` 外置 `IDX` 及在 `_k_pack_ozaki_v5` 内加标量 `abs<65",
+      "timestamp": "2026-12-19T16:16:24Z"
     }
   ]
 }
