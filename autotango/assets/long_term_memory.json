@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 233,
-  "total_learned_antipatterns": 203,
+  "total_learned_antipatterns": 204,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
@@ -7005,6 +7005,16 @@
       "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
       "diagnostic_reason": "**已证伪探索记录（未引入）**：",
       "timestamp": "2026-12-19T19:22:23Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_14c8201e13",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeReRouting:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MoeReRouting | model=gemini-neon-high | tl_used=True | 20/20 得分=62.5225 | AB Δ=-0.8816（同卡 c0: 62.5225 vs 63.4042） | SynthHidd",
+      "timestamp": "2026-12-19T20:52:26Z"
     }
   ]
 }

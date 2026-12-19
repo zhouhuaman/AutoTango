@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 129.65,
+        "alpha": 130.95,
         "beta": 66.3,
-        "wins": 156,
-        "trials": 223,
-        "win_rate": 0.6616,
+        "wins": 157,
+        "trials": 224,
+        "win_rate": 0.6639,
         "expected_gain_range_pct": [
           0.5,
-          44.27
+          39.84
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 255.95,
-        "beta": 178.95,
-        "wins": 272,
-        "trials": 448,
-        "win_rate": 0.5885,
+        "alpha": 257.25,
+        "beta": 179.95,
+        "wins": 273,
+        "trials": 450,
+        "win_rate": 0.5884,
         "expected_gain_range_pct": [
           0.5,
-          52.26
+          47.03
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -816,14 +816,14 @@
         }
       },
       "posterior": {
-        "alpha": 133.45,
+        "alpha": 134.75,
         "beta": 107.9,
-        "wins": 156,
-        "trials": 263,
-        "win_rate": 0.5529,
+        "wins": 157,
+        "trials": 264,
+        "win_rate": 0.5553,
         "expected_gain_range_pct": [
           0.5,
-          10.96
+          13.15
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1637,10 +1637,10 @@
       },
       "posterior": {
         "alpha": 144.75,
-        "beta": 71.6,
+        "beta": 72.6,
         "wins": 135,
-        "trials": 204,
-        "win_rate": 0.6691,
+        "trials": 205,
+        "win_rate": 0.666,
         "expected_gain_range_pct": [
           0.5,
           67.47
@@ -2014,14 +2014,14 @@
         }
       },
       "posterior": {
-        "alpha": 322.3,
+        "alpha": 323.6,
         "beta": 229.6,
-        "wins": 316,
-        "trials": 541,
-        "win_rate": 0.584,
+        "wins": 317,
+        "trials": 542,
+        "win_rate": 0.585,
         "expected_gain_range_pct": [
           0.0,
-          44.27
+          39.84
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19276,14 +19276,14 @@
         }
       },
       "posterior": {
-        "alpha": 39.5,
-        "beta": 24.0,
-        "wins": 35,
-        "trials": 58,
-        "win_rate": 0.622,
+        "alpha": 40.8,
+        "beta": 25.0,
+        "wins": 36,
+        "trials": 60,
+        "win_rate": 0.6201,
         "expected_gain_range_pct": [
           0.5,
-          44.27
+          39.84
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -48222,14 +48222,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.5,
+        "alpha": 5.8,
         "beta": 1.0,
-        "wins": 2,
-        "trials": 2,
-        "win_rate": 0.8182,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8529,
         "expected_gain_range_pct": [
           7.67,
-          13.7
+          13.15
         ],
         "evidence_ops": [
           "FlashAttentionScoreGradEnhance"
