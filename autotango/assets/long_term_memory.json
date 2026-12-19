@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 235,
-  "total_learned_antipatterns": 206,
+  "total_proven_trajectories": 236,
+  "total_learned_antipatterns": 209,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
     "sort_select": 18,
     "norm_quant": 23,
-    "elementwise": 19,
+    "elementwise": 20,
     "reduction": 17,
     "attention": 57,
     "stencil_vm": 14,
@@ -5019,6 +5019,30 @@
       ],
       "speedup_pct": 14.34,
       "timestamp": "2026-12-19T22:11:19Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_6887942a79",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T23:03:38Z"
     }
   ],
   "learned_antipatterns": [
@@ -7081,6 +7105,36 @@
       "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
       "diagnostic_reason": "**已证伪死路记录（未引入）**：",
       "timestamp": "2026-12-19T22:11:19Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d1f0e9d347",
+      "archetype": "sort_select",
+      "source_op": "NMS",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "NMS:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=38.1308 (old 20/20=39.9719) | AB Δ=-1.8411 | zip=official/zips/NMS_tl_candidate.zip",
+      "timestamp": "2026-12-19T22:16:22Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_90618e35a6",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-3.1-pro | tl_used=True | 20/20 Std=62.4246 (old=62.6597) | AB Δ=-0.2351 | SynthHidden=1.047x (24/24) | zip=official/zips",
+      "timestamp": "2026-12-19T23:02:35Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a1ed679639",
+      "archetype": "routing_scatter",
+      "source_op": "MoeGatingTopKSoftmax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeGatingTopKSoftmax:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MoeGatingTopKSoftmax | model=gemini-neon-high | tl_used=True | 20/20=N/A(Stage1-Std-0.80x) | AB Δ=-1.2000(est) | SynthHidden=",
+      "timestamp": "2026-12-19T23:30:41Z"
     }
   ]
 }
