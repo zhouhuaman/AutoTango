@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 222,
-  "total_learned_antipatterns": 192,
+  "total_proven_trajectories": 224,
+  "total_learned_antipatterns": 194,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
-    "matmul_conv": 43,
+    "matmul_conv": 44,
     "sort_select": 15,
     "norm_quant": 23,
     "elementwise": 18,
     "reduction": 16,
-    "attention": 52,
+    "attention": 53,
     "stencil_vm": 14,
     "gather_scatter": 1,
     "scan": 1,
@@ -4731,6 +4731,52 @@
       ],
       "speedup_pct": 3.55,
       "timestamp": "2026-12-19T09:16:48Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b317261c35",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 88.5,
+      "timestamp": "2026-12-19T10:39:54Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_ca814d24af",
+      "archetype": "matmul_conv",
+      "source_op": "DepthwiseConv2D",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T11:28:36Z"
     }
   ],
   "learned_antipatterns": [
@@ -6653,6 +6699,26 @@
       "forbidden_signature": "Conv2D:ablated_route",
       "diagnostic_reason": "**已证伪**：大中型 FP32 在 Cube 内核里逐 tile 在线拆分 Ozaki（`inline_ozaki`）虽精度极佳（`MARE ~ 1e-6 ~ 1e-5`）且 20x 脏输出 0 mismatch，但因每个 `(mi, ni)` tile 重复搬运并拆分 `W`/`X`，耗时反逊于",
       "timestamp": "2026-12-19T09:58:49Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_94e3accb47",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
+      "diagnostic_reason": "**已证伪 `SPLIT=0`**：官方 `compare_three_way` 强制要求 FP16 与 BF16 均走高低位 16-bit 拆分（`SPLIT_Q=1, SPLIT_KV=1`），否则 20/20 全挂小值/MERE 精度。",
+      "timestamp": "2026-12-19T10:24:45Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_65a64e3b12",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ROIAlign:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-neon | tl_used=True | 20/20 得分=N/A(Stage-2未跑, Stage-1 Top-11 0.67x) | AB Δ=+0.0000 | SynthHidden=N/A | zip=official/zips",
+      "timestamp": "2026-12-19T10:47:27Z"
     }
   ]
 }
