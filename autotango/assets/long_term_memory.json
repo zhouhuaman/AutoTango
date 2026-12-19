@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 231,
-  "total_learned_antipatterns": 202,
+  "total_proven_trajectories": 233,
+  "total_learned_antipatterns": 203,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
-    "sort_select": 16,
+    "sort_select": 17,
     "norm_quant": 23,
     "elementwise": 19,
     "reduction": 17,
-    "attention": 55,
+    "attention": 56,
     "stencil_vm": 14,
     "gather_scatter": 1,
     "scan": 1,
@@ -4929,6 +4929,50 @@
       ],
       "speedup_pct": 7.51,
       "timestamp": "2026-12-19T16:47:38Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b9b74333ca",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 10.96,
+      "timestamp": "2026-12-19T19:22:23Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_4dd54bb41e",
+      "archetype": "sort_select",
+      "source_op": "Unique",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 10.4,
+      "timestamp": "2026-12-19T19:34:09Z"
     }
   ],
   "learned_antipatterns": [
@@ -6951,6 +6995,16 @@
       "forbidden_signature": "ScatterBlockUpdate:ablated_route",
       "diagnostic_reason": "**已证伪方向（供后续避坑）**：",
       "timestamp": "2026-12-19T17:20:56Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_fd9fb9f03a",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
+      "diagnostic_reason": "**已证伪探索记录（未引入）**：",
+      "timestamp": "2026-12-19T19:22:23Z"
     }
   ]
 }
