@@ -256,10 +256,10 @@
       },
       "posterior": {
         "alpha": 119.45,
-        "beta": 61.3,
+        "beta": 62.3,
         "wins": 147,
-        "trials": 209,
-        "win_rate": 0.6609,
+        "trials": 210,
+        "win_rate": 0.6572,
         "expected_gain_range_pct": [
           0.5,
           24.78
@@ -2014,10 +2014,10 @@
       },
       "posterior": {
         "alpha": 308.8,
-        "beta": 214.6,
+        "beta": 215.6,
         "wins": 304,
-        "trials": 514,
-        "win_rate": 0.59,
+        "trials": 515,
+        "win_rate": 0.5889,
         "expected_gain_range_pct": [
           0.0,
           20.07
@@ -19063,10 +19063,10 @@
       },
       "posterior": {
         "alpha": 21.7,
-        "beta": 7.5,
+        "beta": 8.5,
         "wins": 19,
-        "trials": 25,
-        "win_rate": 0.7432,
+        "trials": 26,
+        "win_rate": 0.7185,
         "expected_gain_range_pct": [
           0.5,
           37.14

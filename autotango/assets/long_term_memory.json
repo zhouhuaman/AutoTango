@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 221,
-  "total_learned_antipatterns": 188,
+  "total_learned_antipatterns": 189,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 43,
@@ -6593,6 +6593,16 @@
       "forbidden_signature": "TopK:ablated_route",
       "diagnostic_reason": "DROP | op=TopK | model=gpt-6.3-astra | tl_used=True | 20/20=36.5378 | AB Δ=-6.2099 | zip=official/zips/TopK_tl_candidate.zip (preserved)",
       "timestamp": "2026-12-19T07:02:00Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_66b0e886ea",
+      "archetype": "attention",
+      "source_op": "KimiDeltaAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "KimiDeltaAttention:ablated_route",
+      "diagnostic_reason": "## 已证伪方向（供后续轮次避坑）",
+      "timestamp": "2026-12-19T08:22:31Z"
     }
   ]
 }
