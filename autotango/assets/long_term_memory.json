@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 221,
-  "total_learned_antipatterns": 189,
+  "total_proven_trajectories": 222,
+  "total_learned_antipatterns": 192,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 43,
@@ -9,7 +9,7 @@
     "norm_quant": 23,
     "elementwise": 18,
     "reduction": 16,
-    "attention": 51,
+    "attention": 52,
     "stencil_vm": 14,
     "gather_scatter": 1,
     "scan": 1,
@@ -4711,6 +4711,26 @@
       ],
       "speedup_pct": 1.04,
       "timestamp": "2026-12-19T07:19:08Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_5f6b9ce8f0",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "PipeMultiVersionPersistent(4)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.55,
+      "timestamp": "2026-12-19T09:16:48Z"
     }
   ],
   "learned_antipatterns": [
@@ -6603,6 +6623,36 @@
       "forbidden_signature": "KimiDeltaAttention:ablated_route",
       "diagnostic_reason": "## 已证伪方向（供后续轮次避坑）",
       "timestamp": "2026-12-19T08:22:31Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_69a48e02a3",
+      "archetype": "attention",
+      "source_op": "KimiDeltaAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "KimiDeltaAttention:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | PRIMARY=KimiDeltaAttention | tl_used=True | 现役 20/20=43.3385 | 白板 20/20=38.5737 | AB Δ=-4.7647 | zip=official/z",
+      "timestamp": "2026-12-19T09:03:16Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_195be9578f",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "已证伪方向与下轮建议：",
+      "timestamp": "2026-12-19T09:58:49Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_0642c2d331",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "**已证伪**：大中型 FP32 在 Cube 内核里逐 tile 在线拆分 Ozaki（`inline_ozaki`）虽精度极佳（`MARE ~ 1e-6 ~ 1e-5`）且 20x 脏输出 0 mismatch，但因每个 `(mi, ni)` tile 重复搬运并拆分 `W`/`X`，耗时反逊于",
+      "timestamp": "2026-12-19T09:58:49Z"
     }
   ]
 }
