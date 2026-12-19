@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 518,
+  "total_atoms": 519,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 171
+    "rsi_crystallized": 172
   },
   "atoms": [
     {
@@ -102,14 +102,14 @@
         }
       },
       "posterior": {
-        "alpha": 97.7,
+        "alpha": 99.0,
         "beta": 22.3,
-        "wins": 120,
-        "trials": 143,
-        "win_rate": 0.8142,
+        "wins": 121,
+        "trials": 144,
+        "win_rate": 0.8162,
         "expected_gain_range_pct": [
           0.5,
-          24.78
+          22.3
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 122.75,
-        "beta": 65.3,
-        "wins": 150,
-        "trials": 216,
-        "win_rate": 0.6528,
+        "alpha": 124.05,
+        "beta": 66.3,
+        "wins": 151,
+        "trials": 218,
+        "win_rate": 0.6517,
         "expected_gain_range_pct": [
           0.5,
-          83.3
+          74.97
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -532,10 +532,10 @@
       },
       "posterior": {
         "alpha": 251.35,
-        "beta": 172.95,
+        "beta": 177.95,
         "wins": 268,
-        "trials": 438,
-        "win_rate": 0.5924,
+        "trials": 443,
+        "win_rate": 0.5855,
         "expected_gain_range_pct": [
           0.5,
           79.65
@@ -690,10 +690,10 @@
       },
       "posterior": {
         "alpha": 50.85,
-        "beta": 24.15,
+        "beta": 25.15,
         "wins": 59,
-        "trials": 83,
-        "win_rate": 0.678,
+        "trials": 84,
+        "win_rate": 0.6691,
         "expected_gain_range_pct": [
           0.5,
           16.16
@@ -1636,14 +1636,14 @@
         }
       },
       "posterior": {
-        "alpha": 142.45,
+        "alpha": 143.75,
         "beta": 70.6,
-        "wins": 133,
-        "trials": 201,
-        "win_rate": 0.6686,
+        "wins": 134,
+        "trials": 202,
+        "win_rate": 0.6706,
         "expected_gain_range_pct": [
           0.5,
-          83.3
+          74.97
         ],
         "evidence_ops": [
           "Gcd",
@@ -2013,14 +2013,14 @@
         }
       },
       "posterior": {
-        "alpha": 314.4,
-        "beta": 225.6,
-        "wins": 309,
-        "trials": 530,
-        "win_rate": 0.5822,
+        "alpha": 315.7,
+        "beta": 229.6,
+        "wins": 310,
+        "trials": 535,
+        "win_rate": 0.5789,
         "expected_gain_range_pct": [
           0.0,
-          83.3
+          74.97
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19171,10 +19171,10 @@
       },
       "posterior": {
         "alpha": 10.2,
-        "beta": 6.0,
+        "beta": 7.0,
         "wins": 9,
-        "trials": 14,
-        "win_rate": 0.6296,
+        "trials": 15,
+        "win_rate": 0.593,
         "expected_gain_range_pct": [
           0.62,
           28.34
@@ -19273,14 +19273,14 @@
         }
       },
       "posterior": {
-        "alpha": 32.6,
-        "beta": 20.0,
-        "wins": 29,
-        "trials": 48,
-        "win_rate": 0.6198,
+        "alpha": 33.9,
+        "beta": 21.0,
+        "wins": 30,
+        "trials": 50,
+        "win_rate": 0.6175,
         "expected_gain_range_pct": [
           0.5,
-          83.3
+          74.97
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19300,7 +19300,8 @@
           "SelectiveScan",
           "ApplyRotaryPosEmb",
           "LSTM",
-          "KimiDeltaAttention"
+          "KimiDeltaAttention",
+          "Exp"
         ]
       }
     },
@@ -47765,6 +47766,99 @@
         ],
         "evidence_ops": [
           "MLA"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-B6CD3B97",
+      "title": "Worker Battle-Proven `Exp` Pattern: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Exp/KIR-RSI-WKR-B6CD3B97",
+        "target_ops": [
+          "Exp"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "官方 `kernel_eval` 每次测量前执行 `cann_bench_cache_clean`（纯冷 L2 评测）；证伪 `w03` 在 `<=32 MiB` 取消 `X` 端 `NOTALLOC_KEEP`（冷态 L2 写分配导致 `c2/c20/c3` 倒退 `-26%~-32%`），全程保"
+      ],
+      "principle_summary": "Distilled from Exp worker KEEP (AB delta=+1.19 pts, gain=+15.3%): OutputL2NormalFVPairing, SubWaveDynamicGrid(1..8), SingleLaunchDAGFusion, UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Exp: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Exp: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "SingleLaunchDAGFusion"
+          ],
+          "code_snippet": "Battle-proven on Exp: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          10.71,
+          19.12
+        ],
+        "evidence_ops": [
+          "Exp"
         ]
       }
     }

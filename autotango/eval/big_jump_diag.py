@@ -56,7 +56,7 @@ class CaseLossItem:
 class BigJumpPrescription:
     op_name: str
     archetype: str
-    mode: str  # CLEAN_SLATE_REWRITE | HIDDEN_CLIFF_REPAIR | BIG_JUMP_PARADIGM
+    mode: str  # CLEAN_SLATE_REWRITE | HIDDEN_CLIFF_REPAIR | BIG_JUMP_PARADIGM | TARGETED_SURGERY
     official_std: float
     official_hidden: float
     top1_std: float
@@ -76,6 +76,7 @@ class BigJumpPrescription:
             "CLEAN_SLATE_REWRITE": "🔥 白板极简重写模式（严禁在历史大包上打补丁！）",
             "HIDDEN_CLIFF_REPAIR": "🌉 Hidden 断崖填平专项（Std+SynthHidden 综合分驱动）",
             "BIG_JUMP_PARADIGM": "⚡ 硬件范式大跃迁模式（Cube/1-Launch/宽向量重构）",
+            "TARGETED_SURGERY": "🩺 保底定向手术模式（保留现役优包主干，专修 Hidden 挂例与小包快径，严禁全白板推倒！）",
         }.get(self.mode, self.mode)
 
         lines = [
@@ -110,6 +111,12 @@ class BigJumpPrescription:
                 f"`{self.hidden_cliff:+.1f}` 分），根因为 20 个 Std 走特化快径而 80 个 Hidden 形状掉入慢速兜底分支！",
                 "  2. **【双目标函数 `0.45*Std + 0.55*SynthHidden`】** Stage-1 必须构造 **24 例合成 Hidden 形状**（非 16/32 对齐尾块、质数维、小/大 Batch、极端 K/C 维、fp16/bf16/fp32、脏输出缓冲），将**通用主核**的 Hidden 几何平均提速拉高 `>= 1.3x~2.5x`，同时保证 20/20 Std 不回退（`AB Δ >= -0.05` 即可，若 Hidden 合成提速 `>= +20%` 视为重大 `KEEP`！）。",
                 "  3. **【严禁硬编码 20 Std 特化表】** 把碎片化特化分支收敛为泛化参数化内核（动态 `grid = min(64, needed_blocks)` + 通用尾块掩码 + UB 对齐搬运）。",
+            ])
+        elif self.mode == "TARGETED_SURGERY":
+            lines.extend([
+                f"  1. **【保底定向手术铁律】** 历史多轮实测已证伪本算子的全白板推倒重写！**严禁从零重写全部内核**；必须直接基于现役 `official/zips/{self.op_name}_tl_candidate.zip` 主干进行增量定向手术，完整保留已验证高速路径，零性能回退！",
+                "  2. **【第一优先级：修通 Hidden 挂例拿 +5.0 全通奖励】** 线上每修通一个算子的全部 Hidden 挂例即可直接解锁 **`+5.0` Hidden All-Pass Bonus + 挂例单例分（合计 `+6 ~ +15` 分）**！请先针对已知挂例签名（非整除尾块、高幅相消 fp32 累加、奇异 stride/dilation/BF16 溢出、越界/NaN、残留 `torch_npu` fallback）构造 24+ 例高压合成探针，精准定位并修通至 `100% PASS`（含 20× 脏输出零漂移）。",
+                "  3. **【第二优先级：小/中 shape 增量提速 & 果断止盈 KEEP】** 仅对失分 Top-6 小/中 shape 增量增加低 `grid` 1-Launch 快径或合并冗余核发射，大 shape 不动现役主干。只要 Hidden 挂例探针 `100% PASS`（或清掉唯一残留 fallback）且官方 20/20 Std `>= 现役基线 - 0.10`，立即导出覆盖并记 **`KEEP`**！",
             ])
         else:
             lines.extend([
@@ -237,9 +244,19 @@ def build_big_jump_prescription(
     hid_gap = max(0.0, top1_hidden - official_hidden)
     cliff = (official_hidden - official_std) if (official_std > 0 and official_hidden > 0) else 0.0
 
+    # Complex multi-kernel ops where clean-slate rewrites have been empirically falsified -> Targeted Surgery!
+    TARGETED_SURGERY_OPS = {
+        "FlashAttentionScoreGradEnhance",
+        "Conv2D",
+        "ROIAlign",
+        "AttentionResidual",
+    }
+
     # Classify Big-Jump mode
-    if force_mode in ("CLEAN_SLATE_REWRITE", "HIDDEN_CLIFF_REPAIR", "BIG_JUMP_PARADIGM"):
+    if force_mode in ("CLEAN_SLATE_REWRITE", "HIDDEN_CLIFF_REPAIR", "BIG_JUMP_PARADIGM", "TARGETED_SURGERY"):
         mode = force_mode
+    elif op_name in TARGETED_SURGERY_OPS:
+        mode = "TARGETED_SURGERY"
     elif cliff <= -8.0 and (hid_gap >= 10.0) and official_std >= 52.0:
         mode = "HIDDEN_CLIFF_REPAIR"
     elif (
@@ -282,7 +299,7 @@ def build_big_jump_prescription(
         directives.append("围绕 Roofline 第一瓶颈实施算法级重写（1-Launch 融合 + 双缓冲流水 + 动态泛化 grid），同步在 24 例合成 Hidden 形状上验证大提速。")
 
     target_jump = round(max(4.0, min(18.0, 0.35 * max(std_gap, hid_gap))), 1)
-    max_ssh = 10 if mode in ("CLEAN_SLATE_REWRITE", "HIDDEN_CLIFF_REPAIR") else 8
+    max_ssh = 10 if mode in ("CLEAN_SLATE_REWRITE", "HIDDEN_CLIFF_REPAIR", "TARGETED_SURGERY") else 8
 
     return BigJumpPrescription(
         op_name=op_name,

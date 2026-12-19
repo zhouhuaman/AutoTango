@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 225,
-  "total_learned_antipatterns": 197,
+  "total_proven_trajectories": 226,
+  "total_learned_antipatterns": 200,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 44,
     "sort_select": 15,
     "norm_quant": 23,
-    "elementwise": 18,
+    "elementwise": 19,
     "reduction": 16,
     "attention": 54,
     "stencil_vm": 14,
@@ -4799,6 +4799,30 @@
       ],
       "speedup_pct": 83.3,
       "timestamp": "2026-12-19T12:11:36Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_595d4cfd30",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 15.3,
+      "timestamp": "2026-12-19T13:03:47Z"
     }
   ],
   "learned_antipatterns": [
@@ -6771,6 +6795,36 @@
       "forbidden_signature": "DepthwiseConv2D:ablated_route",
       "diagnostic_reason": "**已证伪方向（供下轮避坑）**：",
       "timestamp": "2026-12-19T12:49:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a354ce4f18",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Exp:ablated_route",
+      "diagnostic_reason": "官方 `kernel_eval` 每次测量前执行 `cann_bench_cache_clean`（纯冷 L2 评测）；证伪 `w03` 在 `<=32 MiB` 取消 `X` 端 `NOTALLOC_KEEP`（冷态 L2 写分配导致 `c2/c20/c3` 倒退 `-26%~-32%`），全程保",
+      "timestamp": "2026-12-19T13:03:47Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_8860e7aff1",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Exp:ablated_route",
+      "diagnostic_reason": "**Roofline 诊断与 5 轴正交硬件实验（SSH #1~#7 全量实测与证伪）**：",
+      "timestamp": "2026-12-19T14:04:04Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2d068344cf",
+      "archetype": "elementwise",
+      "source_op": "Exp",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Exp:ablated_route",
+      "diagnostic_reason": "**Stage-2 官方同卡 20/20 A/B（`--warmup 3 --repeat 3`）实测证伪**：`NEW=66.1910` vs `OLD=67.0508`（`AB Δ=-0.8598`，`20/20 PASS`，`W/T/L=5/0/15`，60/60 严格 `1-launch`；",
+      "timestamp": "2026-12-19T14:04:04Z"
     }
   ]
 }
