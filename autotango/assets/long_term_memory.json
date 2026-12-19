@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 233,
-  "total_learned_antipatterns": 204,
+  "total_proven_trajectories": 235,
+  "total_learned_antipatterns": 206,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
-    "sort_select": 17,
+    "sort_select": 18,
     "norm_quant": 23,
     "elementwise": 19,
     "reduction": 17,
-    "attention": 56,
+    "attention": 57,
     "stencil_vm": 14,
     "gather_scatter": 1,
     "scan": 1,
@@ -4973,6 +4973,52 @@
       ],
       "speedup_pct": 10.4,
       "timestamp": "2026-12-19T19:34:09Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f2bf9d6eb9",
+      "archetype": "sort_select",
+      "source_op": "Unique",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 2.0,
+      "timestamp": "2026-12-19T21:48:40Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_872ed70211",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 14.34,
+      "timestamp": "2026-12-19T22:11:19Z"
     }
   ],
   "learned_antipatterns": [
@@ -7015,6 +7061,26 @@
       "forbidden_signature": "MoeReRouting:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MoeReRouting | model=gemini-neon-high | tl_used=True | 20/20 得分=62.5225 | AB Δ=-0.8816（同卡 c0: 62.5225 vs 63.4042） | SynthHidd",
       "timestamp": "2026-12-19T20:52:26Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a42e49a6e5",
+      "archetype": "sort_select",
+      "source_op": "NMS",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "NMS:ablated_route",
+      "diagnostic_reason": "DROP | worker=worker-01 | tl_used=True | 20/20=37.1193 (kept old=40.3158) | AB Δ=-3.1965 | SynthHidden=0.187x | zip=official/zips/NMS_tl_can",
+      "timestamp": "2026-12-19T21:45:17Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3bc780c642",
+      "archetype": "attention",
+      "source_op": "FlashAttentionScoreGradEnhance",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FlashAttentionScoreGradEnhance:ablated_route",
+      "diagnostic_reason": "**已证伪死路记录（未引入）**：",
+      "timestamp": "2026-12-19T22:11:19Z"
     }
   ]
 }

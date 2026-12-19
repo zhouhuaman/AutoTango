@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 524,
+  "total_atoms": 526,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 177
+    "rsi_crystallized": 179
   },
   "atoms": [
     {
@@ -256,10 +256,10 @@
       },
       "posterior": {
         "alpha": 130.95,
-        "beta": 66.3,
+        "beta": 67.3,
         "wins": 157,
-        "trials": 224,
-        "win_rate": 0.6639,
+        "trials": 225,
+        "win_rate": 0.6605,
         "expected_gain_range_pct": [
           0.5,
           39.84
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 257.25,
+        "alpha": 258.55,
         "beta": 179.95,
-        "wins": 273,
-        "trials": 450,
-        "win_rate": 0.5884,
+        "wins": 274,
+        "trials": 451,
+        "win_rate": 0.5896,
         "expected_gain_range_pct": [
           0.5,
-          47.03
+          42.33
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -816,14 +816,14 @@
         }
       },
       "posterior": {
-        "alpha": 134.75,
+        "alpha": 136.05,
         "beta": 107.9,
-        "wins": 157,
-        "trials": 264,
-        "win_rate": 0.5553,
+        "wins": 158,
+        "trials": 265,
+        "win_rate": 0.5577,
         "expected_gain_range_pct": [
           0.5,
-          13.15
+          14.34
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1064,14 +1064,14 @@
         }
       },
       "posterior": {
-        "alpha": 44.95,
+        "alpha": 45.95,
         "beta": 21.35,
-        "wins": 49,
-        "trials": 70,
-        "win_rate": 0.678,
+        "wins": 50,
+        "trials": 71,
+        "win_rate": 0.6828,
         "expected_gain_range_pct": [
-          1.47,
-          15.02
+          1.4,
+          13.52
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1175,14 +1175,14 @@
         }
       },
       "posterior": {
-        "alpha": 64.5,
+        "alpha": 65.8,
         "beta": 27.15,
-        "wins": 74,
-        "trials": 101,
-        "win_rate": 0.7038,
+        "wins": 75,
+        "trials": 102,
+        "win_rate": 0.7079,
         "expected_gain_range_pct": [
           0.5,
-          21.25
+          19.12
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1216,7 +1216,8 @@
           "GroupedMatmul",
           "KimiDeltaAttention",
           "DynamicMxQuant",
-          "CategoricalEmbeddingBag"
+          "CategoricalEmbeddingBag",
+          "FlashAttentionScoreGradEnhance"
         ]
       }
     },
@@ -1636,14 +1637,14 @@
         }
       },
       "posterior": {
-        "alpha": 144.75,
+        "alpha": 146.05,
         "beta": 72.6,
-        "wins": 135,
-        "trials": 205,
-        "win_rate": 0.666,
+        "wins": 136,
+        "trials": 206,
+        "win_rate": 0.668,
         "expected_gain_range_pct": [
           0.5,
-          67.47
+          60.72
         ],
         "evidence_ops": [
           "Gcd",
@@ -2014,14 +2015,14 @@
         }
       },
       "posterior": {
-        "alpha": 323.6,
-        "beta": 229.6,
-        "wins": 317,
-        "trials": 542,
-        "win_rate": 0.585,
+        "alpha": 324.9,
+        "beta": 231.6,
+        "wins": 318,
+        "trials": 545,
+        "win_rate": 0.5838,
         "expected_gain_range_pct": [
           0.0,
-          39.84
+          35.86
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19064,14 +19065,14 @@
         }
       },
       "posterior": {
-        "alpha": 24.0,
+        "alpha": 26.3,
         "beta": 11.5,
-        "wins": 21,
-        "trials": 31,
-        "win_rate": 0.6761,
+        "wins": 23,
+        "trials": 33,
+        "win_rate": 0.6958,
         "expected_gain_range_pct": [
           0.5,
-          30.09
+          24.37
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19276,14 +19277,14 @@
         }
       },
       "posterior": {
-        "alpha": 40.8,
-        "beta": 25.0,
-        "wins": 36,
-        "trials": 60,
-        "win_rate": 0.6201,
+        "alpha": 42.1,
+        "beta": 28.0,
+        "wins": 37,
+        "trials": 64,
+        "win_rate": 0.6006,
         "expected_gain_range_pct": [
           0.5,
-          39.84
+          35.86
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -48324,6 +48325,186 @@
         ],
         "evidence_ops": [
           "Unique"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-2CB220F0",
+      "title": "Worker Battle-Proven `Unique` Pattern: UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Unique/KIR-RSI-WKR-2CB220F0",
+        "target_ops": [
+          "Unique"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Unique worker KEEP (AB delta=+0.50 pts, gain=+5.0%): UBHistogramRadixBucket(256), ChunkedRecurrenceToCubeGEMM.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Unique"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-03846680",
+      "title": "Worker Battle-Proven `FlashAttentionScoreGradEnhance` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/FlashAttentionScoreGradEnhance/KIR-RSI-WKR-03846680",
+        "target_ops": [
+          "FlashAttentionScoreGradEnhance"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3"
+      ],
+      "falsification_boundary": [
+        "**已证伪死路记录（未引入）**："
+      ],
+      "principle_summary": "Distilled from FlashAttentionScoreGradEnhance worker KEEP (AB delta=+3.58 pts, gain=+14.3%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          10.04,
+          17.93
+        ],
+        "evidence_ops": [
+          "FlashAttentionScoreGradEnhance"
         ]
       }
     }
