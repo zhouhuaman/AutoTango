@@ -1609,12 +1609,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 314,
-      "trials": 539,
-      "mean_gain_pct": 0.816,
-      "alpha": 320.95,
+      "wins": 315,
+      "trials": 540,
+      "mean_gain_pct": 0.813,
+      "alpha": 321.95,
       "beta": 229.6,
-      "posterior_win_rate": 0.583,
+      "posterior_win_rate": 0.5837,
       "hidden_fail_count": 0,
       "compile_fail_count": 18,
       "mined_op_hits": [

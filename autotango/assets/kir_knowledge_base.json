@@ -2014,11 +2014,11 @@
         }
       },
       "posterior": {
-        "alpha": 320.0,
+        "alpha": 321.0,
         "beta": 229.6,
-        "wins": 314,
-        "trials": 539,
-        "win_rate": 0.5822,
+        "wins": 315,
+        "trials": 540,
+        "win_rate": 0.583,
         "expected_gain_range_pct": [
           0.0,
           49.19
@@ -19171,11 +19171,11 @@
         }
       },
       "posterior": {
-        "alpha": 10.2,
+        "alpha": 11.2,
         "beta": 7.0,
-        "wins": 9,
-        "trials": 15,
-        "win_rate": 0.593,
+        "wins": 10,
+        "trials": 16,
+        "win_rate": 0.6154,
         "expected_gain_range_pct": [
           0.62,
           28.34
@@ -19188,7 +19188,8 @@
           "SparseFlashAttention",
           "Gcd",
           "SelectiveScan",
-          "LSTM"
+          "LSTM",
+          "AttentionResidual"
         ]
       }
     },
@@ -19275,10 +19276,10 @@
       },
       "posterior": {
         "alpha": 36.9,
-        "beta": 22.0,
+        "beta": 24.0,
         "wins": 33,
-        "trials": 54,
-        "win_rate": 0.6265,
+        "trials": 56,
+        "win_rate": 0.6059,
         "expected_gain_range_pct": [
           0.5,
           54.65
