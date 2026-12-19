@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 520,
+  "total_atoms": 522,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 173
+    "rsi_crystallized": 175
   },
   "atoms": [
     {
@@ -103,10 +103,10 @@
       },
       "posterior": {
         "alpha": 99.0,
-        "beta": 22.3,
+        "beta": 23.3,
         "wins": 121,
-        "trials": 144,
-        "win_rate": 0.8162,
+        "trials": 145,
+        "win_rate": 0.8095,
         "expected_gain_range_pct": [
           0.5,
           22.3
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 127.35,
+        "alpha": 128.35,
         "beta": 66.3,
-        "wins": 154,
-        "trials": 221,
-        "win_rate": 0.6576,
+        "wins": 155,
+        "trials": 222,
+        "win_rate": 0.6594,
         "expected_gain_range_pct": [
           0.5,
-          54.65
+          49.19
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 253.65,
-        "beta": 177.95,
-        "wins": 270,
-        "trials": 445,
-        "win_rate": 0.5877,
+        "alpha": 254.65,
+        "beta": 178.95,
+        "wins": 271,
+        "trials": 447,
+        "win_rate": 0.5873,
         "expected_gain_range_pct": [
           0.5,
-          64.52
+          58.07
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1064,14 +1064,14 @@
         }
       },
       "posterior": {
-        "alpha": 42.65,
+        "alpha": 43.65,
         "beta": 21.35,
-        "wins": 47,
-        "trials": 68,
-        "win_rate": 0.6664,
+        "wins": 48,
+        "trials": 69,
+        "win_rate": 0.6715,
         "expected_gain_range_pct": [
           1.47,
-          18.54
+          16.69
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1636,14 +1636,14 @@
         }
       },
       "posterior": {
-        "alpha": 143.75,
-        "beta": 70.6,
-        "wins": 134,
-        "trials": 202,
-        "win_rate": 0.6706,
+        "alpha": 144.75,
+        "beta": 71.6,
+        "wins": 135,
+        "trials": 204,
+        "win_rate": 0.6691,
         "expected_gain_range_pct": [
           0.5,
-          74.97
+          67.47
         ],
         "evidence_ops": [
           "Gcd",
@@ -1687,7 +1687,8 @@
           "FusedCausalConv1d",
           "Transpose",
           "RmsNorm",
-          "FftConv"
+          "FftConv",
+          "Unique"
         ]
       }
     },
@@ -2013,14 +2014,14 @@
         }
       },
       "posterior": {
-        "alpha": 319.0,
+        "alpha": 320.0,
         "beta": 229.6,
-        "wins": 313,
-        "trials": 538,
-        "win_rate": 0.5815,
+        "wins": 314,
+        "trials": 539,
+        "win_rate": 0.5822,
         "expected_gain_range_pct": [
           0.0,
-          54.65
+          49.19
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19063,14 +19064,14 @@
         }
       },
       "posterior": {
-        "alpha": 21.7,
+        "alpha": 22.7,
         "beta": 11.5,
-        "wins": 19,
-        "trials": 29,
-        "win_rate": 0.6536,
+        "wins": 20,
+        "trials": 30,
+        "win_rate": 0.6637,
         "expected_gain_range_pct": [
           0.5,
-          37.14
+          33.43
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19273,14 +19274,14 @@
         }
       },
       "posterior": {
-        "alpha": 34.9,
-        "beta": 21.0,
-        "wins": 31,
-        "trials": 51,
-        "win_rate": 0.6243,
+        "alpha": 36.9,
+        "beta": 22.0,
+        "wins": 33,
+        "trials": 54,
+        "win_rate": 0.6265,
         "expected_gain_range_pct": [
           0.5,
-          67.47
+          54.65
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19302,7 +19303,9 @@
           "LSTM",
           "KimiDeltaAttention",
           "Exp",
-          "LinearCrossEntropy"
+          "LinearCrossEntropy",
+          "Unique",
+          "FlashAttentionScoreGradEnhance"
         ]
       }
     },
@@ -47951,6 +47954,190 @@
         ],
         "evidence_ops": [
           "Conv2D"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-7057736F",
+      "title": "Worker Battle-Proven `Unique` Pattern: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Unique/KIR-RSI-WKR-7057736F",
+        "target_ops": [
+          "Unique"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "UBHistogramRadixBucket(256)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Unique worker KEEP (AB delta=+0.89 pts, gain=+5.0%): OutputL2NormalFVPairing, SingleLaunchDAGFusion, PipeDoubleBuffer(MTE2,VEC,MTE3), UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Unique: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Unique: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SingleLaunchDAGFusion",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Unique: OutputL2NormalFVPairing + SingleLaunchDAGFusion + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Unique"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-42089C91",
+      "title": "Worker Battle-Proven `FlashAttentionScoreGradEnhance` Pattern: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/FlashAttentionScoreGradEnhance/KIR-RSI-WKR-42089C91",
+        "target_ops": [
+          "FlashAttentionScoreGradEnhance"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from FlashAttentionScoreGradEnhance worker KEEP (AB delta=+1.88 pts, gain=+7.5%): OutputL2NormalFVPairing, ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on FlashAttentionScoreGradEnhance: OutputL2NormalFVPairing + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          5.26,
+          9.39
+        ],
+        "evidence_ops": [
+          "FlashAttentionScoreGradEnhance"
         ]
       }
     }
