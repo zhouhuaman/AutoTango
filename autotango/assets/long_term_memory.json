@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 215,
+  "total_proven_trajectories": 216,
   "total_learned_antipatterns": 186,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
@@ -9,7 +9,7 @@
     "norm_quant": 23,
     "elementwise": 18,
     "reduction": 16,
-    "attention": 45,
+    "attention": 46,
     "stencil_vm": 14,
     "gather_scatter": 1,
     "scan": 1,
@@ -4575,6 +4575,22 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-19T02:27:55Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_d7d38edb02",
+      "archetype": "attention",
+      "source_op": "MlaProlog",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-19T03:53:06Z"
     }
   ],
   "learned_antipatterns": [

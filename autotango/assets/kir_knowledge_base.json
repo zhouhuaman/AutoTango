@@ -102,11 +102,11 @@
         }
       },
       "posterior": {
-        "alpha": 93.4,
+        "alpha": 94.4,
         "beta": 21.3,
-        "wins": 116,
-        "trials": 138,
-        "win_rate": 0.8143,
+        "wins": 117,
+        "trials": 139,
+        "win_rate": 0.8159,
         "expected_gain_range_pct": [
           0.5,
           6.99
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 114.15,
+        "alpha": 116.15,
         "beta": 60.3,
-        "wins": 142,
-        "trials": 203,
-        "win_rate": 0.6543,
+        "wins": 144,
+        "trials": 205,
+        "win_rate": 0.6583,
         "expected_gain_range_pct": [
           0.5,
-          13.94
+          12.55
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,11 +531,11 @@
         }
       },
       "posterior": {
-        "alpha": 240.75,
-        "beta": 162.95,
-        "wins": 258,
-        "trials": 418,
-        "win_rate": 0.5964,
+        "alpha": 241.75,
+        "beta": 164.95,
+        "wins": 259,
+        "trials": 421,
+        "win_rate": 0.5944,
         "expected_gain_range_pct": [
           0.5,
           30.09
@@ -689,11 +689,11 @@
         }
       },
       "posterior": {
-        "alpha": 49.85,
+        "alpha": 50.85,
         "beta": 24.15,
-        "wins": 58,
-        "trials": 82,
-        "win_rate": 0.6736,
+        "wins": 59,
+        "trials": 83,
+        "win_rate": 0.678,
         "expected_gain_range_pct": [
           0.5,
           16.16
@@ -723,7 +723,8 @@
           "StridedSlice",
           "Softmax",
           "KvCacheAppend",
-          "FusedCausalConv1d"
+          "FusedCausalConv1d",
+          "SelectiveScan"
         ]
       }
     },
@@ -1635,11 +1636,11 @@
         }
       },
       "posterior": {
-        "alpha": 136.55,
-        "beta": 65.6,
-        "wins": 128,
-        "trials": 191,
-        "win_rate": 0.6755,
+        "alpha": 137.55,
+        "beta": 67.6,
+        "wins": 129,
+        "trials": 194,
+        "win_rate": 0.6705,
         "expected_gain_range_pct": [
           0.5,
           5.83
@@ -2012,11 +2013,11 @@
         }
       },
       "posterior": {
-        "alpha": 302.5,
-        "beta": 210.6,
-        "wins": 298,
-        "trials": 504,
-        "win_rate": 0.5896,
+        "alpha": 303.5,
+        "beta": 212.6,
+        "wins": 299,
+        "trials": 507,
+        "win_rate": 0.5881,
         "expected_gain_range_pct": [
           0.0,
           15.49
@@ -19061,11 +19062,11 @@
         }
       },
       "posterior": {
-        "alpha": 18.7,
+        "alpha": 19.7,
         "beta": 6.5,
-        "wins": 16,
-        "trials": 21,
-        "win_rate": 0.7421,
+        "wins": 17,
+        "trials": 22,
+        "win_rate": 0.7519,
         "expected_gain_range_pct": [
           0.5,
           45.85
@@ -19080,7 +19081,8 @@
           "CategoricalEmbeddingBag",
           "GroupedMatmulSwigluQuant",
           "Gcd",
-          "Conv3DBackpropFilter"
+          "Conv3DBackpropFilter",
+          "SelectiveScan"
         ]
       }
     },
@@ -19165,11 +19167,11 @@
         }
       },
       "posterior": {
-        "alpha": 8.2,
+        "alpha": 9.2,
         "beta": 5.0,
-        "wins": 7,
-        "trials": 11,
-        "win_rate": 0.6212,
+        "wins": 8,
+        "trials": 12,
+        "win_rate": 0.6479,
         "expected_gain_range_pct": [
           0.62,
           31.49
@@ -19180,7 +19182,8 @@
           "SwiGlu",
           "Softmax",
           "SparseFlashAttention",
-          "Gcd"
+          "Gcd",
+          "SelectiveScan"
         ]
       }
     },
@@ -19266,11 +19269,11 @@
         }
       },
       "posterior": {
-        "alpha": 24.7,
-        "beta": 16.0,
-        "wins": 22,
-        "trials": 37,
-        "win_rate": 0.6069,
+        "alpha": 25.7,
+        "beta": 18.0,
+        "wins": 23,
+        "trials": 40,
+        "win_rate": 0.5881,
         "expected_gain_range_pct": [
           0.5,
           21.25
@@ -19289,7 +19292,8 @@
           "MLA",
           "Conv3DBackpropFilter",
           "GridSampler3D",
-          "Gcd"
+          "Gcd",
+          "SelectiveScan"
         ]
       }
     },
