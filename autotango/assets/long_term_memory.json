@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 245,
-  "total_learned_antipatterns": 216,
+  "total_proven_trajectories": 247,
+  "total_learned_antipatterns": 218,
   "archetype_trajectory_counts": {
     "routing_scatter": 39,
-    "matmul_conv": 47,
+    "matmul_conv": 48,
     "sort_select": 20,
     "norm_quant": 23,
-    "elementwise": 22,
+    "elementwise": 23,
     "reduction": 17,
     "attention": 58,
     "stencil_vm": 15,
@@ -5233,6 +5233,52 @@
       ],
       "speedup_pct": 8.36,
       "timestamp": "2026-12-20T07:25:38Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_12f61c7233",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UBHistogramRadixBucket(256)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 31.7,
+      "timestamp": "2026-12-20T07:33:19Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_cee862d12a",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain",
+        "TargetOrderSingleMTE3"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "speedup_pct": 4.69,
+      "timestamp": "2026-12-20T08:05:41Z"
     }
   ],
   "learned_antipatterns": [
@@ -7395,6 +7441,26 @@
       "forbidden_signature": "GridSampler3D:ablated_route",
       "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=34.7690 | AB Δ=-2.3178 | zip=official/zips/GridSampler3D_tl_candidate.zip（保留现役）",
       "timestamp": "2026-12-20T06:39:25Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_59a9c21cf9",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "## 4. 本轮 950DT 硬件证伪结论（下轮避坑）",
+      "timestamp": "2026-12-20T07:33:19Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_588b1d1728",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "**32-AIC Cube `MixedKernel` 2D FFT 卸载（已证伪）**：单精度 FP16/BF16 精度不过关（`C01 max=2.12e-2`），Dual-FP16 (3× GEMM) 虽精度达标 (`4.3e-7..9.2e-6`)，但 `T.dual_copy(ub, l1",
+      "timestamp": "2026-12-20T07:33:19Z"
     }
   ]
 }
