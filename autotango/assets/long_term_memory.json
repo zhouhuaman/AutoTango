@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 264,
-  "total_learned_antipatterns": 227,
+  "total_proven_trajectories": 265,
+  "total_learned_antipatterns": 228,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
     "matmul_conv": 53,
@@ -10,7 +10,7 @@
     "elementwise": 25,
     "reduction": 21,
     "attention": 58,
-    "stencil_vm": 17,
+    "stencil_vm": 18,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -5627,6 +5627,26 @@
       ],
       "speedup_pct": 1.33,
       "timestamp": "2026-12-20T18:23:41Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_cc35a4278e",
+      "archetype": "stencil_vm",
+      "source_op": "FusedCausalConv1d",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.73,
+      "timestamp": "2026-12-20T19:04:52Z"
     }
   ],
   "learned_antipatterns": [
@@ -7899,6 +7919,16 @@
       "forbidden_signature": "Cummin:ablated_route",
       "diagnostic_reason": "**已证伪负收益轴（下轮禁止重复）**：",
       "timestamp": "2026-12-20T15:57:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4110075989",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "DROP | model=Gemini Neon (High) | tl_used=True | 20/20 得分=61.1957（旧包 20/20 61.8535） | AB Δ=-0.6579 | SynthHidden=1.0566x (24/24 PASS) | zip=",
+      "timestamp": "2026-12-20T19:36:10Z"
     }
   ]
 }
