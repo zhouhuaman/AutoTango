@@ -28,12 +28,12 @@
         "ZERO_LOOP_SINGLE_TILE"
       ],
       "falsification_rule": "Falsified if total payload > 128KB or compute intensity > 80 FLOP/B.",
-      "wins": 127,
-      "trials": 154,
-      "mean_gain_pct": 8.209,
-      "alpha": 105.3,
+      "wins": 128,
+      "trials": 155,
+      "mean_gain_pct": 8.164,
+      "alpha": 106.3,
       "beta": 26.3,
-      "posterior_win_rate": 0.8002,
+      "posterior_win_rate": 0.8017,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -88,7 +88,8 @@
         "ArgMax",
         "MhcPostGrad",
         "KvCacheAppend",
-        "FftConv"
+        "FftConv",
+        "Cummin"
       ],
       "projections": {
         "tilelang": {
@@ -158,12 +159,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 168,
-      "trials": 241,
-      "mean_gain_pct": 3.753,
-      "alpha": 143.2,
+      "wins": 170,
+      "trials": 243,
+      "mean_gain_pct": 3.806,
+      "alpha": 145.45,
       "beta": 72.3,
-      "posterior_win_rate": 0.6645,
+      "posterior_win_rate": 0.668,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -388,12 +389,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 287,
-      "trials": 500,
-      "mean_gain_pct": 0.5,
-      "alpha": 272.7,
-      "beta": 216.35,
-      "posterior_win_rate": 0.5576,
+      "wins": 290,
+      "trials": 505,
+      "mean_gain_pct": 0.507,
+      "alpha": 275.7,
+      "beta": 218.35,
+      "posterior_win_rate": 0.558,
       "hidden_fail_count": 0,
       "compile_fail_count": 16,
       "mined_op_hits": [
@@ -832,11 +833,11 @@
       ],
       "falsification_rule": "Falsified for tiny N <= 1024 where register/UB branchless bitonic network is faster.",
       "wins": 51,
-      "trials": 78,
-      "mean_gain_pct": 14.283,
+      "trials": 80,
+      "mean_gain_pct": 13.164,
       "alpha": 47.4,
-      "beta": 27.35,
-      "posterior_win_rate": 0.6341,
+      "beta": 29.35,
+      "posterior_win_rate": 0.6176,
       "hidden_fail_count": 0,
       "compile_fail_count": 1,
       "mined_op_hits": [
@@ -920,12 +921,12 @@
         "TARGET_ORDER_SINGLE_MTE3"
       ],
       "falsification_rule": "Falsified if inner contiguous dimension >= 128B already yields 90%+ MTE bandwidth.",
-      "wins": 85,
-      "trials": 116,
-      "mean_gain_pct": 8.865,
-      "alpha": 76.4,
+      "wins": 86,
+      "trials": 117,
+      "mean_gain_pct": 8.79,
+      "alpha": 77.4,
       "beta": 31.15,
-      "posterior_win_rate": 0.7104,
+      "posterior_win_rate": 0.713,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -961,7 +962,8 @@
         "KimiDeltaAttention",
         "DynamicMxQuant",
         "CategoricalEmbeddingBag",
-        "FlashAttentionScoreGradEnhance"
+        "FlashAttentionScoreGradEnhance",
+        "Cummin"
       ],
       "projections": {
         "tilelang": {
@@ -1613,12 +1615,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 333,
-      "trials": 595,
-      "mean_gain_pct": 0.8,
-      "alpha": 341.95,
-      "beta": 267.0,
-      "posterior_win_rate": 0.5615,
+      "wins": 335,
+      "trials": 599,
+      "mean_gain_pct": 0.735,
+      "alpha": 343.95,
+      "beta": 269.0,
+      "posterior_win_rate": 0.5611,
       "hidden_fail_count": 0,
       "compile_fail_count": 20,
       "mined_op_hits": [
