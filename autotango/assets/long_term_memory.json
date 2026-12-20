@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 240,
-  "total_learned_antipatterns": 213,
+  "total_learned_antipatterns": 215,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
@@ -7259,6 +7259,26 @@
       "forbidden_signature": "Dilation2D:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-neon | tl_used=True | 20/20 得分=未达标(保留旧包 56.8257) | AB Δ=N/A(Top6 0.910x, 13Std 0.400x) | SynthHidden=0.887x(21/24) | zip",
       "timestamp": "2026-12-20T02:07:23Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_9e2b3b69ea",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "**已证伪禁忌（严禁重踩）**：",
+      "timestamp": "2026-12-20T03:06:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_da6d2296bf",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ArgMax:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-neon | tl_used=True | 20/20 新 63.48 旧 64.14 | AB Δ=-0.66 | SynthHidden=1.0480x (+4.80%, 24/24 PASS, OLD crashed 1) | zip",
+      "timestamp": "2026-12-20T03:21:52Z"
     }
   ]
 }
