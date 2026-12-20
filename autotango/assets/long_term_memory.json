@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 263,
+  "total_proven_trajectories": 264,
   "total_learned_antipatterns": 227,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
@@ -8,7 +8,7 @@
     "sort_select": 20,
     "norm_quant": 23,
     "elementwise": 25,
-    "reduction": 20,
+    "reduction": 21,
     "attention": 58,
     "stencil_vm": 17,
     "gather_scatter": 1,
@@ -5603,6 +5603,30 @@
       ],
       "speedup_pct": 8.17,
       "timestamp": "2026-12-20T17:07:40Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_1e95f27035",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain",
+        "TargetOrderSingleMTE3",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 1.33,
+      "timestamp": "2026-12-20T18:23:41Z"
     }
   ],
   "learned_antipatterns": [
