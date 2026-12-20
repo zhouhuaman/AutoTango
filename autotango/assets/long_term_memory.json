@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 236,
-  "total_learned_antipatterns": 209,
+  "total_proven_trajectories": 238,
+  "total_learned_antipatterns": 212,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
-    "sort_select": 18,
+    "sort_select": 19,
     "norm_quant": 23,
-    "elementwise": 20,
+    "elementwise": 21,
     "reduction": 17,
     "attention": 57,
     "stencil_vm": 14,
@@ -5043,6 +5043,52 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-19T23:03:38Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_50cb58b868",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.52,
+      "timestamp": "2026-12-19T23:47:53Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_3179ce586d",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 1.15,
+      "timestamp": "2026-12-20T00:24:48Z"
     }
   ],
   "learned_antipatterns": [
@@ -7135,6 +7181,36 @@
       "forbidden_signature": "MoeGatingTopKSoftmax:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MoeGatingTopKSoftmax | model=gemini-neon-high | tl_used=True | 20/20=N/A(Stage1-Std-0.80x) | AB Δ=-1.2000(est) | SynthHidden=",
       "timestamp": "2026-12-19T23:30:41Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5e749ef177",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "**证伪黑名单（不重复）**：`poly4/poly5` 无 `vdiv` 多项式在 950DT 上因 9 条 VALU 反而慢 2x（`30.4us` vs `15.5us`）；`nb=64 -> 32` 在 `6~14 MB` 中例得不偿失；`hc=50` `2dp` 慢于 `vgather2`",
+      "timestamp": "2026-12-19T23:47:53Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6d1c29b8dd",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "**关键机制证伪与饱和结论（严禁后续重复）**：",
+      "timestamp": "2026-12-20T01:03:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_0d8993b92f",
+      "archetype": "elementwise",
+      "source_op": "SwiGlu",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SwiGlu:ablated_route",
+      "diagnostic_reason": "**`l2x=\"NOTALLOC_KEEP\"` (`b3 <= 112 MiB`) 证伪（最核心教训）**：在自建 256MB L2 flush 冷缓存微基准下看似提速 **1.31x–1.60x**（`swi_glu_1` `5.32->3.35us`、`swi_glu_2` `19.07->14",
+      "timestamp": "2026-12-20T01:03:38Z"
     }
   ]
 }
