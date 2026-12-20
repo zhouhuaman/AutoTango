@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 265,
-  "total_learned_antipatterns": 228,
+  "total_proven_trajectories": 266,
+  "total_learned_antipatterns": 230,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
     "matmul_conv": 53,
@@ -9,7 +9,7 @@
     "norm_quant": 23,
     "elementwise": 25,
     "reduction": 21,
-    "attention": 58,
+    "attention": 59,
     "stencil_vm": 18,
     "gather_scatter": 1,
     "scan": 1,
@@ -5647,6 +5647,28 @@
       ],
       "speedup_pct": 2.73,
       "timestamp": "2026-12-20T19:04:52Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_9b95df5517",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 6.2,
+      "timestamp": "2026-12-20T20:46:13Z"
     }
   ],
   "learned_antipatterns": [
@@ -7929,6 +7951,26 @@
       "forbidden_signature": "MhcSinkhorn:ablated_route",
       "diagnostic_reason": "DROP | model=Gemini Neon (High) | tl_used=True | 20/20 得分=61.1957（旧包 20/20 61.8535） | AB Δ=-0.6579 | SynthHidden=1.0566x (24/24 PASS) | zip=",
       "timestamp": "2026-12-20T19:36:10Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4ab5026334",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "SparseFlashAttention:ablated_route",
+      "diagnostic_reason": "KEEP | PRIMARY=SparseFlashAttention | model=gpt-6.3-astra | tl_used=True | 20/20=54.2003 | AB Δ=-0.0200 | zip=official/zips/SparseFlashAtten",
+      "timestamp": "2026-12-20T20:13:53Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_07c929f69a",
+      "archetype": "sort_select",
+      "source_op": "NMS",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "NMS:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=NMS | worker=worker-14 | tl_used=True | 20/20=PASS (Std sum 829.22->1325.78us, 0.63x) | AB Δ=-0.0000 (kept baseline) | SynthH",
+      "timestamp": "2026-12-20T20:25:46Z"
     }
   ]
 }
