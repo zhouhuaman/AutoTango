@@ -531,14 +531,14 @@
         }
       },
       "posterior": {
-        "alpha": 263.55,
-        "beta": 192.95,
-        "wins": 279,
-        "trials": 469,
-        "win_rate": 0.5773,
+        "alpha": 264.55,
+        "beta": 194.95,
+        "wins": 280,
+        "trials": 472,
+        "win_rate": 0.5757,
         "expected_gain_range_pct": [
           0.5,
-          24.99
+          22.49
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -817,10 +817,10 @@
       },
       "posterior": {
         "alpha": 138.05,
-        "beta": 107.9,
+        "beta": 109.9,
         "wins": 160,
-        "trials": 267,
-        "win_rate": 0.5613,
+        "trials": 269,
+        "win_rate": 0.5568,
         "expected_gain_range_pct": [
           0.5,
           11.62
@@ -1175,14 +1175,14 @@
         }
       },
       "posterior": {
-        "alpha": 65.8,
+        "alpha": 66.8,
         "beta": 30.15,
-        "wins": 75,
-        "trials": 105,
-        "win_rate": 0.6858,
+        "wins": 76,
+        "trials": 106,
+        "win_rate": 0.689,
         "expected_gain_range_pct": [
           0.5,
-          19.12
+          17.21
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -2017,10 +2017,10 @@
       },
       "posterior": {
         "alpha": 329.9,
-        "beta": 245.6,
+        "beta": 247.6,
         "wins": 323,
-        "trials": 564,
-        "win_rate": 0.5732,
+        "trials": 566,
+        "win_rate": 0.5713,
         "expected_gain_range_pct": [
           0.0,
           21.18
@@ -19280,14 +19280,14 @@
         }
       },
       "posterior": {
-        "alpha": 47.1,
+        "alpha": 48.1,
         "beta": 33.0,
-        "wins": 42,
-        "trials": 74,
-        "win_rate": 0.588,
+        "wins": 43,
+        "trials": 75,
+        "win_rate": 0.5931,
         "expected_gain_range_pct": [
           0.5,
-          21.18
+          19.06
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19312,7 +19312,8 @@
           "LinearCrossEntropy",
           "Unique",
           "FlashAttentionScoreGradEnhance",
-          "ArgMax"
+          "ArgMax",
+          "StridedSlice"
         ]
       }
     },
