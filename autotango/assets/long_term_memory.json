@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 238,
-  "total_learned_antipatterns": 212,
+  "total_proven_trajectories": 240,
+  "total_learned_antipatterns": 213,
   "archetype_trajectory_counts": {
     "routing_scatter": 37,
     "matmul_conv": 46,
-    "sort_select": 19,
+    "sort_select": 20,
     "norm_quant": 23,
     "elementwise": 21,
     "reduction": 17,
     "attention": 57,
-    "stencil_vm": 14,
+    "stencil_vm": 15,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -5089,6 +5089,44 @@
       ],
       "speedup_pct": 1.15,
       "timestamp": "2026-12-20T00:24:48Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_7cbb65521d",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-20T01:13:26Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f0046f0273",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 4.94,
+      "timestamp": "2026-12-20T01:37:14Z"
     }
   ],
   "learned_antipatterns": [
@@ -7211,6 +7249,16 @@
       "forbidden_signature": "SwiGlu:ablated_route",
       "diagnostic_reason": "**`l2x=\"NOTALLOC_KEEP\"` (`b3 <= 112 MiB`) 证伪（最核心教训）**：在自建 256MB L2 flush 冷缓存微基准下看似提速 **1.31x–1.60x**（`swi_glu_1` `5.32->3.35us`、`swi_glu_2` `19.07->14",
       "timestamp": "2026-12-20T01:03:38Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1721515036",
+      "archetype": "stencil_vm",
+      "source_op": "Dilation2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Dilation2D:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-neon | tl_used=True | 20/20 得分=未达标(保留旧包 56.8257) | AB Δ=N/A(Top6 0.910x, 13Std 0.400x) | SynthHidden=0.887x(21/24) | zip",
+      "timestamp": "2026-12-20T02:07:23Z"
     }
   ]
 }

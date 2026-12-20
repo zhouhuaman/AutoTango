@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 527,
+  "total_atoms": 528,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 180
+    "rsi_crystallized": 181
   },
   "atoms": [
     {
@@ -255,14 +255,14 @@
         }
       },
       "posterior": {
-        "alpha": 131.95,
-        "beta": 68.3,
-        "wins": 158,
-        "trials": 227,
-        "win_rate": 0.6589,
+        "alpha": 132.95,
+        "beta": 69.3,
+        "wins": 159,
+        "trials": 229,
+        "win_rate": 0.6574,
         "expected_gain_range_pct": [
           0.5,
-          35.86
+          32.27
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -532,10 +532,10 @@
       },
       "posterior": {
         "alpha": 261.55,
-        "beta": 185.95,
+        "beta": 188.95,
         "wins": 277,
-        "trials": 460,
-        "win_rate": 0.5845,
+        "trials": 463,
+        "win_rate": 0.5806,
         "expected_gain_range_pct": [
           0.5,
           30.86
@@ -690,10 +690,10 @@
       },
       "posterior": {
         "alpha": 50.85,
-        "beta": 25.15,
+        "beta": 26.15,
         "wins": 59,
-        "trials": 84,
-        "win_rate": 0.6691,
+        "trials": 85,
+        "win_rate": 0.6604,
         "expected_gain_range_pct": [
           0.5,
           16.16
@@ -1176,10 +1176,10 @@
       },
       "posterior": {
         "alpha": 65.8,
-        "beta": 28.15,
+        "beta": 30.15,
         "wins": 75,
-        "trials": 103,
-        "win_rate": 0.7004,
+        "trials": 105,
+        "win_rate": 0.6858,
         "expected_gain_range_pct": [
           0.5,
           19.12
@@ -1637,14 +1637,14 @@
         }
       },
       "posterior": {
-        "alpha": 147.05,
-        "beta": 76.6,
-        "wins": 137,
-        "trials": 211,
-        "win_rate": 0.6575,
+        "alpha": 148.05,
+        "beta": 79.6,
+        "wins": 138,
+        "trials": 215,
+        "win_rate": 0.6503,
         "expected_gain_range_pct": [
           0.5,
-          54.65
+          49.19
         ],
         "evidence_ops": [
           "Gcd",
@@ -2016,14 +2016,14 @@
         }
       },
       "posterior": {
-        "alpha": 326.9,
-        "beta": 239.6,
-        "wins": 320,
-        "trials": 555,
-        "win_rate": 0.5771,
+        "alpha": 327.9,
+        "beta": 243.6,
+        "wins": 321,
+        "trials": 560,
+        "win_rate": 0.5738,
         "expected_gain_range_pct": [
           0.0,
-          29.04
+          26.14
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19066,14 +19066,14 @@
         }
       },
       "posterior": {
-        "alpha": 26.3,
+        "alpha": 28.3,
         "beta": 11.5,
-        "wins": 23,
-        "trials": 33,
-        "win_rate": 0.6958,
+        "wins": 25,
+        "trials": 35,
+        "win_rate": 0.7111,
         "expected_gain_range_pct": [
           0.5,
-          24.37
+          19.74
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19089,7 +19089,9 @@
           "SelectiveScan",
           "LSTM",
           "KimiDeltaAttention",
-          "Unique"
+          "Unique",
+          "ROIAlign",
+          "ArgMax"
         ]
       }
     },
@@ -19279,10 +19281,10 @@
       },
       "posterior": {
         "alpha": 45.1,
-        "beta": 30.0,
+        "beta": 33.0,
         "wins": 40,
-        "trials": 69,
-        "win_rate": 0.6005,
+        "trials": 72,
+        "win_rate": 0.5775,
         "expected_gain_range_pct": [
           0.5,
           26.14
@@ -48599,6 +48601,89 @@
         ],
         "evidence_ops": [
           "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-038CB30B",
+      "title": "Worker Battle-Proven `ArgMax` Pattern: ChunkedRecurrenceToCubeGEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/ArgMax/KIR-RSI-WKR-038CB30B",
+        "target_ops": [
+          "ArgMax"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from ArgMax worker KEEP (AB delta=+1.23 pts, gain=+5.0%): ChunkedRecurrenceToCubeGEMM.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "ArgMax"
         ]
       }
     }
