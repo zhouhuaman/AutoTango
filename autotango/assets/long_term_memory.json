@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 247,
-  "total_learned_antipatterns": 218,
+  "total_proven_trajectories": 250,
+  "total_learned_antipatterns": 221,
   "archetype_trajectory_counts": {
     "routing_scatter": 39,
-    "matmul_conv": 48,
+    "matmul_conv": 49,
     "sort_select": 20,
     "norm_quant": 23,
     "elementwise": 23,
-    "reduction": 17,
+    "reduction": 18,
     "attention": 58,
-    "stencil_vm": 15,
+    "stencil_vm": 16,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -5279,6 +5279,64 @@
       ],
       "speedup_pct": 4.69,
       "timestamp": "2026-12-20T08:05:41Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_e983feaa35",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.93,
+      "timestamp": "2026-12-20T08:52:05Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_d29c67c79e",
+      "archetype": "stencil_vm",
+      "source_op": "ROIAlign",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-20T08:58:40Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_a38bde4118",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-20T10:00:22Z"
     }
   ],
   "learned_antipatterns": [
@@ -7461,6 +7519,36 @@
       "forbidden_signature": "FftConv:ablated_route",
       "diagnostic_reason": "**32-AIC Cube `MixedKernel` 2D FFT 卸载（已证伪）**：单精度 FP16/BF16 精度不过关（`C01 max=2.12e-2`），Dual-FP16 (3× GEMM) 虽精度达标 (`4.3e-7..9.2e-6`)，但 `T.dual_copy(ub, l1",
       "timestamp": "2026-12-20T07:33:19Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_250522bd2b",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "## 4. 950DT 硬件证伪与下轮建议",
+      "timestamp": "2026-12-20T08:52:05Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5117e9e84e",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "**已证伪死路**: (1) 1-term FP16 Cube（`mere=6.5e-3` 精度失败）；(2) 3-term Dual-FP16 32×32 2D FFT（`C01 194.5us` / `C14 1022us`，比 AIV 慢 4×）；(3) `L=16384` 分块 Cube 重",
+      "timestamp": "2026-12-20T08:52:05Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_7ffaf9f655",
+      "archetype": "attention",
+      "source_op": "LactTttChunk",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LactTttChunk:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LactTttChunk | tl_used=True | 20/20=70.9190(保留) | AB Δ=+0.0000 | SynthHidden=0.63x(h_tiny)/0.39x(empty) | zip=official/zips/L",
+      "timestamp": "2026-12-20T09:24:44Z"
     }
   ]
 }
