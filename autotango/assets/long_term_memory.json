@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 266,
-  "total_learned_antipatterns": 230,
+  "total_learned_antipatterns": 232,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
     "matmul_conv": 53,
@@ -7971,6 +7971,26 @@
       "forbidden_signature": "NMS:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=NMS | worker=worker-14 | tl_used=True | 20/20=PASS (Std sum 829.22->1325.78us, 0.63x) | AB Δ=-0.0000 (kept baseline) | SynthH",
       "timestamp": "2026-12-20T20:25:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_7d4dc924e0",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 官方 70.5363 | AB Δ=-0.8198 | zip=official/zips/AddRmsNormDynamicQuant_tl_candidate.zip",
+      "timestamp": "2026-12-20T21:51:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2487fa95bc",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=EngramGateFusion | model=gemini-neon-hi | tl_used=True | 20/20=42.2006 (base=47.6483) | AB Δ=-5.4477 | SynthHidden=0.849x | z",
+      "timestamp": "2026-12-20T22:13:53Z"
     }
   ]
 }
