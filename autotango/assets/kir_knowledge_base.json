@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 529,
+  "total_atoms": 530,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 182
+    "rsi_crystallized": 183
   },
   "atoms": [
     {
@@ -102,14 +102,14 @@
         }
       },
       "posterior": {
-        "alpha": 102.0,
+        "alpha": 103.3,
         "beta": 25.3,
-        "wins": 124,
-        "trials": 150,
-        "win_rate": 0.8013,
+        "wins": 125,
+        "trials": 151,
+        "win_rate": 0.8033,
         "expected_gain_range_pct": [
           0.5,
-          16.25
+          14.62
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -532,14 +532,14 @@
         }
       },
       "posterior": {
-        "alpha": 265.55,
-        "beta": 196.95,
-        "wins": 281,
-        "trials": 475,
-        "win_rate": 0.5742,
+        "alpha": 266.85,
+        "beta": 198.95,
+        "wins": 282,
+        "trials": 478,
+        "win_rate": 0.5729,
         "expected_gain_range_pct": [
           0.5,
-          20.24
+          18.22
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1176,14 +1176,14 @@
         }
       },
       "posterior": {
-        "alpha": 68.8,
+        "alpha": 70.1,
         "beta": 30.15,
-        "wins": 78,
-        "trials": 108,
-        "win_rate": 0.6953,
+        "wins": 79,
+        "trials": 109,
+        "win_rate": 0.6993,
         "expected_gain_range_pct": [
           0.5,
-          13.94
+          12.55
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -2018,10 +2018,10 @@
       },
       "posterior": {
         "alpha": 332.9,
-        "beta": 249.6,
+        "beta": 251.6,
         "wins": 326,
-        "trials": 571,
-        "win_rate": 0.5715,
+        "trials": 573,
+        "win_rate": 0.5695,
         "expected_gain_range_pct": [
           0.0,
           15.43
@@ -16687,21 +16687,22 @@
         }
       },
       "posterior": {
-        "alpha": 7.2,
+        "alpha": 8.5,
         "beta": 4.0,
-        "wins": 6,
-        "trials": 9,
-        "win_rate": 0.6429,
+        "wins": 7,
+        "trials": 10,
+        "win_rate": 0.68,
         "expected_gain_range_pct": [
           1.02,
-          25.52
+          22.97
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
           "ApplyRotaryPosEmb",
           "KvCacheAppend",
           "TopK",
-          "LSTM"
+          "LSTM",
+          "Transpose"
         ]
       }
     },
@@ -19281,14 +19282,14 @@
         }
       },
       "posterior": {
-        "alpha": 51.1,
-        "beta": 35.0,
-        "wins": 46,
-        "trials": 80,
-        "win_rate": 0.5935,
+        "alpha": 52.4,
+        "beta": 37.0,
+        "wins": 47,
+        "trials": 83,
+        "win_rate": 0.5861,
         "expected_gain_range_pct": [
           0.5,
-          13.89
+          12.5
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19315,7 +19316,8 @@
           "FlashAttentionScoreGradEnhance",
           "ArgMax",
           "StridedSlice",
-          "FftConv"
+          "FftConv",
+          "Transpose"
         ]
       }
     },
@@ -48774,6 +48776,99 @@
         ],
         "evidence_ops": [
           "StridedSlice"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-C017C174",
+      "title": "Worker Battle-Proven `Transpose` Pattern: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Transpose/KIR-RSI-WKR-C017C174",
+        "target_ops": [
+          "Transpose"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "PipeMultiVersionPersistent(4)",
+        "TargetOrderSingleMTE3"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Transpose worker KEEP (AB delta=+2.09 pts, gain=+8.4%): OutputL2NormalFVPairing, SubWaveDynamicGrid(1..8), PipeDoubleBuffer(MTE2,VEC,MTE3), PipeMultiVersionPersistent(4).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Transpose: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Transpose: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on Transpose: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          5.85,
+          10.45
+        ],
+        "evidence_ops": [
+          "Transpose"
         ]
       }
     }

@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 244,
-  "total_learned_antipatterns": 215,
+  "total_proven_trajectories": 245,
+  "total_learned_antipatterns": 216,
   "archetype_trajectory_counts": {
     "routing_scatter": 39,
     "matmul_conv": 47,
     "sort_select": 20,
     "norm_quant": 23,
-    "elementwise": 21,
+    "elementwise": 22,
     "reduction": 17,
     "attention": 58,
     "stencil_vm": 15,
@@ -5209,6 +5209,30 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-20T05:55:28Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b84bba7d9c",
+      "archetype": "elementwise",
+      "source_op": "Transpose",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "PipeMultiVersionPersistent(4)",
+        "TargetOrderSingleMTE3"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB"
+      ],
+      "speedup_pct": 8.36,
+      "timestamp": "2026-12-20T07:25:38Z"
     }
   ],
   "learned_antipatterns": [
@@ -7361,6 +7385,16 @@
       "forbidden_signature": "ArgMax:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-neon | tl_used=True | 20/20 新 63.48 旧 64.14 | AB Δ=-0.66 | SynthHidden=1.0480x (+4.80%, 24/24 PASS, OLD crashed 1) | zip",
       "timestamp": "2026-12-20T03:21:52Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1f62e9c511",
+      "archetype": "stencil_vm",
+      "source_op": "GridSampler3D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GridSampler3D:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=34.7690 | AB Δ=-2.3178 | zip=official/zips/GridSampler3D_tl_candidate.zip（保留现役）",
+      "timestamp": "2026-12-20T06:39:25Z"
     }
   ]
 }
