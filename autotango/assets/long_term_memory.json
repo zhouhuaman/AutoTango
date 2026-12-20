@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 260,
+  "total_proven_trajectories": 263,
   "total_learned_antipatterns": 227,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
-    "matmul_conv": 52,
+    "matmul_conv": 53,
     "sort_select": 20,
     "norm_quant": 23,
     "elementwise": 25,
-    "reduction": 19,
+    "reduction": 20,
     "attention": 58,
-    "stencil_vm": 16,
+    "stencil_vm": 17,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -5541,6 +5541,68 @@
       ],
       "speedup_pct": 2.45,
       "timestamp": "2026-12-20T15:57:07Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_e48b683322",
+      "archetype": "matmul_conv",
+      "source_op": "WeightQuantBatchMatmul",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 2.23,
+      "timestamp": "2026-12-20T16:10:29Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f4ee0b98c7",
+      "archetype": "stencil_vm",
+      "source_op": "FusedCausalConv1d",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-20T16:16:57Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_ada5add0b7",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM"
+      ],
+      "speedup_pct": 8.17,
+      "timestamp": "2026-12-20T17:07:40Z"
     }
   ],
   "learned_antipatterns": [
