@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 528,
+  "total_atoms": 529,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 181
+    "rsi_crystallized": 182
   },
   "atoms": [
     {
@@ -102,14 +102,14 @@
         }
       },
       "posterior": {
-        "alpha": 101.0,
+        "alpha": 102.0,
         "beta": 25.3,
-        "wins": 123,
-        "trials": 149,
-        "win_rate": 0.7997,
+        "wins": 124,
+        "trials": 150,
+        "win_rate": 0.8013,
         "expected_gain_range_pct": [
           0.5,
-          18.06
+          16.25
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -162,7 +162,8 @@
           "SwiGlu",
           "ArgMax",
           "MhcPostGrad",
-          "KvCacheAppend"
+          "KvCacheAppend",
+          "FftConv"
         ]
       }
     },
@@ -255,14 +256,14 @@
         }
       },
       "posterior": {
-        "alpha": 132.95,
+        "alpha": 133.95,
         "beta": 70.3,
-        "wins": 159,
-        "trials": 230,
-        "win_rate": 0.6541,
+        "wins": 160,
+        "trials": 231,
+        "win_rate": 0.6558,
         "expected_gain_range_pct": [
           0.5,
-          32.27
+          29.04
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -531,14 +532,14 @@
         }
       },
       "posterior": {
-        "alpha": 264.55,
-        "beta": 194.95,
-        "wins": 280,
-        "trials": 472,
-        "win_rate": 0.5757,
+        "alpha": 265.55,
+        "beta": 196.95,
+        "wins": 281,
+        "trials": 475,
+        "win_rate": 0.5742,
         "expected_gain_range_pct": [
           0.5,
-          22.49
+          20.24
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -816,14 +817,14 @@
         }
       },
       "posterior": {
-        "alpha": 138.05,
+        "alpha": 140.05,
         "beta": 109.9,
-        "wins": 160,
-        "trials": 269,
-        "win_rate": 0.5568,
+        "wins": 162,
+        "trials": 271,
+        "win_rate": 0.5603,
         "expected_gain_range_pct": [
           0.5,
-          11.62
+          9.41
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1175,14 +1176,14 @@
         }
       },
       "posterior": {
-        "alpha": 66.8,
+        "alpha": 68.8,
         "beta": 30.15,
-        "wins": 76,
-        "trials": 106,
-        "win_rate": 0.689,
+        "wins": 78,
+        "trials": 108,
+        "win_rate": 0.6953,
         "expected_gain_range_pct": [
           0.5,
-          17.21
+          13.94
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1637,14 +1638,14 @@
         }
       },
       "posterior": {
-        "alpha": 150.05,
-        "beta": 81.6,
-        "wins": 140,
-        "trials": 219,
-        "win_rate": 0.6477,
+        "alpha": 152.05,
+        "beta": 83.6,
+        "wins": 142,
+        "trials": 223,
+        "win_rate": 0.6452,
         "expected_gain_range_pct": [
           0.5,
-          39.84
+          32.27
         ],
         "evidence_ops": [
           "Gcd",
@@ -2016,14 +2017,14 @@
         }
       },
       "posterior": {
-        "alpha": 329.9,
-        "beta": 247.6,
-        "wins": 323,
-        "trials": 566,
-        "win_rate": 0.5713,
+        "alpha": 332.9,
+        "beta": 249.6,
+        "wins": 326,
+        "trials": 571,
+        "win_rate": 0.5715,
         "expected_gain_range_pct": [
           0.0,
-          21.18
+          15.43
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19280,14 +19281,14 @@
         }
       },
       "posterior": {
-        "alpha": 48.1,
-        "beta": 33.0,
-        "wins": 43,
-        "trials": 75,
-        "win_rate": 0.5931,
+        "alpha": 51.1,
+        "beta": 35.0,
+        "wins": 46,
+        "trials": 80,
+        "win_rate": 0.5935,
         "expected_gain_range_pct": [
           0.5,
-          19.06
+          13.89
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19313,7 +19314,8 @@
           "Unique",
           "FlashAttentionScoreGradEnhance",
           "ArgMax",
-          "StridedSlice"
+          "StridedSlice",
+          "FftConv"
         ]
       }
     },
@@ -48685,6 +48687,93 @@
         ],
         "evidence_ops": [
           "ArgMax"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-49FAC270",
+      "title": "Worker Battle-Proven `StridedSlice` Pattern: OutputL2NormalFVPairing + TargetOrderSingleMTE3",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/StridedSlice/KIR-RSI-WKR-49FAC270",
+        "target_ops": [
+          "StridedSlice"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "TargetOrderSingleMTE3"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from StridedSlice worker KEEP (AB delta=+0.64 pts, gain=+5.0%): OutputL2NormalFVPairing, TargetOrderSingleMTE3.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + TargetOrderSingleMTE3",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: OutputL2NormalFVPairing + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "StridedSlice"
         ]
       }
     }
