@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 274,
-  "total_learned_antipatterns": 237,
+  "total_proven_trajectories": 275,
+  "total_learned_antipatterns": 238,
   "archetype_trajectory_counts": {
-    "routing_scatter": 45,
+    "routing_scatter": 46,
     "matmul_conv": 55,
     "sort_select": 20,
     "norm_quant": 23,
@@ -5831,6 +5831,26 @@
       ],
       "speedup_pct": 4.67,
       "timestamp": "2026-12-21T09:46:28Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_abb4cc28d7",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 8.09,
+      "timestamp": "2026-12-21T11:06:27Z"
     }
   ],
   "learned_antipatterns": [
@@ -8203,6 +8223,16 @@
       "forbidden_signature": "AggregateHidden:ablated_route",
       "diagnostic_reason": "**动态均衡 `BC`/`H` 规划 + Tiny 编译期展开**：L2 常驻区优先平衡行宽与大 `R`（`H>1024` 且 64 核满编时动态二分 `H`，`c20` `8.32->6.42us` 提速 +29.6%）；Regime B 优先 `H<=1536` 解锁 `FP32_CARRY`；",
       "timestamp": "2026-12-21T08:55:42Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6076ae67a5",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHidden:ablated_route",
+      "diagnostic_reason": "**N=8 向上取整流水排程 (`ceil(sp/8)`) + 证伪路线记录**：修正 `r_pipe` 向下取整导致的第 9 尾块气泡；同时硬件实测证伪 2D S-split tiny、2x C-unroll（寄存器溢出降速 20%）、`PK_B32` 替代 `vor+NORM_B16`（布局失配",
+      "timestamp": "2026-12-21T11:06:27Z"
     }
   ]
 }
