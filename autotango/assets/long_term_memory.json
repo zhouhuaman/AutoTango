@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 266,
-  "total_learned_antipatterns": 232,
+  "total_proven_trajectories": 267,
+  "total_learned_antipatterns": 235,
   "archetype_trajectory_counts": {
     "routing_scatter": 43,
     "matmul_conv": 53,
@@ -9,7 +9,7 @@
     "norm_quant": 23,
     "elementwise": 25,
     "reduction": 21,
-    "attention": 59,
+    "attention": 60,
     "stencil_vm": 18,
     "gather_scatter": 1,
     "scan": 1,
@@ -5669,6 +5669,30 @@
       ],
       "speedup_pct": 6.2,
       "timestamp": "2026-12-20T20:46:13Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_4e05461d43",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "SingleLaunchDAGFusion",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.09,
+      "timestamp": "2026-12-20T22:49:33Z"
     }
   ],
   "learned_antipatterns": [
@@ -7991,6 +8015,36 @@
       "forbidden_signature": "EngramGateFusion:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=EngramGateFusion | model=gemini-neon-hi | tl_used=True | 20/20=42.2006 (base=47.6483) | AB Δ=-5.4477 | SynthHidden=0.849x | z",
       "timestamp": "2026-12-20T22:13:53Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_86db4af7b4",
+      "archetype": "matmul_conv",
+      "source_op": "Q4_0DequantMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Q4_0DequantMatmul:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=52.6981（官方） | AB Δ=-5.2606 | zip=official/zips/Q4_0DequantMatmul_tl_candidate.zip | PRI",
+      "timestamp": "2026-12-20T22:16:45Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_32171beba8",
+      "archetype": "matmul_conv",
+      "source_op": "Conv2D",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Conv2D:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=EngramGateFusion | model=gpt-6.3-astra | tl_used=True | 20/20=42.9531 (base=47.1654) | AB Δ=-4.2124 | zip=official/zips/Engra",
+      "timestamp": "2026-12-21T01:01:32Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_a16c0e77f5",
+      "archetype": "routing_scatter",
+      "source_op": "Scatter",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Scatter:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Scatter | tl_used=True | 20/20 得分=46.1563 | AB Δ=-0.4963 | SynthHidden=1.364x (24/24) | zip=official/zips/Scatter_tl_candidat",
+      "timestamp": "2026-12-21T01:45:50Z"
     }
   ]
 }
