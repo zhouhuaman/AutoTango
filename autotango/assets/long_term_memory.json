@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 279,
-  "total_learned_antipatterns": 243,
+  "total_proven_trajectories": 281,
+  "total_learned_antipatterns": 245,
   "archetype_trajectory_counts": {
-    "routing_scatter": 49,
-    "matmul_conv": 55,
+    "routing_scatter": 50,
+    "matmul_conv": 56,
     "sort_select": 20,
     "norm_quant": 24,
     "elementwise": 26,
@@ -5929,6 +5929,50 @@
       ],
       "speedup_pct": 5.76,
       "timestamp": "2026-12-21T15:55:58Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_4d273ef617",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHiddenGrad",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.12,
+      "timestamp": "2026-12-21T16:00:33Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_854ea84237",
+      "archetype": "matmul_conv",
+      "source_op": "MhcPostGrad",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 4.54,
+      "timestamp": "2026-12-21T16:19:11Z"
     }
   ],
   "learned_antipatterns": [
@@ -8361,6 +8405,26 @@
       "forbidden_signature": "AggregateHiddenGrad:ablated_route",
       "diagnostic_reason": "### 全量 Roofline 剖析与 5 项硬件范式实测证伪记录（Ascend950DT_9582, c2）",
       "timestamp": "2026-12-21T13:04:30Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2a41357e5d",
+      "archetype": "matmul_conv",
+      "source_op": "QuantMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "QuantMatmul:ablated_route",
+      "diagnostic_reason": "**实测证伪的 Cold-HBM 负收益项（占总失分 `-1.48/-2.18`）**：",
+      "timestamp": "2026-12-21T16:07:13Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f3aaee5a22",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "**通用双/三缓冲主核 (`main_b16`)**：128-wide `NORM_B16` + `PK_B16` + 批量 64-wide SFU（证伪 per-row `REG_Q` 串行 SFU：`#6` 暴跌至 `179 μs`）；`packed=16384` 扩展至 `512 <= TW ",
+      "timestamp": "2026-12-21T16:58:02Z"
     }
   ]
 }
