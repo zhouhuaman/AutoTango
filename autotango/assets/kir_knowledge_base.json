@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 545,
+  "total_atoms": 546,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 198
+    "rsi_crystallized": 199
   },
   "atoms": [
     {
@@ -258,10 +258,10 @@
       },
       "posterior": {
         "alpha": 151.15,
-        "beta": 76.3,
+        "beta": 78.3,
         "wins": 176,
-        "trials": 253,
-        "win_rate": 0.6645,
+        "trials": 255,
+        "win_rate": 0.6587,
         "expected_gain_range_pct": [
           0.5,
           36.1
@@ -533,14 +533,14 @@
         }
       },
       "posterior": {
-        "alpha": 280.45,
-        "beta": 245.95,
-        "wins": 295,
-        "trials": 536,
-        "win_rate": 0.5328,
+        "alpha": 281.45,
+        "beta": 247.95,
+        "wins": 296,
+        "trials": 539,
+        "win_rate": 0.5316,
         "expected_gain_range_pct": [
           0.5,
-          8.96
+          8.06
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -821,10 +821,10 @@
       },
       "posterior": {
         "alpha": 144.65,
-        "beta": 122.9,
+        "beta": 126.9,
         "wins": 166,
-        "trials": 287,
-        "win_rate": 0.5406,
+        "trials": 291,
+        "win_rate": 0.5327,
         "expected_gain_range_pct": [
           0.5,
           23.11
@@ -1642,14 +1642,14 @@
         }
       },
       "posterior": {
-        "alpha": 154.05,
+        "alpha": 155.05,
         "beta": 98.6,
-        "wins": 144,
-        "trials": 240,
-        "win_rate": 0.6097,
+        "wins": 145,
+        "trials": 241,
+        "win_rate": 0.6113,
         "expected_gain_range_pct": [
           0.5,
-          26.14
+          23.53
         ],
         "evidence_ops": [
           "Gcd",
@@ -1695,7 +1695,8 @@
           "RmsNorm",
           "FftConv",
           "Unique",
-          "ArgMax"
+          "ArgMax",
+          "AggregateHidden"
         ]
       }
     },
@@ -2021,14 +2022,14 @@
         }
       },
       "posterior": {
-        "alpha": 351.8,
-        "beta": 298.6,
-        "wins": 344,
-        "trials": 636,
-        "win_rate": 0.5409,
+        "alpha": 352.8,
+        "beta": 300.6,
+        "wins": 345,
+        "trials": 639,
+        "win_rate": 0.5399,
         "expected_gain_range_pct": [
           0.0,
-          40.11
+          36.1
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19289,14 +19290,14 @@
         }
       },
       "posterior": {
-        "alpha": 70.6,
+        "alpha": 71.6,
         "beta": 55.0,
-        "wins": 64,
-        "trials": 117,
-        "win_rate": 0.5621,
+        "wins": 65,
+        "trials": 118,
+        "win_rate": 0.5656,
         "expected_gain_range_pct": [
           0.5,
-          9.94
+          8.95
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19327,7 +19328,8 @@
           "Transpose",
           "Softmax",
           "Cummin",
-          "FusedCausalConv1d"
+          "FusedCausalConv1d",
+          "AggregateHidden"
         ]
       }
     },
@@ -50248,6 +50250,98 @@
         ],
         "evidence_ops": [
           "LSTM"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-4E848589",
+      "title": "Worker Battle-Proven `AggregateHidden` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/AggregateHidden/KIR-RSI-WKR-4E848589",
+        "target_ops": [
+          "AggregateHidden"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from AggregateHidden worker KEEP (AB delta=+1.52 pts, gain=+6.1%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), UnalignedRowChunkStream, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.26,
+          7.6
+        ],
+        "evidence_ops": [
+          "AggregateHidden"
         ]
       }
     }
