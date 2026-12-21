@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 544,
+  "total_atoms": 545,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -15,7 +15,7 @@
     "pypto_catlass": 4,
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
-    "rsi_crystallized": 197
+    "rsi_crystallized": 198
   },
   "atoms": [
     {
@@ -534,10 +534,10 @@
       },
       "posterior": {
         "alpha": 280.45,
-        "beta": 241.95,
+        "beta": 245.95,
         "wins": 295,
-        "trials": 532,
-        "win_rate": 0.5368,
+        "trials": 536,
+        "win_rate": 0.5328,
         "expected_gain_range_pct": [
           0.5,
           8.96
@@ -820,14 +820,14 @@
         }
       },
       "posterior": {
-        "alpha": 143.65,
-        "beta": 118.9,
-        "wins": 165,
-        "trials": 282,
-        "win_rate": 0.5471,
+        "alpha": 144.65,
+        "beta": 122.9,
+        "wins": 166,
+        "trials": 287,
+        "win_rate": 0.5406,
         "expected_gain_range_pct": [
           0.5,
-          25.68
+          23.11
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1643,10 +1643,10 @@
       },
       "posterior": {
         "alpha": 154.05,
-        "beta": 96.6,
+        "beta": 98.6,
         "wins": 144,
-        "trials": 238,
-        "win_rate": 0.6146,
+        "trials": 240,
+        "win_rate": 0.6097,
         "expected_gain_range_pct": [
           0.5,
           26.14
@@ -2021,14 +2021,14 @@
         }
       },
       "posterior": {
-        "alpha": 347.8,
-        "beta": 294.6,
-        "wins": 340,
-        "trials": 628,
-        "win_rate": 0.5414,
+        "alpha": 351.8,
+        "beta": 298.6,
+        "wins": 344,
+        "trials": 636,
+        "win_rate": 0.5409,
         "expected_gain_range_pct": [
           0.0,
-          61.13
+          40.11
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19073,14 +19073,14 @@
         }
       },
       "posterior": {
-        "alpha": 36.2,
+        "alpha": 38.2,
         "beta": 16.5,
-        "wins": 32,
-        "trials": 47,
-        "win_rate": 0.6869,
+        "wins": 34,
+        "trials": 49,
+        "win_rate": 0.6984,
         "expected_gain_range_pct": [
           0.5,
-          75.47
+          61.13
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19289,14 +19289,14 @@
         }
       },
       "posterior": {
-        "alpha": 69.6,
+        "alpha": 70.6,
         "beta": 55.0,
-        "wins": 63,
-        "trials": 116,
-        "win_rate": 0.5586,
+        "wins": 64,
+        "trials": 117,
+        "win_rate": 0.5621,
         "expected_gain_range_pct": [
           0.5,
-          11.04
+          9.94
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -50142,6 +50142,97 @@
             "SingleLaunchDAGFusion"
           ],
           "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + FastHardwareReciprocalDivFTZ + SingleLaunchDAGFusion",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "LSTM"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-E5E6B95D",
+      "title": "Worker Battle-Proven `LSTM` Pattern: OutputL2NormalFVPairing + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/LSTM/KIR-RSI-WKR-E5E6B95D",
+        "target_ops": [
+          "LSTM"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from LSTM worker KEEP (AB delta=+0.48 pts, gain=+5.0%): OutputL2NormalFVPairing, EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on LSTM: OutputL2NormalFVPairing + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
           "compiler_flags": []
         }
       },
