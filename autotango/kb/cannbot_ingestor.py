@@ -666,12 +666,18 @@ class CANNbotKnowledgeIngestor:
             raw_hist = json.loads(hist_path.read_text(encoding="utf-8"))
             for item in raw_hist.get("atoms", []):
                 preserved_extra.append(KnowledgeAtomIR.from_dict(item))
+        field_path = self.assets_dir / "kir_field_kb_corpus.json"
+        if field_path.is_file():
+            raw_field = json.loads(field_path.read_text(encoding="utf-8"))
+            for item in raw_field.get("atoms", []):
+                preserved_extra.append(KnowledgeAtomIR.from_dict(item))
         if kb_path.is_file():
             existing_kb = KIRKnowledgeBase.load(kb_path)
             for a in existing_kb.all_atoms():
                 if a.provenance.get("source_family") in (
                     "rsi_crystallized",
                     "ascend_history_fa",
+                    "ascend_950dt_field_kb",
                 ):
                     preserved_extra.append(a)
 

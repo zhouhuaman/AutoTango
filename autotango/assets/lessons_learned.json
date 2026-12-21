@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0.0",
-  "total_lessons": 17,
+  "total_lessons": 27,
   "lessons": [
     {
       "lesson_id": "LL-001",
@@ -350,6 +350,222 @@
       "related_kir_ids": [
         "KIR-HIST-NPUIR-01-MULTIBUFFER_MODE_DEFAULTS",
         "KIR-HIST-NPUIR-03-COMPILE_HINTS_AND_EXTENSION_OPS"
+      ]
+    },
+    {
+      "lesson_id": "LL-018",
+      "title": "TileLang AutoSchedule CrossCoreWaitFlag('PIPE_MTE2') Deadlock (ACL 507034) & 64-Core Stall",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Decoupled multi-core scan kernels using T.ascend_cross_core_wait_flag(0, 'PIPE_MTE2', flag) hit 100% deterministic ACL 507034 hang, and 64-core multi-barrier loops suffered 1.87s-35.3s stalls.",
+      "root_cause": "set_flag('PIPE_MTE3') writes kPipeMTE3 while wait_flag('PIPE_MTE2') writes kPipeMTE2 (disjoint masks), allowing AutoSchedule to reorder inter_wait before ub2gm + inter_arrive; runtime flag_id also deadlocks hardware sync.",
+      "trigger_condition": "TileLang kernels using T.ascend_cross_core_set_flag/wait_flag with PIPE_MTE2, runtime flag_id, or NCORES > 32 across repeated barriers.",
+      "fix": "Always wait on 'PIPE_S' (kPipeScalar), use alternating compile-time constant flag_id pairs (e.g. 8/9), cap barrier-heavy decoupled scans to NCORES <= 32, and coalesce sync reads into one 64B-stride T.copy.",
+      "executable_guard": "precheck AST gate rejecting ascend_cross_core_wait_flag with PIPE_MTE2 or non-constant flag_id + 32-core multi-barrier stress probe.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Cross-core synchronization primitives must share a scheduling dependency pipe with the scalar issuer and use compile-time constant event slots.",
+      "archetypes": [
+        "reduction",
+        "stencil_vm",
+        "attention",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-COMP-01-CROSS_CORE_WAIT_PIPE_S_AND_NCORES32"
+      ]
+    },
+    {
+      "lesson_id": "LL-019",
+      "title": "S.mem_bar('VST_VLD') Does Not Synchronize PIPE_V -> PIPE_S (ACL 507035 Stale Read)",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Reading a SIMD-written UB index array from scalar PIPE_S after S.mem_bar('VST_VLD') inside the same T.SimdVF() read stale garbage and triggered ACL 507035 UB OOB crashes.",
+      "root_cause": "S.mem_bar('VST_VLD') only orders vector store -> vector load within PIPE_V and inserts no PIPE_V -> PIPE_S barrier.",
+      "trigger_condition": "TileLang kernels writing UB via S.vsts inside T.SimdVF() and immediately reading the same UB address from scalar control/indexing code.",
+      "fix": "Close the `with T.SimdVF():` block and emit explicit `T.ascend_pipe_barrier('PIPE_ALL')` before any PIPE_S scalar read of SIMD-written UB.",
+      "executable_guard": "precheck static check flagging scalar UB reads after S.vsts within the same SimdVF block + indirect-index bounds test.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Intra-pipe memory barriers never substitute for inter-pipe handoff barriers between vector and scalar execution units.",
+      "archetypes": [
+        "stencil_vm",
+        "sort_select",
+        "routing_scatter",
+        "reduction"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-COMP-02-MEM_BAR_VST_VLD_PIPE_S_ISOLATION"
+      ]
+    },
+    {
+      "lesson_id": "LL-020",
+      "title": "S.vcvt(..., part=0/1) Even/Odd Lane Semantics & m32 Mask Silently Zeroing All 64 Odd Lanes",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Passing m32 to S.vcvt(v16, T.float32, mask, part=1) silently zeroed all 64 odd lanes, and pairing part=0/1 NORM_B16 stores with contiguous [0..63|64..127] vectors scrambled output into [0,64,1,65,...].",
+      "root_cause": "S.vcvt part=0 extracts even lanes [0,2,...,126] and part=1 extracts odd lanes [1,3,...,127] using a 16-bit mask (m16); part=0/1 is NOT low-half/high-half.",
+      "trigger_condition": "Any 128-lane fp16/bf16 TileLang SimdVF kernel calling S.vcvt with part=1 or NORM_B16 store.",
+      "fix": "Always pass m16 = S.pset(16, 'PAT_ALL') to part=1, pair NORM_B16 part=0/1 stores strictly with even/odd NORM loads, and use S.vintlv + PK_B32 when converting contiguous [0..63|64..127] accumulators.",
+      "executable_guard": "precheck regex gate flagging S.vcvt(..., m32, part=1) + unit test comparing odd/even ramp input against golden reference.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Vector unpack/pack lane permutations must form an exact algebraic inverse across load, compute, and store.",
+      "archetypes": [
+        "elementwise",
+        "norm_quant",
+        "stencil_vm",
+        "reduction"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-SIMD-01-ZERO_VINTLV_NORM_B16_PAIR",
+        "KIR-FKB-COMP-05-SIMDVF_FUSION_WAR_AND_VCVT_PART1_GUARDS"
+      ]
+    },
+    {
+      "lesson_id": "LL-021",
+      "title": "Pooled Workspace Reuse NaN Contamination & Conditional Cached-LUT Uninitialized Garbage",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Kernels passed 20/20 clean correctness but failed performance invocation 7 (32,768 NaNs) or Hidden case 72 (7e36 garbage) due to unzeroed over-read planes in pooled _WS or skipped LUT init on degenerate K=1.",
+      "root_cause": "Freshly allocated zeroed buffers mask uninitialized slice reads until dirty reuse, and caching torch.empty LUTs when a degenerate call skips init poisons later calls.",
+      "trigger_condition": "Operators maintaining global _WS/_WS_POOL buffers or cached device LUT/metadata tables.",
+      "fix": "Run a mandatory NaN-Poison Gate (fill every pooled _WS tensor with float('nan') and assert nan==0, max_diff==0.0) and initialize every cached LUT unconditionally before storing in cache.",
+      "executable_guard": "NaN-Poison Gate harness (fill _WS with NaN + assert torch.isfinite) + degenerate-first (K=1 then K>1) multi-case probe.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Reusable device memory must be invariant under arbitrary prior bit patterns including signaling NaNs.",
+      "archetypes": [
+        "matmul_conv",
+        "attention",
+        "routing_scatter",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-VER-01-NAN_POISON_WORKSPACE_AND_UNCOND_LUT"
+      ]
+    },
+    {
+      "lesson_id": "LL-022",
+      "title": "TVM TIR `cur != cur` Static Fold-to-False NaN Bug & LetStmt 10x Compile Blowup",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Scalar NaN checks written as `if cur != cur:` silently folded to False in TIR, while chained T.if_then_else/T.min/T.max caused 302s cold compilation in TVM analyzer passes.",
+      "root_cause": "TVM algebraic simplifier folds floating-point self-inequality to constant False, and IRVisitorWithAnalyzer expands LetStmt bindings exponentially across chained expressions.",
+      "trigger_condition": "TileLang @T.prim_func kernels checking NaN via `x != x` or chaining >=4 T.if_then_else/min/max expressions.",
+      "fix": "Detect FP32 NaN via raw IEEE-754 bits `(T.reinterpret('uint32', cur) & 0x7FFFFFFF) > 0x7F800000`, and materialize chain-head scalars via `T.alloc_var('int32')` (cuts cold compile 10.2x).",
+      "executable_guard": "precheck AST gate flagging `var != var` in @T.prim_func + cold-compile wall-clock budget check (<60s/specialization).",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Compiler algebraic passes assume finite arithmetic and inline pure expressions aggressively; bit-level predicates and explicit var boundaries preserve semantics and compile complexity.",
+      "archetypes": [
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-COMP-04-LETSTMT_AST_BLOWUP_ALLOC_VAR_10X",
+        "KIR-FKB-COMP-05-SIMDVF_FUSION_WAR_AND_VCVT_PART1_GUARDS"
+      ]
+    },
+    {
+      "lesson_id": "LL-023",
+      "title": "T.Pipelined(num_stages>=2) Silent Single-Buffer Downgrade from Pre-Loop Writes or Shared UB",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Pipelined TileLang kernels silently dropped to stages=1 (0.74x-0.80x slowdown) when a pipelined UB buffer was written before the loop or shared across multi-mode runtime branches.",
+      "root_cause": "AutoSchedule rejects multi-buffering for any UB buffer touched outside the single T.Pipelined loop or shared across disjoint runtime pipeline branches.",
+      "trigger_condition": "TileLang kernels with T.Pipelined(num_stages>=2) reusing the same UB for pre-loop metadata/copy or sharing y_ub across multiple if/else modes.",
+      "fix": "Allocate a tiny separate temporary UB for pre-loop loads, split multi-mode kernels into clean single-mode functions, and guard T.Pipelined with `if iters > 1 else T.serial`.",
+      "executable_guard": "compile-log check asserting zero `did not enable multi-buffering for buffer` warnings + single-mode A/B timing check.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Hardware buffer versioning requires a clean single-loop lifetime without aliasing from pre-loop or cross-branch writes.",
+      "archetypes": [
+        "attention",
+        "elementwise",
+        "reduction",
+        "routing_scatter"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-COMP-03-PIPELINED_PRELOOP_WRITE_AND_SHARED_UB"
+      ]
+    },
+    {
+      "lesson_id": "LL-024",
+      "title": "Mixing Implicit L1-GEMM & Explicit L0-GEMM Causes L0B Race + T.dual_copy 3D-Slice Corruption",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "CV-Mix attention kernels mixing T.gemm(q_l1, k_l1) with T.gemm(p_l0a, v_l0b) produced MERE=0.0077 corruption, and T.dual_copy(UB->L1) into 3D s_l1[hl,...] produced 0.498 error.",
+      "root_cause": "Implicit L1-GEMM hides L0A/L0B usage from AutoSchedule so PIPE_M->PIPE_MTE1 sync is omitted before v_l0b load; T.dual_copy(UB->L1) also mis-lowers 3D slices and reserves 16KB nd2nz UB per callsite.",
+      "trigger_condition": "TileLang CV-Mix kernels combining L1-GEMM and L0-GEMM, or calling T.dual_copy(UB->L1) on 3D L1 tensors or at >2 callsites.",
+      "fix": "Unify ALL GEMMs in a mixed kernel to explicit L0A/L0B staging, split 3D L1 buffers into separate 2D sh_l1/sl_l1, and consolidate T.dual_copy(UB->L1) to <=2 callsites.",
+      "executable_guard": "precheck AST gate rejecting mixed L1/L0 T.gemm calls in one prim_func and flagging >2 T.dual_copy(UB->L1) callsites.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Explicit hardware buffer modeling must be uniform across every instruction sharing a scratchpad so dependency analysis remains sound.",
+      "archetypes": [
+        "attention",
+        "matmul_conv"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-CUBE-05-DUAL_COPY_UB_L1_CALLSITE_BUDGET",
+        "KIR-FKB-CUBE-06-L1_L0_GEMM_MIX_RACE_AND_NATIVE_FP32_CUBE"
+      ]
+    },
+    {
+      "lesson_id": "LL-025",
+      "title": "Triton-Ascend tl.minimum on tl.dot tl.load (860x Cliff) & Post-tl.trans tl.where (3x Stall)",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Clamping 2D tl.load indices with tl.minimum before tl.dot caused an 859.6x slowdown (58,476us -> 68us), 1D broadcast masks leaked NaNs, and placing tl.where after tl.trans caused a 3.05x CV stall.",
+      "root_cause": "Non-affine tl.minimum destroys Triton-Ascend ND2NZ 2D block DMA lowering, 1D broadcast masks skip other=0 padding, and post-transpose tl.where forces CV serialization.",
+      "trigger_condition": "Triton-Ascend kernels feeding 2D tl.load into tl.dot with tl.minimum, non-constexpr strides, 1D masks, or post-tl.trans tl.where.",
+      "fix": "Use pure linear affine offsets with tl.constexpr strides and full 2D masks (m_mask[:,None] & k_mask[None,:]), apply tl.where BEFORE tl.trans, and move K%16!=0 zero-padding out of the main Cube loop.",
+      "executable_guard": "precheck AST check rejecting tl.minimum inside 2D tl.load feeding tl.dot and verifying tl.where precedes tl.trans.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Hardware 2D block-DMA lowering requires pure affine address expressions; boundary semantics belong in 2D masks and pre-transpose predicates.",
+      "archetypes": [
+        "matmul_conv"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-TRITON-01-AFFINE_TL_LOAD_NO_MINIMUM_860X",
+        "KIR-FKB-TRITON-02-CUBE_NONLINEAR_EPILOGUE_AND_WHERE_BEFORE_TRANS"
+      ]
+    },
+    {
+      "lesson_id": "LL-026",
+      "title": "Same-Trip-Count SimdVF Producer + S.vgather2 LLVM Mis-Fusion & Multi-Offset In-Place WAR Race",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Placing a producer loop and a same-length S.vgather2 consumer loop in one SimdVF caused LLVM to fuse them and read zeros; multi-offset in-place vld(0)+vld(64)->vsts(0)+vsts(64) under TL_DISABLE_DATA_RACE_CHECK corrupted RoPE outputs.",
+      "root_cause": "LLVM alias analysis cannot see cross-row S.vgather2(buf_1d[0], lut) dependencies, and disabling data-race checks removes WAR protection for multi-offset overlapping UB writes.",
+      "trigger_condition": "TileLang SimdVF blocks containing producer+vgather2 loops with equal trip counts, or multi-offset in-place UB overwrites with buffer_versions>=2.",
+      "fix": "Split the S.vgather2 consumer into a separate `with T.SimdVF():` block, and gate in-place UB writes strictly to single-offset patterns (use separate output UB for multi-offset D>=128 half-rotation).",
+      "executable_guard": "precheck AST check splitting producer/vgather2 SimdVF scopes + full 40/40 normal/uniform accuracy gate on D>=128 shapes.",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "Indirect gather instructions hide data dependencies from affine alias analyzers; isolate producer/consumer scopes whenever indirection crosses loop iterations.",
+      "archetypes": [
+        "attention",
+        "stencil_vm",
+        "norm_quant"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-COMP-05-SIMDVF_FUSION_WAR_AND_VCVT_PART1_GUARDS"
+      ]
+    },
+    {
+      "lesson_id": "LL-027",
+      "title": "S.vgather2 Power-of-2 Row-Width 12x Bank-Conflict Cliff & PerfIntegrityError aclrtMemcpy > 5",
+      "status": "validated",
+      "updated_at": "2026-12-21",
+      "pitfall": "Striding power-of-2 widths (W=32/64/128) with S.vgather2 hit a 12x UB bank-conflict cliff (326us vs 27us), and rebuilding small host metadata tensors per call triggered PerfIntegrityError (aclrtMemcpy > 5).",
+      "root_cause": "Power-of-2 row strides map every lane to colliding UB banks under S.vgather2, and uncached .to(device) metadata allocations exceed the evaluator's 5-copy integrity budget.",
+      "trigger_condition": "TileLang kernels using S.vgather2 on (W*elem_bytes)%32==0 rows or allocating host->device metadata tensors per forward call.",
+      "fix": "Gate S.vgather2 strictly to non-32B-aligned prime widths (use 2D T.copy + S.vselr when (W*eb)%32==0) and cache all device metadata/LUT tensors by (meta_key, device) for 0 hot-path aclrtMemcpy.",
+      "executable_guard": "precheck check gating S.vgather2 by width alignment + host->device memcpy count check (<=5, target 0 on hot calls).",
+      "source_anchor": "autotango/kb/field_kb_ingestor.py:Ascend950FieldKBIngestor",
+      "first_principle": "SRAM bank geometry penalizes power-of-two gather strides severely, and host-device metadata transfers must be amortized out of the hot execution path.",
+      "archetypes": [
+        "matmul_conv",
+        "routing_scatter",
+        "elementwise",
+        "all"
+      ],
+      "related_kir_ids": [
+        "KIR-FKB-SIMD-03-VGATHER2_POW2_BANK_CONFLICT_BOUNDARY",
+        "KIR-FKB-MEM-03-O_T_SPARSE_DEDUP_AND_META_CACHE"
       ]
     }
   ]

@@ -958,6 +958,12 @@ class AscendEcosystemIngestor:
             for item in raw_hist.get("atoms", []):
                 unified_kb.register(KnowledgeAtomIR.from_dict(item))
 
+        field_corpus_path = self.assets_dir / "kir_field_kb_corpus.json"
+        if field_corpus_path.is_file():
+            raw_field = json.loads(field_corpus_path.read_text(encoding="utf-8"))
+            for item in raw_field.get("atoms", []):
+                unified_kb.register(KnowledgeAtomIR.from_dict(item))
+
         kb_path = self.assets_dir / "kir_knowledge_base.json"
         if kb_path.is_file():
             existing_kb = KIRKnowledgeBase.load(kb_path)
@@ -965,6 +971,7 @@ class AscendEcosystemIngestor:
                 if a.provenance.get("source_family") in (
                     "rsi_crystallized",
                     "ascend_history_fa",
+                    "ascend_950dt_field_kb",
                 ):
                     unified_kb.register(a)
 

@@ -15,6 +15,7 @@ from autotango.evolution.selector import CausalBayesianGeneSelector, EliteCell, 
 from autotango.kb.adapters import ADAPTER_REGISTRY, get_backend_adapter
 from autotango.kb.cannbot_ingestor import CANNbotKnowledgeIngestor
 from autotango.kb.ecosystem_ingestor import AscendEcosystemIngestor
+from autotango.kb.field_kb_ingestor import Ascend950FieldKBIngestor
 from autotango.kb.history_ingestor import AscendHistoryIngestor
 from autotango.kb.genes import GeneBank
 from autotango.kb.governance import MATURITY_LEVELS, LessonsLedger, evaluate_atom_maturity
@@ -135,6 +136,32 @@ def cmd_ingest_history(_: argparse.Namespace) -> int:
     print(f"  Unified Tango-KIR Total Atoms: {len(unified_kb)}")
     print(f"  Global Provenance Breakdown  : {json.dumps(unified_kb.counts_by_provenance(), ensure_ascii=False)}")
     print(f"  Saved History Corpus         : {hist_rel}")
+    print(f"  Saved Unified KIR Database   : {kb_rel}")
+    return 0
+
+
+def cmd_ingest_field_kb(_: argparse.Namespace) -> int:
+    ingestor = Ascend950FieldKBIngestor(
+        repo_root=REPO_ROOT,
+        assets_dir=ASSETS_DIR,
+        allowed_root=AUTOTANGO_ROOT,
+    )
+    field_atoms, unified_kb = ingestor.ingest()
+    field_rel = to_rel_posix_path(ASSETS_DIR / "kir_field_kb_corpus.json", REPO_ROOT)
+    kb_rel = to_rel_posix_path(ASSETS_DIR / "kir_knowledge_base.json", REPO_ROOT)
+
+    grp_counts: Dict[str, int] = {}
+    for a in field_atoms:
+        g = str(a.provenance.get("field_group", "unknown"))
+        grp_counts[g] = grp_counts.get(g, 0) + 1
+
+    print(f"[AutoTango v{__version__} · Ascend 950DT Field KB -> Tango-KIR Compiler]")
+    print(f"  Ingested Field KB Atoms      : {len(field_atoms)} across {len(grp_counts)} knowledge groups")
+    for grp, cnt in sorted(grp_counts.items()):
+        print(f"    - {grp:<36}: {cnt:>2} atoms")
+    print(f"  Unified Tango-KIR Total Atoms: {len(unified_kb)}")
+    print(f"  Global Provenance Breakdown  : {json.dumps(unified_kb.counts_by_provenance(), ensure_ascii=False)}")
+    print(f"  Saved Field KB Corpus        : {field_rel}")
     print(f"  Saved Unified KIR Database   : {kb_rel}")
     return 0
 
@@ -1003,6 +1030,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Compile historical Ascend FlashAttention designs & kernel code into Tango-KIR atoms",
     )
     p_hist.set_defaults(func=cmd_ingest_history)
+
+    p_fkb = sub.add_parser(
+        "ingest-field-kb",
+        help="Compile field-proven Ascend 950DT / TileLang 0.1.15 / Triton-Ascend rules into Tango-KIR atoms",
+    )
+    p_fkb.set_defaults(func=cmd_ingest_field_kb)
 
     p_wh = sub.add_parser(
         "worker-hint",

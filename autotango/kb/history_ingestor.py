@@ -2547,7 +2547,11 @@ class AscendHistoryIngestor:
         for gene in gbank.all_genes():
             unified_kb.register(gene_to_kir_atom(gene))
 
-        for cname in ("kir_cannbot_corpus.json", "kir_ecosystem_corpus.json"):
+        for cname in (
+            "kir_cannbot_corpus.json",
+            "kir_ecosystem_corpus.json",
+            "kir_field_kb_corpus.json",
+        ):
             corpus_path = self.assets_dir / cname
             if corpus_path.is_file():
                 raw = json.loads(corpus_path.read_text(encoding="utf-8"))
@@ -2561,7 +2565,10 @@ class AscendHistoryIngestor:
         if kb_path.is_file():
             existing_kb = KIRKnowledgeBase.load(kb_path)
             for atom in existing_kb.all_atoms():
-                if atom.provenance.get("source_family") == "rsi_crystallized":
+                if atom.provenance.get("source_family") in (
+                    "rsi_crystallized",
+                    "ascend_950dt_field_kb",
+                ):
                     unified_kb.register(atom)
         return unified_kb
 

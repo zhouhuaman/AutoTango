@@ -1,7 +1,7 @@
 {
   "schema_version": "3.0.0",
   "promotion_threshold": 2,
-  "total_frictions": 4,
+  "total_frictions": 7,
   "frictions": [
     {
       "friction_key": "candidate_py_bundle_collision",
@@ -53,6 +53,46 @@
         "all"
       ],
       "last_seen": "2026-12-17"
+    },
+    {
+      "friction_key": "cross_core_wait_mte2_507034_deadlock",
+      "summary": "Unpaired cross-core sync or early-return inside PIPE_MTE2/PIPE_V barrier regions triggered ACL 507034 hardware hang.",
+      "occurrences": 3,
+      "status": "codified",
+      "guardrail_proposal": "Enforce symmetric cross_core_set/wait pairing, forbid early return inside barrier loops, and pair LL-018 in Tango-HGR.",
+      "codified_anchor": "autotango/kb/field_kb_ingestor.py:KIR-FKB-COMP-01-CROSS_CORE_WAIT_PIPE_S_AND_NCORES32",
+      "affected_ops": [
+        "Cummin",
+        "AttentionResidual",
+        "MoeReRouting"
+      ],
+      "last_seen": "2026-12-21"
+    },
+    {
+      "friction_key": "workspace_reuse_nan_poison_perf_flake",
+      "summary": "Reusing uninitialized persistent workspace or shared scratch buffers across back-to-back performance runs poisoned later iterations with NaN/garbage.",
+      "occurrences": 3,
+      "status": "codified",
+      "guardrail_proposal": "Mandate in-kernel workspace zero-init before accumulation and run 20x consecutive dirty-buffer determinism checks before packaging.",
+      "codified_anchor": "autotango/kb/field_kb_ingestor.py:KIR-FKB-VER-01-NAN_POISON_WORKSPACE_AND_UNCOND_LUT",
+      "affected_ops": [
+        "DepthwiseConv2D",
+        "Conv2D",
+        "ScatterBlockUpdate"
+      ],
+      "last_seen": "2026-12-21"
+    },
+    {
+      "friction_key": "stale_whl_and_venv_race_in_eval",
+      "summary": "Concurrent pip installs or stale cached .whl/.so artifacts in shared Python environments caused false compile/import failures and mismatched benchmark scores.",
+      "occurrences": 2,
+      "status": "codified",
+      "guardrail_proposal": "Run evaluations in isolated per-job staging directories with clean wheel rebuild and post-install import verification.",
+      "codified_anchor": "autotango/kb/field_kb_ingestor.py:KIR-FKB-VER-03-SHARED_GPU_ISOLATION_AND_STALE_WHL_CLEAN",
+      "affected_ops": [
+        "all"
+      ],
+      "last_seen": "2026-12-21"
     }
   ]
 }

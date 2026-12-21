@@ -81,6 +81,9 @@ python3 -m autotango query-kir --op FlashAttentionScoreGradEnhance --arch 910B2
 #     TurboAttention / GradTurboAttention / FP8 Attention / AscendNPU-IR 调优开关）
 python3 -m autotango ingest-history
 
+# 2.2 重新蒸馏昇腾 950DT / TileLang 0.1.15 / Triton-Ascend 实战硬件不变量与避坑规律（7 大知识组 32 条 KIR）
+python3 -m autotango ingest-field-kb
+
 # 3. 执行上板前编译合法性 + 低精度对抗仿真 + 解析型物理 CostModel 毫秒级预检
 python3 -m autotango precheck --op MoeReRouting --backend tilelang --arch 950DT
 python3 -m autotango precheck --op MhcPostGrad --backend ascend_npu_ir --arch 950DT
@@ -120,6 +123,7 @@ python3 -m unittest discover -s autotango/tests -v
 | `cannbot_dsl` / `pypto_catlass` / `triton_flaggems_*` (14 条) | `CANNBot-DSL`、`CATLASS`、`PyPTO`、`Triton-Ascend`、`FlagGems`、`vLLM-Ascend`、`MindSpeed`、`ATB` | `RingBuffer` FIFO 空半区禁跳防死锁、`flag_id<=15` 守卫、`L0C→UB` 直通、原子级代数/Tiling 结构复用准则 |
 | `autotriton_v6_kkb` & `rsi_crystallized` (25+ 条) | `AutoTriton_v6` + 60 算子实战 + 在线 Worker 自演进结晶 | 20 条基础基因 + 每次调优实战自动结晶并持续增长的 `KIR-RSI-*` 新生知识原子 |
 | `ascend_history_fa` (75 条) | 历史昇腾 FlashAttention 方案/代码蒸馏（910A TIK FA v1/v2、TiledSelfAttention、TurboAttention/Short/Long、GradTurboAttention、Vector→Cube 代数、EXP 精度分层、FP8 FlashAttention 与 AscendNPU-IR 编译器调优） | 11 大知识组：FracNZ/UB 预算 Tiling、Q-Outer UB 常驻、Next-K 预取、Cube 单矩阵行归约、GQA 合轴与分块 Sync、L2 空间换时间、Backward 反读改写/原子累加、FP8 分块反量化与 dS 标量量化、AscendNPU-IR multibuffer/sync_solver/compile_hint 调优表 |
+| `ascend_950dt_field_kb` (32 条) | 昇腾 950DT 60 算子实测总结（TileLang 0.1.15 SIMD/VF + Mixed CV Cube + Triton-Ascend + BiShengIR 同步流水 + L2/GM 消融 + 算法核范式 + 评测隔离护栏） | 7 大知识组：SIMD/VF 零拷贝向量化与宽指令、Cube `1C2V` / `T.gemm_v0` / `L1->L0->UB` 与 64x64 硬件分块、Triton-Ascend 950DT 语法/编译约束、Cross-Core `507034` 死锁与 `S.set_flag` 流水、L2/原子/UB 消融证伪、并行扫描/直方图/分治核范式、脏缓存/重复评测/隔离安装验证护栏 |
 
 ---
 

@@ -18,6 +18,7 @@ from autotango import (
     AscendAnalyticalCostModel,
     AscendEcosystemIngestor,
     AscendHistoryIngestor,
+    Ascend950FieldKBIngestor,
     AutoTangoRSISession,
     CANNbotKnowledgeIngestor,
     KIRKnowledgeBase,
@@ -1435,6 +1436,149 @@ class TestBigJumpDiagnosticEngine(unittest.TestCase):
             self.assertEqual(rc, 0)
             parsed = json.loads(buf.getvalue())
             self.assertEqual(parsed["mode"], "CLEAN_SLATE_REWRITE")
+
+
+class TestV32Ascend950FieldKBDistillation(unittest.TestCase):
+    def test_field_kb_ingestor_7_groups_offline_and_idempotent(self) -> None:
+        from autotango.kb.field_kb_ingestor import FIELD_KB_CORPUS_SCHEMA
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            ingestor = Ascend950FieldKBIngestor(
+                repo_root=Path(tmp) / "empty_clone",
+                assets_dir=tmp_assets,
+                allowed_root=tmp_assets,
+            )
+            field_atoms, unified_kb = ingestor.ingest()
+            self.assertEqual(len(field_atoms), 32)
+            self.assertEqual(len({a.atom_id for a in field_atoms}), len(field_atoms))
+
+            groups: dict = {}
+            for atom in field_atoms:
+                self.assertEqual(atom.provenance["source_family"], "ascend_950dt_field_kb")
+                group = atom.provenance["field_group"]
+                groups[group] = groups.get(group, 0) + 1
+                self.assertEqual(set(atom.projections), {"tilelang", "triton", "ascend_npu_ir"})
+                for proj in atom.projections.values():
+                    self.assertTrue(proj.code_snippet.strip())
+                    self.assertTrue(proj.primitives)
+            for expected_group in (
+                "simd_vector_isa",
+                "cube_mixed_cv",
+                "triton_ascend_rules",
+                "compiler_sync_pipeline",
+                "memory_l2_ablation",
+                "algorithmic_kernels",
+                "verification_eval_ops",
+            ):
+                self.assertGreater(groups.get(expected_group, 0), 0, f"Missing field_kb group {expected_group}")
+
+            corpus = json.loads((tmp_assets / "kir_field_kb_corpus.json").read_text(encoding="utf-8"))
+            self.assertEqual(corpus["schema_version"], FIELD_KB_CORPUS_SCHEMA)
+            self.assertTrue(corpus["zero_pii_sanitized"])
+            self.assertEqual(corpus["ingested_count"], len(field_atoms))
+            self.assertEqual(len(corpus["field_group_breakdown"]), 7)
+            self.assertEqual(unified_kb.counts_by_provenance().get("ascend_950dt_field_kb"), len(field_atoms))
+
+            # Deterministic & idempotent re-ingest
+            field_atoms_2, kb_2 = ingestor.ingest()
+            self.assertEqual([a.atom_id for a in field_atoms_2], [a.atom_id for a in field_atoms])
+            self.assertEqual(kb_2.counts_by_provenance().get("ascend_950dt_field_kb"), len(field_atoms))
+
+    def test_field_kb_corpus_preserved_by_other_ingestors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_assets = Path(tmp)
+            for fname in (
+                "gene_bank.json",
+                "kir_cannbot_corpus.json",
+                "kir_ecosystem_corpus.json",
+                "kir_history_corpus.json",
+                "kir_field_kb_corpus.json",
+            ):
+                src = ASSETS_DIR / fname
+                if src.is_file():
+                    shutil.copy2(src, tmp_assets / fname)
+            raw_fkb = json.loads((tmp_assets / "kir_field_kb_corpus.json").read_text(encoding="utf-8"))
+            n_fkb = len(raw_fkb["atoms"])
+            self.assertEqual(n_fkb, 32)
+
+            empty_clone = Path(tmp) / "empty_clone"
+            empty_clone.mkdir()
+            for ingestor_cls, kwargs in (
+                (AscendEcosystemIngestor, {}),
+                (CANNbotKnowledgeIngestor, {"limit": 1}),
+                (AscendHistoryIngestor, {}),
+            ):
+                ing = ingestor_cls(
+                    repo_root=empty_clone,
+                    assets_dir=tmp_assets,
+                    allowed_root=tmp_assets,
+                )
+                _, kb = ing.ingest(**kwargs)
+                self.assertEqual(
+                    kb.counts_by_provenance().get("ascend_950dt_field_kb"),
+                    n_fkb,
+                    f"{ingestor_cls.__name__} dropped ascend_950dt_field_kb atoms",
+                )
+
+    def test_field_kb_query_maturity_and_hgr_lesson_binding(self) -> None:
+        from autotango.kb.governance import LessonsLedger, default_ascend_lessons, evaluate_atom_maturity
+        from autotango.kb.kir import VALID_PROVENANCE_FAMILIES
+        from autotango.kb.retriever import RetrievalQuery, TangoHGRRetriever
+
+        self.assertIn("ascend_950dt_field_kb", VALID_PROVENANCE_FAMILIES)
+        self.assertEqual(
+            evaluate_atom_maturity(trials=0, wins=0, source_family="ascend_950dt_field_kb"),
+            "L2_DRAFT",
+        )
+        kb = KIRKnowledgeBase.load_or_default(ASSETS_DIR)
+        self.assertEqual(kb.counts_by_provenance().get("ascend_950dt_field_kb", 0), 32)
+        hits = kb.query(
+            archetype="reduction",
+            bottlenecks=["UB_SPILL_OR_SYNC_STALL", "VECTOR_COMPUTE_BOUND"],
+            arch_id="950DT",
+            kind=None,
+            top_k=10,
+            op_name="Cummin",
+            provenance_filter=("ascend_950dt_field_kb",),
+        )
+        self.assertGreaterEqual(len(hits), 3)
+
+        cards = default_ascend_lessons()
+        ids = {c.lesson_id for c in cards}
+        for ll_id in tuple(f"LL-{i:03d}" for i in range(18, 28)):
+            self.assertIn(ll_id, ids)
+        for card in cards:
+            ok, errs = card.validate()
+            self.assertTrue(ok, f"{card.lesson_id} invalid: {errs}")
+
+        ledger = LessonsLedger(ledger_path=ASSETS_DIR / "lessons_learned.json", allowed_root=AUTOTANGO_ROOT)
+        self.assertGreaterEqual(len(ledger.lessons), 27)
+        ret = TangoHGRRetriever(kb, ledger)
+        bundle = ret.retrieve(
+            RetrievalQuery(
+                op_name="Cummin",
+                archetype="reduction",
+                bottlenecks=("UB_SPILL_OR_SYNC_STALL",),
+                error_signals=("507034", "PIPE_MTE2"),
+            ),
+            top_k=5,
+            lesson_limit=3,
+        )
+        self.assertIn("LL-018", [c.lesson_id for c in bundle.bound_lessons])
+
+    def test_field_kb_cli_parser_and_friction_ledger(self) -> None:
+        from autotango.cli import build_parser
+        from autotango.swarm.harness import FrictionLedger
+
+        args = build_parser().parse_args(["ingest-field-kb"])
+        self.assertEqual(args.func.__name__, "cmd_ingest_field_kb")
+
+        fl = FrictionLedger(ledger_path=ASSETS_DIR / "friction_ledger.json", allowed_root=AUTOTANGO_ROOT)
+        keys = {r.friction_key for r in fl.records.values()}
+        self.assertIn("cross_core_wait_mte2_507034_deadlock", keys)
+        self.assertIn("workspace_reuse_nan_poison_perf_flake", keys)
+        self.assertIn("stale_whl_and_venv_race_in_eval", keys)
 
 
 if __name__ == "__main__":
