@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 285,
-  "total_learned_antipatterns": 245,
+  "total_proven_trajectories": 286,
+  "total_learned_antipatterns": 250,
   "archetype_trajectory_counts": {
     "routing_scatter": 51,
-    "matmul_conv": 58,
+    "matmul_conv": 59,
     "sort_select": 20,
     "norm_quant": 24,
     "elementwise": 26,
@@ -6055,6 +6055,28 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-21T18:18:20Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_d0c68afa6b",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmulSwigluQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FastHardwareReciprocalDivFTZ",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-TL950-02-VDIV_FTZ_TRUE_FAST_DIV",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 3.24,
+      "timestamp": "2026-12-21T19:13:54Z"
     }
   ],
   "learned_antipatterns": [
@@ -8507,6 +8529,56 @@
       "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
       "diagnostic_reason": "**通用双/三缓冲主核 (`main_b16`)**：128-wide `NORM_B16` + `PK_B16` + 批量 64-wide SFU（证伪 per-row `REG_Q` 串行 SFU：`#6` 暴跌至 `179 μs`）；`packed=16384` 扩展至 `512 <= TW ",
       "timestamp": "2026-12-21T16:58:02Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_1ebcd903d1",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHidden:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=AggregateHidden | model=gpt-6.3-astra | tl_used=True | 20/20 得分=72.6997 (old=74.0266) | AB Δ=-1.3269 | zip=official/zips/Aggr",
+      "timestamp": "2026-12-21T18:46:39Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6d50ce3261",
+      "archetype": "matmul_conv",
+      "source_op": "MhcPostGrad",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcPostGrad:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MhcPostGrad | tl_used=True | 20/20=54.2719 (base v12 preserved; v14=54.0833, AB Δ=-0.1887; v15 blocked by container stop mid-",
+      "timestamp": "2026-12-21T18:47:35Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3f795e1509",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmulSwigluQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GroupedMatmulSwigluQuant:ablated_route",
+      "diagnostic_reason": "### 4. 实测证伪的负收益项（已回退，禁重复）",
+      "timestamp": "2026-12-21T19:13:54Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_c426fb96ec",
+      "archetype": "norm_quant",
+      "source_op": "RmsNorm",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "RmsNorm:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-neon-high | tl_used=True | 20/20 得分=BLOCKED (BASE=72.5523) | AB Δ=N/A (<NPU_NODE> eval-docker outage) | SynthHidden=up t",
+      "timestamp": "2026-12-21T19:14:57Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5c43a2701f",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GroupedMatmul:ablated_route",
+      "diagnostic_reason": "证伪项：`MixedKernel` (`L0C->UB->SimdVF` bias) 耗时 `2.85~3.38us` 劣于 Cube 秩 1 bias (`2.11us`)；`C19` 纯 AIV `1.671us` 劣于 Cube `0.977us`；暖 L2 下 `W` 设 `NOTALLOC",
+      "timestamp": "2026-12-21T19:20:29Z"
     }
   ]
 }
