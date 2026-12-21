@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 277,
-  "total_learned_antipatterns": 239,
+  "total_proven_trajectories": 279,
+  "total_learned_antipatterns": 243,
   "archetype_trajectory_counts": {
-    "routing_scatter": 48,
+    "routing_scatter": 49,
     "matmul_conv": 55,
     "sort_select": 20,
-    "norm_quant": 23,
+    "norm_quant": 24,
     "elementwise": 26,
     "reduction": 21,
     "attention": 62,
@@ -5885,6 +5885,50 @@
       ],
       "speedup_pct": 4.24,
       "timestamp": "2026-12-21T12:17:20Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_099e1c0801",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-ECO-TL950-01-KDA_MAMBA_CHUNK_SCAN_GEMM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 13.26,
+      "timestamp": "2026-12-21T12:30:27Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_7e843a6c30",
+      "archetype": "norm_quant",
+      "source_op": "DynamicMxQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE"
+      ],
+      "speedup_pct": 5.76,
+      "timestamp": "2026-12-21T15:55:58Z"
     }
   ],
   "learned_antipatterns": [
@@ -8277,6 +8321,46 @@
       "forbidden_signature": "TensorProgramVm:ablated_route",
       "diagnostic_reason": "DROP | model=gemini-neon-high | tl_used=True | 20/20=35.6020（旧 20/20=36.2711） | AB Δ=-0.6691 | SynthHidden=12.39x (24/24) | zip=official/zip",
       "timestamp": "2026-12-21T11:59:24Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6edcfa5517",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHidden:ablated_route",
+      "diagnostic_reason": "**非对称 L2 读旁路 + 写驻留 (`RD=\"NOTALLOC_KEEP\" + WR=\"NORMAL_FV\"`)**：基于 950DT 128MB L2 容量建立 2 段通用策略（`<=64MB`: `RD=None, WR=\"NORMAL_FV\"` 读写共存；`>64MB`: `RD=\"NOT",
+      "timestamp": "2026-12-21T12:30:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5def328d21",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHidden:ablated_route",
+      "diagnostic_reason": "**证伪记录**：`NOTALLOC_DROP`（共享 halo 丢脏行）、2-chunk 掩码融合与重排 `SCHED`（向量寄存器溢出降速 15%）、`xb` 复用免 `pref`（破坏 AutoSchedule 3-buf）、`ah_tiny` 1D S-split 与变量提升（标量占比 50",
+      "timestamp": "2026-12-21T12:30:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d78b716ff3",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHiddenGrad",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHiddenGrad:ablated_route",
+      "diagnostic_reason": "**结论**：保留 Round 2 优包 `official/zips/AggregateHiddenGrad_tl_candidate.zip`（SHA256 `efdcedfb401950ecff28db6835ebe3cdc4e5dd93d6cb77a8c2a94ed3a5d65250`，官方",
+      "timestamp": "2026-12-21T13:04:30Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_876f0e25ca",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHiddenGrad",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHiddenGrad:ablated_route",
+      "diagnostic_reason": "### 全量 Roofline 剖析与 5 项硬件范式实测证伪记录（Ascend950DT_9582, c2）",
+      "timestamp": "2026-12-21T13:04:30Z"
     }
   ]
 }

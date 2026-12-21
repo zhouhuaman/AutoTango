@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 583,
+  "total_atoms": 585,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 204
+    "rsi_crystallized": 206
   },
   "atoms": [
     {
@@ -103,14 +103,14 @@
         }
       },
       "posterior": {
-        "alpha": 106.3,
+        "alpha": 107.3,
         "beta": 29.3,
-        "wins": 128,
-        "trials": 158,
-        "win_rate": 0.7839,
+        "wins": 129,
+        "trials": 159,
+        "win_rate": 0.7855,
         "expected_gain_range_pct": [
-          4.69,
-          9.75
+          4.03,
+          8.78
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -534,14 +534,14 @@
         }
       },
       "posterior": {
-        "alpha": 285.2,
-        "beta": 252.75,
-        "wins": 299,
-        "trials": 548,
-        "win_rate": 0.5302,
+        "alpha": 286.2,
+        "beta": 255.75,
+        "wins": 300,
+        "trials": 552,
+        "win_rate": 0.5281,
         "expected_gain_range_pct": [
           0.34,
-          4.24
+          5.76
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -692,14 +692,14 @@
         }
       },
       "posterior": {
-        "alpha": 52.85,
+        "alpha": 53.85,
         "beta": 26.15,
-        "wins": 61,
-        "trials": 87,
-        "win_rate": 0.669,
+        "wins": 62,
+        "trials": 88,
+        "win_rate": 0.6731,
         "expected_gain_range_pct": [
-          7.26,
-          15.08
+          4.03,
+          13.57
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -729,7 +729,8 @@
           "FusedCausalConv1d",
           "SelectiveScan",
           "Transpose",
-          "Cummin"
+          "Cummin",
+          "DynamicMxQuant"
         ]
       }
     },
@@ -822,10 +823,10 @@
       },
       "posterior": {
         "alpha": 147.3,
-        "beta": 128.3,
+        "beta": 130.3,
         "wins": 168,
-        "trials": 295,
-        "win_rate": 0.5345,
+        "trials": 297,
+        "win_rate": 0.5306,
         "expected_gain_range_pct": [
           0.92,
           1.92
@@ -1181,10 +1182,10 @@
       },
       "posterior": {
         "alpha": 78.4,
-        "beta": 31.15,
+        "beta": 33.15,
         "wins": 87,
-        "trials": 118,
-        "win_rate": 0.7157,
+        "trials": 120,
+        "win_rate": 0.7028,
         "expected_gain_range_pct": [
           5.66,
           11.75
@@ -1643,14 +1644,14 @@
         }
       },
       "posterior": {
-        "alpha": 161.0,
-        "beta": 98.6,
-        "wins": 150,
-        "trials": 246,
-        "win_rate": 0.6202,
+        "alpha": 162.3,
+        "beta": 100.6,
+        "wins": 151,
+        "trials": 249,
+        "win_rate": 0.6173,
         "expected_gain_range_pct": [
           0.71,
-          7.28
+          13.26
         ],
         "evidence_ops": [
           "Gcd",
@@ -2023,14 +2024,14 @@
         }
       },
       "posterior": {
-        "alpha": 366.05,
-        "beta": 304.4,
-        "wins": 356,
-        "trials": 655,
-        "win_rate": 0.546,
+        "alpha": 367.35,
+        "beta": 308.4,
+        "wins": 357,
+        "trials": 660,
+        "win_rate": 0.5436,
         "expected_gain_range_pct": [
           0.0,
-          7.28
+          13.26
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19072,20 +19073,21 @@
         }
       },
       "posterior": {
-        "alpha": 6.2,
+        "alpha": 7.5,
         "beta": 1.0,
-        "wins": 5,
-        "trials": 5,
-        "win_rate": 0.8611,
+        "wins": 6,
+        "trials": 6,
+        "win_rate": 0.8824,
         "expected_gain_range_pct": [
-          12.0,
-          48.0
+          9.28,
+          43.2
         ],
         "evidence_ops": [
           "LactTttChunk",
           "FusedCausalConv1d",
           "FlashAttentionScoreGradEnhance",
-          "SelectiveScan"
+          "SelectiveScan",
+          "AggregateHidden"
         ]
       }
     },
@@ -19268,20 +19270,21 @@
         }
       },
       "posterior": {
-        "alpha": 6.8,
+        "alpha": 9.1,
         "beta": 1.0,
-        "wins": 5,
-        "trials": 5,
-        "win_rate": 0.8718,
+        "wins": 7,
+        "trials": 7,
+        "win_rate": 0.901,
         "expected_gain_range_pct": [
-          5.66,
-          38.88
+          4.03,
+          31.49
         ],
         "evidence_ops": [
           "RmsNorm",
           "AddRmsNormDynamicQuant",
           "SwiGlu",
-          "AggregateHidden"
+          "AggregateHidden",
+          "DynamicMxQuant"
         ]
       }
     },
@@ -54127,6 +54130,191 @@
         ],
         "evidence_ops": [
           "AggregateHiddenGrad"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-5B2C9F34",
+      "title": "Worker Battle-Proven `AggregateHidden` Pattern: OutputL2NormalFVPairing + UnalignedRowChunkStream + ChunkedRecurrenceToCubeGEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/AggregateHidden/KIR-RSI-WKR-5B2C9F34",
+        "target_ops": [
+          "AggregateHidden"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "UnalignedRowChunkStream",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "**非对称 L2 读旁路 + 写驻留 (`RD=\"NOTALLOC_KEEP\" + WR=\"NORMAL_FV\"`)**：基于 950DT 128MB L2 容量建立 2 段通用策略（`<=64MB`: `RD=None, WR=\"NORMAL_FV\"` 读写共存；`>64MB`: `RD=\"NOT",
+        "**证伪记录**：`NOTALLOC_DROP`（共享 halo 丢脏行）、2-chunk 掩码融合与重排 `SCHED`（向量寄存器溢出降速 15%）、`xb` 复用免 `pref`（破坏 AutoSchedule 3-buf）、`ah_tiny` 1D S-split 与变量提升（标量占比 50"
+      ],
+      "principle_summary": "Distilled from AggregateHidden worker KEEP (AB delta=+2.16 pts, gain=+13.3%): OutputL2NormalFVPairing, UnalignedRowChunkStream, ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + UnalignedRowChunkStream + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + UnalignedRowChunkStream + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "UnalignedRowChunkStream",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on AggregateHidden: OutputL2NormalFVPairing + UnalignedRowChunkStream + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          9.28,
+          16.57
+        ],
+        "evidence_ops": [
+          "AggregateHidden"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-72B9BF2D",
+      "title": "Worker Battle-Proven `DynamicMxQuant` Pattern: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/DynamicMxQuant/KIR-RSI-WKR-72B9BF2D",
+        "target_ops": [
+          "DynamicMxQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UBResidentChain"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from DynamicMxQuant worker KEEP (AB delta=+1.44 pts, gain=+5.8%): OutputL2NormalFVPairing, SubWaveDynamicGrid(1..8), PipeDoubleBuffer(MTE2,VEC,MTE3), UBResidentChain.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicMxQuant: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicMxQuant: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on DynamicMxQuant: OutputL2NormalFVPairing + SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          4.03,
+          7.2
+        ],
+        "evidence_ops": [
+          "DynamicMxQuant"
         ]
       }
     }
