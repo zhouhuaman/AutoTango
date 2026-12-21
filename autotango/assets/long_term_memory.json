@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 271,
-  "total_learned_antipatterns": 236,
+  "total_proven_trajectories": 273,
+  "total_learned_antipatterns": 237,
   "archetype_trajectory_counts": {
-    "routing_scatter": 44,
-    "matmul_conv": 54,
+    "routing_scatter": 45,
+    "matmul_conv": 55,
     "sort_select": 20,
     "norm_quant": 23,
     "elementwise": 25,
@@ -5769,6 +5769,50 @@
       ],
       "speedup_pct": 6.08,
       "timestamp": "2026-12-21T07:17:03Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_1fa9e470ca",
+      "archetype": "matmul_conv",
+      "source_op": "Conv3DBackpropFilter",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-21T07:42:49Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_f28f23ce5b",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeMultiVersionPersistent(4)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 9.59,
+      "timestamp": "2026-12-21T08:55:42Z"
     }
   ],
   "learned_antipatterns": [
@@ -8131,6 +8175,16 @@
       "forbidden_signature": "Conv2D:ablated_route",
       "diagnostic_reason": "**实测证伪并果断回退的负收益项**：实测证伪了扩展 `_indexed_v2_kernel` 至 3×3 (`conv_2d_1/7` 降速 `0.75–0.85x`)、增加 `a_tail` 同步 (`conv_2d_9` 降速 `0.79x`)、`v6_sw1` UB `SimtVF` 搬移 ",
       "timestamp": "2026-12-21T03:27:35Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_56bb666175",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHidden",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AggregateHidden:ablated_route",
+      "diagnostic_reason": "**动态均衡 `BC`/`H` 规划 + Tiny 编译期展开**：L2 常驻区优先平衡行宽与大 `R`（`H>1024` 且 64 核满编时动态二分 `H`，`c20` `8.32->6.42us` 提速 +29.6%）；Regime B 优先 `H<=1536` 解锁 `FP32_CARRY`；",
+      "timestamp": "2026-12-21T08:55:42Z"
     }
   ]
 }
