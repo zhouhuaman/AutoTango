@@ -1,13 +1,13 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 273,
+  "total_proven_trajectories": 274,
   "total_learned_antipatterns": 237,
   "archetype_trajectory_counts": {
     "routing_scatter": 45,
     "matmul_conv": 55,
     "sort_select": 20,
     "norm_quant": 23,
-    "elementwise": 25,
+    "elementwise": 26,
     "reduction": 21,
     "attention": 62,
     "stencil_vm": 18,
@@ -5813,6 +5813,24 @@
       ],
       "speedup_pct": 9.59,
       "timestamp": "2026-12-21T08:55:42Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_0772e9c46d",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 4.67,
+      "timestamp": "2026-12-21T09:46:28Z"
     }
   ],
   "learned_antipatterns": [
