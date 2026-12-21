@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 275,
-  "total_learned_antipatterns": 238,
+  "total_proven_trajectories": 277,
+  "total_learned_antipatterns": 239,
   "archetype_trajectory_counts": {
-    "routing_scatter": 46,
+    "routing_scatter": 48,
     "matmul_conv": 55,
     "sort_select": 20,
     "norm_quant": 23,
@@ -5851,6 +5851,40 @@
       ],
       "speedup_pct": 8.09,
       "timestamp": "2026-12-21T11:06:27Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_8e8323cd8f",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHiddenGrad",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 4.04,
+      "timestamp": "2026-12-21T11:15:26Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_6c51952616",
+      "archetype": "routing_scatter",
+      "source_op": "AggregateHiddenGrad",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 4.24,
+      "timestamp": "2026-12-21T12:17:20Z"
     }
   ],
   "learned_antipatterns": [
@@ -8233,6 +8267,16 @@
       "forbidden_signature": "AggregateHidden:ablated_route",
       "diagnostic_reason": "**N=8 向上取整流水排程 (`ceil(sp/8)`) + 证伪路线记录**：修正 `r_pipe` 向下取整导致的第 9 尾块气泡；同时硬件实测证伪 2D S-split tiny、2x C-unroll（寄存器溢出降速 20%）、`PK_B32` 替代 `vor+NORM_B16`（布局失配",
       "timestamp": "2026-12-21T11:06:27Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_95a8225a6d",
+      "archetype": "stencil_vm",
+      "source_op": "TensorProgramVm",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TensorProgramVm:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-neon-high | tl_used=True | 20/20=35.6020（旧 20/20=36.2711） | AB Δ=-0.6691 | SynthHidden=12.39x (24/24) | zip=official/zip",
+      "timestamp": "2026-12-21T11:59:24Z"
     }
   ]
 }

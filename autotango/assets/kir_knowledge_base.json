@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 581,
+  "total_atoms": 583,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 202
+    "rsi_crystallized": 204
   },
   "atoms": [
     {
@@ -534,14 +534,14 @@
         }
       },
       "posterior": {
-        "alpha": 282.2,
-        "beta": 249.75,
-        "wins": 296,
-        "trials": 542,
-        "win_rate": 0.5305,
+        "alpha": 285.2,
+        "beta": 252.75,
+        "wins": 299,
+        "trials": 548,
+        "win_rate": 0.5302,
         "expected_gain_range_pct": [
           0.34,
-          1.34
+          4.24
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -821,11 +821,11 @@
         }
       },
       "posterior": {
-        "alpha": 145.3,
-        "beta": 126.3,
-        "wins": 166,
-        "trials": 291,
-        "win_rate": 0.535,
+        "alpha": 147.3,
+        "beta": 128.3,
+        "wins": 168,
+        "trials": 295,
+        "win_rate": 0.5345,
         "expected_gain_range_pct": [
           0.92,
           1.92
@@ -1643,14 +1643,14 @@
         }
       },
       "posterior": {
-        "alpha": 160.0,
+        "alpha": 161.0,
         "beta": 98.6,
-        "wins": 149,
-        "trials": 245,
-        "win_rate": 0.6187,
+        "wins": 150,
+        "trials": 246,
+        "win_rate": 0.6202,
         "expected_gain_range_pct": [
           0.71,
-          8.09
+          7.28
         ],
         "evidence_ops": [
           "Gcd",
@@ -2023,14 +2023,14 @@
         }
       },
       "posterior": {
-        "alpha": 363.05,
-        "beta": 301.4,
-        "wins": 353,
-        "trials": 649,
-        "win_rate": 0.5464,
+        "alpha": 366.05,
+        "beta": 304.4,
+        "wins": 356,
+        "trials": 655,
+        "win_rate": 0.546,
         "expected_gain_range_pct": [
           0.0,
-          8.09
+          7.28
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -53957,6 +53957,176 @@
         ],
         "evidence_ops": [
           "AggregateHidden"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-2FCBF536",
+      "title": "Worker Battle-Proven `AggregateHiddenGrad` Pattern: UnalignedRowChunkStream + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/AggregateHiddenGrad/KIR-RSI-WKR-2FCBF536",
+        "target_ops": [
+          "AggregateHiddenGrad"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from AggregateHiddenGrad worker KEEP (AB delta=+1.01 pts, gain=+5.0%): UnalignedRowChunkStream, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "UnalignedRowChunkStream",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: UnalignedRowChunkStream + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "UnalignedRowChunkStream",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: UnalignedRowChunkStream + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "UnalignedRowChunkStream",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: UnalignedRowChunkStream + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "AggregateHiddenGrad"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-B5AB757A",
+      "title": "Worker Battle-Proven `AggregateHiddenGrad` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/AggregateHiddenGrad/KIR-RSI-WKR-B5AB757A",
+        "target_ops": [
+          "AggregateHiddenGrad"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from AggregateHiddenGrad worker KEEP (AB delta=+0.70 pts, gain=+5.0%): PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on AggregateHiddenGrad: PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "AggregateHiddenGrad"
         ]
       }
     }
