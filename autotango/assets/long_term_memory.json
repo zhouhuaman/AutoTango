@@ -1,14 +1,14 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 295,
-  "total_learned_antipatterns": 256,
+  "total_proven_trajectories": 296,
+  "total_learned_antipatterns": 258,
   "archetype_trajectory_counts": {
     "routing_scatter": 51,
     "matmul_conv": 60,
     "sort_select": 22,
     "norm_quant": 24,
     "elementwise": 29,
-    "reduction": 23,
+    "reduction": 24,
     "attention": 64,
     "stencil_vm": 18,
     "gather_scatter": 1,
@@ -6259,6 +6259,28 @@
       ],
       "speedup_pct": 2.58,
       "timestamp": "2026-12-22T08:26:25Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_64599a19bd",
+      "archetype": "reduction",
+      "source_op": "Softmax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G09_COALESCED_2D_TILE_TRANSPOSE_UB",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 16.4,
+      "timestamp": "2026-12-22T09:53:03Z"
     }
   ],
   "learned_antipatterns": [
@@ -8821,6 +8843,26 @@
       "forbidden_signature": "MlaProlog:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MlaProlog | tl_used=True | 20/20=12/20 (43.93) vs base=20/20 (70.37) | AB Δ=-26.4400 | SynthHidden=1.1013x (24/24 PASS) | zip",
       "timestamp": "2026-12-22T09:05:17Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_aa31f1528b",
+      "archetype": "stencil_vm",
+      "source_op": "FusedCausalConv1d",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FusedCausalConv1d:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=未达成（4/20=10.5132） | AB Δ=+1.6246（Stage-1 折算） | zip=official/zips/FusedCausalConv1d_tl_cand",
+      "timestamp": "2026-12-22T09:06:01Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5f07fab134",
+      "archetype": "norm_quant",
+      "source_op": "DynamicMxQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicMxQuant:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=DynamicMxQuant | model=gpt-6.3-astra | tl_used=True | 20/20 得分=55.6993（仓库兼容任务包） | AB Δ=+0.3219（同卡计时折算） | zip=official/zips/Dy",
+      "timestamp": "2026-12-22T10:03:46Z"
     }
   ]
 }

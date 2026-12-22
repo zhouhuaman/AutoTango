@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 597,
+  "total_atoms": 598,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 218
+    "rsi_crystallized": 219
   },
   "atoms": [
     {
@@ -103,11 +103,11 @@
         }
       },
       "posterior": {
-        "alpha": 110.6,
+        "alpha": 111.6,
         "beta": 31.3,
-        "wins": 132,
-        "trials": 164,
-        "win_rate": 0.7794,
+        "wins": 133,
+        "trials": 165,
+        "win_rate": 0.781,
         "expected_gain_range_pct": [
           0.5,
           25.47
@@ -536,14 +536,14 @@
         }
       },
       "posterior": {
-        "alpha": 303.1,
-        "beta": 274.75,
-        "wins": 316,
-        "trials": 586,
-        "win_rate": 0.5245,
+        "alpha": 305.4,
+        "beta": 282.75,
+        "wins": 318,
+        "trials": 596,
+        "win_rate": 0.5193,
         "expected_gain_range_pct": [
           0.34,
-          8.88
+          16.4
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1183,14 +1183,14 @@
         }
       },
       "posterior": {
-        "alpha": 82.7,
+        "alpha": 85.0,
         "beta": 34.15,
-        "wins": 91,
-        "trials": 125,
-        "win_rate": 0.7077,
+        "wins": 93,
+        "trials": 127,
+        "win_rate": 0.7134,
         "expected_gain_range_pct": [
           0.5,
-          14.92
+          16.4
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1647,10 +1647,10 @@
       },
       "posterior": {
         "alpha": 169.3,
-        "beta": 102.6,
+        "beta": 106.6,
         "wins": 158,
-        "trials": 258,
-        "win_rate": 0.6227,
+        "trials": 262,
+        "win_rate": 0.6136,
         "expected_gain_range_pct": [
           0.5,
           7.05
@@ -2026,14 +2026,14 @@
         }
       },
       "posterior": {
-        "alpha": 391.55,
-        "beta": 333.4,
-        "wins": 380,
-        "trials": 707,
-        "win_rate": 0.5401,
+        "alpha": 393.85,
+        "beta": 343.4,
+        "wins": 382,
+        "trials": 719,
+        "win_rate": 0.5342,
         "expected_gain_range_pct": [
           0.0,
-          14.92
+          16.4
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19075,11 +19075,11 @@
         }
       },
       "posterior": {
-        "alpha": 11.8,
+        "alpha": 12.8,
         "beta": 3.0,
-        "wins": 10,
-        "trials": 12,
-        "win_rate": 0.7973,
+        "wins": 11,
+        "trials": 13,
+        "win_rate": 0.8101,
         "expected_gain_range_pct": [
           1.46,
           28.34
@@ -19092,7 +19092,8 @@
           "AggregateHidden",
           "GroupedMatmulSwigluQuant",
           "Unique",
-          "SwiGlu"
+          "SwiGlu",
+          "ImageResizeNormalize"
         ]
       }
     },
@@ -19275,14 +19276,14 @@
         }
       },
       "posterior": {
-        "alpha": 23.7,
-        "beta": 9.0,
-        "wins": 21,
-        "trials": 29,
-        "win_rate": 0.7248,
+        "alpha": 26.0,
+        "beta": 13.0,
+        "wins": 23,
+        "trials": 35,
+        "win_rate": 0.6667,
         "expected_gain_range_pct": [
           0.5,
-          16.58
+          16.4
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19295,7 +19296,8 @@
           "GroupedMatmulSwigluQuant",
           "CrossEntropyLoss",
           "Softmax",
-          "ArgMax"
+          "ArgMax",
+          "ImageResizeNormalize"
         ]
       }
     },
@@ -55405,6 +55407,98 @@
         ],
         "evidence_ops": [
           "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-B275F13F",
+      "title": "Worker Battle-Proven `Softmax` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Softmax/KIR-RSI-WKR-B275F13F",
+        "target_ops": [
+          "Softmax"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Softmax worker KEEP (AB delta=+0.24 pts, gain=+16.4%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), TargetOrderSingleMTE3, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Softmax: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Softmax: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on Softmax: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          11.48,
+          20.5
+        ],
+        "evidence_ops": [
+          "Softmax"
         ]
       }
     }
