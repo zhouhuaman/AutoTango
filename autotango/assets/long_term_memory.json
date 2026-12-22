@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 318,
-  "total_learned_antipatterns": 269,
+  "total_learned_antipatterns": 273,
   "archetype_trajectory_counts": {
     "routing_scatter": 55,
     "matmul_conv": 63,
@@ -9423,6 +9423,46 @@
       "forbidden_signature": "MoeReRouting:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MoeReRouting | worker=codex-pro-1 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=67.0881（基线 67.3640） | AB Δ=-0.2759 | zip=of",
       "timestamp": "2026-12-22T20:11:29Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ae7020aba4",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ArgMax:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=ArgMax | model=gpt-6.3-astra | tl_used=True | 20/20 得分=65.5988（旧 20/20 65.6727） | AB Δ=-0.0739 | zip=official/zips/ArgMax_tl_",
+      "timestamp": "2026-12-22T22:42:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_15aec829fa",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GQA:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=GQA | worker=codex-pro-2 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=66.1581（unified，旧包 66.5707） | AB Δ=-0.4126 | zip=off",
+      "timestamp": "2026-12-22T23:21:17Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_e7ab006899",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AddRmsNormDynamicQuant:ablated_route",
+      "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=74.5066 | AB Δ=+0.2735 | zip=official/zips/AddRmsNormDynamicQuant_tl_candidate.zip",
+      "timestamp": "2026-12-22T23:41:36Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d821a5f5ad",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MLA:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MLA | tl_used=True | 20/20得分=55.97 (18/20) | AB Δ=-12.29 | SynthHidden=2.0790x (24/24) | zip=official/zips/MLA_tl_candidate.z",
+      "timestamp": "2026-12-22T23:54:42Z"
     }
   ]
 }
