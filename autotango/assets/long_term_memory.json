@@ -1,11 +1,11 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 296,
-  "total_learned_antipatterns": 258,
+  "total_proven_trajectories": 298,
+  "total_learned_antipatterns": 260,
   "archetype_trajectory_counts": {
-    "routing_scatter": 51,
+    "routing_scatter": 52,
     "matmul_conv": 60,
-    "sort_select": 22,
+    "sort_select": 23,
     "norm_quant": 24,
     "elementwise": 29,
     "reduction": 24,
@@ -6281,6 +6281,48 @@
       ],
       "speedup_pct": 16.4,
       "timestamp": "2026-12-22T09:53:03Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_cdb1b905ab",
+      "archetype": "sort_select",
+      "source_op": "ArgMax",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 3.14,
+      "timestamp": "2026-12-22T11:18:34Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_033f756aea",
+      "archetype": "routing_scatter",
+      "source_op": "StridedSlice",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 5.33,
+      "timestamp": "2026-12-22T11:26:05Z"
     }
   ],
   "learned_antipatterns": [
@@ -8863,6 +8905,26 @@
       "forbidden_signature": "DynamicMxQuant:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=DynamicMxQuant | model=gpt-6.3-astra | tl_used=True | 20/20 得分=55.6993（仓库兼容任务包） | AB Δ=+0.3219（同卡计时折算） | zip=official/zips/Dy",
       "timestamp": "2026-12-22T10:03:46Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f56c32fcf8",
+      "archetype": "reduction",
+      "source_op": "CrossEntropyLoss",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "CrossEntropyLoss:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=CrossEntropyLoss | worker=codex-pro-1 | model=gpt-6.3-astra | tl_used=True | 20/20 PASS B=64.7474 A=65.0897 | AB Δ=-0.3423 (B",
+      "timestamp": "2026-12-22T10:46:47Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f7c621a450",
+      "archetype": "attention",
+      "source_op": "LSTM",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "LSTM:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=LSTM | worker=codex-pro-1 | model=gpt-6.3-astra | tl_used=True | 20/20=37.7826 (new) | 20/20=43.6788 (old) | AB Δ=-5.8962 | z",
+      "timestamp": "2026-12-22T11:53:06Z"
     }
   ]
 }
