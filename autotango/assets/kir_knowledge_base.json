@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 603,
+  "total_atoms": 605,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 224
+    "rsi_crystallized": 226
   },
   "atoms": [
     {
@@ -537,14 +537,14 @@
         }
       },
       "posterior": {
-        "alpha": 324.4,
-        "beta": 294.75,
-        "wins": 337,
-        "trials": 627,
-        "win_rate": 0.5239,
+        "alpha": 329.4,
+        "beta": 299.75,
+        "wins": 342,
+        "trials": 636,
+        "win_rate": 0.5236,
         "expected_gain_range_pct": [
           0.34,
-          2.22
+          1.34
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -825,14 +825,14 @@
         }
       },
       "posterior": {
-        "alpha": 167.6,
-        "beta": 150.3,
-        "wins": 188,
-        "trials": 336,
-        "win_rate": 0.5272,
+        "alpha": 170.6,
+        "beta": 155.3,
+        "wins": 191,
+        "trials": 343,
+        "win_rate": 0.5235,
         "expected_gain_range_pct": [
           0.5,
-          3.83
+          2.8
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1647,14 +1647,14 @@
         }
       },
       "posterior": {
-        "alpha": 185.3,
+        "alpha": 187.3,
         "beta": 112.6,
-        "wins": 174,
-        "trials": 284,
-        "win_rate": 0.622,
+        "wins": 176,
+        "trials": 286,
+        "win_rate": 0.6245,
         "expected_gain_range_pct": [
           0.5,
-          1.5
+          1.61
         ],
         "evidence_ops": [
           "Gcd",
@@ -2027,14 +2027,14 @@
         }
       },
       "posterior": {
-        "alpha": 417.75,
-        "beta": 363.4,
-        "wins": 405,
-        "trials": 762,
-        "win_rate": 0.5348,
+        "alpha": 424.75,
+        "beta": 368.4,
+        "wins": 412,
+        "trials": 773,
+        "win_rate": 0.5355,
         "expected_gain_range_pct": [
           0.0,
-          1.57
+          1.0
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19279,14 +19279,14 @@
         }
       },
       "posterior": {
-        "alpha": 32.0,
+        "alpha": 36.0,
         "beta": 15.0,
-        "wins": 29,
-        "trials": 43,
-        "win_rate": 0.6809,
+        "wins": 33,
+        "trials": 47,
+        "win_rate": 0.7059,
         "expected_gain_range_pct": [
           0.5,
-          8.71
+          5.71
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -55960,6 +55960,172 @@
         ],
         "evidence_ops": [
           "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-DCA97989",
+      "title": "Worker Battle-Proven `ArgMax` Pattern: OutputL2NormalFVPairing",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/ArgMax/KIR-RSI-WKR-DCA97989",
+        "target_ops": [
+          "ArgMax"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from ArgMax worker KEEP (AB delta=+0.54 pts, gain=+5.0%): OutputL2NormalFVPairing.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: OutputL2NormalFVPairing",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: OutputL2NormalFVPairing",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing"
+          ],
+          "code_snippet": "Battle-proven on ArgMax: OutputL2NormalFVPairing",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.51,
+          5.62
+        ],
+        "evidence_ops": [
+          "ArgMax"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-9FBD8E88",
+      "title": "Worker Battle-Proven `StridedSlice` Pattern: UnalignedRowChunkStream",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/StridedSlice/KIR-RSI-WKR-9FBD8E88",
+        "target_ops": [
+          "StridedSlice"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "routing_scatter"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "UnalignedRowChunkStream"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from StridedSlice worker KEEP (AB delta=+0.40 pts, gain=+5.0%): UnalignedRowChunkStream.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: UnalignedRowChunkStream",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: UnalignedRowChunkStream",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "UnalignedRowChunkStream"
+          ],
+          "code_snippet": "Battle-proven on StridedSlice: UnalignedRowChunkStream",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.13,
+          5.62
+        ],
+        "evidence_ops": [
+          "StridedSlice"
         ]
       }
     }
