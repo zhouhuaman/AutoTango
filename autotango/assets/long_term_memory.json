@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 310,
-  "total_learned_antipatterns": 264,
+  "total_proven_trajectories": 313,
+  "total_learned_antipatterns": 268,
   "archetype_trajectory_counts": {
-    "routing_scatter": 53,
+    "routing_scatter": 55,
     "matmul_conv": 63,
     "sort_select": 23,
-    "norm_quant": 24,
+    "norm_quant": 25,
     "elementwise": 30,
     "reduction": 27,
     "attention": 68,
@@ -6571,6 +6571,66 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-22T17:22:07Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_316f46d702",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ"
+      ],
+      "speedup_pct": 3.41,
+      "timestamp": "2026-12-22T17:26:49Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_4c6707545d",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 5.6,
+      "timestamp": "2026-12-22T18:16:35Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_152ee12423",
+      "archetype": "norm_quant",
+      "source_op": "AddRmsNormDynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 4.65,
+      "timestamp": "2026-12-22T18:54:15Z"
     }
   ],
   "learned_antipatterns": [
@@ -9213,6 +9273,46 @@
       "forbidden_signature": "SelectiveScan:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=SelectiveScan | worker=codex-pro-2 | model=gpt-6.3-astra | tl_used=True | 20/20=55.5490 | AB Δ=-0.2362 | zip=official/zips/Se",
       "timestamp": "2026-12-22T15:36:05Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5d16ec8187",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeReRouting:ablated_route",
+      "diagnostic_reason": "**128MB L2 写吸收 (`NORMAL_FV` 全尺幅覆盖 >=256MB) + 缓存一致读 (`NOTALLOC_KEEP`)**：实测 clean-L2 下 268MB 输出开启 `NORMAL_FV` 可由 128MB L2 吸收尾部 128MB 写流量，单轴提速 `-17.6 µs`",
+      "timestamp": "2026-12-22T17:26:49Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_8ef6b3d530",
+      "archetype": "attention",
+      "source_op": "AttentionResidual",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "AttentionResidual:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=AttentionResidual | worker=codex-pro-1 | model=gpt-6.3-astra | tl_used=True | 20/20=75.3582 | AB Δ=-0.5718 | zip=official/zip",
+      "timestamp": "2026-12-22T18:56:52Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d77d12964e",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeReRouting:ablated_route",
+      "diagnostic_reason": "## 2. 本轮实测硬件发现与已证伪路线（供后续避坑）",
+      "timestamp": "2026-12-22T19:28:02Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ea3170b0fa",
+      "archetype": "routing_scatter",
+      "source_op": "MoeReRouting",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MoeReRouting:ablated_route",
+      "diagnostic_reason": "**已证伪/无效路线（勿重复尝试）**：",
+      "timestamp": "2026-12-22T19:28:02Z"
     }
   ]
 }
