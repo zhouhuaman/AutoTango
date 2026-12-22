@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 596,
+  "total_atoms": 597,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 217
+    "rsi_crystallized": 218
   },
   "atoms": [
     {
@@ -104,10 +104,10 @@
       },
       "posterior": {
         "alpha": 110.6,
-        "beta": 29.3,
+        "beta": 31.3,
         "wins": 132,
-        "trials": 162,
-        "win_rate": 0.7906,
+        "trials": 164,
+        "win_rate": 0.7794,
         "expected_gain_range_pct": [
           0.5,
           25.47
@@ -260,10 +260,10 @@
       },
       "posterior": {
         "alpha": 159.3,
-        "beta": 80.3,
+        "beta": 81.3,
         "wins": 183,
-        "trials": 264,
-        "win_rate": 0.6649,
+        "trials": 265,
+        "win_rate": 0.6621,
         "expected_gain_range_pct": [
           1.46,
           22.92
@@ -537,10 +537,10 @@
       },
       "posterior": {
         "alpha": 303.1,
-        "beta": 265.75,
+        "beta": 274.75,
         "wins": 316,
-        "trials": 578,
-        "win_rate": 0.5328,
+        "trials": 586,
+        "win_rate": 0.5245,
         "expected_gain_range_pct": [
           0.34,
           8.88
@@ -825,10 +825,10 @@
       },
       "posterior": {
         "alpha": 152.6,
-        "beta": 135.3,
+        "beta": 142.3,
         "wins": 173,
-        "trials": 307,
-        "win_rate": 0.53,
+        "trials": 313,
+        "win_rate": 0.5175,
         "expected_gain_range_pct": [
           0.5,
           18.57
@@ -1183,14 +1183,14 @@
         }
       },
       "posterior": {
-        "alpha": 81.7,
+        "alpha": 82.7,
         "beta": 34.15,
-        "wins": 90,
-        "trials": 124,
-        "win_rate": 0.7052,
+        "wins": 91,
+        "trials": 125,
+        "win_rate": 0.7077,
         "expected_gain_range_pct": [
           0.5,
-          16.58
+          14.92
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -2026,14 +2026,14 @@
         }
       },
       "posterior": {
-        "alpha": 390.55,
-        "beta": 323.4,
-        "wins": 379,
-        "trials": 697,
-        "win_rate": 0.547,
+        "alpha": 391.55,
+        "beta": 333.4,
+        "wins": 380,
+        "trials": 707,
+        "win_rate": 0.5401,
         "expected_gain_range_pct": [
           0.0,
-          16.58
+          14.92
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -16697,10 +16697,10 @@
       },
       "posterior": {
         "alpha": 5.5,
-        "beta": 2.0,
+        "beta": 3.0,
         "wins": 4,
-        "trials": 5,
-        "win_rate": 0.7333,
+        "trials": 6,
+        "win_rate": 0.6471,
         "expected_gain_range_pct": [
           6.71,
           31.5
@@ -19075,14 +19075,14 @@
         }
       },
       "posterior": {
-        "alpha": 10.8,
+        "alpha": 11.8,
         "beta": 3.0,
-        "wins": 9,
-        "trials": 11,
-        "win_rate": 0.7826,
+        "wins": 10,
+        "trials": 12,
+        "win_rate": 0.7973,
         "expected_gain_range_pct": [
           1.46,
-          31.49
+          28.34
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19276,10 +19276,10 @@
       },
       "posterior": {
         "alpha": 23.7,
-        "beta": 7.0,
+        "beta": 9.0,
         "wins": 21,
-        "trials": 27,
-        "win_rate": 0.772,
+        "trials": 29,
+        "win_rate": 0.7248,
         "expected_gain_range_pct": [
           0.5,
           16.58
@@ -55311,6 +55311,97 @@
         "expected_gain_range_pct": [
           11.61,
           20.72
+        ],
+        "evidence_ops": [
+          "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-2F9AF85F",
+      "title": "Worker Battle-Proven `SwiGlu` Pattern: TargetOrderSingleMTE3 + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/SwiGlu/KIR-RSI-WKR-2F9AF85F",
+        "target_ops": [
+          "SwiGlu"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "TargetOrderSingleMTE3",
+        "ChunkedRecurrenceToCubeGEMM",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from SwiGlu worker KEEP (AB delta=+0.64 pts, gain=+5.0%): TargetOrderSingleMTE3, ChunkedRecurrenceToCubeGEMM, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "TargetOrderSingleMTE3",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SwiGlu: TargetOrderSingleMTE3 + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "TargetOrderSingleMTE3",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SwiGlu: TargetOrderSingleMTE3 + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "TargetOrderSingleMTE3",
+            "ChunkedRecurrenceToCubeGEMM",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on SwiGlu: TargetOrderSingleMTE3 + ChunkedRecurrenceToCubeGEMM + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
         ],
         "evidence_ops": [
           "SwiGlu"
