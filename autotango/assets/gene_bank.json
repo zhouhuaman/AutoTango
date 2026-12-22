@@ -160,12 +160,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 184,
-      "trials": 266,
-      "mean_gain_pct": 3.004,
-      "alpha": 160.45,
+      "wins": 185,
+      "trials": 267,
+      "mean_gain_pct": 3.0,
+      "alpha": 161.45,
       "beta": 81.3,
-      "posterior_win_rate": 0.6637,
+      "posterior_win_rate": 0.6651,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -227,7 +227,8 @@
         "WeightQuantBatchMatmul",
         "ApplyRotaryPosEmb",
         "MhcSinkhorn",
-        "SwiGlu"
+        "SwiGlu",
+        "CompressedSparseAttentionCore"
       ],
       "projections": {
         "tilelang": {
@@ -391,12 +392,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 324,
-      "trials": 610,
+      "wins": 332,
+      "trials": 620,
       "mean_gain_pct": 0.5,
-      "alpha": 312.2,
-      "beta": 290.15,
-      "posterior_win_rate": 0.5183,
+      "alpha": 320.2,
+      "beta": 292.15,
+      "posterior_win_rate": 0.5229,
       "hidden_fail_count": 0,
       "compile_fail_count": 20,
       "mined_op_hits": [
@@ -631,12 +632,12 @@
         "L1_FRACTAL_PRELOAD"
       ],
       "falsification_rule": "Falsified if effective M or N < 16 after batch folding (fractal padding waste >75%).",
-      "wins": 177,
-      "trials": 323,
-      "mean_gain_pct": 0.792,
-      "alpha": 157.05,
-      "beta": 147.7,
-      "posterior_win_rate": 0.5153,
+      "wins": 183,
+      "trials": 331,
+      "mean_gain_pct": 0.725,
+      "alpha": 163.05,
+      "beta": 149.7,
+      "posterior_win_rate": 0.5213,
       "hidden_fail_count": 0,
       "compile_fail_count": 12,
       "mined_op_hits": [
@@ -1299,12 +1300,12 @@
         "DISABLE_MISALIGNED_PREFETCH"
       ],
       "falsification_rule": "Falsified when (H * elem_bytes) % 32 == 0 (aligned rows have zero invalidation).",
-      "wins": 161,
-      "trials": 267,
-      "mean_gain_pct": 1.229,
-      "alpha": 172.4,
-      "beta": 108.6,
-      "posterior_win_rate": 0.6135,
+      "wins": 169,
+      "trials": 277,
+      "mean_gain_pct": 1.108,
+      "alpha": 180.4,
+      "beta": 110.6,
+      "posterior_win_rate": 0.6199,
       "hidden_fail_count": 0,
       "compile_fail_count": 8,
       "mined_op_hits": [
@@ -1620,12 +1621,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 388,
-      "trials": 733,
-      "mean_gain_pct": 0.551,
-      "alpha": 401.2,
-      "beta": 350.8,
-      "posterior_win_rate": 0.5335,
+      "wins": 398,
+      "trials": 747,
+      "mean_gain_pct": 0.5,
+      "alpha": 411.45,
+      "beta": 354.8,
+      "posterior_win_rate": 0.537,
       "hidden_fail_count": 0,
       "compile_fail_count": 24,
       "mined_op_hits": [
