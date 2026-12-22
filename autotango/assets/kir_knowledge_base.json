@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 591,
+  "total_atoms": 593,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 212
+    "rsi_crystallized": 214
   },
   "atoms": [
     {
@@ -259,14 +259,14 @@
         }
       },
       "posterior": {
-        "alpha": 157.0,
+        "alpha": 158.0,
         "beta": 80.3,
-        "wins": 181,
-        "trials": 262,
-        "win_rate": 0.6616,
+        "wins": 182,
+        "trials": 263,
+        "win_rate": 0.663,
         "expected_gain_range_pct": [
-          2.08,
-          28.3
+          1.46,
+          25.47
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -535,14 +535,14 @@
         }
       },
       "posterior": {
-        "alpha": 295.1,
-        "beta": 260.75,
-        "wins": 308,
-        "trials": 565,
-        "win_rate": 0.5309,
+        "alpha": 299.1,
+        "beta": 263.75,
+        "wins": 312,
+        "trials": 572,
+        "win_rate": 0.5314,
         "expected_gain_range_pct": [
           0.34,
-          20.63
+          13.54
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -823,14 +823,14 @@
         }
       },
       "posterior": {
-        "alpha": 148.6,
-        "beta": 133.3,
-        "wins": 169,
-        "trials": 301,
-        "win_rate": 0.5271,
+        "alpha": 150.6,
+        "beta": 135.3,
+        "wins": 171,
+        "trials": 305,
+        "win_rate": 0.5268,
         "expected_gain_range_pct": [
           0.92,
-          28.3
+          22.92
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1071,14 +1071,14 @@
         }
       },
       "posterior": {
-        "alpha": 47.4,
+        "alpha": 48.4,
         "beta": 32.35,
-        "wins": 51,
-        "trials": 83,
-        "win_rate": 0.5944,
+        "wins": 52,
+        "trials": 84,
+        "win_rate": 0.5994,
         "expected_gain_range_pct": [
-          7.57,
-          15.72
+          1.46,
+          14.15
         ],
         "evidence_ops": [
           "CrossEntropyLoss",
@@ -1182,14 +1182,14 @@
         }
       },
       "posterior": {
-        "alpha": 78.4,
+        "alpha": 80.4,
         "beta": 34.15,
-        "wins": 87,
-        "trials": 121,
-        "win_rate": 0.6966,
+        "wins": 89,
+        "trials": 123,
+        "win_rate": 0.7019,
         "expected_gain_range_pct": [
-          5.66,
-          11.75
+          0.5,
+          9.52
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1645,14 +1645,14 @@
         }
       },
       "posterior": {
-        "alpha": 165.3,
+        "alpha": 167.3,
         "beta": 100.6,
-        "wins": 154,
-        "trials": 252,
-        "win_rate": 0.6217,
+        "wins": 156,
+        "trials": 254,
+        "win_rate": 0.6245,
         "expected_gain_range_pct": [
-          0.71,
-          10.74
+          0.5,
+          8.7
         ],
         "evidence_ops": [
           "Gcd",
@@ -2025,14 +2025,14 @@
         }
       },
       "posterior": {
-        "alpha": 380.25,
-        "beta": 316.4,
-        "wins": 369,
-        "trials": 680,
-        "win_rate": 0.5458,
+        "alpha": 384.25,
+        "beta": 319.4,
+        "wins": 373,
+        "trials": 687,
+        "win_rate": 0.5461,
         "expected_gain_range_pct": [
           0.0,
-          18.57
+          12.19
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19074,14 +19074,14 @@
         }
       },
       "posterior": {
-        "alpha": 8.5,
+        "alpha": 9.5,
         "beta": 3.0,
-        "wins": 7,
-        "trials": 9,
-        "win_rate": 0.7391,
+        "wins": 8,
+        "trials": 10,
+        "win_rate": 0.76,
         "expected_gain_range_pct": [
-          2.27,
-          38.88
+          1.46,
+          34.99
         ],
         "evidence_ops": [
           "LactTttChunk",
@@ -19089,7 +19089,8 @@
           "FlashAttentionScoreGradEnhance",
           "SelectiveScan",
           "AggregateHidden",
-          "GroupedMatmulSwigluQuant"
+          "GroupedMatmulSwigluQuant",
+          "Unique"
         ]
       }
     },
@@ -19272,14 +19273,14 @@
         }
       },
       "posterior": {
-        "alpha": 16.4,
-        "beta": 3.0,
-        "wins": 14,
-        "trials": 16,
-        "win_rate": 0.8454,
+        "alpha": 18.4,
+        "beta": 5.0,
+        "wins": 16,
+        "trials": 20,
+        "win_rate": 0.7863,
         "expected_gain_range_pct": [
           0.5,
-          22.92
+          18.57
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -54860,6 +54861,188 @@
         ],
         "evidence_ops": [
           "GroupedMatmulSwigluQuant"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-5D7A5D7C",
+      "title": "Worker Battle-Proven `GroupedMatmul` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GroupedMatmul/KIR-RSI-WKR-5D7A5D7C",
+        "target_ops": [
+          "GroupedMatmul"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from GroupedMatmul worker KEEP (AB delta=+1.98 pts, gain=+7.9%): PipeDoubleBuffer(MTE2,VEC,MTE3), EngineOffload(AIV->AIC_CUBE), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "EngineOffload(AIV->AIC_CUBE)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: PipeDoubleBuffer(MTE2,VEC,MTE3) + EngineOffload(AIV->AIC_CUBE) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          5.53,
+          8.89
+        ],
+        "evidence_ops": [
+          "GroupedMatmul"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-72F5D707",
+      "title": "Worker Battle-Proven `Unique` Pattern: SingleLaunchDAGFusion + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/Unique/KIR-RSI-WKR-72F5D707",
+        "target_ops": [
+          "Unique"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "sort_select"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "SingleLaunchDAGFusion",
+        "UBHistogramRadixBucket(256)",
+        "ChunkedRecurrenceToCubeGEMM"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from Unique worker KEEP (AB delta=+0.52 pts, gain=+5.0%): SingleLaunchDAGFusion, UBHistogramRadixBucket(256), ChunkedRecurrenceToCubeGEMM.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: SingleLaunchDAGFusion + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: SingleLaunchDAGFusion + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SingleLaunchDAGFusion",
+            "UBHistogramRadixBucket(256)",
+            "ChunkedRecurrenceToCubeGEMM"
+          ],
+          "code_snippet": "Battle-proven on Unique: SingleLaunchDAGFusion + UBHistogramRadixBucket(256) + ChunkedRecurrenceToCubeGEMM",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "Unique"
         ]
       }
     }
