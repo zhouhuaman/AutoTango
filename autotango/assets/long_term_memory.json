@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 324,
+  "total_proven_trajectories": 326,
   "total_learned_antipatterns": 279,
   "archetype_trajectory_counts": {
-    "routing_scatter": 56,
+    "routing_scatter": 57,
     "matmul_conv": 63,
     "sort_select": 24,
     "norm_quant": 25,
     "elementwise": 32,
     "reduction": 27,
-    "attention": 73,
+    "attention": 74,
     "stencil_vm": 20,
     "gather_scatter": 1,
     "scan": 1,
@@ -6851,6 +6851,50 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-23T05:04:37Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_50c0387d35",
+      "archetype": "routing_scatter",
+      "source_op": "EmbeddingHashTableLookupOrInsert",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "PipeMultiVersionPersistent(4)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-23T05:56:57Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_905375670a",
+      "archetype": "attention",
+      "source_op": "ApplyRotaryPosEmb",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-23T06:24:18Z"
     }
   ],
   "learned_antipatterns": [

@@ -103,14 +103,14 @@
         }
       },
       "posterior": {
-        "alpha": 115.6,
+        "alpha": 116.6,
         "beta": 33.3,
-        "wins": 137,
-        "trials": 171,
-        "win_rate": 0.7764,
+        "wins": 138,
+        "trials": 172,
+        "win_rate": 0.7779,
         "expected_gain_range_pct": [
           0.5,
-          16.71
+          15.04
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -259,14 +259,14 @@
         }
       },
       "posterior": {
-        "alpha": 168.3,
+        "alpha": 169.3,
         "beta": 83.3,
-        "wins": 192,
-        "trials": 276,
-        "win_rate": 0.6689,
+        "wins": 193,
+        "trials": 277,
+        "win_rate": 0.6702,
         "expected_gain_range_pct": [
           0.5,
-          9.87
+          8.88
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -538,10 +538,10 @@
       },
       "posterior": {
         "alpha": 364.7,
-        "beta": 333.75,
+        "beta": 335.75,
         "wins": 377,
-        "trials": 703,
-        "win_rate": 0.5222,
+        "trials": 705,
+        "win_rate": 0.5207,
         "expected_gain_range_pct": [
           0.34,
           2.98
@@ -1648,14 +1648,14 @@
         }
       },
       "posterior": {
-        "alpha": 219.3,
+        "alpha": 220.3,
         "beta": 137.6,
-        "wins": 208,
-        "trials": 342,
-        "win_rate": 0.6145,
+        "wins": 209,
+        "trials": 343,
+        "win_rate": 0.6155,
         "expected_gain_range_pct": [
           0.5,
-          3.08
+          2.77
         ],
         "evidence_ops": [
           "Gcd",
@@ -2029,14 +2029,14 @@
         }
       },
       "posterior": {
-        "alpha": 481.05,
-        "beta": 410.4,
-        "wins": 468,
-        "trials": 868,
-        "win_rate": 0.5396,
+        "alpha": 483.05,
+        "beta": 416.4,
+        "wins": 470,
+        "trials": 876,
+        "win_rate": 0.5371,
         "expected_gain_range_pct": [
           0.0,
-          1.86
+          1.5
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -16700,14 +16700,14 @@
         }
       },
       "posterior": {
-        "alpha": 7.8,
+        "alpha": 8.8,
         "beta": 3.0,
-        "wins": 6,
-        "trials": 8,
-        "win_rate": 0.7222,
+        "wins": 7,
+        "trials": 9,
+        "win_rate": 0.7458,
         "expected_gain_range_pct": [
-          1.01,
-          25.52
+          0.62,
+          22.97
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -16715,7 +16715,8 @@
           "KvCacheAppend",
           "AggregateHidden",
           "GQA",
-          "Gather"
+          "Gather",
+          "EmbeddingHashTableLookupOrInsert"
         ]
       }
     },
@@ -19284,14 +19285,14 @@
         }
       },
       "posterior": {
-        "alpha": 50.3,
-        "beta": 20.0,
-        "wins": 47,
-        "trials": 66,
-        "win_rate": 0.7155,
+        "alpha": 52.3,
+        "beta": 24.0,
+        "wins": 49,
+        "trials": 72,
+        "win_rate": 0.6855,
         "expected_gain_range_pct": [
           0.5,
-          17.88
+          14.48
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19310,7 +19311,9 @@
           "StridedSlice",
           "CompressedSparseAttentionCore",
           "MoeReRouting",
-          "GQA"
+          "GQA",
+          "EmbeddingHashTableLookupOrInsert",
+          "ApplyRotaryPosEmb"
         ]
       }
     },
