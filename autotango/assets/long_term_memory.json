@@ -1,15 +1,15 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 322,
-  "total_learned_antipatterns": 277,
+  "total_proven_trajectories": 324,
+  "total_learned_antipatterns": 279,
   "archetype_trajectory_counts": {
-    "routing_scatter": 55,
+    "routing_scatter": 56,
     "matmul_conv": 63,
     "sort_select": 24,
     "norm_quant": 25,
     "elementwise": 32,
     "reduction": 27,
-    "attention": 72,
+    "attention": 73,
     "stencil_vm": 20,
     "gather_scatter": 1,
     "scan": 1,
@@ -6811,6 +6811,46 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-23T02:13:50Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_77fcfcc373",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SingleLaunchDAGFusion",
+        "PipeMultiVersionPersistent(4)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM"
+      ],
+      "speedup_pct": 1.44,
+      "timestamp": "2026-12-23T04:30:48Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_fdcb1536a3",
+      "archetype": "attention",
+      "source_op": "SparseFlashAttention",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-23T05:04:37Z"
     }
   ],
   "learned_antipatterns": [
@@ -9583,6 +9623,26 @@
       "forbidden_signature": "LactTttChunk:ablated_route",
       "diagnostic_reason": "**已证伪/必避 5 条 950DT TL 0.1.15 硬约束**：",
       "timestamp": "2026-12-23T03:36:28Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_d453980549",
+      "archetype": "elementwise",
+      "source_op": "Gcd",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gcd:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=Gcd | worker=codex-pro-2 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=104.2644 | AB Δ=-0.2207 | zip=official/zips/Gcd_tl_c",
+      "timestamp": "2026-12-23T03:55:28Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4d9fdd2113",
+      "archetype": "attention",
+      "source_op": "GQA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GQA:ablated_route",
+      "diagnostic_reason": "KEEP | PRIMARY=GQA | worker=codex-pro-0 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=66.5857（原包 66.5074） | AB Δ=+0.0783 | zip=official/zi",
+      "timestamp": "2026-12-23T03:59:44Z"
     }
   ]
 }
