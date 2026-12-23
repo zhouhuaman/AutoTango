@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 614,
+  "total_atoms": 615,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 235
+    "rsi_crystallized": 236
   },
   "atoms": [
     {
@@ -260,10 +260,10 @@
       },
       "posterior": {
         "alpha": 166.3,
-        "beta": 82.3,
+        "beta": 83.3,
         "wins": 190,
-        "trials": 273,
-        "win_rate": 0.6689,
+        "trials": 274,
+        "win_rate": 0.6663,
         "expected_gain_range_pct": [
           0.5,
           12.19
@@ -537,14 +537,14 @@
         }
       },
       "posterior": {
-        "alpha": 353.7,
-        "beta": 319.75,
-        "wins": 366,
-        "trials": 679,
-        "win_rate": 0.5252,
+        "alpha": 361.7,
+        "beta": 326.75,
+        "wins": 374,
+        "trials": 694,
+        "win_rate": 0.5254,
         "expected_gain_range_pct": [
           0.34,
-          9.5
+          4.09
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -825,14 +825,14 @@
         }
       },
       "posterior": {
-        "alpha": 184.6,
-        "beta": 167.3,
-        "wins": 205,
-        "trials": 368,
-        "win_rate": 0.5246,
+        "alpha": 188.6,
+        "beta": 170.3,
+        "wins": 209,
+        "trials": 375,
+        "win_rate": 0.5255,
         "expected_gain_range_pct": [
           0.5,
-          1.74
+          1.5
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1184,14 +1184,14 @@
         }
       },
       "posterior": {
-        "alpha": 85.0,
+        "alpha": 87.0,
         "beta": 37.15,
-        "wins": 93,
-        "trials": 130,
-        "win_rate": 0.6959,
+        "wins": 95,
+        "trials": 132,
+        "win_rate": 0.7008,
         "expected_gain_range_pct": [
           0.5,
-          16.4
+          13.28
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1227,7 +1227,8 @@
           "DynamicMxQuant",
           "CategoricalEmbeddingBag",
           "FlashAttentionScoreGradEnhance",
-          "Cummin"
+          "Cummin",
+          "FusedCausalConv1d"
         ]
       }
     },
@@ -1647,14 +1648,14 @@
         }
       },
       "posterior": {
-        "alpha": 211.3,
-        "beta": 128.6,
-        "wins": 200,
-        "trials": 325,
-        "win_rate": 0.6217,
+        "alpha": 217.3,
+        "beta": 135.6,
+        "wins": 206,
+        "trials": 338,
+        "win_rate": 0.6158,
         "expected_gain_range_pct": [
           0.5,
-          1.59
+          3.8
         ],
         "evidence_ops": [
           "Gcd",
@@ -2028,14 +2029,14 @@
         }
       },
       "posterior": {
-        "alpha": 466.05,
-        "beta": 397.4,
-        "wins": 453,
-        "trials": 841,
-        "win_rate": 0.5398,
+        "alpha": 476.05,
+        "beta": 402.4,
+        "wins": 463,
+        "trials": 856,
+        "win_rate": 0.5419,
         "expected_gain_range_pct": [
           0.0,
-          7.7
+          3.08
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19080,10 +19081,10 @@
       },
       "posterior": {
         "alpha": 15.8,
-        "beta": 5.0,
+        "beta": 6.0,
         "wins": 14,
-        "trials": 18,
-        "win_rate": 0.7596,
+        "trials": 19,
+        "win_rate": 0.7248,
         "expected_gain_range_pct": [
           0.5,
           25.51
@@ -19282,14 +19283,14 @@
         }
       },
       "posterior": {
-        "alpha": 48.3,
+        "alpha": 50.3,
         "beta": 20.0,
-        "wins": 45,
-        "trials": 64,
-        "win_rate": 0.7072,
+        "wins": 47,
+        "trials": 66,
+        "win_rate": 0.7155,
         "expected_gain_range_pct": [
           0.5,
-          22.08
+          17.88
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -43275,14 +43276,14 @@
         }
       },
       "posterior": {
-        "alpha": 15.4,
+        "alpha": 17.4,
         "beta": 1.0,
-        "wins": 12,
-        "trials": 12,
-        "win_rate": 0.939,
+        "wins": 14,
+        "trials": 14,
+        "win_rate": 0.9457,
         "expected_gain_range_pct": [
-          3.52,
-          7.88
+          1.71,
+          6.38
         ],
         "evidence_ops": [
           "Gcd"
@@ -56933,6 +56934,98 @@
         ],
         "evidence_ops": [
           "SwiGlu"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-4D35C964",
+      "title": "Worker Battle-Proven `FusedCausalConv1d` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream + TargetOrderSingleMTE3",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/FusedCausalConv1d/KIR-RSI-WKR-4D35C964",
+        "target_ops": [
+          "FusedCausalConv1d"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "UnalignedRowChunkStream",
+        "TargetOrderSingleMTE3",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from FusedCausalConv1d worker KEEP (AB delta=+1.45 pts, gain=+5.8%): PipeDoubleBuffer(MTE2,VEC,MTE3), UnalignedRowChunkStream, TargetOrderSingleMTE3, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on FusedCausalConv1d: PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream + TargetOrderSingleMTE3",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on FusedCausalConv1d: PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "UnalignedRowChunkStream",
+            "TargetOrderSingleMTE3"
+          ],
+          "code_snippet": "Battle-proven on FusedCausalConv1d: PipeDoubleBuffer(MTE2,VEC,MTE3) + UnalignedRowChunkStream + TargetOrderSingleMTE3",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          4.05,
+          6.52
+        ],
+        "evidence_ops": [
+          "FusedCausalConv1d"
         ]
       }
     }
