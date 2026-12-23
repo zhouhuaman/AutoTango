@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 326,
-  "total_learned_antipatterns": 279,
+  "total_proven_trajectories": 327,
+  "total_learned_antipatterns": 282,
   "archetype_trajectory_counts": {
-    "routing_scatter": 57,
+    "routing_scatter": 58,
     "matmul_conv": 63,
     "sort_select": 24,
     "norm_quant": 25,
@@ -6895,6 +6895,24 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-23T06:24:18Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_27a53e7f79",
+      "archetype": "routing_scatter",
+      "source_op": "EmbeddingHashTableLookupOrInsert",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ],
+      "speedup_pct": 8.6,
+      "timestamp": "2026-12-23T07:31:15Z"
     }
   ],
   "learned_antipatterns": [
@@ -9687,6 +9705,36 @@
       "forbidden_signature": "GQA:ablated_route",
       "diagnostic_reason": "KEEP | PRIMARY=GQA | worker=codex-pro-0 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=66.5857（原包 66.5074） | AB Δ=+0.0783 | zip=official/zi",
       "timestamp": "2026-12-23T03:59:44Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_5ada100ec5",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "未覆盖原包（SHA-256 `8025bad1558d2ce492a5a4abe09805a8c76a3a2880f893738d8b439546a9f346`，`check_tl_only.py`=`OK: TL-only`）。独占 <NPU_NODE> c1 (`REMOTE_CARD=1`)，",
+      "timestamp": "2026-12-23T07:04:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_b45df328e5",
+      "archetype": "matmul_conv",
+      "source_op": "FftConv",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "FftConv:ablated_route",
+      "diagnostic_reason": "## ⛔ 证伪项与下轮高价值突破方向",
+      "timestamp": "2026-12-23T07:04:21Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_57c257da03",
+      "archetype": "attention",
+      "source_op": "ApplyRotaryPosEmb",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "ApplyRotaryPosEmb:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=ApplyRotaryPosEmb | worker=codex-pro-0 | model=gpt-6.3-astra | tl_used=True (0.1.15) | 20/20 得分=76.3680 | AB Δ=+0.0106 | zip=",
+      "timestamp": "2026-12-23T07:18:18Z"
     }
   ]
 }
