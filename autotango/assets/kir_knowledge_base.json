@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 617,
+  "total_atoms": 618,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 238
+    "rsi_crystallized": 239
   },
   "atoms": [
     {
@@ -260,10 +260,10 @@
       },
       "posterior": {
         "alpha": 172.9,
-        "beta": 85.3,
+        "beta": 86.3,
         "wins": 196,
-        "trials": 282,
-        "win_rate": 0.6696,
+        "trials": 283,
+        "win_rate": 0.6671,
         "expected_gain_range_pct": [
           0.5,
           259.98
@@ -538,10 +538,10 @@
       },
       "posterior": {
         "alpha": 370.7,
-        "beta": 345.75,
+        "beta": 346.75,
         "wins": 383,
-        "trials": 721,
-        "win_rate": 0.5174,
+        "trials": 722,
+        "win_rate": 0.5167,
         "expected_gain_range_pct": [
           0.34,
           3.09
@@ -826,10 +826,10 @@
       },
       "posterior": {
         "alpha": 195.6,
-        "beta": 180.3,
+        "beta": 181.3,
         "wins": 216,
-        "trials": 391,
-        "win_rate": 0.5204,
+        "trials": 392,
+        "win_rate": 0.519,
         "expected_gain_range_pct": [
           0.5,
           3.09
@@ -1649,10 +1649,10 @@
       },
       "posterior": {
         "alpha": 228.3,
-        "beta": 141.6,
+        "beta": 142.6,
         "wins": 217,
-        "trials": 355,
-        "win_rate": 0.6172,
+        "trials": 356,
+        "win_rate": 0.6155,
         "expected_gain_range_pct": [
           0.5,
           3.09
@@ -2029,14 +2029,14 @@
         }
       },
       "posterior": {
-        "alpha": 492.35,
-        "beta": 426.4,
-        "wins": 479,
-        "trials": 895,
-        "win_rate": 0.5359,
+        "alpha": 494.35,
+        "beta": 430.4,
+        "wins": 481,
+        "trials": 900,
+        "win_rate": 0.5346,
         "expected_gain_range_pct": [
           0.0,
-          259.98
+          210.58
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -16701,10 +16701,10 @@
       },
       "posterior": {
         "alpha": 8.8,
-        "beta": 3.0,
+        "beta": 4.0,
         "wins": 7,
-        "trials": 9,
-        "win_rate": 0.7458,
+        "trials": 10,
+        "win_rate": 0.6875,
         "expected_gain_range_pct": [
           0.62,
           22.97
@@ -19285,14 +19285,14 @@
         }
       },
       "posterior": {
-        "alpha": 55.9,
-        "beta": 27.0,
-        "wins": 52,
-        "trials": 78,
-        "win_rate": 0.6743,
+        "alpha": 57.9,
+        "beta": 30.0,
+        "wins": 54,
+        "trials": 82,
+        "win_rate": 0.6587,
         "expected_gain_range_pct": [
           0.5,
-          259.98
+          210.58
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19315,7 +19315,8 @@
           "EmbeddingHashTableLookupOrInsert",
           "ApplyRotaryPosEmb",
           "Cummin",
-          "WeightQuantBatchMatmul"
+          "WeightQuantBatchMatmul",
+          "DynamicQuant"
         ]
       }
     },
@@ -57210,6 +57211,93 @@
         ],
         "evidence_ops": [
           "WeightQuantBatchMatmul"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-107555CB",
+      "title": "Worker Battle-Proven `DynamicQuant` Pattern: OutputL2NormalFVPairing + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/DynamicQuant/KIR-RSI-WKR-107555CB",
+        "target_ops": [
+          "DynamicQuant"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from DynamicQuant worker KEEP (AB delta=+1.33 pts, gain=+5.3%): OutputL2NormalFVPairing, FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on DynamicQuant: OutputL2NormalFVPairing + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          3.72,
+          5.98
+        ],
+        "evidence_ops": [
+          "DynamicQuant"
         ]
       }
     }

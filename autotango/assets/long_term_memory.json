@@ -1,12 +1,12 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 329,
-  "total_learned_antipatterns": 287,
+  "total_proven_trajectories": 330,
+  "total_learned_antipatterns": 289,
   "archetype_trajectory_counts": {
     "routing_scatter": 59,
     "matmul_conv": 64,
     "sort_select": 24,
-    "norm_quant": 25,
+    "norm_quant": 26,
     "elementwise": 32,
     "reduction": 27,
     "attention": 74,
@@ -6955,6 +6955,24 @@
       ],
       "speedup_pct": 259.98,
       "timestamp": "2026-12-24T12:03:11Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_084b6705fd",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 5.31,
+      "timestamp": "2026-12-24T12:59:28Z"
     }
   ],
   "learned_antipatterns": [
@@ -9827,6 +9845,26 @@
       "forbidden_signature": "WeightQuantBatchMatmul:ablated_route",
       "diagnostic_reason": "**本轮实测证伪负收益轴（下轮严禁重复）**：",
       "timestamp": "2026-12-24T12:03:11Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_7c4f5fdd16",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicQuant:ablated_route",
+      "diagnostic_reason": "KEEP | model=gpt-6.3-astra | tl_used=True | 20/20 得分=60.1077（旧包 20/20 55.9880） | AB Δ=+4.1197 | zip=official/zips/DynamicQuant_tl_candidate.",
+      "timestamp": "2026-12-24T12:31:45Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_41d7f57a51",
+      "archetype": "attention",
+      "source_op": "MLA",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MLA:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MLA | tl_used=True | 20/20得分=28.2194 (10/20通过后mla_11触发507034锁卡，未满20/20) | AB Δ=+0.0000 | SynthHidden=2.3896x (24/24) | zip=of",
+      "timestamp": "2026-12-24T13:07:52Z"
     }
   ]
 }
