@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 330,
-  "total_learned_antipatterns": 289,
+  "total_learned_antipatterns": 292,
   "archetype_trajectory_counts": {
     "routing_scatter": 59,
     "matmul_conv": 64,
@@ -9865,6 +9865,36 @@
       "forbidden_signature": "MLA:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=MLA | tl_used=True | 20/20得分=28.2194 (10/20通过后mla_11触发507034锁卡，未满20/20) | AB Δ=+0.0000 | SynthHidden=2.3896x (24/24) | zip=of",
       "timestamp": "2026-12-24T13:07:52Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_2922e8190c",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MhcSinkhorn | worker=worker-14 | tl_used=True | 20/20 得分=59.9010（旧包同窗 61.5792） | AB Δ=-1.6782 | SynthHidden=1.109x (Cold总耗时 1",
+      "timestamp": "2026-12-24T13:19:31Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_ae6ac8895d",
+      "archetype": "norm_quant",
+      "source_op": "DynamicQuant",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "DynamicQuant:ablated_route",
+      "diagnostic_reason": "DROP | model=gemini-carbon-high | tl_used=True | 20/20 得分=61.5253（保持现役，node34 c0 硬件锁死阻塞上板执行） | AB Δ=+0.0000 | SynthHidden=1.0000x（未覆盖） | zip",
+      "timestamp": "2026-12-24T13:58:17Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_4df398f0e5",
+      "archetype": "sort_select",
+      "source_op": "NMS",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "NMS:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=NMS | tl_used=True | 20/20=37.1240 (old 20/20=39.9974) | AB Δ=-2.8734 | SynthHidden=1.934x (geomean 1.685x) | zip=official/zi",
+      "timestamp": "2026-12-24T16:29:09Z"
     }
   ]
 }
