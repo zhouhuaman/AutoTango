@@ -1,10 +1,10 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 328,
-  "total_learned_antipatterns": 286,
+  "total_proven_trajectories": 329,
+  "total_learned_antipatterns": 287,
   "archetype_trajectory_counts": {
     "routing_scatter": 59,
-    "matmul_conv": 63,
+    "matmul_conv": 64,
     "sort_select": 24,
     "norm_quant": 25,
     "elementwise": 32,
@@ -6935,6 +6935,26 @@
       ],
       "speedup_pct": 1.0,
       "timestamp": "2026-12-23T08:15:08Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b24f103a82",
+      "archetype": "matmul_conv",
+      "source_op": "WeightQuantBatchMatmul",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SingleLaunchDAGFusion",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 259.98,
+      "timestamp": "2026-12-24T12:03:11Z"
     }
   ],
   "learned_antipatterns": [
@@ -9797,6 +9817,16 @@
       "forbidden_signature": "EngramGateFusion:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=EngramGateFusion | model=gemini-carbon-high | tl_used=True | 20/20=39.2911 (base=41.4334, Top6=1.409x) | AB Δ=-2.1424 | Synth",
       "timestamp": "2026-12-24T04:13:13Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6de99db73b",
+      "archetype": "matmul_conv",
+      "source_op": "WeightQuantBatchMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "WeightQuantBatchMatmul:ablated_route",
+      "diagnostic_reason": "**本轮实测证伪负收益轴（下轮严禁重复）**：",
+      "timestamp": "2026-12-24T12:03:11Z"
     }
   ]
 }
