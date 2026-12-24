@@ -1,9 +1,9 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 327,
-  "total_learned_antipatterns": 282,
+  "total_proven_trajectories": 328,
+  "total_learned_antipatterns": 286,
   "archetype_trajectory_counts": {
-    "routing_scatter": 58,
+    "routing_scatter": 59,
     "matmul_conv": 63,
     "sort_select": 24,
     "norm_quant": 25,
@@ -6913,6 +6913,28 @@
       ],
       "speedup_pct": 8.6,
       "timestamp": "2026-12-23T07:31:15Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_949e655d4b",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "EngineOffload(AIV->AIC_CUBE)",
+        "UnalignedRowChunkStream",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE",
+        "KIR-GENE-G13_ODD_PRIME_STRIDE_NO_DOUBLE_READ",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-23T08:15:08Z"
     }
   ],
   "learned_antipatterns": [
@@ -9735,6 +9757,46 @@
       "forbidden_signature": "ApplyRotaryPosEmb:ablated_route",
       "diagnostic_reason": "DROP | PRIMARY=ApplyRotaryPosEmb | worker=codex-pro-0 | model=gpt-6.3-astra | tl_used=True (0.1.15) | 20/20 得分=76.3680 | AB Δ=+0.0106 | zip=",
       "timestamp": "2026-12-23T07:18:18Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_f20fdda5c0",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Cummin:ablated_route",
+      "diagnostic_reason": "**白板重写与 5 轴硬件架构探索（全部经 44 例 / Top-9 实板交错 L2-hot 实测证伪）**：",
+      "timestamp": "2026-12-23T07:52:20Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_94b5904cc9",
+      "archetype": "reduction",
+      "source_op": "Cummin",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Cummin:ablated_route",
+      "diagnostic_reason": "**新增已证伪负收益轴（严禁重复）**：",
+      "timestamp": "2026-12-23T07:52:20Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_7b99c20d09",
+      "archetype": "routing_scatter",
+      "source_op": "Gather",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "Gather:ablated_route",
+      "diagnostic_reason": "DROP | model=gpt-6.3-astra | tl_used=True | 20/20=58.4897 (preserved, candidate=58.1958) | AB Δ=-0.2939 | zip=official/zips/Gather_tl_candid",
+      "timestamp": "2026-12-23T08:15:01Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_50a6b062a0",
+      "archetype": "routing_scatter",
+      "source_op": "EngramGateFusion",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "EngramGateFusion:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=EngramGateFusion | model=gemini-carbon-high | tl_used=True | 20/20=39.2911 (base=41.4334, Top6=1.409x) | AB Δ=-2.1424 | Synth",
+      "timestamp": "2026-12-24T04:13:13Z"
     }
   ]
 }

@@ -103,11 +103,11 @@
         }
       },
       "posterior": {
-        "alpha": 116.6,
+        "alpha": 117.6,
         "beta": 33.3,
-        "wins": 138,
-        "trials": 172,
-        "win_rate": 0.7779,
+        "wins": 139,
+        "trials": 173,
+        "win_rate": 0.7793,
         "expected_gain_range_pct": [
           0.5,
           15.04
@@ -259,11 +259,11 @@
         }
       },
       "posterior": {
-        "alpha": 170.6,
-        "beta": 84.3,
-        "wins": 194,
-        "trials": 279,
-        "win_rate": 0.6693,
+        "alpha": 171.6,
+        "beta": 85.3,
+        "wins": 195,
+        "trials": 281,
+        "win_rate": 0.668,
         "expected_gain_range_pct": [
           0.5,
           8.6
@@ -537,14 +537,14 @@
         }
       },
       "posterior": {
-        "alpha": 364.7,
-        "beta": 339.75,
-        "wins": 377,
-        "trials": 709,
-        "win_rate": 0.5177,
+        "alpha": 370.7,
+        "beta": 343.75,
+        "wins": 383,
+        "trials": 719,
+        "win_rate": 0.5189,
         "expected_gain_range_pct": [
           0.34,
-          2.98
+          3.09
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -825,14 +825,14 @@
         }
       },
       "posterior": {
-        "alpha": 190.6,
-        "beta": 178.3,
-        "wins": 211,
-        "trials": 384,
-        "win_rate": 0.5167,
+        "alpha": 195.6,
+        "beta": 180.3,
+        "wins": 216,
+        "trials": 391,
+        "win_rate": 0.5204,
         "expected_gain_range_pct": [
           0.5,
-          1.5
+          3.09
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -1184,11 +1184,11 @@
         }
       },
       "posterior": {
-        "alpha": 87.0,
+        "alpha": 88.0,
         "beta": 37.15,
-        "wins": 95,
-        "trials": 132,
-        "win_rate": 0.7008,
+        "wins": 96,
+        "trials": 133,
+        "win_rate": 0.7032,
         "expected_gain_range_pct": [
           0.5,
           13.28
@@ -1648,14 +1648,14 @@
         }
       },
       "posterior": {
-        "alpha": 222.3,
+        "alpha": 228.3,
         "beta": 139.6,
-        "wins": 211,
-        "trials": 347,
-        "win_rate": 0.6143,
+        "wins": 217,
+        "trials": 353,
+        "win_rate": 0.6205,
         "expected_gain_range_pct": [
           0.5,
-          2.24
+          3.09
         ],
         "evidence_ops": [
           "Gcd",
@@ -2029,14 +2029,14 @@
         }
       },
       "posterior": {
-        "alpha": 485.05,
-        "beta": 421.4,
-        "wins": 472,
-        "trials": 883,
-        "win_rate": 0.5351,
+        "alpha": 491.05,
+        "beta": 424.4,
+        "wins": 478,
+        "trials": 892,
+        "win_rate": 0.5364,
         "expected_gain_range_pct": [
           0.0,
-          1.51
+          3.09
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19083,10 +19083,10 @@
       },
       "posterior": {
         "alpha": 15.8,
-        "beta": 8.0,
+        "beta": 10.0,
         "wins": 14,
-        "trials": 21,
-        "win_rate": 0.6639,
+        "trials": 23,
+        "win_rate": 0.6124,
         "expected_gain_range_pct": [
           0.5,
           25.51
@@ -19285,11 +19285,11 @@
         }
       },
       "posterior": {
-        "alpha": 53.6,
+        "alpha": 54.6,
         "beta": 25.0,
-        "wins": 50,
-        "trials": 74,
-        "win_rate": 0.6819,
+        "wins": 51,
+        "trials": 75,
+        "win_rate": 0.6859,
         "expected_gain_range_pct": [
           0.5,
           13.03
@@ -19313,7 +19313,8 @@
           "MoeReRouting",
           "GQA",
           "EmbeddingHashTableLookupOrInsert",
-          "ApplyRotaryPosEmb"
+          "ApplyRotaryPosEmb",
+          "Cummin"
         ]
       }
     },
@@ -44909,14 +44910,14 @@
         }
       },
       "posterior": {
-        "alpha": 4.5,
+        "alpha": 6.5,
         "beta": 1.0,
-        "wins": 2,
-        "trials": 2,
-        "win_rate": 0.8182,
+        "wins": 4,
+        "trials": 4,
+        "win_rate": 0.8667,
         "expected_gain_range_pct": [
-          5.99,
-          10.7
+          2.16,
+          8.67
         ],
         "evidence_ops": [
           "WeightQuantBatchMatmul"
