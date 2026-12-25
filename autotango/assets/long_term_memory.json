@@ -1,16 +1,16 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
-  "total_proven_trajectories": 333,
-  "total_learned_antipatterns": 294,
+  "total_proven_trajectories": 337,
+  "total_learned_antipatterns": 296,
   "archetype_trajectory_counts": {
     "routing_scatter": 59,
-    "matmul_conv": 65,
+    "matmul_conv": 66,
     "sort_select": 24,
     "norm_quant": 27,
     "elementwise": 32,
     "reduction": 27,
     "attention": 75,
-    "stencil_vm": 20,
+    "stencil_vm": 23,
     "gather_scatter": 1,
     "scan": 1,
     "conv_gemm": 1,
@@ -7033,6 +7033,84 @@
       ],
       "speedup_pct": 2.19,
       "timestamp": "2026-12-25T10:43:07Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_5de0b133ca",
+      "archetype": "stencil_vm",
+      "source_op": "FusedCausalConv1d",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "SubWaveDynamicGrid(1..8)",
+        "SingleLaunchDAGFusion",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 1.0,
+      "timestamp": "2026-12-25T10:58:25Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_d080ec1f7b",
+      "archetype": "stencil_vm",
+      "source_op": "TensorProgramVm",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 2.69,
+      "timestamp": "2026-12-25T11:03:35Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_b3920e961c",
+      "archetype": "stencil_vm",
+      "source_op": "TensorProgramVm",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "applied_kir_atoms": [
+        "KIR-ECO-TL950-03-OUT_L2_NORMAL_FV_PAIRING",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ],
+      "speedup_pct": 1.99,
+      "timestamp": "2026-12-25T11:39:52Z"
+    },
+    {
+      "trajectory_id": "traj_wkr_cb9c891a81",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmul",
+      "backend": "tilelang",
+      "arch_id": "950DT",
+      "trigger_bottleneck": "HBM_BW_OR_TAIL_SPLIT",
+      "schedule_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "applied_kir_atoms": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ],
+      "speedup_pct": 3.32,
+      "timestamp": "2026-12-25T14:30:03Z"
     }
   ],
   "learned_antipatterns": [
@@ -9975,6 +10053,26 @@
       "forbidden_signature": "GroupedMatmul:ablated_route",
       "diagnostic_reason": "**证伪记录**：`N%BN!=0` 时 `Bias[e:e+1, c:c+nc] -> b[0:nc, 0:1]` (`transpose=True`) 触发 `dn2nz+fill_l1` 负收益；非整除 K 拆开 `flow` 波次破坏跨波掩盖；均已在终版剥离。",
       "timestamp": "2026-12-25T10:43:07Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_3d9aaed0eb",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GroupedMatmul:ablated_route",
+      "diagnostic_reason": "## 3. 本轮实测证伪负收益轴（下轮勿重复）與门禁校验",
+      "timestamp": "2026-12-25T14:30:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_91d709d9d5",
+      "archetype": "matmul_conv",
+      "source_op": "GroupedMatmul",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "GroupedMatmul:ablated_route",
+      "diagnostic_reason": "**证伪记录**：(1) 混用显式 L0 `T.gemm(xa,wb,acc)` 与隐式 L1 `T.gemm(u,b,acc)` 触发 L0A ECC 冲突；(2) 复用 `xa/wb` 装偏置导致循环内 `{xa:2,wb:2}` 双缓冲失效（`S04` `11.64→14.05us`，`S20",
+      "timestamp": "2026-12-25T14:30:03Z"
     }
   ]
 }

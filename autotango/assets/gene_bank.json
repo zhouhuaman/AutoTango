@@ -28,12 +28,12 @@
         "ZERO_LOOP_SINGLE_TILE"
       ],
       "falsification_rule": "Falsified if total payload > 128KB or compute intensity > 80 FLOP/B.",
-      "wins": 139,
-      "trials": 173,
-      "mean_gain_pct": 5.938,
-      "alpha": 117.8,
+      "wins": 141,
+      "trials": 175,
+      "mean_gain_pct": 5.88,
+      "alpha": 119.8,
       "beta": 33.3,
-      "posterior_win_rate": 0.7796,
+      "posterior_win_rate": 0.7825,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -160,12 +160,12 @@
         "ELIDE_WORKSPACE_GM"
       ],
       "falsification_rule": "Falsified if global barrier deadlock occurs when grid > physical AIV count.",
-      "wins": 197,
-      "trials": 287,
-      "mean_gain_pct": 3.246,
-      "alpha": 174.2,
+      "wins": 198,
+      "trials": 288,
+      "mean_gain_pct": 3.231,
+      "alpha": 175.2,
       "beta": 89.3,
-      "posterior_win_rate": 0.6611,
+      "posterior_win_rate": 0.6624,
       "hidden_fail_count": 0,
       "compile_fail_count": 0,
       "mined_op_hits": [
@@ -392,12 +392,12 @@
         "L2_RESIDENT_HINT"
       ],
       "falsification_rule": "Falsified if total trip count per core < 2 (ping-pong startup overhead > overlap).",
-      "wins": 393,
-      "trials": 743,
-      "mean_gain_pct": 1.149,
-      "alpha": 383.7,
+      "wins": 403,
+      "trials": 753,
+      "mean_gain_pct": 1.168,
+      "alpha": 393.7,
       "beta": 355.35,
-      "posterior_win_rate": 0.5192,
+      "posterior_win_rate": 0.5256,
       "hidden_fail_count": 0,
       "compile_fail_count": 26,
       "mined_op_hits": [
@@ -459,7 +459,8 @@
         "LinearCrossEntropy",
         "SwiGlu",
         "AggregateHidden",
-        "KvCacheAppend"
+        "KvCacheAppend",
+        "TensorProgramVm"
       ],
       "projections": {
         "tilelang": {
@@ -1623,12 +1624,12 @@
         "CAUCHY_SCHWARZ_NORM_CLAMP"
       ],
       "falsification_rule": "Never disabled for BF16/FP16 reductions, norms, softmax, or backward gradients.",
-      "wins": 493,
-      "trials": 928,
-      "mean_gain_pct": 1.835,
-      "alpha": 511.2,
-      "beta": 442.8,
-      "posterior_win_rate": 0.5358,
+      "wins": 501,
+      "trials": 938,
+      "mean_gain_pct": 1.694,
+      "alpha": 519.2,
+      "beta": 444.8,
+      "posterior_win_rate": 0.5386,
       "hidden_fail_count": 0,
       "compile_fail_count": 34,
       "mined_op_hits": [

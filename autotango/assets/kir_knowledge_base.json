@@ -1,6 +1,6 @@
 {
   "schema_version": "autotango.tango_kir.v2",
-  "total_atoms": 621,
+  "total_atoms": 624,
   "provenance_breakdown": {
     "autotriton_v6_kkb": 20,
     "cannbot_skill": 12,
@@ -16,7 +16,7 @@
     "triton_flaggems_vllm_mindspeed_atb": 4,
     "ascend_history_fa": 75,
     "ascend_950dt_field_kb": 32,
-    "rsi_crystallized": 242
+    "rsi_crystallized": 245
   },
   "atoms": [
     {
@@ -103,14 +103,14 @@
         }
       },
       "posterior": {
-        "alpha": 117.6,
+        "alpha": 119.6,
         "beta": 33.3,
-        "wins": 139,
-        "trials": 173,
-        "win_rate": 0.7793,
+        "wins": 141,
+        "trials": 175,
+        "win_rate": 0.7822,
         "expected_gain_range_pct": [
           0.5,
-          15.04
+          12.19
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -259,14 +259,14 @@
         }
       },
       "posterior": {
-        "alpha": 173.9,
+        "alpha": 174.9,
         "beta": 89.3,
-        "wins": 197,
-        "trials": 287,
-        "win_rate": 0.6607,
+        "wins": 198,
+        "trials": 288,
+        "win_rate": 0.662,
         "expected_gain_range_pct": [
           0.5,
-          259.98
+          233.98
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -537,14 +537,14 @@
         }
       },
       "posterior": {
-        "alpha": 379.9,
+        "alpha": 389.9,
         "beta": 355.75,
-        "wins": 391,
-        "trials": 739,
-        "win_rate": 0.5164,
+        "wins": 401,
+        "trials": 749,
+        "win_rate": 0.5229,
         "expected_gain_range_pct": [
           0.34,
-          72.49
+          25.28
         ],
         "evidence_ops": [
           "AddRmsNormDynamicQuant",
@@ -605,7 +605,8 @@
           "LinearCrossEntropy",
           "SwiGlu",
           "AggregateHidden",
-          "KvCacheAppend"
+          "KvCacheAppend",
+          "TensorProgramVm"
         ]
       }
     },
@@ -2029,14 +2030,14 @@
         }
       },
       "posterior": {
-        "alpha": 506.15,
-        "beta": 444.4,
-        "wins": 491,
-        "trials": 924,
-        "win_rate": 0.5325,
+        "alpha": 514.15,
+        "beta": 446.4,
+        "wins": 499,
+        "trials": 934,
+        "win_rate": 0.5353,
         "expected_gain_range_pct": [
           0.0,
-          81.59
+          35.12
         ],
         "evidence_ops": [
           "AttentionResidual",
@@ -19286,14 +19287,14 @@
         }
       },
       "posterior": {
-        "alpha": 67.1,
+        "alpha": 74.1,
         "beta": 34.0,
-        "wins": 62,
-        "trials": 94,
-        "win_rate": 0.6637,
+        "wins": 69,
+        "trials": 101,
+        "win_rate": 0.6855,
         "expected_gain_range_pct": [
           0.5,
-          100.72
+          48.18
         ],
         "evidence_ops": [
           "RmsNorm",
@@ -19319,7 +19320,9 @@
           "WeightQuantBatchMatmul",
           "DynamicQuant",
           "MhcSinkhorn",
-          "GroupedMatmul"
+          "GroupedMatmul",
+          "FusedCausalConv1d",
+          "TensorProgramVm"
         ]
       }
     },
@@ -57553,6 +57556,272 @@
             "PipeMultiVersionPersistent(4)"
           ],
           "code_snippet": "Battle-proven on GroupedMatmul: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + PipeMultiVersionPersistent(4)",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 4.5,
+        "beta": 1.0,
+        "wins": 2,
+        "trials": 2,
+        "win_rate": 0.8182,
+        "expected_gain_range_pct": [
+          3.5,
+          6.25
+        ],
+        "evidence_ops": [
+          "GroupedMatmul"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-3265D14A",
+      "title": "Worker Battle-Proven `TensorProgramVm` Pattern: PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/TensorProgramVm/KIR-RSI-WKR-3265D14A",
+        "target_ops": [
+          "TensorProgramVm"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from TensorProgramVm worker KEEP (AB delta=+0.67 pts, gain=+5.0%): PipeDoubleBuffer(MTE2,VEC,MTE3), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 5.5,
+        "beta": 1.0,
+        "wins": 3,
+        "trials": 3,
+        "win_rate": 0.8462,
+        "expected_gain_range_pct": [
+          1.88,
+          5.62
+        ],
+        "evidence_ops": [
+          "TensorProgramVm"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-C8702B39",
+      "title": "Worker Battle-Proven `TensorProgramVm` Pattern: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/TensorProgramVm/KIR-RSI-WKR-C8702B39",
+        "target_ops": [
+          "TensorProgramVm"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "stencil_vm"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "OutputL2NormalFVPairing",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+        "FP32AccumWelford"
+      ],
+      "falsification_boundary": [
+        "Verify 20/20 interleaved ABBA delta > 0 and 29+ hidden boundary probes."
+      ],
+      "principle_summary": "Distilled from TensorProgramVm worker KEEP (AB delta=+0.50 pts, gain=+5.0%): OutputL2NormalFVPairing, PipeDoubleBuffer(MTE2,VEC,MTE3), FP32AccumWelford.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "OutputL2NormalFVPairing",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)",
+            "FP32AccumWelford"
+          ],
+          "code_snippet": "Battle-proven on TensorProgramVm: OutputL2NormalFVPairing + PipeDoubleBuffer(MTE2,VEC,MTE3) + FP32AccumWelford",
+          "compiler_flags": []
+        }
+      },
+      "posterior": {
+        "alpha": 7.5,
+        "beta": 1.0,
+        "wins": 5,
+        "trials": 5,
+        "win_rate": 0.8824,
+        "expected_gain_range_pct": [
+          1.39,
+          4.55
+        ],
+        "evidence_ops": [
+          "TensorProgramVm"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-RSI-WKR-935DFAAF",
+      "title": "Worker Battle-Proven `GroupedMatmul` Pattern: SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "rsi_crystallized",
+        "category_path": "autotango/worker_crystals/GroupedMatmul/KIR-RSI-WKR-935DFAAF",
+        "target_ops": [
+          "GroupedMatmul"
+        ]
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul_conv"
+        ],
+        "shape_predicates": [
+          "verified_20_20_abba"
+        ],
+        "platforms": [
+          "950",
+          "a3",
+          "a2"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "measured_abba_delta_pts > 0"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "SubWaveDynamicGrid(1..8)",
+        "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+      ],
+      "falsification_boundary": [
+        "## 3. 本轮实测证伪负收益轴（下轮勿重复）與门禁校验",
+        "**证伪记录**：(1) 混用显式 L0 `T.gemm(xa,wb,acc)` 与隐式 L1 `T.gemm(u,b,acc)` 触发 L0A ECC 冲突；(2) 复用 `xa/wb` 装偏置导致循环内 `{xa:2,wb:2}` 双缓冲失效（`S04` `11.64→14.05us`，`S20"
+      ],
+      "principle_summary": "Distilled from GroupedMatmul worker KEEP (AB delta=+0.83 pts, gain=+5.0%): SubWaveDynamicGrid(1..8), PipeDoubleBuffer(MTE2,VEC,MTE3).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": [
+            "TL-only"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
+          "compiler_flags": []
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SubWaveDynamicGrid(1..8)",
+            "PipeDoubleBuffer(MTE2,VEC,MTE3)"
+          ],
+          "code_snippet": "Battle-proven on GroupedMatmul: SubWaveDynamicGrid(1..8) + PipeDoubleBuffer(MTE2,VEC,MTE3)",
           "compiler_flags": []
         }
       },
