@@ -1,7 +1,7 @@
 {
   "schema_version": "autotango.long_term_memory.v2",
   "total_proven_trajectories": 337,
-  "total_learned_antipatterns": 296,
+  "total_learned_antipatterns": 300,
   "archetype_trajectory_counts": {
     "routing_scatter": 59,
     "matmul_conv": 66,
@@ -10073,6 +10073,46 @@
       "forbidden_signature": "GroupedMatmul:ablated_route",
       "diagnostic_reason": "**证伪记录**：(1) 混用显式 L0 `T.gemm(xa,wb,acc)` 与隐式 L1 `T.gemm(u,b,acc)` 触发 L0A ECC 冲突；(2) 复用 `xa/wb` 装偏置导致循环内 `{xa:2,wb:2}` 双缓冲失效（`S04` `11.64→14.05us`，`S20",
       "timestamp": "2026-12-25T14:30:03Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_6c38bf4b08",
+      "archetype": "norm_quant",
+      "source_op": "MhcSinkhorn",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "MhcSinkhorn:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=MhcSinkhorn | model=gpt-6.3-astra | tl_used=True | 20/20 得分=N/A | AB Δ=N/A | SynthHidden=v18 0.9849x cold / 0.9945x warm (24/",
+      "timestamp": "2026-12-25T18:18:22Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_c35ba2f8f8",
+      "archetype": "sort_select",
+      "source_op": "TopK",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TopK:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=TopK | Round 1/5 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=N/A（新旧均未跑） | AB Δ=N/A | SynthHidden=N/A | zip=official/zips/",
+      "timestamp": "2026-12-25T23:24:44Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_750eae43ad",
+      "archetype": "sort_select",
+      "source_op": "TopK",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TopK:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=TopK | Round 2/5 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=N/A（两臂未跑官方） | AB Δ=N/A | SynthHidden=N/A | zip=official/zips",
+      "timestamp": "2026-12-26T00:26:30Z"
+    },
+    {
+      "antipattern_id": "anti_wkr_432581c469",
+      "archetype": "sort_select",
+      "source_op": "TopK",
+      "backend": "tilelang",
+      "failure_stage": "ABLATION_OR_DROP",
+      "forbidden_signature": "TopK:ablated_route",
+      "diagnostic_reason": "DROP | PRIMARY=TopK | Round 3/5 | model=gpt-6.3-astra | tl_used=True | 20/20 得分=现役 41.0316，v9 N/A | AB Δ=N/A | SynthHidden=0.9972×（共同通过 22/2",
+      "timestamp": "2026-12-26T01:55:56Z"
     }
   ]
 }
