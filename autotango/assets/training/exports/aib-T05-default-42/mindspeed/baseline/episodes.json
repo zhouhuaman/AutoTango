@@ -1,0 +1,588 @@
+[
+  {
+    "trial_id": "aib-T05-default-42-t00001",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e",
+      "fsir_id": "ee26021168e383e6203ed41ec41e571f950da3fd4ad618e34f7951c35e0e1fb7",
+      "parent_ids": [],
+      "operator": "baseline",
+      "touched": [],
+      "seed": 42,
+      "generation": 0
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00001",
+      "genome_id": "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e",
+      "fsir_id": "ee26021168e383e6203ed41ec41e571f950da3fd4ad618e34f7951c35e0e1fb7",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4142113486709378,
+        "step_ns": 889980444,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      },
+      "issues": [],
+      "trace_id": "416593b3252558a479940e5ef37627a3725bee015fe784d7f5006fcd613be01f",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00002",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8",
+      "fsir_id": "f8601efbbd21c7e0309411638d6965f485004afb416788ce8955481f1581f276",
+      "parent_ids": [
+        "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e"
+      ],
+      "operator": "enable_fused_ascend_kernels",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 14096634359727746570,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00002",
+      "genome_id": "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8",
+      "fsir_id": "f8601efbbd21c7e0309411638d6965f485004afb416788ce8955481f1581f276",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6330714549729576,
+        "step_ns": 582303936,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      },
+      "issues": [],
+      "trace_id": "238adbb94b775b880bad369df113339b835a01d283e0eda242c566c957a55558",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T05-default-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED",
+      "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+      "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-RL-001",
+      "LL-RL-006",
+      "LL-RL-008",
+      "LL-RL-005",
+      "LL-RL-002"
+    ],
+    "reward": 0.114501953125
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00003",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "f6c5a72ca23bd7012a72687c1fe72a24a29119036a6ca32789929f07370f333a",
+      "fsir_id": "98d1214225f50c33d4aaf5a1e87ee902bc04a0f24772d63d088188a5e8f6b34f",
+      "parent_ids": [
+        "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e"
+      ],
+      "operator": "boundary_constraint_probe",
+      "touched": [
+        "sched",
+        "parallel",
+        "comm",
+        "kir"
+      ],
+      "seed": 16416035437929954151,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00003",
+      "genome_id": "f6c5a72ca23bd7012a72687c1fe72a24a29119036a6ca32789929f07370f333a",
+      "fsir_id": "98d1214225f50c33d4aaf5a1e87ee902bc04a0f24772d63d088188a5e8f6b34f",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "COUNT_MISMATCH",
+          "layer": "sched",
+          "rule": "work",
+          "refs": [
+            "sched",
+            "workload"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "ms_moe_overlap",
+          "refs": [
+            "moe_overlap"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "ms_moe_mc2",
+          "refs": [
+            "moe_mc2"
+          ],
+          "ranks": [],
+          "lesson_id": "LL-TRAIN-005"
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "ms_tp_mc2",
+          "refs": [
+            "tp_mc2"
+          ],
+          "ranks": [],
+          "lesson_id": "LL-TRAIN-005"
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-RL-001",
+      "LL-RL-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-005"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00004",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "518e11898e6426663c8e37fef7e29e582a1d528947c010b470fdbc734b39e901",
+      "fsir_id": "9cbd837876540dc40425a0adb3d770b70a9a04011443121ccefb59c55d54b442",
+      "parent_ids": [
+        "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e"
+      ],
+      "operator": "parallel_ep_scale",
+      "touched": [
+        "sched"
+      ],
+      "seed": 9500795098483529017,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00004",
+      "genome_id": "518e11898e6426663c8e37fef7e29e582a1d528947c010b470fdbc734b39e901",
+      "fsir_id": "9cbd837876540dc40425a0adb3d770b70a9a04011443121ccefb59c55d54b442",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "unsupported",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "graph",
+          "rule": "readback",
+          "refs": [],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
+      "ATOM-MS-PAR-TP-EXTEND-EP",
+      "ATOM-MS-PAR-TP2-SP",
+      "ATOM-MS-PAR-FSDP2"
+    ],
+    "lesson_ids": [
+      "LL-RL-002",
+      "LL-TRAIN-001",
+      "LL-TRAIN-005"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00005",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "d375f2b02a9ab2b26028b617fa53ac549b6b022920d111ed9b9a024e2b9c513f",
+      "fsir_id": "1a0c4a78e22228e84583c4d2498da5fd56bc29ec05247feb63ed2d09555f4bac",
+      "parent_ids": [
+        "55cc44608b8ed505176e231bac53c37f06e23acb3c57157b968ad46a5292571e"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched"
+      ],
+      "seed": 8021799905290534575,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00005",
+      "genome_id": "d375f2b02a9ab2b26028b617fa53ac549b6b022920d111ed9b9a024e2b9c513f",
+      "fsir_id": "1a0c4a78e22228e84583c4d2498da5fd56bc29ec05247feb63ed2d09555f4bac",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "unsupported",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "graph",
+          "rule": "readback",
+          "refs": [],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
+      "ATOM-MS-PAR-TP2-SP",
+      "ATOM-MS-PAR-TP-EXTEND-EP",
+      "ATOM-MS-PAR-FSDP2"
+    ],
+    "lesson_ids": [
+      "LL-RL-002",
+      "LL-TRAIN-001",
+      "LL-TRAIN-005"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00006",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "82cdb561934d83a2c26be505874e4da1f33d61c433b2e6aa27d83c5e490f63dd",
+      "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+      "parent_ids": [
+        "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 9488209317341126893,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00006",
+      "genome_id": "82cdb561934d83a2c26be505874e4da1f33d61c433b2e6aa27d83c5e490f63dd",
+      "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6330714549729576,
+        "step_ns": 582303936,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      },
+      "issues": [],
+      "trace_id": "238adbb94b775b880bad369df113339b835a01d283e0eda242c566c957a55558",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T05-default-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
+      "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL",
+      "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-RL-001",
+      "LL-TRAIN-005",
+      "LL-TRAIN-233",
+      "LL-TRAIN-828",
+      "LL-RL-002",
+      "LL-TRAIN-386",
+      "LL-RL-005"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00007",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "6b04be2ee25d08ebdf6b6cec699af40077eb773b7d48e5a81e8969a6be1f9de8",
+      "fsir_id": "94cd8ce849ea39dc79a697a830349fbc5345999520db129e4e11e9698cb1a6a1",
+      "parent_ids": [
+        "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 302751878725934590,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00007",
+      "genome_id": "6b04be2ee25d08ebdf6b6cec699af40077eb773b7d48e5a81e8969a6be1f9de8",
+      "fsir_id": "94cd8ce849ea39dc79a697a830349fbc5345999520db129e4e11e9698cb1a6a1",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6330714549729576,
+        "step_ns": 582303936,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      },
+      "issues": [],
+      "trace_id": "238adbb94b775b880bad369df113339b835a01d283e0eda242c566c957a55558",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T05-default-42-t00001",
+    "atom_ids": [
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE",
+      "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-008",
+      "LL-TRAIN-003",
+      "LL-GPU2ASCEND-004",
+      "LL-GPU2ASCEND-010",
+      "LL-GPU2ASCEND-005"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00008",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "f9af861e0971e0616f47e8911375bcf0d047e8531e6ce00620f5a707b3351554",
+      "fsir_id": "c0a12e513c21ed0939f61549094e3a326725f126d95989a96629216a834c9d5c",
+      "parent_ids": [
+        "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm"
+      ],
+      "seed": 13370716307457840665,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00008",
+      "genome_id": "f9af861e0971e0616f47e8911375bcf0d047e8531e6ce00620f5a707b3351554",
+      "fsir_id": "c0a12e513c21ed0939f61549094e3a326725f126d95989a96629216a834c9d5c",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6330714549729576,
+        "step_ns": 582303936,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      },
+      "issues": [],
+      "trace_id": "238adbb94b775b880bad369df113339b835a01d283e0eda242c566c957a55558",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T05-default-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE",
+      "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE",
+      "ATOM-GPU2ASCEND-DSV34-05-MTP-MULTI-TOKEN-PREDICTION"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-010",
+      "LL-RL-003",
+      "LL-RL-006",
+      "LL-RL-008",
+      "LL-GPU2ASCEND-009",
+      "LL-RL-005",
+      "LL-GPU2ASCEND-011"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T05-default-42-t00009",
+    "run_id": "aib-T05-default-42",
+    "genome": {
+      "genome_id": "753d6098d7dbcfb9bb838bfc71d7a7acd09b0c41de2e3913c739718c032dc2bf",
+      "fsir_id": "09bec49fca828e062fb38c2161b45950af9dad6e717eb705d3d247544888df68",
+      "parent_ids": [
+        "3e061deaca9d81c212614409c7cfce9e8651761649165c5fd0659de9541c43b8"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched"
+      ],
+      "seed": 785335502991861618,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T05-default-42",
+      "trial_id": "aib-T05-default-42-t00009",
+      "genome_id": "753d6098d7dbcfb9bb838bfc71d7a7acd09b0c41de2e3913c739718c032dc2bf",
+      "fsir_id": "09bec49fca828e062fb38c2161b45950af9dad6e717eb705d3d247544888df68",
+      "context_id": "c7622ca38efc0b611ee5fe7d6a5784ce33b42309917896603f2c7458d7a15b8e",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "unsupported",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "graph",
+          "rule": "readback",
+          "refs": [],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-GPU2ASCEND-DSV34-01-DUALPIPEV-CUTINHALF",
+      "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-RL-006",
+      "LL-GPU2ASCEND-011"
+    ],
+    "reward": 0.0
+  }
+]

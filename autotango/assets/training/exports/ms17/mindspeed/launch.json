@@ -1,0 +1,47 @@
+{
+  "argv": [
+    "--seq-length",
+    "4096",
+    "--micro-batch-size",
+    "2",
+    "--global-batch-size",
+    "128",
+    "--num-layers",
+    "8",
+    "--hidden-size",
+    "2048",
+    "--num-attention-heads",
+    "16",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adam",
+    "--bf16",
+    "--num-experts",
+    "32",
+    "--moe-router-topk",
+    "4",
+    "--expert-model-parallel-size",
+    "8",
+    "--expert-tensor-parallel-size",
+    "1",
+    "--moe-token-dispatcher-type",
+    "alltoall",
+    "--moe-grouped-gemm"
+  ],
+  "env": {
+    "HCCL_BUFFSIZE": "128",
+    "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json"
+  },
+  "world_size": 64,
+  "workload_profile": "ms_v3_moe",
+  "hardware_validation": "required",
+  "assumed_dtype": "bf16",
+  "required_external_env": [
+    "HCCL_ALG_TUNER_PLUGIN"
+  ]
+}

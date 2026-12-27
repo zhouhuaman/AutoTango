@@ -1,0 +1,230 @@
+{
+  "run_id": "aib-T03-many_boundary-42",
+  "generation": 2,
+  "snapshot_id": "92374ae9f699b948c7c8446b307c631e7e9bee30137ad5b1696e0f5be32cc035",
+  "state": "ready",
+  "level": "V1",
+  "baseline": {
+    "mfu": 0.41978213155693106,
+    "step_ns": 2927232742,
+    "peak_hbm_bytes": 62270778248,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.027432056511207198
+  },
+  "best": {
+    "mfu": 0.6672058596416365,
+    "step_ns": 1841710444,
+    "peak_hbm_bytes": 62270778248,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.04362523124183358
+  },
+  "speedup": 1.5894098616514116,
+  "selected_trial": "aib-T03-many_boundary-42-t00009",
+  "fsir_id": "9c46dc366361e20339fad4913843c1cbe9b523fc0c25e1b6e86350b296f04ea1",
+  "rejects": 2,
+  "frontier": [
+    {
+      "trial_id": "aib-T03-many_boundary-42-t00009",
+      "fsir_id": "9c46dc366361e20339fad4913843c1cbe9b523fc0c25e1b6e86350b296f04ea1",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.6672058596416365,
+        "step_ns": 1841710444,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.04362523124183358
+      }
+    },
+    {
+      "trial_id": "aib-T03-many_boundary-42-t00007",
+      "fsir_id": "65bfa7a4678bc0855fe4f84e316ac90237c06c53c3d48a6a23c8aef1e869e117",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.6451182614385413,
+        "step_ns": 1904767038,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0025552101138365036
+      }
+    },
+    {
+      "trial_id": "aib-T03-many_boundary-42-t00004",
+      "fsir_id": "b8bfff533842f74dd3400420e500fc00cd79c5e423b9bd9dbc164b6d9e486734",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.43083802879290967,
+        "step_ns": 2852115918,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0017064804306456663
+      }
+    }
+  ],
+  "memory": {
+    "episodes": 9,
+    "lessons": 29,
+    "virtual_drafts": 3,
+    "maturity": {
+      "L0": 14,
+      "L1": 10,
+      "L2": 0,
+      "L3": 0,
+      "L4": 0
+    },
+    "calibration_id": null,
+    "holdout_mape": null
+  },
+  "credits": [
+    {
+      "layer": "graph",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.0017903645833333333,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.003173828125,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_varlen_thd_packing",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.038330078125,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "joint_ep_comm_overlap",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_engine_algo",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.0017903645833333333,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.003173828125,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_varlen_thd_packing",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.038330078125,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "joint_ep_comm_overlap",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.0017903645833333335,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.003173828125,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_varlen_thd_packing",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.038330078125,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "regime_subtree_crossover",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    }
+  ]
+}

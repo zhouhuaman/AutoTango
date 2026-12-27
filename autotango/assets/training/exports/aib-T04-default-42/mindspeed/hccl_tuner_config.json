@@ -1,0 +1,65 @@
+{
+  "op_types": {
+    "allgather": {
+      "rules": [
+        {
+          "cost": 0.0,
+          "engine": "aiv",
+          "executor": "sole",
+          "match": {
+            "data_type": "bf16",
+            "max_bytes": 268435456,
+            "max_ranks": 4294967295,
+            "min_bytes": 268435456,
+            "min_ranks": 2
+          },
+          "template": "hd"
+        },
+        {
+          "cost": 0.0,
+          "engine": "aiv",
+          "executor": "sole",
+          "match": {
+            "data_type": "bf16",
+            "max_bytes": 241903648,
+            "max_ranks": 4294967295,
+            "min_bytes": 241903648,
+            "min_ranks": 2
+          },
+          "template": "hd"
+        }
+      ]
+    },
+    "reduce_scatter": {
+      "rules": [
+        {
+          "cost": 0.0,
+          "engine": "aiv",
+          "executor": "sole",
+          "match": {
+            "data_type": "bf16",
+            "max_bytes": 536870912,
+            "max_ranks": 4294967295,
+            "min_bytes": 536870912,
+            "min_ranks": 2
+          },
+          "template": "hd"
+        },
+        {
+          "cost": 0.0,
+          "engine": "aiv",
+          "executor": "sole",
+          "match": {
+            "data_type": "bf16",
+            "max_bytes": 483807264,
+            "max_ranks": 4294967295,
+            "min_bytes": 483807264,
+            "min_ranks": 2
+          },
+          "template": "hd"
+        }
+      ]
+    }
+  },
+  "version": 1
+}

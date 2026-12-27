@@ -1185,6 +1185,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_bj.add_argument("--json", action="store_true")
     p_bj.set_defaults(func=cmd_big_jump_diag)
 
+    from autotango.training.commands import register_training_commands
+    register_training_commands(sub)
     return parser
 
 

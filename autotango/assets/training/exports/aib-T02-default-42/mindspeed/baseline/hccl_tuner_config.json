@@ -1,0 +1,22 @@
+{
+  "op_types": {
+    "allreduce": {
+      "rules": [
+        {
+          "cost": 0.0,
+          "engine": "aiv",
+          "executor": "sole",
+          "match": {
+            "data_type": "bf16",
+            "max_bytes": 754974720,
+            "max_ranks": 4294967295,
+            "min_bytes": 754974720,
+            "min_ranks": 2
+          },
+          "template": "nhr"
+        }
+      ]
+    }
+  },
+  "version": 1
+}

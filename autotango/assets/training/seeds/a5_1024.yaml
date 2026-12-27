@@ -1,0 +1,22 @@
+schema: autotango.topology.v1
+topology_id: a5_1024
+arch: 950DT
+world_size: 1024
+hbm_bytes: 154618822656
+peak_flops_s: 432000000000000
+hbm_bytes_s: 4000000000000
+planes:
+  - netlayer: 0
+    kind: nd_fullmesh
+    dims: [8, 8]
+    group_size: 64
+    alpha_ns: 600
+    bytes_s: 360000000000
+    sharing: directed_link
+  - netlayer: 1
+    kind: clos
+    dims: [16, 8]
+    group_size: 1024
+    alpha_ns: 2400
+    bytes_s: 400000000000
+    sharing: leaf_uplink

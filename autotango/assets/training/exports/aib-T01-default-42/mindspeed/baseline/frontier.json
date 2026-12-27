@@ -1,0 +1,40 @@
+[
+  {
+    "trial_id": "aib-T01-default-42-t00009",
+    "fsir_id": "3f8e689070ce405f2dbb41152dc4d24d345cfcab8fe9e4478b73ecb5a0aff813",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.6451182614385413,
+      "step_ns": 1904767038,
+      "peak_hbm_bytes": 62270778248,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.0025552101138365036
+    }
+  },
+  {
+    "trial_id": "aib-T01-default-42-t00003",
+    "fsir_id": "b8bfff533842f74dd3400420e500fc00cd79c5e423b9bd9dbc164b6d9e486734",
+    "level": "V1",
+    "generation": 1,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.43083802879290967,
+      "step_ns": 2852115918,
+      "peak_hbm_bytes": 62270778248,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.0017064804306456663
+    }
+  }
+]

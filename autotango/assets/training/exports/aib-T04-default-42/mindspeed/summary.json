@@ -1,0 +1,269 @@
+{
+  "run_id": "aib-T04-default-42",
+  "generation": 2,
+  "snapshot_id": "1aa0bd25de18e1d2585270b287d7707e3c07958f8477cfaf352f53e184bb3583",
+  "state": "ready",
+  "level": "V1",
+  "baseline": {
+    "mfu": 0.4530508628158459,
+    "step_ns": 2712278247,
+    "peak_hbm_bytes": 52724542124,
+    "bubble_ratio": 0.07009750703501476,
+    "comm_exposed_ratio": 0.030002508809709155
+  },
+  "best": {
+    "mfu": 0.5963300144614202,
+    "step_ns": 2060603978,
+    "peak_hbm_bytes": 52724542124,
+    "bubble_ratio": 0.07163271088278954,
+    "comm_exposed_ratio": 0.002883726355690846
+  },
+  "speedup": 1.3162540089981327,
+  "selected_trial": "aib-T04-default-42-t00006",
+  "fsir_id": "57b96bacc5bcfecab8257da09d932cf8a253a911731456fb33d52e46ddacc390",
+  "rejects": 3,
+  "frontier": [
+    {
+      "trial_id": "aib-T04-default-42-t00006",
+      "fsir_id": "57b96bacc5bcfecab8257da09d932cf8a253a911731456fb33d52e46ddacc390",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "1",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.5963300144614202,
+        "step_ns": 2060603978,
+        "peak_hbm_bytes": 52724542124,
+        "bubble_ratio": 0.07163271088278954,
+        "comm_exposed_ratio": 0.002883726355690846
+      }
+    },
+    {
+      "trial_id": "aib-T04-default-42-t00002",
+      "fsir_id": "9bd3cad07d994f5d79db67af64e8133403f0e296fb8614b5dffa2a8875a24ca3",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "1",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.575359998754885,
+        "step_ns": 2135706345,
+        "peak_hbm_bytes": 52724542124,
+        "bubble_ratio": 0.06909980828848453,
+        "comm_exposed_ratio": 0.03812330388520712
+      }
+    },
+    {
+      "trial_id": "aib-T04-default-42-t00003",
+      "fsir_id": "53eadbd8719904b503a3e24c11775d2a1cea50262c6c3c67048d18fe822baa4f",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "1",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.4659450390904113,
+        "step_ns": 2637220910,
+        "peak_hbm_bytes": 52724542124,
+        "bubble_ratio": 0.07210381685469042,
+        "comm_exposed_ratio": 0.0022532120754343633
+      }
+    },
+    {
+      "trial_id": "aib-T04-default-42-t00001",
+      "fsir_id": "c2d02b7b62f3baa46792c6cf14f5738fbde93c96f71d50a9caecff5877ff9297",
+      "level": "V1",
+      "generation": 0,
+      "cell": [
+        "1",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.4530508628158459,
+        "step_ns": 2712278247,
+        "peak_hbm_bytes": 52724542124,
+        "bubble_ratio": 0.07009750703501476,
+        "comm_exposed_ratio": 0.030002508809709155
+      }
+    }
+  ],
+  "memory": {
+    "episodes": 9,
+    "lessons": 34,
+    "virtual_drafts": 3,
+    "maturity": {
+      "L0": 15,
+      "L1": 7,
+      "L2": 0,
+      "L3": 0,
+      "L4": 0
+    },
+    "calibration_id": null,
+    "holdout_mape": null
+  },
+  "credits": [
+    {
+      "layer": "sched",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "sched_recompute",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "parallel",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.004638671875,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.019612630208333332,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_engine_algo",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.004638671875,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.019612630208333332,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "regime_subtree_crossover",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_dist_opt_overlap",
+      "level": "V1",
+      "trials": 2,
+      "wins": 2,
+      "rejects": 0,
+      "reward_sum": 0.004638671875,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.019612630208333336,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "kir_guided_mutate",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "kir",
+      "operator": "regime_subtree_crossover",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    }
+  ]
+}

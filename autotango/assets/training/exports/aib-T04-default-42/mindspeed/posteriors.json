@@ -1,0 +1,200 @@
+[
+  {
+    "atom_id": "ATOM-COMM-CCU-SCHED-OFFLOAD",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-DSV34-07-MLA-ABSORBED-KV-LATENT",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-02-ZEROBUBBLE-H1-H2",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-MS-GRAPH-MOE-OVERLAP",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-3a49342cc831",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 4,
+    "wins": 4
+  },
+  {
+    "atom_id": "FSIR-RSI-3eda11a564da",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-9c6219e68489",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "FSIR-RSI-e3fb27fbbc2e",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 2,
+    "wins": 2
+  },
+  {
+    "atom_id": "FSIR-RSI-ec24a1af8c2e",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-f5a88efe9545",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-fc9732603e48",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "mindspeed.ms_v3_moe",
+    "trials": 1,
+    "wins": 1
+  }
+]

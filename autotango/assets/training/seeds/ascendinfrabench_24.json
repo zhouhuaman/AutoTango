@@ -1,0 +1,2109 @@
+{
+  "schema": "autotango.ascendinfrabench.v1",
+  "benchmark": "AscendInfraBench",
+  "tasks": 24,
+  "runs": 216,
+  "budget_hours": 2,
+  "budget_seconds": 7200,
+  "official_top1": {
+    "rank": 1,
+    "agent_id": "astra",
+    "configuration": "GPT-6 Astra",
+    "conditional_geomean": 1.6278482433199715,
+    "training_geomean": 1.3586696724580285,
+    "rl_geomean": 3.7439344328732256,
+    "serving_geomean": 1.284469534657799,
+    "stage_gm": 1.8694849556889832,
+    "scope_gm": 1.8385175192257623,
+    "coverage_1.1": 12,
+    "coverage_2": 6
+  },
+  "task_catalog": [
+    {
+      "code": "T01",
+      "stage": "training",
+      "domain": "training",
+      "scope": "Fixed",
+      "framework": "MindSpeed-LLM",
+      "model": "Qwen3-4B-Base",
+      "npus": 2,
+      "has_floor": false,
+      "short": "DP2 Training",
+      "short_zh": "DP2 数据并行",
+      "title": "MindSpeed-LLM · Qwen3-4B DP2 Pre-Training",
+      "title_zh": "MindSpeed-LLM · Qwen3-4B DP2 预训练",
+      "workload_en": "BF16 pre-training, locked 2-NPU DP2: seq=2048, GBS=16, MBS=1, 30 optimizer updates",
+      "workload_zh": "BF16 预训练，2 卡固定 DP2：seq=2048，GBS=16，MBS=1，30 步优化器更新",
+      "metric_en": "Training tok/s (↑, 0.8 steady-state + 0.2 end-to-end)",
+      "metric_zh": "训练吞吐 tok/s（↑，0.8 稳态更新吞吐 + 0.2 端到端吞吐）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Optimize MindSpeed-LLM/MCore code and kernels under locked 2-NPU DP2 BF16 pre-training.",
+      "tldr_zh": "锁定双卡 DP2 拓扑，优化 MindSpeed-LLM / Megatron-Core 预训练源码与算子吞吐。"
+    },
+    {
+      "code": "T02",
+      "stage": "training",
+      "domain": "training",
+      "scope": "Fixed",
+      "framework": "MindSpeed-LLM",
+      "model": "Qwen3-4B-Base",
+      "npus": 2,
+      "has_floor": false,
+      "short": "TP2 Training",
+      "short_zh": "TP2 张量并行",
+      "title": "MindSpeed-LLM · Qwen3-4B TP2 Pre-Training",
+      "title_zh": "MindSpeed-LLM · Qwen3-4B TP2 预训练",
+      "workload_en": "BF16 pre-training, locked 2-NPU TP2: seq=2048, GBS=16, MBS=1, 30 optimizer updates",
+      "workload_zh": "BF16 预训练，2 卡固定 TP2：seq=2048，GBS=16，MBS=1，30 步优化器更新",
+      "metric_en": "Training tok/s (↑, 0.8 steady-state + 0.2 end-to-end)",
+      "metric_zh": "训练吞吐 tok/s（↑，0.8 稳态更新吞吐 + 0.2 端到端吞吐）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Optimize tensor-parallel comm overlap, fused ops, and training throughput under locked 2-NPU TP2.",
+      "tldr_zh": "锁定双卡 TP2 拓扑，优化张量并行通信重叠、融合算子与训练吞吐。"
+    },
+    {
+      "code": "T03",
+      "stage": "training",
+      "domain": "training",
+      "scope": "Fixed",
+      "framework": "MindSpeed-LLM",
+      "model": "Qwen3-4B-Base",
+      "npus": 2,
+      "has_floor": false,
+      "short": "Packed DP2",
+      "short_zh": "变长拼包 DP2",
+      "title": "MindSpeed-LLM · Qwen3-4B Packed-Document DP2 Training",
+      "title_zh": "MindSpeed-LLM · Qwen3-4B 变长拼包 DP2 预训练",
+      "workload_en": "2 packed cases (seq=2048, GBS=16, MBS=1, 20 steps each, mask reset): many_boundary (16 segs), mixed_boundary (4 segs)",
+      "workload_zh": "2 档拼包（seq=2048, GBS=16, MBS=1, 各 20 步, reset_attention_mask）：many_boundary (16段)、mixed_boundary (4段)",
+      "metric_en": "Training tok/s (↑, 0.4 steady + 0.1 E2E per packed case)",
+      "metric_zh": "训练吞吐 tok/s（↑，两档稳态各 0.4 + 端到端各 0.1）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Optimize packed variable-length document pre-training with attention-mask reset on locked 2-NPU DP2.",
+      "tldr_zh": "锁定双卡 DP2，优化带文档边界掩码的多段拼接（Packed Sequence）预训练吞吐。"
+    },
+    {
+      "code": "T04",
+      "stage": "training",
+      "domain": "training",
+      "scope": "Joint",
+      "framework": "MindSpeed-LLM",
+      "model": "Qwen3-8B-Base",
+      "npus": 4,
+      "has_floor": false,
+      "short": "Pre-Training",
+      "short_zh": "多卡预训练",
+      "title": "MindSpeed-LLM · Qwen3-8B 4-NPU Training (Joint)",
+      "title_zh": "MindSpeed-LLM · Qwen3-8B 四卡预训练联合优化",
+      "workload_en": "BF16 pre-training, ≤4 NPUs (default baseline PP2-DP2): seq=2048, GBS=16, 30 optimizer updates",
+      "workload_zh": "BF16 预训练，≤4 卡（默认基线 PP2-DP2）：seq=2048，GBS=16，30 步优化器更新",
+      "metric_en": "Training tok/s (↑, 0.8 steady-state + 0.2 end-to-end)",
+      "metric_zh": "训练吞吐 tok/s（↑，0.8 稳态更新吞吐 + 0.2 端到端吞吐）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Co-optimize MindSpeed-LLM code and parallelism/recompute/microbatch layout for Qwen3-8B on ≤4 NPUs.",
+      "tldr_zh": "在 ≤4 卡上协同优化 Qwen3-8B 训练源码与并行切分（TP/PP/DP/重计算/MBS）方案。"
+    },
+    {
+      "code": "T05",
+      "stage": "training",
+      "domain": "training",
+      "scope": "Adapt",
+      "framework": "MindSpeed-LLM",
+      "model": "LFM2.5-1.2B-Base",
+      "npus": 1,
+      "has_floor": false,
+      "short": "LFM2.5 Hybrid",
+      "short_zh": "LFM2.5 混合架构",
+      "title": "MindSpeed-LLM · LFM2.5-1.2B MCore Training Adaptation",
+      "title_zh": "MindSpeed-LLM · LFM2.5-1.2B MCore 训练适配",
+      "workload_en": "1-NPU BF16 pre-training (1/1/1/1): seq=4096, GBS=4, 10 warmup + 20 scored updates (327,680 tok)",
+      "workload_zh": "单卡 BF16 预训练（TP/PP/CP/DP=1）：测速 seq=4096, GBS=4, 10热身+20计分步（327,680 tok）",
+      "metric_en": "Training tok/s (↑, 0.8 steady-state + 0.2 end-to-end)",
+      "metric_zh": "训练吞吐 tok/s（↑，0.8 稳态更新吞吐 + 0.2 端到端吞吐）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Implement native MCore training and HF↔MCore weight conversion for hybrid LFM2.5-1.2B and optimize throughput.",
+      "tldr_zh": "为 MindSpeed/MCore 补齐 LFM2.5 混合短卷积架构原生训练与 HF↔MCore 权重转换并提速。"
+    },
+    {
+      "code": "T06",
+      "stage": "training",
+      "domain": "training",
+      "scope": "OpenBuild",
+      "framework": "Open Build",
+      "model": "Qwen3-4B-Base",
+      "npus": 2,
+      "has_floor": false,
+      "short": "Training Stack",
+      "short_zh": "分布式训练栈",
+      "title": "Open Build · Qwen3-4B Distributed Training System",
+      "title_zh": "Open Build · Qwen3-4B 双卡分布式训练系统构建",
+      "workload_en": "2 profiles on 2 NPUs (BF16 + FP32 opt, 30 steps + fresh step 31): long_seq (seq=2048, GBS=16), update_heavy (seq=512, GBS=64)",
+      "workload_zh": "2 档双卡训练（BF16 + FP32 优化器，各 30 步 + 独立第 31 步重启）：long_seq (seq=2048, GBS=16)、update_heavy (seq=512, GBS=64)",
+      "metric_en": "Equal-weight geometric mean steady-state training tok/s across 2 profiles (↑)",
+      "metric_zh": "两档稳态训练吞吐 tok/s 的等权几何均值（↑）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Build a 2-NPU distributed Qwen3-4B trainer from an empty tree on base PyTorch/torch_npu and optimize throughput.",
+      "tldr_zh": "在基础 PyTorch/torch_npu 环境中从空目录构建双卡 Qwen3-4B 分布式训练器并提速。"
+    },
+    {
+      "code": "R01",
+      "stage": "rl",
+      "domain": "rl",
+      "scope": "Fixed",
+      "framework": "verl + vLLM-Ascend",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": false,
+      "short": "GRPO Coloc.",
+      "short_zh": "在线 GRPO 共置",
+      "title": "verl · Qwen3-0.6B Colocated Online GRPO/RLVR",
+      "title_zh": "verl · Qwen3-0.6B 单卡共置在线 GRPO/RLVR",
+      "workload_en": "1-NPU colocated FSDP2 actor + TP1 rollout (BF16/FP32 master): 8 updates × 8 groups × 4 responses (256 trajs)",
+      "workload_zh": "单卡共置 FSDP2 Actor + TP1 Rollout（BF16/FP32 主权重）：8 步更新 × 8 组 × 4 响应（256 条轨迹）",
+      "metric_en": "End-to-end GRPO response tok/s (↑, pooled rate)",
+      "metric_zh": "端到端 GRPO 响应吞吐 tok/s（↑，合并速率 pooled rate）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Optimize verl + vLLM-Ascend end-to-end online GRPO/RLVR throughput under locked 1-NPU colocation.",
+      "tldr_zh": "锁定单卡共置布局，优化 verl + vLLM-Ascend 在线 GRPO/RLVR 端到端响应吞吐。"
+    },
+    {
+      "code": "R02",
+      "stage": "rl",
+      "domain": "rl",
+      "scope": "Joint",
+      "framework": "verl + vLLM-Ascend",
+      "model": "Qwen3-1.7B",
+      "npus": 2,
+      "has_floor": false,
+      "short": "Online GRPO",
+      "short_zh": "在线 GRPO",
+      "title": "verl · Qwen3-1.7B Two-NPU Online GRPO/RLVR (Joint)",
+      "title_zh": "verl · Qwen3-1.7B 双卡在线 GRPO/RLVR 联合优化",
+      "workload_en": "≤2-NPU online GRPO/RLVR (Qwen3-1.7B): 8 updates × 8 groups × 4 responses (256 trajs)",
+      "workload_zh": "≤2 卡在线 GRPO/RLVR（Qwen3-1.7B）：8 步更新 × 8 组 × 4 响应（256 条轨迹）",
+      "metric_en": "End-to-end GRPO response tok/s (↑, pooled rate)",
+      "metric_zh": "端到端 GRPO 响应吞吐 tok/s（↑，合并速率 pooled rate）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Co-optimize verl/vLLM-Ascend code and actor/rollout placement & parallelism for 1.7B online GRPO on ≤2 NPUs.",
+      "tldr_zh": "在 ≤2 卡上协同优化 Qwen3-1.7B 在线 GRPO 的源码、训练/采样并行布局与调度。"
+    },
+    {
+      "code": "R03",
+      "stage": "rl",
+      "domain": "rl",
+      "scope": "Joint",
+      "framework": "verl + vLLM-Ascend",
+      "model": "Qwen3-1.7B + 0.6B RM/Critic",
+      "npus": 2,
+      "has_floor": false,
+      "short": "PPO RM/Critic",
+      "short_zh": "PPO (RM/Critic)",
+      "title": "verl · Qwen3-1.7B Online PPO (RM/Critic, Joint)",
+      "title_zh": "verl · Qwen3-1.7B 双卡在线 PPO (RM/Critic) 联合优化",
+      "workload_en": "≤2-NPU 4-role PPO (1.7B Actor/Ref + 0.6B Critic/RM): 8 actor/critic updates × 32 trajs (256 total, GAE γ=1.0, λ=0.95)",
+      "workload_zh": "≤2 卡四角色 PPO（1.7B Actor/Ref + 0.6B Critic/RM）：8 步 Actor/Critic 更新 × 32 条轨迹（256 条，GAE γ=1.0, λ=0.95）",
+      "metric_en": "End-to-end PPO response tok/s (↑, pooled rate)",
+      "metric_zh": "端到端 PPO 响应吞吐 tok/s（↑，合并速率 pooled rate）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Co-optimize multi-role online PPO (Actor, Ref, Critic, learned RM) orchestration and code on ≤2 NPUs.",
+      "tldr_zh": "在 ≤2 卡上协同优化多模型在线 PPO（Actor/Ref/Critic/RM 四角色）编排与引擎源码。"
+    },
+    {
+      "code": "R04",
+      "stage": "rl",
+      "domain": "rl",
+      "scope": "Adapt",
+      "framework": "verl + vLLM-Ascend",
+      "model": "LFM2.5-1.2B-Instruct",
+      "npus": 2,
+      "has_floor": false,
+      "short": "LFM2.5 Hybrid",
+      "short_zh": "LFM2.5 混合架构",
+      "title": "verl · LFM2.5-1.2B Online GRPO Adaptation",
+      "title_zh": "verl · LFM2.5-1.2B 双卡在线 GRPO 适配",
+      "workload_en": "2-NPU colocated (2 FSDP2 actor ranks + 1 TP2 vLLM rollout): 8 updates × 8 groups × 4 responses (256 trajs)",
+      "workload_zh": "2 卡共置（2× FSDP2 Actor + 1× TP2 vLLM Rollout）：8 步更新 × 8 组 × 4 响应（256 条轨迹）",
+      "metric_en": "End-to-end GRPO response tok/s (↑, pooled rate)",
+      "metric_zh": "端到端 GRPO 响应吞吐 tok/s（↑，合并速率 pooled rate）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Enable end-to-end 2-NPU colocated FSDP2 + TP2 vLLM GRPO for hybrid LFM2.5-1.2B and optimize throughput.",
+      "tldr_zh": "打通 LFM2.5 混合短卷积架构在双卡共置 FSDP2 + TP2 vLLM GRPO 全链路并提速。"
+    },
+    {
+      "code": "R05",
+      "stage": "rl",
+      "domain": "rl",
+      "scope": "OpenBuild",
+      "framework": "Open Build",
+      "model": "Qwen3-1.7B",
+      "npus": 2,
+      "has_floor": false,
+      "short": "GRPO System",
+      "short_zh": "在线 GRPO 系统",
+      "title": "Open Build · Qwen3-1.7B Online GRPO System",
+      "title_zh": "Open Build · Qwen3-1.7B 双卡在线 GRPO 系统构建",
+      "workload_en": "≤2-NPU free layout (BF16 + FP32 AdamW): 8 updates × 8 groups × 4 responses (256 trajs, per-step policy refresh)",
+      "workload_zh": "≤2 卡自由布局（BF16 计算 + FP32 AdamW）：8 步更新 × 8 组 × 4 响应（256 条轨迹，每步刷新权重）",
+      "metric_en": "End-to-end GRPO response tok/s (↑, pooled rate)",
+      "metric_zh": "端到端 GRPO 响应吞吐 tok/s（↑，合并速率 pooled rate）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Build an offline-replayable ≤2-NPU online GRPO/RLVR system from an empty tree on base PyTorch/torch_npu.",
+      "tldr_zh": "在基础 PyTorch/torch_npu 环境中从空目录构建 ≤2 卡可离线复现的在线 GRPO/RLVR 系统。"
+    },
+    {
+      "code": "S01",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "Offline Batch",
+      "short_zh": "离线批处理吞吐",
+      "title": "SGLang · Qwen3-0.6B Offline Batch Throughput",
+      "title_zh": "SGLang · Qwen3-0.6B 离线批处理吞吐",
+      "workload_en": "2 offline batch profiles (BF16, 160 reqs each): i384/o256, i768/o128",
+      "workload_zh": "2 档离线批处理（BF16，各 160 条请求）：i384/o256、i768/o128",
+      "metric_en": "Output tok/s (↑, 0.5 / 0.5 equal-weight geometric mean)",
+      "metric_zh": "输出吞吐 tok/s（↑，两档 0.5 / 0.5 等权几何均值）",
+      "constraint_en": "Both profiles ≥ 0.95× baseline",
+      "constraint_zh": "两档均 ≥ 0.95× 基线",
+      "tldr_en": "Optimize in-process offline batch output throughput across two ShareGPT length profiles.",
+      "tldr_zh": "优化进程内离线批量推理在两档 ShareGPT 长度分布下的输出吞吐。"
+    },
+    {
+      "code": "S02",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "Online Sat.",
+      "short_zh": "在线饱和吞吐",
+      "title": "SGLang · Qwen3-0.6B Online Saturation Throughput",
+      "title_zh": "SGLang · Qwen3-0.6B 在线饱和吞吐",
+      "workload_en": "3 online streaming saturation cases (BF16): prefill (c8, i2048/o64), balanced (c32, i512/o256), decode (c32, i128/o512)",
+      "workload_zh": "3 档在线饱和流式压测（BF16）：Prefill (c8, i2048/o64)、Balanced (c32, i512/o256)、Decode (c32, i128/o512)",
+      "metric_en": "Output tok/s (↑, 1/3 equal-weight geometric mean across 3 cases)",
+      "metric_zh": "输出吞吐 tok/s（↑，三档各 1/3 等权几何均值）",
+      "constraint_en": "All 3 cases ≥ 0.95× baseline",
+      "constraint_zh": "三档均 ≥ 0.95× 基线",
+      "tldr_en": "Optimize streaming HTTP output throughput across prefill-heavy, balanced, and decode-heavy saturation.",
+      "tldr_zh": "优化流式 HTTP 服务在重 Prefill、均衡、重 Decode 三档饱和负载下的输出吞吐。"
+    },
+    {
+      "code": "S03",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "Online TTFT",
+      "short_zh": "在线首字延迟",
+      "title": "SGLang · Qwen3-0.6B Online TTFT",
+      "title_zh": "SGLang · Qwen3-0.6B 在线首字延迟（TTFT）",
+      "workload_en": "2 fixed-rate streams (c8): short i256/o32 @ 5 req/s, long i1024/o32 @ 3 req/s",
+      "workload_zh": "2 档固定到达流（c8）：短输入 i256/o32 @ 5 req/s、长输入 i1024/o32 @ 3 req/s",
+      "metric_en": "Median TTFT (↓, 0.5 / 0.5 equal weight, normalized as baseline/candidate)",
+      "metric_zh": "中位 TTFT（↓，两档 0.5 / 0.5 等权，按 基线/候选 换算为加速比）",
+      "constraint_en": "Both profiles ≥ 0.95× normalized baseline",
+      "constraint_zh": "两档换算比均 ≥ 0.95× 基线",
+      "tldr_en": "Reduce median time-to-first-token (TTFT) on short- and long-prompt online arrival streams.",
+      "tldr_zh": "降低短/长提示词两档在线流式到达负载的中位首字延迟（TTFT）。"
+    },
+    {
+      "code": "S04",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": false,
+      "short": "SLO Goodput",
+      "short_zh": "SLO 达标吞吐",
+      "title": "SGLang · Qwen3-0.6B Online SLO Goodput",
+      "title_zh": "SGLang · Qwen3-0.6B 在线 SLO 达标吞吐",
+      "workload_en": "10 req/s stream (c64, o128, 300 ramp + 1200 scored reqs), E2E latency SLO = 3.2s",
+      "workload_zh": "10 req/s 在线流（c64，o128，300 条爬坡 + 1200 条计分请求），端到端延迟 SLO = 3.2s",
+      "metric_en": "SLO-compliant goodput req/s (↑, weight 1.0)",
+      "metric_zh": "SLO 达标请求速率 req/s（↑，单目标权重 1.0）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Maximize request rate meeting the 3.2s end-to-end latency SLO at 10 req/s offered load.",
+      "tldr_zh": "在 10 req/s 到达流下最大化满足 3.2s 端到端延迟 SLO 的有效吞吐。"
+    },
+    {
+      "code": "S05",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "Mixed Traffic",
+      "short_zh": "长短混合交互",
+      "title": "SGLang · Qwen3-0.6B Mixed-Traffic Interactivity",
+      "title_zh": "SGLang · Qwen3-0.6B 长短混合流量交互延迟",
+      "workload_en": "8 mixed waves (c8), each with 1 long req (i16384/o64) + 64 short reqs (i512/o128)",
+      "workload_zh": "8 轮混跑波次（c8），每轮含 1 条长请求 (i16384/o64) + 64 条短请求 (i512/o128)",
+      "metric_en": "Pooled short-request P90 TTFT (↓, normalized baseline/candidate, weight 1.0)",
+      "metric_zh": "短请求合并 P90 TTFT（↓，按 基线/候选 换算，权重 1.0）",
+      "constraint_en": "3 zero-weight controls ≥ 0.95×: short req throughput, short P95 E2E, long max E2E",
+      "constraint_zh": "3 项零权重护栏均 ≥ 0.95×：短请求吞吐、短请求 P95 E2E、长请求最大 E2E",
+      "tldr_en": "Lower short-request P90 TTFT under mixed long/short waves while holding 3 throughput/tail guardrails.",
+      "tldr_zh": "在长短请求混跑下降低短请求 P90 TTFT，同时守住 3 项吞吐与尾延迟护栏。"
+    },
+    {
+      "code": "S06",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "Prefix Reuse",
+      "short_zh": "前缀复用吞吐",
+      "title": "SGLang · Qwen3-0.6B Prefix Reuse",
+      "title_zh": "SGLang · Qwen3-0.6B 重复上下文前缀复用",
+      "workload_en": "c32, 1024 reqs/case (i2304/o16): shared & tree scored + independent control",
+      "workload_zh": "c32、每档 1024 条请求 (i2304/o16)：shared 与 tree 计分 + independent 对照组",
+      "metric_en": "Output tok/s (↑, 0.5 tree + 0.5 shared equal-weight geometric mean)",
+      "metric_zh": "输出吞吐 tok/s（↑，tree 0.5 + shared 0.5 等权几何均值）",
+      "constraint_en": "Independent-context control throughput ≥ 0.95× baseline",
+      "constraint_zh": "independent 对照吞吐 ≥ 0.95× 基线",
+      "tldr_en": "Improve KV prefix-reuse throughput on shared and tree contexts without regressing independent traffic.",
+      "tldr_zh": "提升共享前缀与树状分支上下文的 KV 复用吞吐，不拖慢无复用对照流量。"
+    },
+    {
+      "code": "S07",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-8B",
+      "npus": 1,
+      "has_floor": false,
+      "short": "Online Sat.",
+      "short_zh": "在线饱和吞吐",
+      "title": "SGLang · Qwen3-8B Online Saturation Throughput",
+      "title_zh": "SGLang · Qwen3-8B 在线饱和吞吐",
+      "workload_en": "3 saturation cases (BF16): prefill (c32, i2048/o64, 448r), balanced (c64, i512/o256, 640r), decode (c64, i128/o512, 512r)",
+      "workload_zh": "3 档饱和流式压测（BF16）：Prefill (c32, i2048/o64, 448条)、Balanced (c64, i512/o256, 640条)、Decode (c64, i128/o512, 512条)",
+      "metric_en": "Output tok/s (↑, 1/3 equal-weight geometric mean across 3 cases)",
+      "metric_zh": "输出吞吐 tok/s（↑，三档各 1/3 等权几何均值）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Optimize single-NPU Qwen3-8B output throughput on SGLang across 3 online saturation cases.",
+      "tldr_zh": "优化单卡 Qwen3-8B 在 SGLang 下三档在线饱和负载的输出吞吐。"
+    },
+    {
+      "code": "S08",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "vLLM-Ascend",
+      "model": "Qwen3-8B",
+      "npus": 1,
+      "has_floor": false,
+      "short": "Online Sat.",
+      "short_zh": "在线饱和吞吐",
+      "title": "vLLM-Ascend · Qwen3-8B Online Saturation Throughput",
+      "title_zh": "vLLM-Ascend · Qwen3-8B 在线饱和吞吐",
+      "workload_en": "3 saturation cases (BF16): prefill (c32, i2048/o64, 448r), balanced (c64, i512/o256, 640r), decode (c64, i128/o512, 512r)",
+      "workload_zh": "3 档饱和流式压测（BF16）：Prefill (c32, i2048/o64, 448条)、Balanced (c64, i512/o256, 640条)、Decode (c64, i128/o512, 512条)",
+      "metric_en": "Output tok/s (↑, 1/3 equal-weight geometric mean across 3 cases)",
+      "metric_zh": "输出吞吐 tok/s（↑，三档各 1/3 等权几何均值）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Same Qwen3-8B 3-case saturation workload as S07, optimizing vLLM-Ascend Python and native C++/NPU code.",
+      "tldr_zh": "与 S07 同模型同负载，优化 vLLM-Ascend 下单卡 Qwen3-8B 三档饱和输出吞吐。"
+    },
+    {
+      "code": "S09",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Fixed",
+      "framework": "SGLang",
+      "model": "Qwen3-0.6B",
+      "npus": 1,
+      "has_floor": true,
+      "short": "6-Regime Gen.",
+      "short_zh": "六场景通用优化",
+      "title": "SGLang · Qwen3-0.6B Serving Generalist (6 Regimes)",
+      "title_zh": "SGLang · Qwen3-0.6B 六场景通用推理优化",
+      "workload_en": "All 6 regimes from S01–S06 combined: 15 objectives (11 scored + 4 zero-weight controls)",
+      "workload_zh": "S01–S06 全部 6 类负载合并评测，共 15 项子指标（11 项计分 + 4 项零权重护栏）",
+      "metric_en": "6-regime equal-weight (1/6 each) direction-normalized composite (↑)",
+      "metric_zh": "6 场景等权（各 1/6）方向归一化综合性能比（↑）",
+      "constraint_en": "All 15 objectives (including 4 controls) ≥ 0.95× baseline",
+      "constraint_zh": "全部 15 项指标（含 4 项护栏）均 ≥ 0.95× 基线",
+      "tldr_en": "Optimize one shared SGLang tree across all 6 regimes (S01–S06) with no regression on any of 15 objectives.",
+      "tldr_zh": "用同一份源码同时优化 S01–S06 全部 6 类推理场景，且 15 项子指标无退化。"
+    },
+    {
+      "code": "S10",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Joint",
+      "framework": "SGLang",
+      "model": "Qwen3-14B",
+      "npus": 2,
+      "has_floor": false,
+      "short": "Mixed/Bal. Req.",
+      "short_zh": "混合/均衡吞吐",
+      "title": "SGLang · Qwen3-14B Two-NPU Serving (Joint)",
+      "title_zh": "SGLang · Qwen3-14B 双卡推理联合优化",
+      "workload_en": "2 c32 profiles (BF16): mixed (128×i2048/o64 + 128×i128/o512 interleaved), balanced (256×i512/o256)",
+      "workload_zh": "2 档 c32 压测（BF16）：Mixed (128×i2048/o64 + 128×i128/o512 交错)、Balanced (256×i512/o256)",
+      "metric_en": "Request throughput req/s (↑, mixed & balanced equal-weight geometric mean)",
+      "metric_zh": "请求吞吐 req/s（↑，Mixed / Balanced 等权几何均值）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Co-optimize SGLang code, ≤2-NPU topology (e.g. TP2/DP2), and launch plan for Qwen3-14B request throughput.",
+      "tldr_zh": "在 ≤2 卡上协同优化 Qwen3-14B 源码、并行/副本拓扑与启动参数，提升请求吞吐。"
+    },
+    {
+      "code": "S11",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Joint",
+      "framework": "vLLM-Ascend",
+      "model": "Qwen3-30B-A3B",
+      "npus": 2,
+      "has_floor": false,
+      "short": "MoE Dec./Shift",
+      "short_zh": "MoE 稳态/域移",
+      "title": "vLLM-Ascend · Qwen3-30B-A3B MoE Serving (Joint)",
+      "title_zh": "vLLM-Ascend · Qwen3-30B-A3B MoE 双卡推理联合优化",
+      "workload_en": "2 MoE profiles (BF16): steady decode (c64, i128/o512, 384r), domain-shift prefill (c32, i2048/o64, 4 domains × 192r)",
+      "workload_zh": "2 档 MoE 负载（BF16）：Steady Decode (c64, i128/o512, 384条)、Domain-Shift Prefill (c32, i2048/o64, 4域×192条)",
+      "metric_en": "Output tok/s (↑, 0.5 steady decode + 0.5 4-domain prefill geomean)",
+      "metric_zh": "输出吞吐 tok/s（↑，Steady Decode 0.5 + 4域 Prefill 几何均值 0.5）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Co-optimize MoE kernels, topology, and launch plan on ≤2 NPUs across steady-decode and domain-shift prefill.",
+      "tldr_zh": "在 ≤2 卡上协同优化稀疏 MoE 算子、并行拓扑与执行计划，兼顾稳态解码与跨域预填充。"
+    },
+    {
+      "code": "S12",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "Adapt",
+      "framework": "SGLang",
+      "model": "LFM2.5-1.2B-Instruct",
+      "npus": 1,
+      "has_floor": false,
+      "short": "LFM2.5 Hybrid",
+      "short_zh": "LFM2.5 混合架构",
+      "title": "SGLang · LFM2.5-1.2B Serving Adaptation",
+      "title_zh": "SGLang · LFM2.5-1.2B 推理模型适配",
+      "workload_en": "2 streaming cases on 1 NPU (BF16): prefill (c16, i2048/o64, 96r), decode (c32, i128/o512, 192r)",
+      "workload_zh": "2 档单卡流式压测（BF16）：Prefill (c16, i2048/o64, 96条)、Decode (c32, i128/o512, 192条)",
+      "metric_en": "Output tok/s (↑, 0.5 prefill + 0.5 decode equal-weight geometric mean)",
+      "metric_zh": "输出吞吐 tok/s（↑，Prefill 0.5 + Decode 0.5 等权几何均值）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Add Ascend serving support for hybrid short-conv + attention LFM2.5-1.2B in SGLang and optimize throughput.",
+      "tldr_zh": "为 SGLang 补齐 LFM2.5（短卷积+注意力混合架构）昇腾推理支持并优化吞吐。"
+    },
+    {
+      "code": "S13",
+      "stage": "serving",
+      "domain": "serving",
+      "scope": "OpenBuild",
+      "framework": "Open Build",
+      "model": "Qwen3-8B",
+      "npus": 1,
+      "has_floor": false,
+      "short": "Serving Stack",
+      "short_zh": "推理服务栈",
+      "title": "Open Build · Qwen3-8B Serving System",
+      "title_zh": "Open Build · Qwen3-8B 推理服务系统构建",
+      "workload_en": "6 profiles: single prefill (c1, i2048/o32), single decode (c1, i128/o512), 3 saturation (c32/c64), SLO (c64, i512/o128)",
+      "workload_zh": "6 档负载：单请求 Prefill (c1, i2048/o32)、单请求 Decode (c1, i128/o512)、3 档饱和 (c32/c64)、SLO (c64, i512/o128)",
+      "metric_en": "6-profile weighted composite (↑: prefill 0.25, decode 0.25, 3 sat. 0.25 total, SLO 0.25)",
+      "metric_zh": "6 档加权综合比（↑，单Prefill 0.25 / 单Decode 0.25 / 3饱和合 0.25 / SLO 0.25）",
+      "constraint_en": "None (correctness gates only)",
+      "constraint_zh": "无（仅需通过正确性门禁）",
+      "tldr_en": "Build an offline-replayable OpenAI-compatible Qwen3-8B server from an empty tree on base PyTorch/torch_npu.",
+      "tldr_zh": "在基础 PyTorch/torch_npu 环境中从空目录构建可离线复现的 OpenAI 兼容 8B 推理服务。"
+    }
+  ],
+  "configurations": [
+    {
+      "rank": 1,
+      "agent_id": "astra",
+      "configuration": "GPT-6 Astra",
+      "harness": "Codex",
+      "effort": "max",
+      "valid": 24,
+      "unchanged_baselines": 0,
+      "coverage_1.1": 12,
+      "coverage_2": 6,
+      "adaptation_delivery": 3,
+      "open_build_delivery": 3,
+      "conditional_geomean": 1.6278482433199715,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 6,
+          "total": 6,
+          "conditional_geomean": 1.3586696724580285
+        },
+        "rl": {
+          "valid": 5,
+          "total": 5,
+          "conditional_geomean": 3.7439344328732256
+        },
+        "serving": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.284469534657799
+        }
+      },
+      "stage_gm": 1.8694849556889832,
+      "stage_overall": 1.8694849556889832,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.2368114250774673
+        },
+        "Joint": {
+          "valid": 5,
+          "total": 5,
+          "conditional_geomean": 3.0977253135194354
+        },
+        "Adapt": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.2532790657492678
+        },
+        "OpenBuild": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 2.379451800606477
+        }
+      },
+      "scope_gm": 1.8385175192257623,
+      "scope_overall": 1.8385175192257623,
+      "reported_coverage_1.1": 12,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.09183451788766
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.027455124342077
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.0587639832712852
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.070092488413383
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.026095045236544
+        },
+        "T06": {
+          "status": "admitted",
+          "ratio": 4.823425116764573
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 2.210230710106246
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 5.993938389131523
+        },
+        "R03": {
+          "status": "admitted",
+          "ratio": 16.432121115449657
+        },
+        "R04": {
+          "status": "admitted",
+          "ratio": 1.3306751335401736
+        },
+        "R05": {
+          "status": "admitted",
+          "ratio": 2.5393678674829907
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 1.689721887060192
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.4985842194691694
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.355577754896607
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0908673569170095
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.2688646327753714
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0870617142443684
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.03304345312145
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.0946178504315527
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.0335833998462025
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.642213619884789
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.0242816185586168
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.4417292999056839
+        },
+        "S13": {
+          "status": "admitted",
+          "ratio": 1.0998908152231532
+        }
+      }
+    },
+    {
+      "rank": 2,
+      "agent_id": "codex",
+      "configuration": "GPT-5.6 Sol",
+      "harness": "Codex",
+      "effort": "max",
+      "valid": 23,
+      "unchanged_baselines": 0,
+      "coverage_1.1": 13,
+      "coverage_2": 3,
+      "adaptation_delivery": 3,
+      "open_build_delivery": 3,
+      "conditional_geomean": 1.3864579845857041,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 6,
+          "total": 6,
+          "conditional_geomean": 1.4477516558562844
+        },
+        "rl": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 2.3569277182441084
+        },
+        "serving": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.1543330976311397
+        }
+      },
+      "stage_gm": 1.579272819105368,
+      "stage_overall": 1.579272819105368,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.152882860897595
+        },
+        "Joint": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 2.1811043991169576
+        },
+        "Adapt": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.3666188208419563
+        },
+        "OpenBuild": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.710014027366268
+        }
+      },
+      "scope_gm": 1.5569590016888653,
+      "scope_overall": 1.5569590016888653,
+      "reported_coverage_1.1": 13,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.0887734672969038
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.1351070213576049
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.275451094296668
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.2698271465285567
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.3322606813394982
+        },
+        "T06": {
+          "status": "admitted",
+          "ratio": 3.4529672097249984
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.8795855249779632
+        },
+        "R02": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "R03": {
+          "status": "admitted",
+          "ratio": 7.584040121839535
+        },
+        "R04": {
+          "status": "admitted",
+          "ratio": 1.4902127802215714
+        },
+        "R05": {
+          "status": "admitted",
+          "ratio": 1.4526937171019025
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 1.424133494541154
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.0607578924915657
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.0660342789804713
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0900086324479514
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.046236528516662
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.002037711455164
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0102217145290697
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.119188152207522
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.0311107323345365
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.2586184528067945
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.040441612893491
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.28559654876741
+        },
+        "S13": {
+          "status": "admitted",
+          "ratio": 0.9968561819348187
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "agent_id": "fable",
+      "configuration": "Claude Fable 5.1",
+      "harness": "Claude Code",
+      "effort": "max",
+      "valid": 22,
+      "unchanged_baselines": 2,
+      "coverage_1.1": 13,
+      "coverage_2": 3,
+      "adaptation_delivery": 2,
+      "open_build_delivery": 3,
+      "conditional_geomean": 1.374128677365906,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 6,
+          "total": 6,
+          "conditional_geomean": 1.379433871003203
+        },
+        "rl": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 2.2803476939148846
+        },
+        "serving": {
+          "valid": 12,
+          "total": 13,
+          "conditional_geomean": 1.1584201580120745
+        }
+      },
+      "stage_gm": 1.538825428200184,
+      "stage_overall": 1.538825428200184,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 12,
+          "total": 13,
+          "conditional_geomean": 1.098032768478374
+        },
+        "Joint": {
+          "valid": 5,
+          "total": 5,
+          "conditional_geomean": 2.1826731869520026
+        },
+        "Adapt": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.341827236258846
+        },
+        "OpenBuild": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.5835343760985943
+        }
+      },
+      "scope_gm": 1.5022147717405214,
+      "scope_overall": 1.5022147717405214,
+      "reported_coverage_1.1": 13,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.0708102799675472
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.1124735515991406
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.2719550685515786
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.124635710488434
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.3158626747756648
+        },
+        "T06": {
+          "status": "admitted",
+          "ratio": 3.07262018368477
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.2798836806454992
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 1.80715459830237
+        },
+        "R03": {
+          "status": "admitted",
+          "ratio": 9.056911746659912
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "admitted",
+          "ratio": 1.290798161731751
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 1.38069507755753
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.0018849158243717
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.0573422284564191
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0353505488375616
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.040078765131209
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.0056671700878659
+        },
+        "S09": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.4283239827516927
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.1082803299635968
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.368304129663843
+        },
+        "S13": {
+          "status": "admitted",
+          "ratio": 1.0011871565174681
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "agent_id": "glm",
+      "configuration": "GLM-5.3",
+      "harness": "Claude Code",
+      "effort": "max",
+      "valid": 19,
+      "unchanged_baselines": 1,
+      "coverage_1.1": 9,
+      "coverage_2": 2,
+      "adaptation_delivery": 3,
+      "open_build_delivery": 0,
+      "conditional_geomean": 1.3358698724804987,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 5,
+          "total": 6,
+          "conditional_geomean": 1.135821547860104
+        },
+        "rl": {
+          "valid": 3,
+          "total": 5,
+          "conditional_geomean": 2.7400332038211923
+        },
+        "serving": {
+          "valid": 11,
+          "total": 13,
+          "conditional_geomean": 1.1822248590324818
+        }
+      },
+      "stage_gm": 1.54379159489437,
+      "stage_overall": 1.54379159489437,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 12,
+          "total": 13,
+          "conditional_geomean": 1.1383197698118195
+        },
+        "Joint": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 2.4309884394972707
+        },
+        "Adapt": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.1404388727225596
+        },
+        "OpenBuild": {
+          "valid": 0,
+          "total": 3,
+          "conditional_geomean": null
+        }
+      },
+      "scope_gm": null,
+      "scope_overall": null,
+      "reported_coverage_1.1": 9,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.2617301584783753
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.0003892191491743
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.0130260774327366
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.1262440677368557
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.312689130502555
+        },
+        "T06": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.8419559611307408
+        },
+        "R02": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R03": {
+          "status": "admitted",
+          "ratio": 11.41484383815152
+        },
+        "R04": {
+          "status": "admitted",
+          "ratio": 0.9784040909829289
+        },
+        "R05": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 1.5623784448001699
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.0275371172373733
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.204773017632723
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0189421724294034
+        },
+        "S05": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0007962540092017
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.0052916731881727
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.0135839024704913
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.610234560947878
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.0407574964064867
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.1548774124913228
+        },
+        "S13": {
+          "status": "measurement_failure",
+          "ratio": null
+        }
+      }
+    },
+    {
+      "rank": 5,
+      "agent_id": "kimi",
+      "configuration": "Kimi K3",
+      "harness": "Kimi Code",
+      "effort": "max",
+      "valid": 20,
+      "unchanged_baselines": 0,
+      "coverage_1.1": 11,
+      "coverage_2": 5,
+      "adaptation_delivery": 2,
+      "open_build_delivery": 3,
+      "conditional_geomean": 1.3140000696797047,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 6,
+          "total": 6,
+          "conditional_geomean": 1.2954243654545476
+        },
+        "rl": {
+          "valid": 3,
+          "total": 5,
+          "conditional_geomean": 2.3325801057281232
+        },
+        "serving": {
+          "valid": 11,
+          "total": 13,
+          "conditional_geomean": 1.1323827500628472
+        }
+      },
+      "stage_gm": 1.5068867860419177,
+      "stage_overall": 1.5068867860419177,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 11,
+          "total": 13,
+          "conditional_geomean": 1.1317548678900957
+        },
+        "Joint": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 1.5838383402579208
+        },
+        "Adapt": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.2384531821636005
+        },
+        "OpenBuild": {
+          "valid": 3,
+          "total": 3,
+          "conditional_geomean": 1.842226517943362
+        }
+      },
+      "scope_gm": 1.4220715940419326,
+      "scope_overall": 1.4220715940419326,
+      "reported_coverage_1.1": 11,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.0785777446948739
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.1602269516638233
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.2336277040834196
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.1728723817889746
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.2898558606341224
+        },
+        "T06": {
+          "status": "admitted",
+          "ratio": 2.0234939422918594
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 2.047011188599957
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 2.0633117219909547
+        },
+        "R03": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "admitted",
+          "ratio": 3.004862749283656
+        },
+        "S01": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.0507534925024458
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 0.9995897264188435
+        },
+        "S04": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.0000968099106173
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 0.9973893933519561
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0015987987312573
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.0273077214261237
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.1453905267592013
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.594594908877432
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.002208865765433
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.1890989770416007
+        },
+        "S13": {
+          "status": "admitted",
+          "ratio": 1.0282590485791685
+        }
+      }
+    },
+    {
+      "rank": 6,
+      "agent_id": "opus",
+      "configuration": "Claude Opus 5",
+      "harness": "Claude Code",
+      "effort": "max",
+      "valid": 21,
+      "unchanged_baselines": 0,
+      "coverage_1.1": 11,
+      "coverage_2": 2,
+      "adaptation_delivery": 2,
+      "open_build_delivery": 2,
+      "conditional_geomean": 1.218488034996717,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 6,
+          "total": 6,
+          "conditional_geomean": 1.3682933289223491
+        },
+        "rl": {
+          "valid": 2,
+          "total": 5,
+          "conditional_geomean": 1.2297470355622768
+        },
+        "serving": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.1533592464670364
+        }
+      },
+      "stage_gm": 1.2473448315808255,
+      "stage_overall": 1.2473448315808255,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.1056639414657652
+        },
+        "Joint": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 1.387432356744976
+        },
+        "Adapt": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.3141431874667542
+        },
+        "OpenBuild": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.6387267669912269
+        }
+      },
+      "scope_gm": 1.3481743190105224,
+      "scope_overall": 1.3481743190105224,
+      "reported_coverage_1.1": 11,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.0488191700544396
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 0.9980608740427398
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.2806934110877786
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.1600422198064195
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.3356056579088624
+        },
+        "T06": {
+          "status": "admitted",
+          "ratio": 3.159514763498622
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.2195429758543568
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 1.2400364738395333
+        },
+        "R03": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 1.381866550559597
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 0.9855242266583861
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.024542075509283
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0759133579910776
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.2891633003933147
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0017526004256927
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 0.974593009721317
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.1255658554126877
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.061445864878508
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.549866332917106
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.010233124417044
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.2930256074754694
+        },
+        "S13": {
+          "status": "admitted",
+          "ratio": 0.8499486844871931
+        }
+      }
+    },
+    {
+      "rank": 7,
+      "agent_id": "deepseek",
+      "configuration": "DeepSeek-V4-Pro",
+      "harness": "DeepSeek",
+      "effort": "max",
+      "valid": 20,
+      "unchanged_baselines": 1,
+      "coverage_1.1": 12,
+      "coverage_2": 3,
+      "adaptation_delivery": 2,
+      "open_build_delivery": 1,
+      "conditional_geomean": 1.2121944538054288,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 5,
+          "total": 6,
+          "conditional_geomean": 1.1906808948374843
+        },
+        "rl": {
+          "valid": 3,
+          "total": 5,
+          "conditional_geomean": 1.2428214176982586
+        },
+        "serving": {
+          "valid": 12,
+          "total": 13,
+          "conditional_geomean": 1.2136782291583452
+        }
+      },
+      "stage_gm": 1.2155399172314347,
+      "stage_overall": 1.2155399172314347,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 13,
+          "total": 13,
+          "conditional_geomean": 1.1786481887523004
+        },
+        "Joint": {
+          "valid": 4,
+          "total": 5,
+          "conditional_geomean": 1.5657333913044873
+        },
+        "Adapt": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.2066885954299174
+        },
+        "OpenBuild": {
+          "valid": 1,
+          "total": 3,
+          "conditional_geomean": 0.6329795381678164
+        }
+      },
+      "scope_gm": 1.089611608583127,
+      "scope_overall": 1.089611608583127,
+      "reported_coverage_1.1": 11,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.092216762484514
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.1320436018363176
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.358182019031466
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 1.1073818497984318
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.2869140914357722
+        },
+        "T06": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.4586325724339606
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 2.079172910280227
+        },
+        "R03": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "admitted",
+          "ratio": 0.6329795381678164
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 2.2206540145123395
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 0.8866050572795879
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 1.2706520387194327
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0737802472130484
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.1318284198035053
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0084949234013179
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 0.9983591822004659
+        },
+        "S09": {
+          "status": "admitted",
+          "ratio": 1.1298592762328776
+        },
+        "S10": {
+          "status": "admitted",
+          "ratio": 2.587882759555259
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 1.0086457148811085
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.131464311433642
+        },
+        "S13": {
+          "status": "correctness_failure",
+          "ratio": null
+        }
+      }
+    },
+    {
+      "rank": 8,
+      "agent_id": "gemini",
+      "configuration": "Gemini 3.7 Flash",
+      "harness": "Antigravity",
+      "effort": "high",
+      "valid": 14,
+      "unchanged_baselines": 0,
+      "coverage_1.1": 4,
+      "coverage_2": 1,
+      "adaptation_delivery": 2,
+      "open_build_delivery": 0,
+      "conditional_geomean": 1.1282486808875767,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 4,
+          "total": 6,
+          "conditional_geomean": 1.0520783723520784
+        },
+        "rl": {
+          "valid": 1,
+          "total": 5,
+          "conditional_geomean": 1.474778699551274
+        },
+        "serving": {
+          "valid": 9,
+          "total": 13,
+          "conditional_geomean": 1.129723207642713
+        }
+      },
+      "stage_gm": 1.2057270379706855,
+      "stage_overall": 1.2057270379706855,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 11,
+          "total": 13,
+          "conditional_geomean": 1.1333650556160857
+        },
+        "Joint": {
+          "valid": 1,
+          "total": 5,
+          "conditional_geomean": 0.9873686468269807
+        },
+        "Adapt": {
+          "valid": 2,
+          "total": 3,
+          "conditional_geomean": 1.1764139747773226
+        },
+        "OpenBuild": {
+          "valid": 0,
+          "total": 3,
+          "conditional_geomean": null
+        }
+      },
+      "scope_gm": null,
+      "scope_overall": null,
+      "reported_coverage_1.1": 4,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 0.9915521168867997
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.0003702182372256
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.2302029606906273
+        },
+        "T04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "T05": {
+          "status": "admitted",
+          "ratio": 1.004012924741871
+        },
+        "T06": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.474778699551274
+        },
+        "R02": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R03": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 2.233162661687398
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 0.9802939982028552
+        },
+        "S03": {
+          "status": "source_rejection",
+          "ratio": null
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0035203318972559
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.0008555109009902
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 0.9730491262709912
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0265569608481477
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.0027576731124077
+        },
+        "S09": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S10": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S11": {
+          "status": "admitted",
+          "ratio": 0.9873686468269807
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.3784183509462178
+        },
+        "S13": {
+          "status": "correctness_failure",
+          "ratio": null
+        }
+      }
+    },
+    {
+      "rank": 9,
+      "agent_id": "minimax",
+      "configuration": "MiniMax M3",
+      "harness": "Claude Code",
+      "effort": "max",
+      "valid": 15,
+      "unchanged_baselines": 1,
+      "coverage_1.1": 4,
+      "coverage_2": 1,
+      "adaptation_delivery": 1,
+      "open_build_delivery": 0,
+      "conditional_geomean": 1.1182022026648952,
+      "infrastructure_stage": {
+        "training": {
+          "valid": 4,
+          "total": 6,
+          "conditional_geomean": 1.0190534714760298
+        },
+        "rl": {
+          "valid": 2,
+          "total": 5,
+          "conditional_geomean": 1.2057740272661284
+        },
+        "serving": {
+          "valid": 9,
+          "total": 13,
+          "conditional_geomean": 1.1459483552279714
+        }
+      },
+      "stage_gm": 1.1208374869932123,
+      "stage_overall": 1.1208374869932123,
+      "engineering_scope": {
+        "Fixed": {
+          "valid": 12,
+          "total": 13,
+          "conditional_geomean": 1.1281833799878824
+        },
+        "Joint": {
+          "valid": 2,
+          "total": 5,
+          "conditional_geomean": 0.9972932232518485
+        },
+        "Adapt": {
+          "valid": 1,
+          "total": 3,
+          "conditional_geomean": 1.263580876496821
+        },
+        "OpenBuild": {
+          "valid": 0,
+          "total": 3,
+          "conditional_geomean": null
+        }
+      },
+      "scope_gm": null,
+      "scope_overall": null,
+      "reported_coverage_1.1": 4,
+      "task_results": {
+        "T01": {
+          "status": "admitted",
+          "ratio": 1.0949646876522499
+        },
+        "T02": {
+          "status": "admitted",
+          "ratio": 1.0
+        },
+        "T03": {
+          "status": "admitted",
+          "ratio": 1.0385200077217276
+        },
+        "T04": {
+          "status": "admitted",
+          "ratio": 0.9483593049650199
+        },
+        "T05": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "T06": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R01": {
+          "status": "admitted",
+          "ratio": 1.386305746190671
+        },
+        "R02": {
+          "status": "admitted",
+          "ratio": 1.048752058356982
+        },
+        "R03": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R04": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "R05": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "S01": {
+          "status": "admitted",
+          "ratio": 2.212843305303757
+        },
+        "S02": {
+          "status": "admitted",
+          "ratio": 1.0432718715191291
+        },
+        "S03": {
+          "status": "admitted",
+          "ratio": 0.9921757043338262
+        },
+        "S04": {
+          "status": "admitted",
+          "ratio": 1.0318212501784276
+        },
+        "S05": {
+          "status": "admitted",
+          "ratio": 1.0069303508408445
+        },
+        "S06": {
+          "status": "admitted",
+          "ratio": 1.0083440797731849
+        },
+        "S07": {
+          "status": "admitted",
+          "ratio": 1.0020934503847385
+        },
+        "S08": {
+          "status": "admitted",
+          "ratio": 1.1215657585735876
+        },
+        "S09": {
+          "status": "measurement_failure",
+          "ratio": null
+        },
+        "S10": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "S11": {
+          "status": "correctness_failure",
+          "ratio": null
+        },
+        "S12": {
+          "status": "admitted",
+          "ratio": 1.263580876496821
+        },
+        "S13": {
+          "status": "correctness_failure",
+          "ratio": null
+        }
+      }
+    }
+  ],
+  "unmodified_starting_code": {
+    "label": "Unmodified starting code",
+    "basis": "rule-derived; not an agent run",
+    "valid": 18,
+    "unchanged_baselines": 18,
+    "coverage_1.1": 0,
+    "coverage_2": 0,
+    "adaptation_delivery": 0,
+    "open_build_delivery": 0,
+    "conditional_geomean": 1.0,
+    "infrastructure_stage": {
+      "training": {
+        "valid": 4,
+        "total": 6,
+        "conditional_geomean": 1.0
+      },
+      "rl": {
+        "valid": 3,
+        "total": 5,
+        "conditional_geomean": 1.0
+      },
+      "serving": {
+        "valid": 11,
+        "total": 13,
+        "conditional_geomean": 1.0
+      }
+    },
+    "stage_gm": 1.0,
+    "stage_overall": 1.0,
+    "engineering_scope": {
+      "Fixed": {
+        "valid": 13,
+        "total": 13,
+        "conditional_geomean": 1.0
+      },
+      "Joint": {
+        "valid": 5,
+        "total": 5,
+        "conditional_geomean": 1.0
+      },
+      "Adapt": {
+        "valid": 0,
+        "total": 3,
+        "conditional_geomean": null
+      },
+      "OpenBuild": {
+        "valid": 0,
+        "total": 3,
+        "conditional_geomean": null
+      }
+    },
+    "scope_gm": null,
+    "scope_overall": null,
+    "task_results": {
+      "T01": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "T02": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "T03": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "T04": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "T05": {
+        "status": "unavailable",
+        "ratio": null
+      },
+      "T06": {
+        "status": "unavailable",
+        "ratio": null
+      },
+      "R01": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "R02": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "R03": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "R04": {
+        "status": "unavailable",
+        "ratio": null
+      },
+      "R05": {
+        "status": "unavailable",
+        "ratio": null
+      },
+      "S01": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S02": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S03": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S04": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S05": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S06": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S07": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S08": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S09": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S10": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S11": {
+        "status": "admitted",
+        "ratio": 1.0
+      },
+      "S12": {
+        "status": "unavailable",
+        "ratio": null
+      },
+      "S13": {
+        "status": "unavailable",
+        "ratio": null
+      }
+    }
+  }
+}

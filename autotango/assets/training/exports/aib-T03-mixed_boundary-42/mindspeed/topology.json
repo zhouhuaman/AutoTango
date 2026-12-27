@@ -1,0 +1,23 @@
+{
+  "schema": "autotango.topology.v1",
+  "topology_id": "ascend910b2_2",
+  "arch": "910B2",
+  "world_size": 2,
+  "hbm_bytes": 68719476736,
+  "peak_flops_s": 320000000000000,
+  "hbm_bytes_s": 1600000000000,
+  "planes": [
+    {
+      "netlayer": 0,
+      "kind": "nd_fullmesh",
+      "dims": [
+        2
+      ],
+      "group_size": 2,
+      "alpha_ns": 1500,
+      "bytes_s": 100000000000,
+      "sharing": "directed_link",
+      "disabled_pairs": []
+    }
+  ]
+}

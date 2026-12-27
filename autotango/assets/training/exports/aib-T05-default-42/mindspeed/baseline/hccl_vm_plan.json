@@ -1,0 +1,15 @@
+{
+  "profile_id": "ms_v3_moe",
+  "steps": [],
+  "coverage": [],
+  "issues": [
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "no_comm_ops_for_vm",
+      "refs": [],
+      "ranks": [],
+      "lesson_id": null
+    }
+  ]
+}

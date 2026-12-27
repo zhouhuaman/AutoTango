@@ -1,0 +1,575 @@
+"""Training-level 4-Channel Tango-HGR (BM25F + 950DT HW Cosine + Bucket UCB + Cross-Layer Coupling + MMR + Mandatory LL-TRAIN Guards)."""
+from __future__ import annotations
+
+import math
+import re
+import time
+from collections import Counter
+from typing import Dict, List, Optional, Sequence, Set, Tuple
+
+from autotango.kb.governance import MATURITY_WEIGHTS
+from autotango.kb.kir import KIRKnowledgeBase
+from autotango.kb.retriever import (
+    RetrievalQuery,
+    TangoHGRRetriever,
+    _cosine,
+    _hw_feature_vector,
+    tokenize_ascend,
+)
+from autotango.training.contracts import (
+    Atom,
+    Hit,
+    Lesson,
+    Posterior,
+    Query,
+    Retrieval,
+)
+from autotango.training.ports import RunContext
+
+_TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
+    "incast": ("skew", "alltoall", "alltoallv", "ep", "hccl", "buffer", "adaptive", "hd", "deepep"),
+    "skew": ("incast", "alltoallv", "deepep", "routing", "ep", "async", "permute"),
+    "oom": ("hbm", "pressure", "recompute", "selective", "fsdp2", "virtual", "optimizer", "swap"),
+    "hbm": ("memory", "recompute", "fsdp2", "optimizer", "activation", "replication"),
+    "bubble": ("pp", "pipeline", "dualpipev", "1f1b", "dw", "detach"),
+    "overlap": ("comm", "exposed", "moe", "auto", "fixed", "inductor", "aiv", "ccu"),
+    "contention": ("aiv", "ccu", "sched", "offload", "vector", "stall"),
+    "megakernel": ("hmc", "mega", "moe", "fuse", "launch"),
+}
+
+_TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
+    ("clos", "cross", "plane", "hierarchical", "netlayer", "fullmesh", "ring", "hd"),
+    ("aiv", "ccu", "sched", "contention", "vector", "stall", "offload"),
+    ("hbm", "oom", "recompute", "fsdp", "fsdp2", "swap", "virtual", "replication"),
+    ("ep", "alltoall", "alltoallv", "incast", "skew", "deepep", "moonep", "routing", "buffer"),
+    ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch"),
+    ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro"),
+)
+
+
+def _expand_training_tokens(texts: Sequence[str]) -> List[str]:
+    joined = " ".join(t for t in texts if t)
+    base = tokenize_ascend(joined, expand_synonyms=True)
+    out = list(base)
+    seen = set(base)
+    for tok in list(base):
+        for syn in _TRAINING_SYNONYMS.get(tok, ()):
+            if syn not in seen:
+                out.append(syn)
+                seen.add(syn)
+    return out
+
+
+def _train_hw_vec(tokens: Sequence[str]) -> Tuple[float, ...]:
+    op_vec = _hw_feature_vector(tokens)
+    joined = " " + " ".join(tokens) + " "
+    tr_raw: List[float] = []
+    for kws in _TRAIN_HW_AXES:
+        hits = sum(1.0 for kw in kws if kw in joined)
+        tr_raw.append(math.log1p(hits))
+    combined = list(op_vec) + tr_raw
+    norm = math.sqrt(sum(v * v for v in combined))
+    if norm <= 1e-9:
+        return tuple(0.0 for _ in combined)
+    return tuple(v / norm for v in combined)
+
+
+def _edit_jaccard(a: Atom, b: Atom) -> float:
+    sa = {(e.field, repr(e.after)) for e in a.edits} | {e.field for e in a.edits}
+    sb = {(e.field, repr(e.after)) for e in b.edits} | {e.field for e in b.edits}
+    if not sa or not sb:
+        return 0.0
+    return len(sa & sb) / float(len(sa | sb))
+
+
+def _clamp_posterior_maturity(post: Posterior) -> str:
+    """Enforce LL-TRAIN-004: V0/V1 virtual observations never exceed L1_PATTERN."""
+    mat = post.maturity
+    if post.level in ("V0", "V1") or not post.receipt_ids:
+        if mat in ("L2_DRAFT", "L3_VALIDATED", "L4_STANDARD"):
+            return "L1_PATTERN" if post.trials >= 2 else "L0_EPISODE"
+    if mat not in MATURITY_WEIGHTS:
+        if post.level in ("V2", "V3") and post.receipt_ids:
+            win_rate = post.wins / max(1, post.trials)
+            if post.trials >= 12 and win_rate >= 0.90:
+                return "L4_STANDARD"
+            if post.trials >= 6 and win_rate >= 0.80:
+                return "L3_VALIDATED"
+            if post.trials >= 3 and win_rate >= 0.60:
+                return "L2_DRAFT"
+        return "L1_PATTERN" if post.trials >= 2 else "L0_EPISODE"
+    return mat
+
+
+class TrainingHGR:
+    """4-Channel Training Hybrid Graph-Bandit Retriever with KIR leaf delegation and mandatory LL-TRAIN guards."""
+
+    K1 = 1.4
+    B = 0.65
+    FIELD_WEIGHTS: Dict[str, float] = {
+        "triggers": 3.8,
+        "edits": 2.8,
+        "meta": 1.6,
+    }
+
+    def __init__(
+        self,
+        atoms: Sequence[Atom],
+        lessons: Sequence[Lesson],
+        kir: Optional[KIRKnowledgeBase] = None,
+    ) -> None:
+        self._atoms: Dict[str, Atom] = {}
+        self._atom_order: List[str] = []
+        for a in atoms:
+            if a.atom_id not in self._atoms:
+                self._atoms[a.atom_id] = a
+                self._atom_order.append(a.atom_id)
+
+        self._lessons: List[Lesson] = list(lessons)
+        self._kir: KIRKnowledgeBase = kir if kir is not None else KIRKnowledgeBase()
+        self._kir_retriever = TangoHGRRetriever(self._kir)
+        # Keyed by (atom_id, scope_id, level) to keep virtual V1 and NPU V2/V3 strictly isolated
+        self._posteriors: Dict[Tuple[str, str, str], Posterior] = {}
+
+        self._doc_fields: Dict[str, Dict[str, Counter]] = {}
+        self._doc_len: Dict[str, float] = {}
+        self._doc_hw_vec: Dict[str, Tuple[float, ...]] = {}
+        self._df: Counter = Counter()
+        self._avg_dl: float = 1.0
+        self._adj: Dict[str, Set[str]] = {}
+        self._excludes: Dict[str, Set[str]] = {}
+        self._atom_to_lessons: Dict[str, List[Lesson]] = {}
+        self._rebuild_index()
+
+    def refresh(self, atoms: Sequence[Atom], stats: Sequence[Posterior]) -> None:
+        """Idempotently merge atoms and update posterior statistics without wiping existing stats."""
+        changed_atoms = False
+        for a in atoms:
+            prev = self._atoms.get(a.atom_id)
+            if prev is None:
+                self._atoms[a.atom_id] = a
+                self._atom_order.append(a.atom_id)
+                changed_atoms = True
+            elif prev != a:
+                self._atoms[a.atom_id] = a
+                changed_atoms = True
+
+        for st in stats:
+            key = (st.atom_id, st.scope_id, st.level)
+            self._posteriors[key] = st
+
+        if changed_atoms:
+            self._rebuild_index()
+
+    def _rebuild_index(self) -> None:
+        self._doc_fields.clear()
+        self._doc_len.clear()
+        self._doc_hw_vec.clear()
+        self._df.clear()
+        self._adj = {aid: set() for aid in self._atom_order}
+        self._excludes = {aid: set() for aid in self._atom_order}
+        self._atom_to_lessons = {aid: [] for aid in self._atom_order}
+
+        total_dl = 0.0
+        for aid in self._atom_order:
+            atom = self._atoms[aid]
+            f_trig = Counter(
+                tokenize_ascend(
+                    " ".join([atom.atom_id, atom.layer, *atom.applies, *atom.triggers]),
+                    expand_synonyms=False,
+                )
+            )
+            f_edit = Counter(
+                tokenize_ascend(
+                    " ".join(f"{e.field} {e.after}" for e in atom.edits),
+                    expand_synonyms=False,
+                )
+            )
+            f_meta = Counter(
+                tokenize_ascend(
+                    " ".join(
+                        [
+                            *atom.guards,
+                            *atom.kir_ids,
+                            *(f"{s.repo} {s.path} {s.symbol}" for s in atom.sources),
+                        ]
+                    ),
+                    expand_synonyms=False,
+                )
+            )
+            self._doc_fields[aid] = {
+                "triggers": f_trig,
+                "edits": f_edit,
+                "meta": f_meta,
+            }
+            w_len = (
+                sum(f_trig.values()) * self.FIELD_WEIGHTS["triggers"]
+                + sum(f_edit.values()) * self.FIELD_WEIGHTS["edits"]
+                + sum(f_meta.values()) * self.FIELD_WEIGHTS["meta"]
+            )
+            self._doc_len[aid] = max(1.0, w_len)
+            total_dl += self._doc_len[aid]
+
+            vocab = set(f_trig) | set(f_edit) | set(f_meta)
+            for term in vocab:
+                self._df[term] += 1
+            self._doc_hw_vec[aid] = _train_hw_vec(list(vocab))
+
+        if self._atom_order:
+            self._avg_dl = max(1.0, total_dl / len(self._atom_order))
+
+        # Cross-layer link graph (undirected coupling over non-excludes edges; excludes tracked separately)
+        for aid in self._atom_order:
+            atom = self._atoms[aid]
+            for link in atom.links:
+                u, v = link.src, link.dst
+                if u in self._atoms and v in self._atoms and u != v:
+                    if link.kind == "excludes":
+                        self._excludes[u].add(v)
+                        self._excludes[v].add(u)
+                    else:
+                        self._adj[u].add(v)
+                        self._adj[v].add(u)
+
+        # Bind validated LL-TRAIN lessons to atoms via explicit atom_ids or shared executable guard
+        for lesson in self._lessons:
+            if lesson.status != "validated":
+                continue
+            for aid in self._atom_order:
+                atom = self._atoms[aid]
+                if aid in lesson.atom_ids or (lesson.guard in atom.guards
+                        and lesson.lesson_id.startswith("LL-TRAIN-") and not aid.startswith("ATOM-GPU2ASCEND-")):
+                    if lesson not in self._atom_to_lessons[aid]:
+                        self._atom_to_lessons[aid].append(lesson)
+
+    def _bm25f(self, aid: str, q_terms: Sequence[str], n_docs: int) -> float:
+        flds = self._doc_fields.get(aid)
+        if not flds or not q_terms:
+            return 0.0
+        dl = self._doc_len[aid]
+        denom_norm = 1.0 - self.B + self.B * (dl / self._avg_dl)
+        score = 0.0
+        for term in q_terms:
+            tf_w = (
+                flds["triggers"].get(term, 0) * self.FIELD_WEIGHTS["triggers"]
+                + flds["edits"].get(term, 0) * self.FIELD_WEIGHTS["edits"]
+                + flds["meta"].get(term, 0) * self.FIELD_WEIGHTS["meta"]
+            )
+            if tf_w <= 0.0:
+                continue
+            df = self._df.get(term, 0)
+            idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+            score += idf * ((tf_w * (self.K1 + 1.0)) / (tf_w + self.K1 * denom_norm))
+        return score
+
+    def _is_compatible(self, atom: Atom, query: Query, ctx: RunContext, dead_set: Set[str]) -> bool:
+        # Hard taboo / dead-end check
+        if ("revoked_numeric_failure" in atom.negatives
+                or (ctx.backend == "npu" and "partition.virtual" in atom.applies)):
+            return False
+        if atom.atom_id in dead_set:
+            return False
+        if any(f"hard:{neg}" in dead_set for neg in atom.negatives):
+            return False
+
+        # Framework & profile applicability
+        applies = set(atom.applies)
+        if applies and not (
+            "all" in applies
+            or query.framework in applies
+            or query.profile in applies
+            or ctx.profile.id in applies
+        ):
+            return False
+
+        # Source revision check for active framework
+        for src in atom.sources:
+            if src.repo == query.framework and ctx.profile.stack_rev and src.revision != ctx.profile.stack_rev:
+                return False
+
+        # Profile capability check
+        caps = set(ctx.profile.capabilities)
+        if caps:
+            for ed in atom.edits:
+                if ed.field.startswith("options.") and ed.after is True:
+                    opt_name = ed.field.split(".", 1)[1]
+                    if f"opt.{opt_name}" not in caps:
+                        return False
+                elif ed.field == "comm.dispatcher" and isinstance(ed.after, str):
+                    if f"comm.{ed.after}" not in caps:
+                        return False
+                elif ed.field == "sched.schedule" and isinstance(ed.after, str):
+                    if f"sched.{ed.after}" not in caps:
+                        return False
+                elif ed.field == "graph.mode" and isinstance(ed.after, str):
+                    if f"graph.{ed.after}" not in caps:
+                        return False
+                elif ed.field == "parallel.fsdp" and isinstance(ed.after, str):
+                    if f"fsdp.{ed.after}" not in caps:
+                        return False
+        return True
+
+    def _resolve_posterior(self, atom: Atom, query: Query, ctx: RunContext) -> Tuple[int, int, str]:
+        """Select posterior in matching evidence bucket; NPU V2/V3 isolated from virtual V1."""
+        target_levels = ("V3", "V2") if ctx.backend == "npu" else ("V3", "V2", "V1")
+        scopes = (ctx.context_id, query.framework + "." + query.profile, ctx.profile.id, query.profile, query.framework, "global")
+        for lvl in target_levels:
+            for sc in scopes:
+                post = self._posteriors.get((atom.atom_id, sc, lvl))
+                if post is not None:
+                    mat = _clamp_posterior_maturity(post)
+                    return max(1, post.trials), post.wins, mat
+        # Curated source-verified seed prior (L2_DRAFT per §7.2 table)
+        if atom.atom_id.startswith(("FSIR-RSI-", "FSIR-SRC-")):
+            return 1, 0, "L0_EPISODE"
+        default_mat = "L2_DRAFT" if atom.sources else "L0_EPISODE"
+        return 2, 1, default_mat
+
+    def retrieve(self, query: Query, ctx: RunContext) -> Retrieval:
+        t0 = time.perf_counter_ns()
+        dead_set = set(query.dead_ends)
+        signal_set = set(query.signals)
+        dead_tokens = set(tokenize_ascend(" ".join(query.dead_ends), expand_synonyms=False))
+
+        # All framework-compatible atoms (across all layers, used for cross-layer coupling anchors)
+        all_compat: List[Atom] = [
+            self._atoms[aid]
+            for aid in self._atom_order
+            if self._is_compatible(self._atoms[aid], query, ctx, dead_set)
+        ]
+
+        # Layer-filtered candidate pool
+        pool: List[Atom] = [
+            a for a in all_compat if (query.layer is None or a.layer == query.layer)
+        ]
+
+        q_terms = _expand_training_tokens([query.layer or "", *query.terms, *query.signals])
+        q_term_set = set(q_terms)
+        q_hw = _train_hw_vec(q_terms)
+
+        # Collect mandatory guards independently of top_k truncation!
+        mandatory_guards: Set[str] = set()
+        for a in pool:
+            for g in a.guards:
+                mandatory_guards.add(g)
+        for lesson in self._lessons:
+            if lesson.status != "validated":
+                continue
+            l_toks = set(
+                tokenize_ascend(
+                    f"{lesson.pitfall} {lesson.trigger_condition} {lesson.guard} {lesson.source.repo}",
+                    expand_synonyms=False,
+                )
+            )
+            if (
+                lesson.source.repo in (query.framework, "hccl", "autotango")
+                and (not q_term_set or bool(l_toks & q_term_set) or any(aid in {a.atom_id for a in pool} for aid in lesson.atom_ids))
+            ):
+                mandatory_guards.add(lesson.guard)
+
+        if not pool:
+            elapsed = max(1, time.perf_counter_ns() - t0)
+            return Retrieval(
+                query=query,
+                hits=(),
+                guard_ids=tuple(sorted(mandatory_guards)),
+                latency_ns=elapsed,
+                diversity=0.0,
+            )
+
+        # Delegate KIR leaf scoring to v3 TangoHGRRetriever when KIR KB is populated
+        kir_leaf_scores: Dict[str, Tuple[float, float]] = {}
+        if len(self._kir) > 0 and any(a.kir_ids for a in pool):
+            bundle = self._kir_retriever.retrieve(
+                RetrievalQuery(
+                    op_name=" ".join(query.terms) or query.profile,
+                    archetype="any",
+                    bottlenecks=tuple(query.signals),
+                    arch_id=ctx.profile.arch,
+                    kind=None,
+                    error_signals=tuple(query.signals),
+                    dead_ends=tuple(query.dead_ends),
+                    context_text=" ".join(q_terms[:16]),
+                ),
+                top_k=min(16, len(self._kir)),
+            )
+            for item in bundle.results:
+                kir_leaf_scores[item.atom.atom_id] = (item.bm25f_score, item.hw_cosine)
+
+        n_docs = max(1, len(self._doc_fields))
+        compat_ids = {a.atom_id for a in all_compat}
+        anchor_ids: Set[str] = set()
+        for a in all_compat:
+            if not q_term_set or (
+                set(tokenize_ascend(" ".join([a.atom_id, *a.triggers]), expand_synonyms=False)) & q_term_set
+            ):
+                anchor_ids.add(a.atom_id)
+        if not anchor_ids:
+            anchor_ids = set(compat_ids)
+
+        # Score 4 channels: BM25F, HW Cosine, Same-Bucket UCB, Cross-Layer Coupling
+        bm25_map: Dict[str, float] = {}
+        hw_map: Dict[str, float] = {}
+        ucb_map: Dict[str, float] = {}
+        coup_map: Dict[str, float] = {}
+        mat_map: Dict[str, str] = {}
+        pen_map: Dict[str, float] = {}
+
+        resolved_stats = {a.atom_id: self._resolve_posterior(a, query, ctx) for a in pool}
+        total_trials = sum(tr for tr, _, _ in resolved_stats.values())
+
+        for a in pool:
+            aid = a.atom_id
+            b_sc = self._bm25f(aid, q_terms, n_docs)
+            h_sc = _cosine(q_hw, self._doc_hw_vec.get(aid, ()))
+            if a.kir_ids and kir_leaf_scores:
+                leaf_b = max((kir_leaf_scores.get(kid, (0.0, 0.0))[0] for kid in a.kir_ids), default=0.0)
+                leaf_h = max((kir_leaf_scores.get(kid, (0.0, 0.0))[1] for kid in a.kir_ids), default=0.0)
+                b_sc += 0.35 * leaf_b
+                h_sc = max(h_sc, 0.5 * (h_sc + leaf_h))
+            bm25_map[aid] = round(b_sc, 6)
+            hw_map[aid] = round(max(0.0, min(1.0, h_sc)), 6)
+
+            trials, wins, mat = resolved_stats[aid]
+            mat_map[aid] = mat
+            mean = wins / float(max(1, trials))
+            explore = 0.5 * math.sqrt(math.log(1.0 + total_trials) / float(max(1, trials)))
+            ucb_map[aid] = round((mean + explore) * MATURITY_WEIGHTS.get(mat, 0.90), 6)
+
+            # Coupling: 1-hop hits + 0.5 * 2-hop hits (deduplicated, excluding excludes links)
+            excl = self._excludes.get(aid, set())
+            hop1 = {nb for nb in self._adj.get(aid, set()) if nb in compat_ids and nb not in excl}
+            hop1_hits = hop1 & anchor_ids
+            hop2: Set[str] = set()
+            for nb in hop1:
+                for nb2 in self._adj.get(nb, set()):
+                    if (
+                        nb2 != aid
+                        and nb2 in compat_ids
+                        and nb2 not in hop1
+                        and nb2 not in excl
+                        and nb2 not in self._excludes.get(nb, set())
+                    ):
+                        hop2.add(nb2)
+            hop2_hits = hop2 & anchor_ids
+            coup_map[aid] = round(len(hop1_hits) + 0.5 * len(hop2_hits), 6)
+
+            # Soft falsification penalty = 0.5 if soft negative matches signals/dead_ends
+            neg_set = set(a.negatives)
+            edit_toks = set(tokenize_ascend(" ".join(e.field for e in a.edits), expand_synonyms=False))
+            soft_hit = bool(neg_set & (dead_set | signal_set)) or (len(edit_toks & dead_tokens) >= 2)
+            pen_map[aid] = 0.5 if soft_hit else 1.0
+
+        # Missing-channel weight renormalization (§7.1 item 2: 0.36 / 0.18 / 0.26 / 0.20)
+        raw_weights = {
+            "bm25": 0.36 if any(v > 0.0 for v in bm25_map.values()) else 0.0,
+            "hw": 0.18 if any(v > 0.0 for v in hw_map.values()) else 0.0,
+            "ucb": 0.26 if any(v > 0.0 for v in ucb_map.values()) else 0.0,
+            "coup": 0.20 if any(v > 0.0 for v in coup_map.values()) else 0.0,
+        }
+        w_sum = sum(raw_weights.values())
+        if w_sum <= 0.0:
+            weights = {"bm25": 0.0, "hw": 0.0, "ucb": 1.0, "coup": 0.0}
+        else:
+            weights = {k: v / w_sum for k, v in raw_weights.items()}
+
+        def rank_channel(sc_map: Dict[str, float]) -> Dict[str, int]:
+            ordered = sorted(sc_map.items(), key=lambda kv: (-kv[1], kv[0]))
+            # Ties (especially the cold-start prior) carry no lexical preference.
+            ranks = {}
+            for index, (aid, value) in enumerate(ordered):
+                if not index or value != ordered[index-1][1]:
+                    rank = index + 1
+                ranks[aid] = rank
+            return ranks
+
+        r_bm25 = rank_channel(bm25_map)
+        r_hw = rank_channel(hw_map)
+        r_ucb = rank_channel(ucb_map)
+        r_coup = rank_channel(coup_map)
+
+        # score = penalty * sum(w_i * 61 / (60 + rank_i))
+        score_map: Dict[str, float] = {}
+        for a in pool:
+            aid = a.atom_id
+            rrf = (
+                weights["bm25"] * (61.0 / (60.0 + r_bm25[aid]))
+                + weights["hw"] * (61.0 / (60.0 + r_hw[aid]))
+                + weights["ucb"] * (61.0 / (60.0 + r_ucb[aid]))
+                + weights["coup"] * (61.0 / (60.0 + r_coup[aid]))
+            )
+            score_map[aid] = round(pen_map[aid] * rrf, 6)
+
+        # MMR Reranking: 0.72 * score - 0.28 * max_jaccard(edits), tie-break strictly by atom_id
+        # An explicit catalogue code selects its compatible task before MMR
+        # fills the rest of the window with transferable techniques.
+        codes = {t.lower() for t in (*query.terms, *query.signals)
+                 if re.fullmatch(r"[TRStrs][0-9]{2}", t)}
+        explicit = set(tokenize_ascend(" ".join(query.terms), expand_synonyms=False))
+
+        def sort_key(atom):
+            aid = atom.atom_id
+            exact = bool(codes.intersection(self._doc_fields[aid]["triggers"]))
+            # Retain a directly named intervention (including its warnings)
+            # even when its score is discounted by a soft negative.
+            named = explicit and explicit.issubset(self._doc_fields[aid]["triggers"])
+            title = explicit and explicit.issubset(tokenize_ascend(aid, expand_synonyms=False))
+            return (not exact, not title, not named, -score_map[aid], aid)
+        remaining = sorted(pool, key=sort_key)
+        selected: List[Atom] = []
+        while remaining and len(selected) < query.top_k:
+            if not selected:
+                selected.append(remaining.pop(0))
+                continue
+            best_idx = 0
+            best_mmr = -1e18
+            for idx, cand in enumerate(remaining):
+                max_jac = max(_edit_jaccard(cand, prev) for prev in selected)
+                mmr = round(0.72 * score_map[cand.atom_id] - 0.28 * max_jac, 9)
+                if mmr > best_mmr or (mmr == best_mmr and cand.atom_id < remaining[best_idx].atom_id):
+                    best_mmr = mmr
+                    best_idx = idx
+            selected.append(remaining.pop(best_idx))
+
+        hits: List[Hit] = []
+        for a in selected:
+            aid = a.atom_id
+            bound_ll = tuple(sorted({l.lesson_id for l in self._atom_to_lessons.get(aid, [])}))
+            for g in a.guards:
+                mandatory_guards.add(g)
+            for l in self._atom_to_lessons.get(aid, []):
+                mandatory_guards.add(l.guard)
+            hits.append(
+                Hit(
+                    atom_id=aid,
+                    layer=a.layer,
+                    score=round(score_map[aid], 6),
+                    bm25f=round(bm25_map[aid], 6),
+                    hw_cosine=round(hw_map[aid], 6),
+                    ucb=round(ucb_map[aid], 6),
+                    coupling=round(coup_map[aid], 6),
+                    penalty=pen_map[aid],
+                    maturity=mat_map[aid],
+                    lesson_ids=bound_ll,
+                    sources=a.sources,
+                )
+            )
+
+        if len(selected) >= 2:
+            pair_divs = [
+                1.0 - _edit_jaccard(selected[i], selected[j])
+                for i in range(len(selected))
+                for j in range(i + 1, len(selected))
+            ]
+            diversity = round(max(0.0, min(1.0, sum(pair_divs) / len(pair_divs))), 6)
+        else:
+            diversity = 1.0
+
+        elapsed_ns = max(1, time.perf_counter_ns() - t0)
+        return Retrieval(
+            query=query,
+            hits=tuple(hits),
+            guard_ids=tuple(sorted(mandatory_guards)),
+            latency_ns=elapsed_ns,
+            diversity=diversity,
+        )

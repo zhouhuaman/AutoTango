@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoTango v4 · 昇腾全栈 LLM 训练 RSI 驾驶舱</title>
+  <link rel="stylesheet" href="/v4/style.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">AT4</div>
+      <div>
+        <h1 class="brand-title">AutoTango v4 · 昇腾全栈训练 RSI 驾驶舱</h1>
+        <p class="brand-subtitle">Tango-FSIR 五层契约 · 离散事件与 HCCL-VM 证据阶梯 · 虚实严格隔离只读控制面</p>
+      </div>
+    </div>
+    <nav class="top-actions" aria-label="系统导航与实验加载">
+      <a class="btn btn-ghost" href="/">返回 v3 首页</a>
+      <a class="btn btn-ghost" href="/v3">v3 算子视图</a>
+      <div class="run-loader" role="search" aria-label="快照选择">
+        <label class="sr-only" for="input-run-id">实验运行 ID</label>
+        <input id="input-run-id" class="input-compact" type="text" placeholder="run_id (默认最新)" autocomplete="off" />
+        <label class="sr-only" for="select-trial-id">候选 Trial</label>
+        <select id="select-trial-id" class="select-compact" aria-label="切换当前运行内候选 Trial">
+          <option value="">默认选中 Trial</option>
+        </select>
+        <button id="btn-load-run" class="btn btn-primary" type="button">加载快照</button>
+        <button id="btn-preset-ms17" class="btn btn-chip" type="button" title="加载 MindSpeed 实验 ms17">ms17</button>
+        <button id="btn-preset-tt23" class="btn btn-chip" type="button" title="加载 TorchTitan-NPU 实验 tt23">tt23</button>
+        <button id="btn-compare-runs" class="btn btn-accent" type="button">双实验对照 (ms17 vs tt23)</button>
+      </div>
+    </nav>
+  </header>
+
+  <section class="status-ribbon" aria-label="当前快照身份与五维核心指标">
+    <div class="identity-strip">
+      <span id="badge-state" class="badge badge-neutral">状态: 待加载</span>
+      <span id="badge-level" class="badge badge-level">证据等级: --</span>
+      <span id="badge-verdict" class="badge badge-neutral">裁决: --</span>
+      <span id="meta-run" class="meta-pill">运行: --</span>
+      <span id="meta-trial" class="meta-pill">候选: --</span>
+      <span id="meta-framework" class="meta-pill">框架: --</span>
+      <span id="meta-snapshot" class="meta-pill">快照摘要: --</span>
+      <span id="meta-vm" class="meta-pill">HCCL-VM: --</span>
+    </div>
+    <div id="kpi-metrics-grid" class="kpi-grid" role="region" aria-label="五维核心训练指标">
+      <div class="kpi-card" data-metric="mfu">
+        <span class="kpi-label">有效算力利用率 (mfu)</span>
+        <strong id="kpi-mfu" class="kpi-value">--</strong>
+        <span id="kpi-mfu-raw" class="kpi-sub">目标: 最大化 [0, 1]</span>
+      </div>
+      <div class="kpi-card" data-metric="step_ns">
+        <span class="kpi-label">单步端到端耗时 (step_ns)</span>
+        <strong id="kpi-step" class="kpi-value">--</strong>
+        <span id="kpi-step-raw" class="kpi-sub">目标: 最小化</span>
+      </div>
+      <div class="kpi-card" data-metric="peak_hbm_bytes">
+        <span class="kpi-label">单卡峰值显存 (peak_hbm_bytes)</span>
+        <strong id="kpi-hbm" class="kpi-value">--</strong>
+        <span id="kpi-hbm-raw" class="kpi-sub">目标: 最小化</span>
+      </div>
+      <div class="kpi-card" data-metric="bubble_ratio">
+        <span class="kpi-label">流水线空泡率 (bubble_ratio)</span>
+        <strong id="kpi-bubble" class="kpi-value">--</strong>
+        <span id="kpi-bubble-raw" class="kpi-sub">目标: 最小化</span>
+      </div>
+      <div class="kpi-card" data-metric="comm_exposed_ratio">
+        <span class="kpi-label">关键路径暴露通信比 (comm_exposed_ratio)</span>
+        <strong id="kpi-comm" class="kpi-value">--</strong>
+        <span id="kpi-comm-raw" class="kpi-sub">目标: 最小化</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="v15-profile" class="v15-profile hidden" aria-label="V1.5 全真拦截 Profiling">
+    <div class="identity-strip">
+      <strong>V1.5 · PyTorch 全真拦截 Profiling</strong>
+      <span id="v15-gate" class="badge"></span>
+      <span class="panel-note">单进程虚拟执行 · 设备时间与显存为估算</span>
+    </div>
+    <div id="v15-metrics" class="kpi-grid"></div>
+  </section>
+
+  <div id="alert-banner" class="alert-banner hidden" role="status" aria-live="polite"></div>
+
+  <section id="compare-drawer" class="panel compare-panel hidden" aria-label="ms17 与 tt23 独立实验对照">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">双实验独立对照舱 · MindSpeed (ms17) vs TorchTitan-NPU (tt23)</h2>
+        <p class="panel-note">方法学边界：两项实验分属不同框架、拓扑规模与硬件能力桶，仅按各自工作负载与同等级基线独立评估，禁止跨规模直接折算或混合前沿排序。</p>
+      </div>
+      <div class="panel-controls">
+        <button id="btn-refresh-compare" class="btn btn-chip" type="button">刷新双实验</button>
+        <button id="btn-close-compare" class="btn btn-ghost" type="button">收起对照</button>
+      </div>
+    </div>
+    <div id="compare-content" class="compare-grid"></div>
+    <div class="svg-box compare-svg-box">
+      <svg id="compare-svg" class="chart-svg" viewBox="0 0 920 190" role="img" aria-label="ms17 与 tt23 独立指标轮廓图"></svg>
+    </div>
+  </section>
+
+  <nav class="view-switcher" aria-label="五个联动分析视图切换">
+    <button class="tab-btn active" type="button" data-view-target="all">全景联动总览 (全部五视图)</button>
+    <button class="tab-btn" type="button" data-view-target="view-graph">1 · 五层图与检索门禁</button>
+    <button class="tab-btn" type="button" data-view-target="view-timeline">2 · 拓扑与重叠时间线</button>
+    <button class="tab-btn" type="button" data-view-target="view-frontier">3 · Pareto 前沿与信用</button>
+    <button class="tab-btn" type="button" data-view-target="view-patches">4 · 双框架补丁对比</button>
+    <button class="tab-btn" type="button" data-view-target="view-agents">5 · 智能体与虚实记忆</button>
+  </nav>
+
+  <main id="cockpit-main" class="cockpit-grid" role="main">
+    <!-- 视图 1: FSIR 五层图、门禁拒绝见证与 Tango-HGR 检索 -->
+    <section id="view-graph" class="panel panel-wide" aria-labelledby="title-view-graph">
+      <div class="panel-header">
+        <div>
+          <h2 id="title-view-graph" class="panel-title">视图一 · Tango-FSIR 五层架构图、门禁拒绝见证与 HGR 四通道检索</h2>
+          <p class="panel-note">五层节点支持按层折叠；点击节点或约束边可审阅规则谓词、Megakernel 内部通信归属及门禁拒绝原因。</p>
+        </div>
+        <div id="layer-toggle-bar" class="panel-controls" role="group" aria-label="五层折叠开关"></div>
+      </div>
+      <div class="split-two-col">
+        <div class="subpanel">
+          <div class="legend-bar" aria-label="图例">
+            <span class="legend-item"><i class="dot dot-sched"></i>调度 (sched)</span>
+            <span class="legend-item"><i class="dot dot-parallel"></i>并行 (parallel)</span>
+            <span class="legend-item"><i class="dot dot-graph"></i>图编译 (graph)</span>
+            <span class="legend-item"><i class="dot dot-comm"></i>通信 (comm)</span>
+            <span class="legend-item"><i class="dot dot-kir"></i>算子核 (kir)</span>
+            <span class="legend-item"><i class="dot dot-reject"></i>门禁告警引用</span>
+          </div>
+          <div class="svg-box">
+            <svg id="graph-svg" class="chart-svg" viewBox="0 0 880 420" role="img" aria-label="Tango-FSIR 五层依赖与约束有向图"></svg>
+          </div>
+          <div id="graph-inspector" class="inspector-box" tabindex="0" aria-live="polite"></div>
+        </div>
+        <div class="subpanel stack-col">
+          <div class="card-block">
+            <h3 class="sub-title">门禁裁决与拒绝见证详情 (Result.issues)</h3>
+            <div id="issues-container" class="scroll-box"></div>
+          </div>
+          <div class="card-block">
+            <h3 class="sub-title">Tango-HGR 四通道检索与强制守卫 (Retrieval)</h3>
+            <div id="retrieval-summary" class="compact-meta"></div>
+            <div class="svg-box svg-compact">
+              <svg id="retrieval-svg" class="chart-svg" viewBox="0 0 460 170" role="img" aria-label="HGR 命中原子四通道得分分解图"></svg>
+            </div>
+            <div id="retrieval-hits" class="scroll-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2: 多平面拓扑与计算-通信重叠甘特时间线 -->
+    <section id="view-timeline" class="panel panel-wide" aria-labelledby="title-view-timeline">
+      <div class="panel-header">
+        <div>
+          <h2 id="title-view-timeline" class="panel-title">视图二 · 多平面网络拓扑与计算-通信重叠甘特时间线</h2>
+          <p class="panel-note">按可见区间绘制事件甘特图，自动标出同卡计算×通信掩蔽重叠带、流水线气泡及对照残差超限 (&gt;15%) 事件。</p>
+        </div>
+        <div class="panel-controls">
+          <label class="ctrl-label">视图粒度
+            <select id="tl-mode" class="select-compact">
+              <option value="rank">Rank 展开明细</option>
+              <option value="domain">通信域聚合视图</option>
+            </select>
+          </label>
+          <label class="ctrl-label">平面
+            <select id="tl-netlayer" class="select-compact"><option value="">全部 netlayer</option></select>
+          </label>
+          <label class="ctrl-label">Rank
+            <select id="tl-rank" class="select-compact"><option value="">全部 Rank</option></select>
+          </label>
+          <label class="ctrl-label">流
+            <select id="tl-stream" class="select-compact"><option value="">全部 Stream</option></select>
+          </label>
+          <label class="ctrl-label">通信域
+            <select id="tl-group" class="select-compact"><option value="">全部 Group</option></select>
+          </label>
+          <label class="ctrl-label">起点(ns)
+            <input id="tl-start" class="input-tiny" type="number" min="0" placeholder="0" />
+          </label>
+          <label class="ctrl-label">终点(ns)
+            <input id="tl-end" class="input-tiny" type="number" min="0" placeholder="自动" />
+          </label>
+          <label class="ctrl-label">叠放参照
+            <select id="tl-overlay-trial" class="select-compact"><option value="">无参照叠放</option></select>
+          </label>
+          <button id="btn-tl-apply" class="btn btn-chip" type="button">应用区间筛选</button>
+          <button id="btn-tl-more" class="btn btn-ghost hidden" type="button">加载下一页</button>
+        </div>
+      </div>
+      <div id="topology-strip" class="topo-strip"></div>
+      <div class="legend-bar" aria-label="时间线图例">
+        <span class="legend-item"><i class="dot dot-compute"></i>计算 (compute)</span>
+        <span class="legend-item"><i class="dot dot-comm-bar"></i>通信 (comm)</span>
+        <span class="legend-item"><i class="dot dot-overlap"></i>计算×通信重叠掩蔽带</span>
+        <span class="legend-item"><i class="dot dot-bubble"></i>流水气泡 (bubble)</span>
+        <span class="legend-item"><i class="dot dot-residual"></i>叠放残差 &gt;15% 告警</span>
+      </div>
+      <div class="svg-box">
+        <svg id="timeline-svg" class="chart-svg" viewBox="0 0 960 320" role="img" aria-label="训练步计算通信重叠甘特图"></svg>
+      </div>
+      <div class="split-two-col">
+        <div id="timeline-inspector" class="inspector-box" tabindex="0" aria-live="polite"></div>
+        <div id="timeline-table-wrap" class="scroll-box"></div>
+      </div>
+    </section>
+
+    <!-- 视图 3: Pareto MAP-Elites 前沿与五层信用归因 -->
+    <section id="view-frontier" class="panel" aria-labelledby="title-view-frontier">
+      <div class="panel-header">
+        <div>
+          <h2 id="title-view-frontier" class="panel-title">视图三 · 五维 Pareto MAP-Elites 前沿与五层信用归因</h2>
+          <p class="panel-note">严格按 V1/V2/V3 证据等级分桶投影，点击前沿点即刻联动切换全舱 Trial。</p>
+        </div>
+        <div class="panel-controls">
+          <label class="ctrl-label">证据桶
+            <select id="fr-level" class="select-compact">
+              <option value="ALL">按等级分色展示</option>
+              <option value="V1">V1 (虚拟回放)</option>
+              <option value="V2">V2 (单机实测)</option>
+              <option value="V3">V3 (多机实测)</option>
+            </select>
+          </label>
+          <label class="ctrl-label">横轴 X
+            <select id="fr-axis-x" class="select-compact">
+              <option value="step_ns" selected>step_ns (耗时)</option>
+              <option value="mfu">mfu (算力利用率)</option>
+              <option value="peak_hbm_bytes">peak_hbm_bytes (显存)</option>
+              <option value="bubble_ratio">bubble_ratio (气泡)</option>
+              <option value="comm_exposed_ratio">comm_exposed_ratio (暴露通信)</option>
+            </select>
+          </label>
+          <label class="ctrl-label">纵轴 Y
+            <select id="fr-axis-y" class="select-compact">
+              <option value="mfu" selected>mfu (算力利用率)</option>
+              <option value="step_ns">step_ns (耗时)</option>
+              <option value="peak_hbm_bytes">peak_hbm_bytes (显存)</option>
+              <option value="bubble_ratio">bubble_ratio (气泡)</option>
+              <option value="comm_exposed_ratio">comm_exposed_ratio (暴露通信)</option>
+            </select>
+          </label>
+          <button id="btn-fr-more" class="btn btn-ghost hidden" type="button">更多前沿点</button>
+        </div>
+      </div>
+      <div class="svg-box">
+        <svg id="frontier-svg" class="chart-svg" viewBox="0 0 540 270" role="img" aria-label="Pareto 前沿二维投影散点与轨迹图"></svg>
+      </div>
+      <div class="card-block top-gap">
+        <h3 class="sub-title">各代最快候选相对基线的预测加速比 · 点击数据点查看候选</h3>
+        <svg id="history-svg" viewBox="0 0 860 160" role="img" aria-label="V1 代际最优加速比"></svg>
+      </div>
+      <div id="frontier-table-wrap" class="scroll-box"></div>
+      <div class="card-block top-gap">
+        <div class="sub-header">
+          <h3 class="sub-title">五层 Meta-AOS 信用账本 (sched / parallel / graph / comm / kir)</h3>
+          <button id="btn-cr-more" class="btn btn-ghost hidden" type="button">更多信用记录</button>
+        </div>
+        <div class="svg-box svg-compact">
+          <svg id="credits-svg" class="chart-svg" viewBox="0 0 540 185" role="img" aria-label="五层演化奖励归因条形图"></svg>
+        </div>
+        <div id="credits-table-wrap" class="scroll-box"></div>
+      </div>
+    </section>
+
+    <!-- 视图 4: 双框架受限补丁对比与只读脱敏导出 -->
+    <section id="view-patches" class="panel" aria-labelledby="title-view-patches">
+      <div class="panel-header">
+        <div>
+          <h2 id="title-view-patches" class="panel-title">视图四 · 双框架受限补丁对比 (MindSpeed vs TorchTitan-NPU)</h2>
+          <p class="panel-note">仅展示受限字面量替换、环境开关、不可迁移项与重启条件；下载只返回已登记脱敏 JSON，实际执行归 CLI。</p>
+        </div>
+        <div class="panel-controls">
+          <button id="btn-pa-more" class="btn btn-ghost hidden" type="button">加载更多补丁</button>
+        </div>
+      </div>
+      <div id="patches-container" class="patches-dual-grid"></div>
+    </section>
+
+    <!-- 视图 5: 智能体遥测看板与虚实分区记忆账本 -->
+    <section id="view-agents" class="panel panel-wide" aria-labelledby="title-view-agents">
+      <div class="panel-header">
+        <div>
+          <h2 id="title-view-agents" class="panel-title">视图五 · 多智能体协同遥测看板与虚实分区记忆账本</h2>
+          <p class="panel-note">汇总受管编排事件 (Astra 与四个 Carbon 角色)、L0–L4 成熟度阶梯、虚拟草案隔离计数及 Sim2Real 留出校准误差。</p>
+        </div>
+        <div class="panel-controls">
+          <button id="btn-ag-more" class="btn btn-ghost hidden" type="button">加载更多角色事件</button>
+        </div>
+      </div>
+      <div class="split-two-col">
+        <div class="subpanel">
+          <h3 class="sub-title">智能体任务状态与构件遥测 (Agents)</h3>
+          <div id="agents-container" class="scroll-box"></div>
+        </div>
+        <div class="subpanel">
+          <h3 class="sub-title">记忆结晶阶梯与 Sim2Real 校准摘要 (MemorySummary)</h3>
+          <div id="memory-kpis" class="memory-kpi-row"></div>
+          <div class="svg-box svg-compact">
+            <svg id="memory-svg" class="chart-svg" viewBox="0 0 500 175" role="img" aria-label="L0 至 L4 知识成熟度分布柱状图"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-bar" role="contentinfo">
+    <span>协议: autotango.studio.training.v1 / autotango.fsir.v1</span>
+    <span>安全策略: 同源 CSP · 零外部依赖 · 只读无远端执行 · 原始指标零篡改</span>
+  </footer>
+
+  <script src="/v4/app.js"></script>
+</body>
+</html>

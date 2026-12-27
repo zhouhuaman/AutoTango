@@ -1,0 +1,397 @@
+{
+  "profile_id": "ms_v3_moe",
+  "steps": [],
+  "coverage": [],
+  "issues": [
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b0"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b1"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b2"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b3"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b4"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b5"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b6"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b7"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b8"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b9"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b10"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b11"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b12"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b13"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0_b14"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b0"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b1"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b2"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b3"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b4"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b5"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b6"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b7"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b8"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b9"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b10"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b11"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b12"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b13"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_upd_dp_shard0_b14"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    }
+  ]
+}

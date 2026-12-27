@@ -1,0 +1,93 @@
+{
+  "patch_id": "52dad455114f90e16e7a2ea6139afd1ce64f9b1b37de77737751fbd2039abb8b",
+  "fsir_id": "8f7ebd35119fb7c0dadd510c8f3d111616a9f73a282ff611b4c6611a1940540b",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "status": "ready",
+  "argv": [
+    "--seq-length",
+    "4096",
+    "--micro-batch-size",
+    "2",
+    "--global-batch-size",
+    "128",
+    "--num-layers",
+    "8",
+    "--hidden-size",
+    "2048",
+    "--num-attention-heads",
+    "16",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adamw",
+    "--bf16",
+    "--num-experts",
+    "32",
+    "--moe-router-topk",
+    "4",
+    "--expert-model-parallel-size",
+    "8",
+    "--expert-tensor-parallel-size",
+    "1",
+    "--moe-token-dispatcher-type",
+    "alltoall",
+    "--moe-grouped-gemm"
+  ],
+  "env": [
+    {
+      "name": "HCCL_BUFFSIZE",
+      "value": "128"
+    }
+  ],
+  "recipe": [
+    {
+      "field": "kir.kir_s0_attn_bwd.flops",
+      "before": 1887436800000,
+      "after": 3774873600000
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.flops",
+      "before": 943718400000,
+      "after": 1887436800000
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.hbm_bytes",
+      "before": 268435456,
+      "after": 536870912
+    },
+    {
+      "field": "kir.kir_s0_moe_bwd.flops",
+      "before": 2306867200000,
+      "after": 4613734400000
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.flops",
+      "before": 1153433600000,
+      "after": 2306867200000
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.hbm_bytes",
+      "before": 268435456,
+      "after": 536870912
+    },
+    {
+      "field": "sched.accum",
+      "before": 2,
+      "after": 1
+    },
+    {
+      "field": "sched.micro_tokens",
+      "before": 4096,
+      "after": 8192
+    }
+  ],
+  "hooks": [],
+  "tuner_id": "366a32b263dd8307cb2bb4bb0cd6d04adcdcec878de0ada5e6a32d24dc4cb586",
+  "unsupported": [],
+  "restart": false
+}

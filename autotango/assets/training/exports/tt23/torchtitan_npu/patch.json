@@ -1,0 +1,323 @@
+{
+  "patch_id": "713deca7b3de3a8f103922574dbb8df05c0ad41c037fba206bfe2c5e0ab6f376",
+  "fsir_id": "92af88503e6ab19725ffd21390c9f280581700fc628ac4fea55ed04e3ee80472",
+  "framework": "torchtitan_npu",
+  "revision": "c8990d9ad56f",
+  "status": "ready",
+  "argv": [
+    "--module",
+    "torchtitan_npu_recipes.tests.graph_trainer.deepseek_v4",
+    "--config",
+    "graph_trainer_deepseek_v4_flash_8p_cpt_4k_a5"
+  ],
+  "env": [],
+  "recipe": [
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep0.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep1.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep1.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep1.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep1.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep1.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep2.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep2.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep2.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep2.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep2.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep3.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep3.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep3.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep3.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep3.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep4.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep4.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep4.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep4.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep4.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep5.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep5.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep5.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep5.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep5.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep6.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep6.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep6.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep6.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep6.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep7.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep7.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep7.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep7.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_rep_ar_dp_rep7.netlayers",
+      "before": [
+        1
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard0.netlayers",
+      "before": [
+        0
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard1.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard1.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard1.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard1.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_fwd_dp_shard1.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0.netlayers",
+      "before": [
+        0
+      ],
+      "after": [
+        1
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard1.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard1.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard1.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard1.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard1.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_opt.hbm_bytes",
+      "before": 33554432,
+      "after": 16777216
+    },
+    {
+      "field": "parallelism.data_parallel_replicate_degree",
+      "before": 2,
+      "after": 1
+    },
+    {
+      "field": "parallelism.data_parallel_shard_degree",
+      "before": 8,
+      "after": 16
+    }
+  ],
+  "hooks": [],
+  "tuner_id": "b5129c09ac87d1bcc4b9934463dc6ee1c9e52d997a8ea1ef500ce280458adbdb",
+  "unsupported": [],
+  "restart": true
+}

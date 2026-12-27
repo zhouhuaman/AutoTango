@@ -1,0 +1,77 @@
+{
+  "profile_id": "hccl_a2a_8p_std",
+  "steps": [
+    "hccl-vm start ascend950_cluster_32_server_normal.yaml --level 1",
+    "hccl-vm plugin install @runner",
+    "hccl-vm mock-comm 118",
+    "examples/02_collectives/06_alltoall/alltoall",
+    "hccl-vm plugin run @checker",
+    "exit"
+  ],
+  "coverage": [
+    "op_s0_disp_fwd_ep0",
+    "op_s0_disp_fwd_ep1",
+    "op_s0_comb_fwd_ep0",
+    "op_s0_comb_fwd_ep1",
+    "op_s0_comb_bwd_ep0",
+    "op_s0_comb_bwd_ep1",
+    "op_s0_disp_bwd_ep0",
+    "op_s0_disp_bwd_ep1"
+  ],
+  "issues": [
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_ag_fwd_dp_shard0"
+      ],
+      "ranks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_fsdp_rs_dp_shard0"
+      ],
+      "ranks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "lesson_id": null
+    }
+  ]
+}

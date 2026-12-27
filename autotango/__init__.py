@@ -80,7 +80,14 @@ def sanitize_text(text: str, repo_root: Optional[Path] = None) -> str:
     return out
 
 
+TRAINING_VERSION = "4.2.0"
+
 _LAZY_SDK_EXPORTS = {
+    "AscendInfraBenchRunner": ("autotango.training.ascend_infra_bench", "AscendInfraBenchRunner"),
+    "GPUEcosystemIngestor": ("autotango.kb.gpu_ecosystem_ingestor", "GPUEcosystemIngestor"),
+    "TrainingSession": ("autotango.training.session", "TrainingSession"),
+    "TrainingStore": ("autotango.training.storage", "TrainingStore"),
+    "FSIR": ("autotango.training.contracts", "FSIR"),
     "KnowledgeAtomIR": ("autotango.kb.kir", "KnowledgeAtomIR"),
     "KIRKnowledgeBase": ("autotango.kb.kir", "KIRKnowledgeBase"),
     "CANNbotKnowledgeIngestor": ("autotango.kb.cannbot_ingestor", "CANNbotKnowledgeIngestor"),
@@ -123,6 +130,8 @@ def __getattr__(name: str) -> Any:
 
 
 __all__ = [
+    "GPUEcosystemIngestor", "AscendInfraBenchRunner",
+    "TRAINING_VERSION", "TrainingSession", "TrainingStore", "FSIR",
     "__version__",
     "AUTOTANGO_ROOT",
     "REPO_ROOT",

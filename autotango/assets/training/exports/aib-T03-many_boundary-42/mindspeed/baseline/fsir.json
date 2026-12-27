@@ -1,0 +1,1147 @@
+{
+  "schema": "autotango.fsir.v1",
+  "phase": "train",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "profile": "ms_v3_moe",
+  "topology_id": "ascend910b2_2",
+  "workload": {
+    "model": "Qwen3-4B-Base",
+    "layers": 36,
+    "hidden": 2560,
+    "heads": 32,
+    "experts": 0,
+    "top_k": 0,
+    "seq_len": 2048,
+    "step_tokens": 32768,
+    "useful_flops": 786432000000000
+  },
+  "sched": {
+    "schedule": "serial",
+    "micro_tokens": 2048,
+    "accum": 8,
+    "recompute": "none",
+    "optimizer": "adamw",
+    "dtype": "bf16",
+    "pipeline_stages": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ]
+    ]
+  },
+  "parallel": {
+    "world_size": 2,
+    "dp_shard": 2,
+    "dp_replicate": 1,
+    "tp": 1,
+    "pp": 1,
+    "cp": 1,
+    "ep": 1,
+    "etp": 1,
+    "fsdp": "custom",
+    "mesh": "dense",
+    "rank_order": [
+      0,
+      1
+    ],
+    "groups": [
+      {
+        "id": "dp_shard0",
+        "axis": "dp_shard",
+        "ranks": [
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "graph": {
+    "mode": "eager",
+    "backend": "none",
+    "passes": [],
+    "ep_overlap": "off",
+    "cp_overlap": false,
+    "nodes": [
+      {
+        "id": "s0_dense_fwd",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_dense_fwd",
+        "repeat": "micro",
+        "deps": []
+      },
+      {
+        "id": "s0_dense_bwd",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_dense_bwd",
+        "repeat": "micro",
+        "deps": [
+          "s0_dense_fwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b0",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b0",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b1",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b1",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b2",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b2",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b3",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b3",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b4",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b4",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b5",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b5",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b6",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b6",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b7",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b7",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b8",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b8",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b9",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b9",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b10",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b10",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b11",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b11",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b12",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b12",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b13",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b13",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0_b14",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0_b14",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      },
+      {
+        "id": "s0_opt",
+        "phase": "update",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_opt",
+        "repeat": "step",
+        "deps": [
+          "n_s0_fsdp_rs_dp_shard0_b0",
+          "n_s0_fsdp_rs_dp_shard0_b1",
+          "n_s0_fsdp_rs_dp_shard0_b2",
+          "n_s0_fsdp_rs_dp_shard0_b3",
+          "n_s0_fsdp_rs_dp_shard0_b4",
+          "n_s0_fsdp_rs_dp_shard0_b5",
+          "n_s0_fsdp_rs_dp_shard0_b6",
+          "n_s0_fsdp_rs_dp_shard0_b7",
+          "n_s0_fsdp_rs_dp_shard0_b8",
+          "n_s0_fsdp_rs_dp_shard0_b9",
+          "n_s0_fsdp_rs_dp_shard0_b10",
+          "n_s0_fsdp_rs_dp_shard0_b11",
+          "n_s0_fsdp_rs_dp_shard0_b12",
+          "n_s0_fsdp_rs_dp_shard0_b13",
+          "n_s0_fsdp_rs_dp_shard0_b14"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b0",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b0",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b1",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b1",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b2",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b2",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b3",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b3",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b4",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b4",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b5",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b5",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b6",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b6",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b7",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b7",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b8",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b8",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b9",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b9",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b10",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b10",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b11",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b11",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b12",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b12",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b13",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b13",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_ag_upd_dp_shard0_b14",
+        "phase": "update",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_upd_dp_shard0_b14",
+        "repeat": "step",
+        "deps": [
+          "s0_opt"
+        ]
+      }
+    ]
+  },
+  "comm": {
+    "dispatcher": "none",
+    "ops": [
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b0",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b1",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b2",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b3",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b4",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b5",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b6",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b7",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b8",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b9",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b10",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b11",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b12",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b13",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 536870912,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0_b14",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 483807296,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b0",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b1",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b2",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b3",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b4",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b5",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b6",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b7",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b8",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b9",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b10",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b11",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b12",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b13",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 268435456,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_ag_upd_dp_shard0_b14",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 241903648,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      }
+    ]
+  },
+  "kir": [
+    {
+      "id": "kir_s0_dense_fwd",
+      "op": "dense_fwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 16384000000000,
+      "hbm_bytes": 1509949440,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_dense_bwd",
+      "op": "dense_bwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 32768000000000,
+      "hbm_bytes": 16777216,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_opt",
+      "op": "adamw",
+      "atoms": [],
+      "asir": null,
+      "flops": 28000000224,
+      "hbm_bytes": 60000000480,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    }
+  ],
+  "edges": [
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b0",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b1",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b2",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b3",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b4",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b5",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b6",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b7",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b8",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b9",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b10",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b11",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b12",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b13",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0_b14",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b0",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b1",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b2",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b3",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b4",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b5",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b6",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b7",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b8",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b9",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b10",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b11",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b12",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b13",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_ag_upd_dp_shard0_b14",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    }
+  ],
+  "options": {}
+}

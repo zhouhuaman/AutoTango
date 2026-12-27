@@ -1,0 +1,129 @@
+{
+  "patch_id": "bcadef30eee843c6df099d274ae0ee74fe120463bd2c5d098f081755d9c688c5",
+  "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "status": "ready",
+  "argv": [
+    "--seq-length",
+    "4096",
+    "--micro-batch-size",
+    "1",
+    "--global-batch-size",
+    "4",
+    "--num-layers",
+    "16",
+    "--hidden-size",
+    "2048",
+    "--num-attention-heads",
+    "32",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adamw",
+    "--bf16",
+    "--hccl-group-buffer-adaptive"
+  ],
+  "env": [
+    {
+      "name": "HCCL_BUFFSIZE",
+      "value": "256"
+    }
+  ],
+  "recipe": [
+    {
+      "field": "graph.passes",
+      "before": [],
+      "after": [
+        "struct.fused_ascend_kernels"
+      ]
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.asir",
+      "before": null,
+      "after": "asir.v41.dense_bwd.2ae2c21e9a"
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.atoms",
+      "before": [],
+      "after": [
+        "ATOM-STRUCT-FUSED-ASCEND-KERNELS"
+      ]
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.flops",
+      "before": 8388608000000,
+      "after": 19660800000000
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.asir",
+      "before": null,
+      "after": "asir.egir_9d16665dd893d2"
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.atoms",
+      "before": [],
+      "after": [
+        "ATOM-STRUCT-FUSED-ASCEND-KERNELS",
+        "KIR-RSI-WKR-E7FD4EF3"
+      ]
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.flops",
+      "before": 4194304000000,
+      "after": 9830400000000
+    },
+    {
+      "field": "kir.kir_s0_opt.asir",
+      "before": null,
+      "after": "asir.v41.adamw.2ae2c21e9a"
+    },
+    {
+      "field": "kir.kir_s0_opt.atoms",
+      "before": [],
+      "after": [
+        "ATOM-STRUCT-FUSED-ASCEND-KERNELS"
+      ]
+    },
+    {
+      "field": "options.hccl_adaptive",
+      "before": false,
+      "after": true
+    },
+    {
+      "field": "sched.accum",
+      "before": 2,
+      "after": 4
+    },
+    {
+      "field": "workload.heads",
+      "before": 16,
+      "after": 32
+    },
+    {
+      "field": "workload.model",
+      "before": "deepseek_moe_r8",
+      "after": "LFM2.5-1.2B-Base"
+    },
+    {
+      "field": "workload.step_tokens",
+      "before": 8192,
+      "after": 16384
+    },
+    {
+      "field": "workload.useful_flops",
+      "before": 25165824000000,
+      "after": 117964800000000
+    }
+  ],
+  "hooks": [
+    "mindspeed.features_manager.hccl_buffer.hccl_buffer_adaptive.HcclBufferAdaptiveFeature"
+  ],
+  "tuner_id": "a92cc47a84be130c76a28b06329f1e834f033f0aafe7111b42c464936a265c2d",
+  "unsupported": [],
+  "restart": true
+}

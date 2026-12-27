@@ -1,0 +1,565 @@
+[
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00001",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494",
+      "fsir_id": "033680b1964260cb97ca37082598431e1565d2e0e0918077939364614e949576",
+      "parent_ids": [],
+      "operator": "baseline",
+      "touched": [],
+      "seed": 42,
+      "generation": 0
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00001",
+      "genome_id": "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494",
+      "fsir_id": "033680b1964260cb97ca37082598431e1565d2e0e0918077939364614e949576",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.41978213155693106,
+        "step_ns": 2927232742,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.027432056511207198
+      },
+      "issues": [],
+      "trace_id": "e87c76e906db4f6b87910e9846333def996ff3636ba123d4507578f4aaf478a0",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00002",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "6be2236bc8517f7d91682de6b9fa87345bbcc2d9dafef483c9621a09ff1b7c9e",
+      "fsir_id": "96f962ec1c6c5badc066cf7854ab02d2238e323c211691097d2431224aba4518",
+      "parent_ids": [
+        "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494"
+      ],
+      "operator": "enable_varlen_thd_packing",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 14096634359727746570,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00002",
+      "genome_id": "6be2236bc8517f7d91682de6b9fa87345bbcc2d9dafef483c9621a09ff1b7c9e",
+      "fsir_id": "96f962ec1c6c5badc066cf7854ab02d2238e323c211691097d2431224aba4518",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.5950519097659333,
+        "step_ns": 2065029924,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.03890744781284826
+      },
+      "issues": [],
+      "trace_id": "efcf4301bb54e34726e97cb819f510aaf23c52ae049eb74777ac2470966fd2d3",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-RL-001",
+      "LL-GPU2ASCEND-006",
+      "LL-GPU2ASCEND-012",
+      "LL-GPU2ASCEND-009",
+      "LL-GPU2ASCEND-011"
+    ],
+    "reward": 0.0888671875
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00003",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "8d224d8fc7503a5eeff7cc8a77d8adb1a87a6a7f5e85d83f243ecca2ebe0ac55",
+      "fsir_id": "1e60ed3e4793d598299de2e321639275406bf2ebedab26d6467ce7940084b0e7",
+      "parent_ids": [
+        "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494"
+      ],
+      "operator": "enable_fused_ascend_kernels",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 16416035437929954151,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00003",
+      "genome_id": "8d224d8fc7503a5eeff7cc8a77d8adb1a87a6a7f5e85d83f243ecca2ebe0ac55",
+      "fsir_id": "1e60ed3e4793d598299de2e321639275406bf2ebedab26d6467ce7940084b0e7",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6206283493134661,
+        "step_ns": 1979928892,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.04057976239684066
+      },
+      "issues": [],
+      "trace_id": "e2d669452f9cb8c2d2490c2e433c1095467501b827660efc91a2e7a1e7d15691",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED",
+      "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER",
+      "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-GPU2ASCEND-009",
+      "LL-GPU2ASCEND-011",
+      "LL-RL-006",
+      "LL-RL-008",
+      "LL-RL-005"
+    ],
+    "reward": 0.01220703125
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00004",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "e07cf068da4ba0c1c3c62724a5b94ef517cb4ad1152b7b9dfd0749e9089f7038",
+      "fsir_id": "b8bfff533842f74dd3400420e500fc00cd79c5e423b9bd9dbc164b6d9e486734",
+      "parent_ids": [
+        "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494"
+      ],
+      "operator": "enable_dist_opt_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 9500795098483529017,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00004",
+      "genome_id": "e07cf068da4ba0c1c3c62724a5b94ef517cb4ad1152b7b9dfd0749e9089f7038",
+      "fsir_id": "b8bfff533842f74dd3400420e500fc00cd79c5e423b9bd9dbc164b6d9e486734",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.43083802879290967,
+        "step_ns": 2852115918,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0017064804306456663
+      },
+      "issues": [],
+      "trace_id": "db66bb44f43dc1ed133a3a0643c89a1413852ff1daeeb7ef8357cd632453a8b1",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-TRAIN-003",
+      "LL-GPU2ASCEND-010",
+      "LL-RL-006",
+      "LL-TRAIN-001",
+      "LL-TRAIN-005"
+    ],
+    "reward": 0.002685546875
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00005",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "88c474dabd1bf00c62d8113c8bd9eb9fbfbd17535228c343602eb4c394f7bf6e",
+      "fsir_id": "d7ba2bc9253126dca7840bd3b168ee7cfe5a6252986505c617e464ed35515736",
+      "parent_ids": [
+        "6a7dce3c65f9ab7ddfdd528ad163a175c93444b411c00321b0e490d7cb319494"
+      ],
+      "operator": "comm_engine_algo",
+      "touched": [
+        "comm"
+      ],
+      "seed": 8021799905290534575,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00005",
+      "genome_id": "88c474dabd1bf00c62d8113c8bd9eb9fbfbd17535228c343602eb4c394f7bf6e",
+      "fsir_id": "d7ba2bc9253126dca7840bd3b168ee7cfe5a6252986505c617e464ed35515736",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "parallel",
+          "rule": "benchmark_scope",
+          "refs": [
+            "T03"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-COMM-EP-HD-DISPATCH"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-TRAIN-003",
+      "LL-TRAIN-008",
+      "LL-TRAIN-001",
+      "LL-GPU2ASCEND-002"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00006",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "87f6ca5baf2014554b8899349317697a80b2b6ec2dae7ee683882888f46a6bc6",
+      "fsir_id": "e9cd42a8e45de048b17bf13d66998e2381669830080eefbb34f93a7e9f858fee",
+      "parent_ids": [
+        "8d224d8fc7503a5eeff7cc8a77d8adb1a87a6a7f5e85d83f243ecca2ebe0ac55"
+      ],
+      "operator": "enable_varlen_thd_packing",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 9488209317341126893,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00006",
+      "genome_id": "87f6ca5baf2014554b8899349317697a80b2b6ec2dae7ee683882888f46a6bc6",
+      "fsir_id": "e9cd42a8e45de048b17bf13d66998e2381669830080eefbb34f93a7e9f858fee",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6573393339256277,
+        "step_ns": 1869354132,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.04298010881118591
+      },
+      "issues": [],
+      "trace_id": "c507e3d04bb55a74610d6702a3a1d1fe8e043dccb99d2108c54d0e7a29373130",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-003",
+      "LL-GPU2ASCEND-006",
+      "LL-TRAIN-290",
+      "LL-RL-001",
+      "LL-GPU2ASCEND-012",
+      "LL-GPU2ASCEND-009",
+      "LL-GPU2ASCEND-011"
+    ],
+    "reward": 0.015625
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00007",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "4e5242798b839a1852d7a6fb76302c6d51880eee0842e7b49d3147da460752d2",
+      "fsir_id": "65bfa7a4678bc0855fe4f84e316ac90237c06c53c3d48a6a23c8aef1e869e117",
+      "parent_ids": [
+        "8d224d8fc7503a5eeff7cc8a77d8adb1a87a6a7f5e85d83f243ecca2ebe0ac55"
+      ],
+      "operator": "enable_dist_opt_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 302751878725934590,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00007",
+      "genome_id": "4e5242798b839a1852d7a6fb76302c6d51880eee0842e7b49d3147da460752d2",
+      "fsir_id": "65bfa7a4678bc0855fe4f84e316ac90237c06c53c3d48a6a23c8aef1e869e117",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6451182614385413,
+        "step_ns": 1904767038,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0025552101138365036
+      },
+      "issues": [],
+      "trace_id": "e31eac17ece187d9e76c68d0f482494da4cedf6d4f96ca554cdd0ca588b784a3",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-TRAIN-290",
+      "LL-TRAIN-003",
+      "LL-GPU2ASCEND-010",
+      "LL-RL-006",
+      "LL-TRAIN-001",
+      "LL-TRAIN-005"
+    ],
+    "reward": 0.00244140625
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00008",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "d4571000a7983a4ad88f566e7384be15f2082026fc8b4e4fac0744be7b6e2fc0",
+      "fsir_id": "ce2bc2545cd94acb0f63b74678afa6d3a31398ad5cf5c9c5ae44a34298535318",
+      "parent_ids": [
+        "e07cf068da4ba0c1c3c62724a5b94ef517cb4ad1152b7b9dfd0749e9089f7038"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm"
+      ],
+      "seed": 13370716307457840665,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00008",
+      "genome_id": "d4571000a7983a4ad88f566e7384be15f2082026fc8b4e4fac0744be7b6e2fc0",
+      "fsir_id": "ce2bc2545cd94acb0f63b74678afa6d3a31398ad5cf5c9c5ae44a34298535318",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "parallel",
+          "rule": "benchmark_scope",
+          "refs": [
+            "T03"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "ATOM-MS-GRAPH-MOE-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-TRAIN-290",
+      "LL-TRAIN-003",
+      "LL-GPU2ASCEND-010",
+      "LL-TRAIN-001",
+      "LL-TRAIN-005",
+      "LL-GPU2ASCEND-012"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "aib-T03-mixed_boundary-42-t00009",
+    "run_id": "aib-T03-mixed_boundary-42",
+    "genome": {
+      "genome_id": "4b382a36b5f51850f1f0754e51b0344bf61c15965c54f14fd95a715260d2f896",
+      "fsir_id": "9c46dc366361e20339fad4913843c1cbe9b523fc0c25e1b6e86350b296f04ea1",
+      "parent_ids": [
+        "8d224d8fc7503a5eeff7cc8a77d8adb1a87a6a7f5e85d83f243ecca2ebe0ac55",
+        "6be2236bc8517f7d91682de6b9fa87345bbcc2d9dafef483c9621a09ff1b7c9e"
+      ],
+      "operator": "regime_subtree_crossover",
+      "touched": [
+        "kir"
+      ],
+      "seed": 785335502991861618,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "aib-T03-mixed_boundary-42",
+      "trial_id": "aib-T03-mixed_boundary-42-t00009",
+      "genome_id": "4b382a36b5f51850f1f0754e51b0344bf61c15965c54f14fd95a715260d2f896",
+      "fsir_id": "9c46dc366361e20339fad4913843c1cbe9b523fc0c25e1b6e86350b296f04ea1",
+      "context_id": "df6f2ac1f8932585f0264c8aef6a0b6c863063dc5deacfd3e65c2c7504b5605b",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.6573393339256277,
+        "step_ns": 1869354132,
+        "peak_hbm_bytes": 62270778248,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.04298010881118591
+      },
+      "issues": [],
+      "trace_id": "c507e3d04bb55a74610d6702a3a1d1fe8e043dccb99d2108c54d0e7a29373130",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "aib-T03-mixed_boundary-42-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-GPU2ASCEND-DSV34-01-DUALPIPEV-CUTINHALF",
+      "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "lesson_ids": [
+      "LL-GPU2ASCEND-006",
+      "LL-RL-006",
+      "LL-GPU2ASCEND-011"
+    ],
+    "reward": 0.0
+  }
+]

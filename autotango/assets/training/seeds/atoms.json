@@ -1,0 +1,435 @@
+{
+  "schema": "autotango.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-MS-GRAPH-MOE-OVERLAP",
+      "layer": "graph",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["comm_exposed", "moe", "alltoall", "ep", "overlap", "incast"],
+      "edits": [
+        {"field": "options.moe_overlap", "before": false, "after": true},
+        {"field": "options.grouped_gemm", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_mc2_exclusivity", "guard_ep_mesh_coverage"],
+      "negatives": ["moe_mc2", "ep_eq_1"],
+      "links": [
+        {"src": "ATOM-MS-GRAPH-MOE-OVERLAP", "dst": "ATOM-KIR-GROUPED-GEMM-TILE", "kind": "requires", "rule": "ms_moe_overlap"},
+        {"src": "ATOM-MS-GRAPH-MOE-OVERLAP", "dst": "ATOM-MS-COMM-MOE-MC2", "kind": "excludes", "rule": "ms_moe_mc2"},
+        {"src": "ATOM-MS-GRAPH-MOE-OVERLAP", "dst": "ATOM-COMM-EP-HD-DISPATCH", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/moe_alltoall_overlap.py", "symbol": "MoEAlltoAllOverLapFeature", "line": 20}
+      ],
+      "kir_ids": ["KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-MOE-MC2",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["moe", "mc2", "alltoall", "small_microbatch", "launch_tax"],
+      "edits": [
+        {"field": "options.moe_mc2", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_mc2_exclusivity"],
+      "negatives": ["moe_overlap", "tp_mc2", "tp_extend_ep"],
+      "links": [
+        {"src": "ATOM-MS-COMM-MOE-MC2", "dst": "ATOM-MS-GRAPH-MOE-OVERLAP", "kind": "excludes", "rule": "ms_moe_mc2"},
+        {"src": "ATOM-MS-COMM-MOE-MC2", "dst": "ATOM-MS-COMM-TP-MC2", "kind": "excludes", "rule": "ms_moe_mc2"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/moe_alltoall_mc2.py", "symbol": "MoEAlltoAllMC2Feature", "line": 19}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-TP-MC2",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["tp", "mc2", "allgather", "reduce_scatter", "sequence_parallel"],
+      "edits": [
+        {"field": "options.tp_mc2", "before": false, "after": true},
+        {"field": "options.sequence_parallel", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_mc2_exclusivity"],
+      "negatives": ["tp_eq_1", "moe_mc2"],
+      "links": [
+        {"src": "ATOM-MS-COMM-TP-MC2", "dst": "ATOM-MS-PAR-TP2-SP", "kind": "requires", "rule": "ms_tp_mc2"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/tensor_parallel/mc2.py", "symbol": "MC2Feature", "line": 20}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-HCCL-ADAPTIVE",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["incast", "hbm_pressure", "hccl_buffer", "large_world", "ep", "alltoall"],
+      "edits": [
+        {"field": "options.hccl_adaptive", "before": false, "after": true}
+      ],
+      "guards": ["guard_hccl_tuner_first_match"],
+      "negatives": [],
+      "links": [
+        {"src": "ATOM-MS-COMM-HCCL-ADAPTIVE", "dst": "ATOM-COMM-EP-HD-DISPATCH", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/hccl_buffer/hccl_buffer_adaptive.py", "symbol": "HcclBufferAdaptiveFeature", "line": 17}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-COMM-EP-HD-DISPATCH",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["incast", "alltoall", "ep", "comm_exposed", "skew", "latency"],
+      "edits": [
+        {"field": "comm.ep.algorithm", "before": "ring", "after": "hd"},
+        {"field": "comm.ep.chunks", "before": 1, "after": 2}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_hccl_tuner_first_match"],
+      "negatives": ["non_power_of_two_ep"],
+      "links": [
+        {"src": "ATOM-COMM-EP-HD-DISPATCH", "dst": "ATOM-COMM-CCU-SCHED-OFFLOAD", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/07_tuner_plugin/plugin.cpp", "symbol": "MyCreate", "line": 1120}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["aiv_contention", "incast", "overlap", "comm_exposed", "vector_stall", "ep"],
+      "edits": [
+        {"field": "comm.ep.engine", "before": "AIV", "after": "CCU_SCHED"}
+      ],
+      "guards": ["guard_vm_checker_vs_self_check"],
+      "negatives": ["missing_netlayer_0"],
+      "links": [
+        {"src": "ATOM-COMM-CCU-SCHED-OFFLOAD", "dst": "ATOM-MS-GRAPH-MOE-OVERLAP", "kind": "binds", "rule": "shares"},
+        {"src": "ATOM-COMM-CCU-SCHED-OFFLOAD", "dst": "ATOM-TT-GRAPH-AUTO-OVERLAP", "kind": "binds", "rule": "shares"}
+      ],
+      "sources": [
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/06_custom_ops_reduce_scatter/ccu/README.md", "symbol": "ccu_sched_offload", "line": 1}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["incast", "hierarchical", "clos", "cross_plane", "allreduce", "reduce_scatter"],
+      "edits": [
+        {"field": "comm.dp.algorithm", "before": "ring", "after": "hierarchical"}
+      ],
+      "guards": ["guard_hccl_tuner_first_match", "guard_vm_checker_vs_self_check"],
+      "negatives": ["single_plane_only"],
+      "links": [
+        {"src": "ATOM-COMM-HCCL-TUNER-BUCKET", "dst": "ATOM-COMM-EP-HD-DISPATCH", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/07_tuner_plugin/plugin.cpp", "symbol": "MyUpdateAlgoCostTable", "line": 41}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-TP-EXTEND-EP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["ep", "tp", "alltoall_seq", "async_permute", "routing_skew"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "alltoall_seq"},
+        {"field": "options.tp_extend_ep", "before": false, "after": true},
+        {"field": "options.async_permute", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_ms_mc2_exclusivity"],
+      "negatives": ["moe_mc2", "dispatcher_alltoall"],
+      "links": [
+        {"src": "ATOM-MS-PAR-TP-EXTEND-EP", "dst": "ATOM-MS-PAR-TP2-SP", "kind": "requires", "rule": "mesh"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/tp_extend_ep.py", "symbol": "MoETpExtendEpFeature", "line": 20}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-TP2-SP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["hbm_pressure", "activation_memory", "tp", "sequence_parallel"],
+      "edits": [
+        {"field": "parallel.tp", "before": 1, "after": 2},
+        {"field": "options.sequence_parallel", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["odd_heads"],
+      "links": [
+        {"src": "ATOM-MS-PAR-TP2-SP", "dst": "ATOM-MS-COMM-TP-MC2", "kind": "binds", "rule": "ms_tp_mc2"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "core/parallel_state.py", "symbol": "initialize_model_parallel_wrapper", "line": 268}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-FSDP2",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["hbm_oom", "optimizer_memory", "fsdp2", "zero_shard"],
+      "edits": [
+        {"field": "parallel.fsdp", "before": "custom", "after": "fsdp2"}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["dualpipev"],
+      "links": [],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/distributed/torch_fully_sharded_data_parallel.py", "symbol": "TorchFullyShardedDataParallelFeature", "line": 29}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-SCHED-DUALPIPEV",
+      "layer": "sched",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["pp_bubble", "pipeline", "dualpipev", "multi_stage"],
+      "edits": [
+        {"field": "parallel.pp", "before": 1, "after": 2},
+        {"field": "sched.schedule", "before": "serial", "after": "dualpipev"},
+        {"field": "options.dw_detach", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_dualpipev_bounds"],
+      "negatives": ["cp_gt_1", "fsdp_custom", "accum_lt_3"],
+      "links": [
+        {"src": "ATOM-MS-SCHED-DUALPIPEV", "dst": "ATOM-MS-SCHED-DW-DETACH", "kind": "requires", "rule": "ms_dualpipev"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/dualpipev_feature.py", "symbol": "DualpipeVFeature", "line": 20}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-SCHED-DW-DETACH",
+      "layer": "sched",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["pp_bubble", "backward_overlap", "dw_detach", "dualpipev"],
+      "edits": [
+        {"field": "options.dw_detach", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_dualpipev_bounds"],
+      "negatives": [],
+      "links": [],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/dualpipev_feature.py", "symbol": "register_args", "line": 35}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["hbm_oom", "hbm_pressure", "activation_memory", "recompute"],
+      "edits": [
+        {"field": "sched.recompute", "before": "none", "after": "selective"}
+      ],
+      "guards": [],
+      "negatives": ["compute_bound_low_hbm"],
+      "links": [
+        {"src": "ATOM-SCHED-SELECTIVE-RECOMPUTE", "dst": "ATOM-KIR-ATTN-ONLINE-SOFTMAX", "kind": "invalidates", "rule": "recompute_closure"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "torchtitan_npu_recipes/tests/graph_trainer/deepseek_v4.py", "symbol": "_configure_flash_8p_a5", "line": 137}
+      ],
+      "kir_ids": ["KIR-GENE-AP01_UB_248KB_OVERFLOW_GUARD"]
+    },
+    {
+      "atom_id": "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["comm_exposed", "ep", "overlap", "graph_trainer", "alltoall", "incast"],
+      "edits": [
+        {"field": "graph.ep_overlap", "before": "off", "after": "fixed"},
+        {"field": "options.enable_passes", "before": false, "after": true},
+        {"field": "graph.passes", "before": [], "after": ["moe_metadata_pass", "ep_schedule_pass"]}
+      ],
+      "guards": ["guard_ep_dual_chunk_pass_order", "guard_ep_mesh_coverage"],
+      "negatives": ["precompiled", "pp_gt_1", "hmc"],
+      "links": [
+        {"src": "ATOM-TT-GRAPH-FIXED-EP-OVERLAP", "dst": "ATOM-COMM-EP-HD-DISPATCH", "kind": "binds", "rule": "domain"},
+        {"src": "ATOM-TT-GRAPH-FIXED-EP-OVERLAP", "dst": "ATOM-TT-KIR-HMC-MEGAMOE", "kind": "excludes", "rule": "tt_hmc"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/torchtitan/experiments/graph_trainer/auto_overlap.py", "symbol": "_construct_npu_auto_overlap_pipeline", "line": 273}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["comm_exposed", "ep", "auto_overlap", "graph_trainer", "inductor", "incast"],
+      "edits": [
+        {"field": "graph.ep_overlap", "before": "off", "after": "auto"},
+        {"field": "options.enable_passes", "before": false, "after": true},
+        {"field": "graph.passes", "before": [], "after": ["moe_metadata_pass", "npu_moe_auto_overlap_pass"]}
+      ],
+      "guards": ["guard_ep_dual_chunk_pass_order", "guard_ep_mesh_coverage"],
+      "negatives": ["precompiled", "pp_gt_1", "hmc"],
+      "links": [
+        {"src": "ATOM-TT-GRAPH-AUTO-OVERLAP", "dst": "ATOM-COMM-CCU-SCHED-OFFLOAD", "kind": "binds", "rule": "shares"},
+        {"src": "ATOM-TT-GRAPH-AUTO-OVERLAP", "dst": "ATOM-TT-KIR-HMC-MEGAMOE", "kind": "excludes", "rule": "tt_hmc"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/torchtitan/experiments/graph_trainer/auto_overlap.py", "symbol": "enable_npu_auto_overlap", "line": 260}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-GRAPH-CP-OVERLAP",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["cp", "long_seq", "cp_overlap", "graph_trainer"],
+      "edits": [
+        {"field": "graph.cp_overlap", "before": false, "after": true},
+        {"field": "options.enable_passes", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_dual_chunk_pass_order"],
+      "negatives": ["precompiled", "cp_eq_1"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/torchtitan/experiments/graph_trainer/auto_overlap.py", "symbol": "_cp_overlap_enabled", "line": 345}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-COMM-DEEPEP",
+      "layer": "comm",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["deepep", "ep", "alltoallv", "incast", "routing_skew", "comm_exposed"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "deepep"},
+        {"field": "options.alloc_on_compute", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["ep_eq_1"],
+      "links": [
+        {"src": "ATOM-TT-COMM-DEEPEP", "dst": "ATOM-TT-GRAPH-AUTO-OVERLAP", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/token_dispatcher.py", "symbol": "AscDeepEPTokenDispatcher", "line": 400}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-COMM-MOONEP",
+      "layer": "comm",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["moonep", "ep", "incast", "bf16", "expert_transform"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "moonep"}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_tt_hmc_megakernel_ownership"],
+      "negatives": ["dispatch_quant", "fp8", "ep_eq_1"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/moonep.py", "symbol": "MoonEPExpertsTransform", "line": 79}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-KIR-HMC-MEGAMOE",
+      "layer": "kir",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["hmc", "megakernel", "mega_moe", "launch_tax", "moe", "bf16_graph"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "hmc"},
+        {"field": "graph.ep_overlap", "before": "auto", "after": "off"}
+      ],
+      "guards": ["guard_tt_hmc_megakernel_ownership", "guard_ep_mesh_coverage"],
+      "negatives": ["tp_gt_1", "cp_gt_1", "pp_gt_1", "ep_eq_1"],
+      "links": [
+        {"src": "ATOM-TT-KIR-HMC-MEGAMOE", "dst": "ATOM-TT-GRAPH-AUTO-OVERLAP", "kind": "excludes", "rule": "tt_hmc"},
+        {"src": "ATOM-TT-KIR-HMC-MEGAMOE", "dst": "ATOM-KIR-GROUPED-GEMM-TILE", "kind": "fuses", "rule": "megakernel"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/hmc_megamoe.py", "symbol": "MegaMoeRoutedExperts", "line": 51}
+      ],
+      "kir_ids": ["KIR-GENE-AP03_DIRTY_OUTPUT_ZERO_INIT_GUARD"]
+    },
+    {
+      "atom_id": "ATOM-TT-PAR-EXPERT-DEDUP",
+      "layer": "parallel",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["hbm_pressure", "expert_replication", "eager", "large_world"],
+      "edits": [
+        {"field": "graph.mode", "before": "graph_trainer", "after": "eager"},
+        {"field": "parallel.mesh", "before": "tt_expert", "after": "explicit"},
+        {"field": "options.disable_expert_replication", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["muon", "dp_replicate_eq_1", "tp_gt_1"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/common/fsdp.py", "symbol": "disable_expert_replication_dims", "line": 51}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "layer": "sched",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["hbm_oom", "optimizer_memory", "adamw", "swap"],
+      "edits": [
+        {"field": "options.virtual_optimizer", "before": false, "after": true}
+      ],
+      "guards": [],
+      "negatives": ["muon"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/optimizer.py", "symbol": "_NovaSwapAdamW", "line": 168}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-KIR-GROUPED-GEMM-TILE",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["moe", "grouped_gemm", "cube", "hbm_bw", "swiglu"],
+      "edits": [
+        {"field": "kir.stage_moe_fwd.atoms", "before": [], "after": ["KIR-GENE-AP03_DIRTY_OUTPUT_ZERO_INIT_GUARD"]}
+      ],
+      "guards": ["guard_virtual_evidence_isolation"],
+      "negatives": [],
+      "links": [
+        {"src": "ATOM-KIR-GROUPED-GEMM-TILE", "dst": "ATOM-MS-GRAPH-MOE-OVERLAP", "kind": "binds", "rule": "ms_moe_overlap"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "config/configs.py", "symbol": "QuantizationExtensionConfig", "line": 97}
+      ],
+      "kir_ids": [
+        "KIR-GENE-AP03_DIRTY_OUTPUT_ZERO_INIT_GUARD",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["attention", "ub_overflow", "fp32_accum", "long_seq"],
+      "edits": [
+        {"field": "kir.stage_attn_fwd.atoms", "before": [], "after": ["KIR-GENE-AP01_UB_248KB_OVERFLOW_GUARD"]}
+      ],
+      "guards": ["guard_virtual_evidence_isolation"],
+      "negatives": [],
+      "links": [],
+      "sources": [
+        {"repo": "autotango", "revision": "3950ad82580d", "path": "kb/kir.py", "symbol": "KIRKnowledgeBase", "line": 391}
+      ],
+      "kir_ids": [
+        "KIR-GENE-AP01_UB_248KB_OVERFLOW_GUARD",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    }
+  ]
+}

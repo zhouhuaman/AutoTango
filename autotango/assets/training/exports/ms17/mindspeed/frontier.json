@@ -1,0 +1,211 @@
+[
+  {
+    "trial_id": "ms17-t00009",
+    "fsir_id": "8f7ebd35119fb7c0dadd510c8f3d111616a9f73a282ff611b4c6611a1940540b",
+    "level": "V1",
+    "generation": 1,
+    "cell": [
+      "0",
+      "3",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.4801019794741752,
+      "step_ns": 60668592,
+      "peak_hbm_bytes": 2892056506,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.007009030306818395
+    }
+  },
+  {
+    "trial_id": "ms17-t00021",
+    "fsir_id": "176a7ed7a6c6d68d68bea2b1a919f5dfe1ab0ce55e286dc675628685936a31a2",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.4799853309170595,
+      "step_ns": 60683336,
+      "peak_hbm_bytes": 2695008100,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.007250293556702288
+    }
+  },
+  {
+    "trial_id": "ms17-t00001",
+    "fsir_id": "9ead0b68b8d4187864765085d15a05273898e6629d902a2c2e59e17fd7ac708e",
+    "level": "V1",
+    "generation": 0,
+    "cell": [
+      "0",
+      "3",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.47995756957135505,
+      "step_ns": 60686846,
+      "peak_hbm_bytes": 2824947642,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.00702755256056642
+    }
+  },
+  {
+    "trial_id": "ms17-t00019",
+    "fsir_id": "9032a3514fa624974e5da4c0ef0486e2e472fd5a191a533cc066d2f684926d25",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.4798535286935255,
+      "step_ns": 60700004,
+      "peak_hbm_bytes": 2627899236,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.007242800181693563
+    }
+  },
+  {
+    "trial_id": "ms17-t00050",
+    "fsir_id": "e4acda69ed3abeeebd5ff98f71bbe605bddbd42efc174cb8296a3d14dab8380a",
+    "level": "V1",
+    "generation": 4,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.457648104832505,
+      "step_ns": 63645213,
+      "peak_hbm_bytes": 2695008100,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.006373927918192371
+    }
+  },
+  {
+    "trial_id": "ms17-t00067",
+    "fsir_id": "7214cfc8ae60d22cd7831c7695b8d4624686e95922801f86c6288cdb1cc3776b",
+    "level": "V1",
+    "generation": 5,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.4575631347548706,
+      "step_ns": 63657032,
+      "peak_hbm_bytes": 2627899236,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.006193125686412775
+    }
+  },
+  {
+    "trial_id": "ms17-t00043",
+    "fsir_id": "b7547896c6f32a88cd2b87a477dce3bd027f377e15ed7e01370eb528241a68b2",
+    "level": "V1",
+    "generation": 3,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.44781690148833114,
+      "step_ns": 65042456,
+      "peak_hbm_bytes": 2607766578,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.006764381713999238
+    }
+  },
+  {
+    "trial_id": "ms17-t00010",
+    "fsir_id": "41df35f26e61c42e02385afeddb0974f840bc8b2768df8c97364107288220bfa",
+    "level": "V1",
+    "generation": 1,
+    "cell": [
+      "0",
+      "3",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.44777552649913543,
+      "step_ns": 65048466,
+      "peak_hbm_bytes": 2625298774,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.006556342158783575
+    }
+  },
+  {
+    "trial_id": "ms17-t00080",
+    "fsir_id": "c5f3b89a27527cc1b738f8f2d4ed9afd92890f6a187e5b15013d85d27ee984f4",
+    "level": "V1",
+    "generation": 5,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.44768496880912645,
+      "step_ns": 65061624,
+      "peak_hbm_bytes": 2428250368,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.00675725524465851
+    }
+  },
+  {
+    "trial_id": "ms17-t00062",
+    "fsir_id": "25839d722a60f4208f2c8bf5178a3b088c87a4de8088531114ffcdc901527b52",
+    "level": "V1",
+    "generation": 4,
+    "cell": [
+      "0",
+      "5",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.42831257695169384,
+      "step_ns": 68004333,
+      "peak_hbm_bytes": 2607766578,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.005965355178176661
+    }
+  },
+  {
+    "trial_id": "ms17-t00034",
+    "fsir_id": "6a381ad9c70dcb02e11a87d69427723dba0b37bf52325f08c423155729e65d81",
+    "level": "V1",
+    "generation": 3,
+    "cell": [
+      "0",
+      "3",
+      "eager",
+      "alltoall"
+    ],
+    "metrics": {
+      "mfu": 0.4282066718174828,
+      "step_ns": 68021152,
+      "peak_hbm_bytes": 2625298774,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.005795785405104577
+    }
+  }
+]

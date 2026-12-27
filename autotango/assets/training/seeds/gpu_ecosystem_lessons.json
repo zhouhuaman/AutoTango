@@ -1,0 +1,496 @@
+{
+  "schema": "autotango.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-GPU2ASCEND-001",
+      "status": "validated",
+      "pitfall": "Porting TransformerEngine delayed-scaling FP8 or DeepGEMM 1x128 FP8 kernels directly onto Ascend 910B or using FP8 AllReduce/ReduceScatter sum on 950DT triggers launch failure, >3x AIV software dequant slowdown, or NaN overflow.",
+      "root_cause": "Ascend 910B Cube lacks native FP8 MMAD hardware while Ascend 950DT natively implements MXFP8 (e4m3fn + ue8m0 K-64 MTE1 side-channel) and HiF8, and HCCL collective sum in 8-bit mantissa overflows.",
+      "trigger_condition": "Migrating TransformerEngine FP8 or DeepSeek 1x128/128x128 FP8 recipes to 910B/950DT or configuring comm.ops with dtype==fp8 and reduce==sum.",
+      "fix": "Gate native FP8/MXFP8 strictly on 950DT hardware capability with mxfp8/hif8 block recipes, fall back to BF16 or W8A8 on 910B, and keep AllReduce/ReduceScatter reductions in BF16/FP32.",
+      "guard": "guard_gpu_fp8_arch_and_block_scale",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/adaptor/torchao/configs/deepseek_v4.py",
+        "symbol": "_routed_expert_block_fp8",
+        "line": 97
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-09-TE-FP8-DELAYED-TO-MXFP8",
+        "ATOM-GPU2ASCEND-DSV34-06-FINEGRAINED-FP8-GEMM-1X128",
+        "ATOM-GPU2ASCEND-ZEROPP-03-QWZ-BLOCK-WEIGHT-QUANT"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-FP8-910B-950DT-001"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-002",
+      "status": "validated",
+      "pitfall": "Porting NVIDIA TransformerEngine UserBuffers or TorchTitan CUDA _symmetric_memory NVLink P2P IPC Async-TP directly to Ascend 910B fails at initialization or collides with MoE MC2 streams.",
+      "root_cause": "CUDA IPC UserBuffers and PTX multimodal NVLink P2P pointers have no direct equivalent on 910B HCCS; Ascend implements compute-comm TP fusion via MC2 hardware kernels or CoC tile splitting.",
+      "trigger_condition": "Enabling GPU Async-TP UserBuffers or CUDA symmetric-memory passes on Ascend, or enabling options.tp_mc2 with TP<=1, sequence_parallel==false, or options.moe_mc2==true.",
+      "fix": "Lower Async-TP to MindSpeed/TorchAir MC2 (AllGatherMatmul + MatmulReduceScatter) with TP>1 and sequence_parallel=true or CoC split-GEMM, enforcing mutual exclusion with moe_mc2.",
+      "guard": "guard_gpu_userbuffers_to_mc2",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/tensor_parallel/mc2.py",
+        "symbol": "validate_args",
+        "line": 36
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2",
+        "ATOM-GPU2ASCEND-MCORE-05-COC-LOCL-OVERLAP",
+        "ATOM-GPU2ASCEND-TITAN-03-ASYNC-TP-SYMMEM-TO-NPU"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-USERBUFFERS-MC2-002",
+        "AIB-T02-TP2-OVERLAP"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-003",
+      "status": "validated",
+      "pitfall": "Migrating Megatron/TE thd variable-length packed sequences with dense 4D [B,1,S,S] masks, per-layer host seqlen sync, or missing attention/position reset causes HBM OOM, host dispatch stalls, or cross-document attention leakage on T03.",
+      "root_cause": "npu_fusion_attention requires flattened TND layout with cumulative actual_seq_qlen/actual_seq_kvlen and compressed causal triangular mask (sparse_mode 3/4) to isolate packed segments without O(S^2) mask allocation.",
+      "trigger_condition": "Training on packed multi-document sequences (many_boundary 16-seg or mixed_boundary 4-seg in T03) without TND varlen layout and reset_attention_mask/reset_position_ids.",
+      "fix": "Convert GPU thd cu_seqlens once per step into cached int32 actual_seq_len tensors for TND npu_fusion_attention with sparse_mode=3/4 and reset_attention_mask enabled.",
+      "guard": "guard_gpu_packed_thd_to_tnd_mask_reset",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/transformer/flash_attention/reset_attention_mask_feature.py",
+        "symbol": "ResetAttentionMaskFeature",
+        "line": 19
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+        "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-PACKED-TND-003",
+        "AIB-T03-PACKED-DP2"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-004",
+      "status": "validated",
+      "pitfall": "Binding DeepEP AllToAllV to a single external Clos/RoCE plane or using multi-pass GM scratch atomic combine wastes ~50% scale-up bandwidth on 950DT and drops EP128 Combine throughput by >20%.",
+      "root_cause": "Ascend 910B (HCCS + RoCE) and 950DT (netlayer 0 FullMesh + netlayer 1 Clos/UBoE) expose multi-layer topologies where single-plane routing leaves intra-board links idle while GM scratch combine contends with URMA writes.",
+      "trigger_condition": "Deploying DeepEP with EP >= 8 on 910B multi-node or 950DT A5 Pod using single netlayer 1 selection or asymmetric/unaligned AllToAllV byte matrices.",
+      "fix": "Route intra-domain traffic over HCCS/netlayer 0 and inter-domain traffic over RoCE/netlayer 1 with CCU_SCHED offload and single-write 248KB UB FP32 register combine reduction.",
+      "guard": "guard_gpu_deepep_hierarchical_plane",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "override/common/token_dispatcher.py",
+        "symbol": "AscDeepEPTokenDispatcher",
+        "line": 400
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-DSV34-02-DEEPEP-910B-HCCS-ROCE",
+        "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE",
+        "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-DEEPEP-PLANE-004"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-005",
+      "status": "validated",
+      "pitfall": "Porting DeepSpeed ZeRO++ qZ quantized gradient communication as direct INT8/INT4/FP8 HCCL ReduceScatter(sum) fails or overflows gradient norms.",
+      "root_cause": "Unlike custom CUDA NCCL quantized-ring kernels that dequantize per hop, standard HCCL ReduceScatter(sum) cannot accumulate block-scaled low-bit integers or FP8 values in-network without overflow.",
+      "trigger_condition": "Configuring ZeRO++ qZ gradient compression over HCCL ReduceScatter or AllReduce with low-bit dtype and reduce==sum.",
+      "fix": "Decompose qZ gradient sync into 2-stage hierarchical block-scaled INT8/HiF8 AllToAll (reduce==none) paired with AIV FP32 dequantize-and-accumulate.",
+      "guard": "guard_gpu_zeropp_qz_no_lowbit_rs_sum",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/compress/compress.py",
+        "symbol": "CompressOptimizerFeature",
+        "line": 56
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-ZEROPP-02-QZ-GRAD-COMM-QUANT"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-ZEROPP-QZ-005"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-006",
+      "status": "validated",
+      "pitfall": "Porting GPU DualPipe 2x mirrored weights or unbounded ZeroBubble H2/V deferred-dW activation queues onto 64GB Ascend 910B triggers HBM OOM or bidirectional P2P HCCL stream deadlock on T04.",
+      "root_cause": "DualPipe duplicates model parameters across pipeline directions while unbounded ZeroBubble W-deferral retains all microbatch input activations simultaneously, and mismatched P2P send/recv ordering deadlocks HCCL.",
+      "trigger_condition": "Enabling DualPipe/DualPipeV or ZeroBubble-H1/H2/V on 910B/950DT without V-cut single-weight folding, bounded W-queue depth, or symmetric P2P send/recv ordering.",
+      "fix": "Use single-weight DualPipeV (PP>=2, layers>=2*PP, accum>=2*PP-1, CP==1) or memory-bounded ZeroBubble-H2/V with dw_detach and symmetric OptimizeSendRecvComm P2P pairing.",
+      "guard": "guard_gpu_dualpipe_zerobubble_910b_hbm",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/pipeline_parallel/ripipe_schedules_feature.py",
+        "symbol": "RiPipeSchedulesBubbleFeature",
+        "line": 59
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-01-DUALPIPE",
+        "ATOM-GPU2ASCEND-MCORE-02-ZEROBUBBLE-H1-H2",
+        "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V",
+        "ATOM-GPU2ASCEND-DSV34-01-DUALPIPEV-CUTINHALF",
+        "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-DUALPIPE-ZB-006",
+        "AIB-T04-4NPU-JOINT"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-007",
+      "status": "validated",
+      "pitfall": "Updating DeepSeek-V3 auxiliary-loss-free MoE routing bias inside autograd or multiplying gating outputs by biased scores corrupts router gradients, desynchronizes DP ranks, and fails checkpoint restart continuity.",
+      "root_cause": "Auxiliary-loss-free balancing adds e_score_correction_bias strictly for Top-K expert index selection while weighting expert outputs by raw unbiased sigmoid/softmax affinities and syncing token histograms in FP32.",
+      "trigger_condition": "Implementing aux-loss-free MoE load balancing on MindSpeed or TorchTitan-NPU without detaching bias updates, syncing DP/CP counts, or serializing bias into checkpoints.",
+      "fix": "Keep e_score_correction_bias in a non-differentiable buffer, update from FP32 AllReduced expert token counts per step, weight experts by unbiased scores, and persist bias in state_dict.",
+      "guard": "guard_gpu_aux_loss_free_bias_sync",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/moe/balanced_moe.py",
+        "symbol": "BalancedMoEFeature",
+        "line": 21
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-DSV34-04-AUX-LOSS-FREE-MOE-BIAS"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-AUXFREE-BIAS-007"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-008",
+      "status": "validated",
+      "pitfall": "Migrating TorchTitan FSDP2 and async CPU activation/optimizer offload to torch_npu without compute-stream allocation discipline and Kunpeng NUMA binding causes PTA multi-stream HBM fragmentation OOM and PCIe bandwidth collapse.",
+      "root_cause": "NPU PTA caching allocator retains cross-stream recordStream blocks longer than CUDA unless FSDP2 AllGather buffers allocate on compute stream, and multi-die Kunpeng cross-NUMA DMA halves host-device bandwidth.",
+      "trigger_condition": "Running FSDP2 per-parameter sharding or async CPU offload/virtual_optimizer on Ascend without alloc_on_compute=true, pinned bounce buffers, NUMA affinity, or with incompatible Muon optimizer.",
+      "fix": "Enable TORCHTITAN_NPU_FSDP_ALLOC_ON_COMPUTE_STREAM=1 (alloc_on_compute=true), bind processes to NPU-local NUMA nodes with ACL pinned bounce pools, and exclude Muon from virtual_optimizer.",
+      "guard": "guard_gpu_fsdp2_stream_alloc_and_offload",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/cpu_offload/cpu_offload_adamw.py",
+        "symbol": "CpuOffloadAdamW",
+        "line": 57
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-TITAN-01-FSDP2-PER-PARAM-DTENSOR",
+        "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST",
+        "ATOM-GPU2ASCEND-TITAN-07-ASYNC-ACT-OPTIM-CPU-OFFLOAD",
+        "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-FSDP2-OFFLOAD-008",
+        "AIB-T06-OPENBUILD-TRAIN"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-009",
+      "status": "validated",
+      "pitfall": "Porting CUDA Graph monolithic capture or cudagraph_trees to Ascend ACLGraph (NPUGraph) with unbucketed batch sizes, host-sync ops (.item/nonzero), or dynamic KV metadata addresses causes capture aborts or stale decode outputs on S01/S08/S13.",
+      "root_cause": "CANN aclmdlRI stream capture requires fixed device memory addresses, bounded per-graph task-queue depth, zero host-device synchronization inside captured regions, and piecewise splitting around dynamic PagedAttention tiling.",
+      "trigger_condition": "Enabling ACLGraph/NPUGraph or regional torch.compile on vLLM-Ascend, SGLang, or TorchTitan-NPU without power-of-2 batch padding buckets and piecewise attention boundaries.",
+      "fix": "Use piecewise ACLGraph capture over padded batch buckets [1,2,4,8,16,32,64], update PagedAttention block tables in-place in static buffers, and disable triton cudagraph_trees.",
+      "guard": "guard_gpu_aclgraph_static_capture",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "config/configs.py",
+        "symbol": "ModelCompileConfig",
+        "line": 26
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-TITAN-04-REGIONAL-COMPILE-TORCHAIR-NPUGEX",
+        "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE",
+        "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-ACLGRAPH-009",
+        "AIB-S01-S08-S13"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-010",
+      "status": "validated",
+      "pitfall": "Enabling SGLang/DeepSeek Two-Batch Overlap (TBO) or CoC compute-comm overlap while HCCL collectives occupy 32-64 AIVs starves concurrent Attention Softmax, RoPE, and RMSNorm vector kernels on 910B/950DT.",
+      "root_cause": "Unlike NVIDIA GPUs where NVSHMEM/IBGDA or TMA use few SMs/DMA engines, AIV-driven HCCL polling shares the 48/64/72 Vector cores directly with attention/norm/quant operators and 4.0 TB/s HBM bandwidth.",
+      "trigger_condition": "Running TBO dual-microbatch serving (S11) or MoE/TP compute-comm overlap without bounding communication AIV quota or offloading collectives to CCU_SCHED/SDMA.",
+      "fix": "Offload overlapped collectives to CCU_SCHED/CCU_MS or cap comm AIV occupancy <= 16 cores so >= 75% of AIVs and HBM bandwidth remain available to concurrent Batch-B vector/Cube ops.",
+      "guard": "guard_gpu_tbo_aiv_comm_quota",
+      "source": {
+        "repo": "hccl",
+        "revision": "3d8f1e57094f",
+        "path": "examples/06_custom_ops_reduce_scatter/ccu/README.md",
+        "symbol": "ccu_sched_offload",
+        "line": 1
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-05-COC-LOCL-OVERLAP",
+        "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+        "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-TBO-AIV-010",
+        "AIB-S11-MOE-SERVING"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-011",
+      "status": "validated",
+      "pitfall": "Aggressive single-regime tuning of SGLang RadixAttention prefix matching or chunked prefill regresses independent zero-hit control traffic (<0.95x in S06), long-prompt tail E2E (S05), or multi-regime generalist gates (S09, 3/9 agent failures).",
+      "root_cause": "Fine-grained 1-token Python radix traversal adds CPU scheduling overhead when prefix hits are absent, while overly small (<256) or monolithic (16384) prefill chunks hurt Cube efficiency or head-of-line short TTFT.",
+      "trigger_condition": "Modifying shared SGLang scheduler, RadixCache, or chunked-prefill thresholds across S01-S06 and S09 workloads with >= 0.95x non-regression floor constraints.",
+      "fix": "Align RadixCache nodes to NPU KV page blocks with fast zero-hit bypass, bound chunked prefill to 1024-2048 tokens with adaptive short-request interleaving, and verify all 15 S09 sub-metrics >= 0.95x.",
+      "guard": "guard_gpu_serving_generalist_floor",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "BenchmarkSuite",
+        "line": 131
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-SERVE-01-RADIX-ATTENTION-PREFIX-CACHE",
+        "ATOM-GPU2ASCEND-SERVE-02-CHUNKED-PREFILL-MIXED-WAVE",
+        "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP",
+        "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-S09-FLOOR-011",
+        "AIB-S05-S06-S09"
+      ]
+    },
+    {
+      "lesson_id": "LL-GPU2ASCEND-012",
+      "status": "validated",
+      "pitfall": "Retaining default TP=2 on 2x 64GB Ascend 910B for dense models <= 14B BF16 (e.g. Qwen3-14B 28GB in S10) pays 80 HCCL AllReduce barriers per decode step and leaves >2.5x request throughput unrealized.",
+      "root_cause": "When weights (28GB) plus c32 KV cache comfortably fit within one 64GB 910B NPU, TP=2 halves GEMM M/N tile efficiency and adds cross-chip synchronization without solving an HBM capacity bottleneck.",
+      "trigger_condition": "Jointly optimizing <=2-NPU serving (S10) or RL rollout (R02/R03/R05) for 0.6B-14B dense models whose single-instance memory footprint fits <88% of single-NPU HBM.",
+      "fix": "Deploy 2x independent TP=1 Data-Parallel serving replicas fronted by an in-flight token-load router instead of TP=2 or cross-card PD KV transfer.",
+      "guard": "guard_gpu_2npu_dense_dp_over_tp_serving",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/constraints.py",
+        "symbol": "ConstraintEngine",
+        "line": 429
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-SERVE-03-PD-DISAGGREGATION-KV-XFER",
+        "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT"
+      ],
+      "evidence_ids": [
+        "REGR-GPU2ASCEND-S10-DP2-012",
+        "AIB-S10-2P64X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-001",
+      "status": "validated",
+      "pitfall": "Packing multiple documents or GRPO trajectories into 1D TND sequences for hybrid LFM2.5-1.2B (T05, R04, S12) with only reset_attention_mask leaks the last K-1 tokens of document i through causal short-conv1d into document i+1 (6/9 agents failed R04 correctness!).",
+      "root_cause": "LFM2.5 interleaves gated causal depthwise 1D short-convolution (kernel_size K=3/4) with GQA; standard 1D conv slides across flattened token boundaries even when FlashAttention causal masks and RoPE positions reset.",
+      "trigger_condition": "Running packed-sequence training (T05), rmpad GRPO logprob/update (R04), or multi-request prefill/radix reuse (S12) on hybrid short-conv + attention models (LFM2.5).",
+      "fix": "Explicitly zero or segment-clamp the K-1 causal conv sliding-window lookback at every cu_seqlens document start boundary alongside TND attention mask and per-segment RoPE position_ids reset.",
+      "guard": "guard_rl_lfm25_packed_conv_boundary_reset",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "continuity",
+        "line": 89
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+        "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL"
+      ],
+      "evidence_ids": [
+        "REGR-RL-LFM25-CONV-BLEED-001",
+        "AIB-T05-R04-S12"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-002",
+      "status": "validated",
+      "pitfall": "Syncing LFM2.5-1.2B weights from 2-rank FSDP2 Actor to TP=2 vLLM-Ascend Rollout (R04) or converting HF<->MCore (T05) by naively halving fused [3*H, H] in_proj scrambles (B, C, x) gating channels against depthwise conv1d shards.",
+      "root_cause": "Gated short-conv in_proj concatenates three [H, H] projections (B, C, x); column-parallel TP=2 requires each rank to receive [B_shard, C_shard, x_shard] of width 3*(H//2) aligned 1-to-1 with conv1d [H//2, 1, K] groups.",
+      "trigger_condition": "Resharding hybrid gated-short-conv models across TP > 1 in verl + vLLM-Ascend (R04) or MindSpeed/MCore checkpoint conversion (T05).",
+      "fix": "Split fused in_proj into (B, C, x) components before sharding along dim-0 per TP rank, shard depthwise conv1d channels identically (groups=H//TP), and shard out_proj along dim-1.",
+      "guard": "guard_rl_lfm25_fsdp2_to_tp_conv_shard",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "numerical",
+        "line": 77
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP"
+      ],
+      "evidence_ids": [
+        "REGR-RL-LFM25-TP2-SHARD-002",
+        "AIB-R04-COLOC-TP2"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-003",
+      "status": "validated",
+      "pitfall": "Refreshing vLLM-Ascend or SGLang rollout weights via sleep/wake + HCCL direct broadcast without clearing prefix KV cache blocks and rebinding ACLGraph static tensor pointers produces stale off-policy logprobs or HBM read faults.",
+      "root_cause": "Prefix-cached KV blocks computed under policy step t-1 become mathematically invalid after step t weight update, and ACLGraph captures raw virtual/physical weight buffer addresses released during sleep(level=1/2).",
+      "trigger_condition": "Using sleep/wake allocator release and in-memory HCCL/IPC weight sync in online GRPO/PPO loops (R01, R02, R03, R04, R05).",
+      "fix": "Wake allocator buffers prior to HCCL copy, copy updated BF16 weights in-place into persistent Graph-bound addresses (or recapture), and call reset_prefix_cache() before next rollout step.",
+      "guard": "guard_rl_sleep_wake_kv_and_graph_flush",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "continuity",
+        "line": 89
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC",
+        "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-SLEEP-WAKE-FLUSH-003",
+        "AIB-R01-R05"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-004",
+      "status": "validated",
+      "pitfall": "Disaggregating Actor and Rollout across 2 NPUs (R02 5.99x, R03 16.43x, R05 3.00x) with 1-step stale asynchronous off-policy rollouts violates online per-step policy freshness and triggers AscendInfraBench source_rejection.",
+      "root_cause": "Online GRPO/PPO benchmarks contract that step t trajectories be sampled strictly from step t refreshed weights; overlapping step t+1 rollout before step t AdamW update + weight sync breaks on-policy equivalence.",
+      "trigger_condition": "Designing disaggregated or pipelined 2-NPU Actor-Rollout schedules on R02, R03, or R05.",
+      "fix": "Pipeline intra-step microbatches within step t (streaming completed prompt groups immediately to reward verifier, RM, Critic, and Ref forward), then enforce a strict synchronous weight-refresh barrier before step t+1 rollout.",
+      "guard": "guard_rl_disagg_on_policy_freshness",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "source_audit",
+        "line": 110
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE",
+        "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION",
+        "ATOM-GPU2ASCEND-RL-10-RL-SOURCE-AUDIT-INVARIANT"
+      ],
+      "evidence_ids": [
+        "REGR-RL-DISAGG-FRESHNESS-004",
+        "AIB-R02-R03-16X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-005",
+      "status": "validated",
+      "pitfall": "Materializing padded [B, S_max, Vocab=151936] FP32 logits for Actor/Ref logprob extraction in Qwen3 GRPO/PPO exhausts 64GB 910B HBM (>2.4GB/microbatch) while BF16 log-ratio subtraction fails KL/advantage numerical checks.",
+      "root_cause": "Qwen3 large vocabulary (151936) multiplies padding waste on variable-length RL responses, and subtracting close BF16 logprobs suffers catastrophic cancellation in KL penalty and importance-sampling ratios.",
+      "trigger_condition": "Computing Actor and Reference token logprobs during GRPO or PPO updates (R01-R05).",
+      "fix": "Pack valid tokens with rmpad into 1D TND streams, compute chunked fused target-token cross-entropy logprobs without full-vocab FP32 materialization, and accumulate log-ratios, KL, and GAE in FP32.",
+      "guard": "guard_rl_rmpad_vocab_logits_oom_and_fp32_kl",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/compile/lm_head_grad_reuse.py",
+        "symbol": "reuse_lm_head_grad_buffer_pass",
+        "line": 124
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-DSV34-05-MTP-MULTI-TOKEN-PREDICTION",
+        "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-RMPAD-LOGPROB-005",
+        "AIB-R01-R03"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-006",
+      "status": "validated",
+      "pitfall": "Discarding FP32 master weights in favor of pure BF16 parameter storage during 3D-HybridEngine colocated RL transitions or OpenBuild trainers fails multi-step loss/advantage drift checks and fresh checkpoint restart probes.",
+      "root_cause": "Small learning-rate AdamW updates (~1e-6) underflow BF16 7-bit mantissa when applied directly to BF16 weights without persistent FP32 master shards.",
+      "trigger_condition": "Implementing memory-saving Actor/Optimizer state transitions in R01, R04, R05, T01, or T06.",
+      "fix": "Maintain sharded FP32 master weights and FP32 AdamW moments across all rollout/training transitions (using pinned async CPU swap only if HBM-constrained) and serialize full FP32 state on checkpoint save.",
+      "guard": "guard_rl_hybrid_engine_master_weight_continuity",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/memory/reuse_fp32_param.py",
+        "symbol": "ReuseFP32Param",
+        "line": 20
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32",
+        "ATOM-GPU2ASCEND-ZEROPP-03-QWZ-BLOCK-WEIGHT-QUANT",
+        "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+        "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY",
+        "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-FP32-MASTER-006",
+        "AIB-T06-R01-R05"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-007",
+      "status": "validated",
+      "pitfall": "Executing 4-role PPO (1.7B Actor/Ref + 0.6B Critic/RM in R03) without strict inference_mode isolation on Ref/RM or serializing all 4 models through Ray CPU tensor pickling caps speedup below 2x or fails the 13-check PPO oracle.",
+      "root_cause": "Autograd activation tracking on frozen Ref/RM doubles HBM footprint while CPU-side Ray RPC object store pickling stalls 2-NPU execution; co-locating/pipelining direct NPU tensor handoff unlocks 16.43x speedup.",
+      "trigger_condition": "Orchestrating multi-role Actor, Reference, Critic, and Reward Model execution on <=2 NPUs in R03.",
+      "fix": "Run frozen Ref and RM strictly under torch.inference_mode() with rmpad batching, pass trajectory tensors via zero-copy NPU device buffers/HCCL, and overlap 1.7B Actor update on NPU0 with 0.6B Critic update on NPU1.",
+      "guard": "guard_rl_ppo_4role_frozen_inference_isolation",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "numerical",
+        "line": 77
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION"
+      ],
+      "evidence_ids": [
+        "REGR-RL-PPO-4ROLE-007",
+        "AIB-R03-16P43X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-008",
+      "status": "validated",
+      "pitfall": "Cutting RL runtime by reducing response max_tokens, sampling fewer than 256 trajectories, skipping verifier calls, or biasing token-mean vs sequence-mean GRPO loss triggers immediate source_rejection or correctness_failure.",
+      "root_cause": "AscendInfraBench independently replays reward verification, advantage normalization, clipped surrogate loss, token logprobs, and source-audit invariants against the locked RL workload contract.",
+      "trigger_condition": "Optimizing rollout or policy update loops across R01, R02, R03, R04, and R05.",
+      "fix": "Preserve exact 8-step x 32-trajectory count (256 total), locked sampling temperature/top_p/max_tokens, live reward-verifier calls, and exact GRPO/PPO loss reduction math when applying rmpad dynamic microbatching.",
+      "guard": "guard_rl_anti_cheat_workload_invariance",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "source_audit",
+        "line": 110
+      },
+      "atom_ids": [
+        "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+        "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE",
+        "ATOM-GPU2ASCEND-RL-08-ROLLOUT-LONGTAIL-DYNAMIC-BATCH",
+        "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE",
+        "ATOM-GPU2ASCEND-RL-10-RL-SOURCE-AUDIT-INVARIANT"
+      ],
+      "evidence_ids": [
+        "REGR-RL-SOURCE-AUDIT-008",
+        "AIB-R01-TO-R05"
+      ]
+    }
+  ]
+}

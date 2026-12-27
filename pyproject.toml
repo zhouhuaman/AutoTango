@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "autotango"
-version = "2.1.0"
+version = "4.2.0"
 description = "面向昇腾 NPU 的语言无关算子自动生成与递归自我进化（RSI）底座（Tango-KIR 全生态知识库 / Tango-EGIR 进化树 / CostModel+msprof 双环 / 自动长短期记忆）"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 dependencies = []
 keywords = ["ascend", "npu", "tilelang", "triton", "bishengir", "mlir", "rsi", "operator-generation"]
+
+[project.optional-dependencies]
+v15 = ["torch==2.5.1"]
 
 [project.scripts]
 autotango = "autotango.cli:main"
@@ -19,4 +22,4 @@ autotango = "autotango.cli:main"
 include = ["autotango*"]
 
 [tool.setuptools.package-data]
-"autotango.assets" = ["*.json", "*.jsonl"]
+"autotango" = ["assets/*.json", "assets/*.jsonl", "assets/training/seeds/*.json", "assets/training/seeds/*.yaml", "studio/web/*", "studio/web/v4/*"]

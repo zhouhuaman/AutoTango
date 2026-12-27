@@ -1,0 +1,389 @@
+{
+  "schema": "autotango.structural_patches.v4_1",
+  "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "profile": "ms_v3_moe",
+  "topology_id": "ascend910b2_1",
+  "active_transforms": [
+    "enable_fused_ascend_kernels"
+  ],
+  "hardware_validation": "required",
+  "host_adapters": {
+    "packed_attention": "autotango.training.structural_hooks.packed_attention",
+    "hybrid_document_reset": "autotango.training.structural_hooks.packed_forward",
+    "rollout_handoff": "autotango.training.structural_hooks.RolloutHandoff.exchange"
+  },
+  "target_benchmarks": [
+    "T01",
+    "T02",
+    "T04"
+  ],
+  "adapter_patch": {
+    "patch_id": "bcadef30eee843c6df099d274ae0ee74fe120463bd2c5d098f081755d9c688c5",
+    "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+    "framework": "mindspeed",
+    "revision": "b2d2e775865c",
+    "status": "ready",
+    "argv": [
+      "--seq-length",
+      "4096",
+      "--micro-batch-size",
+      "1",
+      "--global-batch-size",
+      "4",
+      "--num-layers",
+      "16",
+      "--hidden-size",
+      "2048",
+      "--num-attention-heads",
+      "32",
+      "--tensor-model-parallel-size",
+      "1",
+      "--pipeline-model-parallel-size",
+      "1",
+      "--context-parallel-size",
+      "1",
+      "--optimizer",
+      "adamw",
+      "--bf16",
+      "--hccl-group-buffer-adaptive"
+    ],
+    "env": [
+      {
+        "name": "HCCL_BUFFSIZE",
+        "value": "256"
+      }
+    ],
+    "recipe": [
+      {
+        "field": "graph.passes",
+        "before": [],
+        "after": [
+          "struct.fused_ascend_kernels"
+        ]
+      },
+      {
+        "field": "kir.kir_s0_dense_bwd.asir",
+        "before": null,
+        "after": "asir.v41.dense_bwd.2ae2c21e9a"
+      },
+      {
+        "field": "kir.kir_s0_dense_bwd.atoms",
+        "before": [],
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS"
+        ]
+      },
+      {
+        "field": "kir.kir_s0_dense_bwd.flops",
+        "before": 8388608000000,
+        "after": 19660800000000
+      },
+      {
+        "field": "kir.kir_s0_dense_fwd.asir",
+        "before": null,
+        "after": "asir.egir_9d16665dd893d2"
+      },
+      {
+        "field": "kir.kir_s0_dense_fwd.atoms",
+        "before": [],
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS",
+          "KIR-RSI-WKR-E7FD4EF3"
+        ]
+      },
+      {
+        "field": "kir.kir_s0_dense_fwd.flops",
+        "before": 4194304000000,
+        "after": 9830400000000
+      },
+      {
+        "field": "kir.kir_s0_opt.asir",
+        "before": null,
+        "after": "asir.v41.adamw.2ae2c21e9a"
+      },
+      {
+        "field": "kir.kir_s0_opt.atoms",
+        "before": [],
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS"
+        ]
+      },
+      {
+        "field": "options.hccl_adaptive",
+        "before": false,
+        "after": true
+      },
+      {
+        "field": "sched.accum",
+        "before": 2,
+        "after": 4
+      },
+      {
+        "field": "workload.heads",
+        "before": 16,
+        "after": 32
+      },
+      {
+        "field": "workload.model",
+        "before": "deepseek_moe_r8",
+        "after": "LFM2.5-1.2B-Base"
+      },
+      {
+        "field": "workload.step_tokens",
+        "before": 8192,
+        "after": 16384
+      },
+      {
+        "field": "workload.useful_flops",
+        "before": 25165824000000,
+        "after": 117964800000000
+      }
+    ],
+    "hooks": [
+      "mindspeed.features_manager.hccl_buffer.hccl_buffer_adaptive.HcclBufferAdaptiveFeature"
+    ],
+    "tuner_id": "a92cc47a84be130c76a28b06329f1e834f033f0aafe7111b42c464936a265c2d",
+    "unsupported": [],
+    "restart": true
+  },
+  "readback_exact": true,
+  "mindspeed": {
+    "framework": "mindspeed",
+    "revision": "b2d2e775865c",
+    "role": "native",
+    "cli_args": [
+      "--seq-length",
+      "4096",
+      "--micro-batch-size",
+      "1",
+      "--global-batch-size",
+      "4",
+      "--num-layers",
+      "16",
+      "--hidden-size",
+      "2048",
+      "--num-attention-heads",
+      "32",
+      "--tensor-model-parallel-size",
+      "1",
+      "--pipeline-model-parallel-size",
+      "1",
+      "--context-parallel-size",
+      "1",
+      "--optimizer",
+      "adam",
+      "--bf16",
+      "--hccl-group-buffer-adaptive",
+      "--use-flash-attn",
+      "--sparse-mode",
+      "2",
+      "--use-fused-rmsnorm",
+      "--position-embedding-type",
+      "rope",
+      "--use-fused-rotary-pos-emb",
+      "--use-fused-swiglu"
+    ],
+    "env": {
+      "HCCL_BUFFSIZE": "256",
+      "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json"
+    },
+    "features": [
+      "mindspeed.features_manager.megatron_basic.megatron_basic.MegatronBasicFeature",
+      "mindspeed.features_manager.transformer.flash_attention.fusion_attention_v1_feature.FusionAttentionFeature",
+      "mindspeed.features_manager.fusions.fused_rope.FusedRoPEFeature",
+      "mindspeed.features_manager.fusions.fused_bias_swiglu.FusedSwigluFeature"
+    ],
+    "python_hooks": [
+      {
+        "target": "megatron.core.transformer.dot_product_attention.DotProductAttention.forward",
+        "replacement": "mindspeed.core.transformer.flash_attention.flash_attention.adaptor.dot_product_attention_forward_impl",
+        "transform": "enable_fused_ascend_kernels"
+      },
+      {
+        "target": "megatron.core.models.common.embeddings.rope_utils.apply_rotary_pos_emb",
+        "replacement": "mindspeed.core.fusions.fused_rope.apply_rotary_pos_emb",
+        "transform": "enable_fused_ascend_kernels"
+      },
+      {
+        "target": "megatron.core.fusions.fused_bias_swiglu.SwiGLUFunction",
+        "replacement": "mindspeed.core.fusions.fused_bias_swiglu.SwiGLUFunction",
+        "transform": "enable_fused_ascend_kernels"
+      },
+      {
+        "target": "megatron.core.models.gpt.gpt_layer_specs.LNImpl",
+        "replacement": "mindspeed.core.megatron_basic.megatron_basic.PTNorm",
+        "transform": "enable_fused_ascend_kernels"
+      }
+    ],
+    "sources": [
+      {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/transformer/flash_attention/fusion_attention_v1_feature.py",
+        "symbol": "FusionAttentionFeature",
+        "line": 21
+      },
+      {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/fusions/fused_rope.py",
+        "symbol": "FusedRoPEFeature",
+        "line": 19
+      },
+      {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/fusions/fused_bias_swiglu.py",
+        "symbol": "FusedSwigluFeature",
+        "line": 18
+      },
+      {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/fusions/grouped_matmul.py",
+        "symbol": "GroupedMatmulFeature",
+        "line": 18
+      }
+    ]
+  },
+  "torchtitan_npu": {
+    "framework": "torchtitan_npu",
+    "revision": "c8990d9ad56f",
+    "role": "cross_framework_equivalent",
+    "argv": [
+      "--module",
+      "torchtitan_npu_recipes.tests.graph_trainer.deepseek_v4",
+      "--config",
+      "graph_trainer_deepseek_v4_flash_8p_cpt_4k_a5"
+    ],
+    "env": {
+      "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json",
+      "TORCHTITAN_NPU_FSDP_ALLOC_ON_COMPUTE_STREAM": "1"
+    },
+    "recipe_overrides": {
+      "training": {
+        "num_tokens_per_microbatch_per_dp_rank": 4096,
+        "num_tokens_per_train_step": 16384,
+        "dtype": "bf16",
+        "allow_hf32": true,
+        "varlen_thd_packing": false,
+        "reset_eod_attention_mask": false
+      },
+      "parallelism": {
+        "data_parallel_shard_degree": 1,
+        "data_parallel_replicate_degree": 1,
+        "tensor_parallel_degree": 1,
+        "pipeline_parallel_degree": 1,
+        "context_parallel_degree": 1,
+        "expert_parallel_degree": 1,
+        "fsdp_mode": "none",
+        "async_grad_rs_ag_overlap": false
+      },
+      "compile": {
+        "mode": "graph_trainer",
+        "backend": "npugraph_ex",
+        "enable_passes": true,
+        "pass_pipeline": "mutation-functionalization",
+        "ep_overlap": "off",
+        "cp_overlap": false,
+        "fused_rmsnorm_rope_swiglu_fa": true
+      },
+      "memory_and_optimizer": {
+        "activation_remat": "none",
+        "save_block_ops_level": 0,
+        "virtual_optimizer": false,
+        "alloc_on_compute": true
+      },
+      "rl_disaggregation": {
+        "enabled": false,
+        "actor_rollout_async_pipeline": false,
+        "anticipatory_scheduling": false,
+        "routing_bucket": null
+      }
+    },
+    "overlay_function": "autotango.training.launch.overlay_graph_trainer",
+    "requires_host_recipe": true,
+    "example_recipe_only": true,
+    "python_hooks": [],
+    "sources": [
+      {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "torchtitan_npu/override/common/hmc_megamoe.py",
+        "symbol": "MegaMoeRoutedExperts",
+        "line": 51
+      },
+      {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "torchtitan_npu/config/configs.py",
+        "symbol": "ModelCompileConfig",
+        "line": 26
+      }
+    ]
+  },
+  "hccl_tuner": {
+    "tuner_id": "a92cc47a84be130c76a28b06329f1e834f033f0aafe7111b42c464936a265c2d",
+    "first_hit_verified": true,
+    "required_env": {
+      "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json",
+      "HCCL_ALG_TUNER_PLUGIN": "libhccl_alg_tuner_plugin.so"
+    },
+    "config": {
+      "version": 1,
+      "op_types": {}
+    }
+  },
+  "five_layer_summary": {
+    "sched": {
+      "schedule": "serial",
+      "micro_tokens": 4096,
+      "accum": 4,
+      "recompute": "none",
+      "stages": 1
+    },
+    "parallel": {
+      "world_size": 1,
+      "dp_shard": 1,
+      "dp_replicate": 1,
+      "tp": 1,
+      "pp": 1,
+      "cp": 1,
+      "ep": 1,
+      "fsdp": "none",
+      "groups": 1
+    },
+    "graph": {
+      "mode": "eager",
+      "backend": "none",
+      "ep_overlap": "off",
+      "cp_overlap": false,
+      "passes": [
+        "struct.fused_ascend_kernels"
+      ],
+      "nodes": 3
+    },
+    "comm": {
+      "dispatcher": "none",
+      "ops": 0,
+      "engines": [],
+      "algorithms": []
+    },
+    "kir": {
+      "leaves": 3,
+      "fused_internal_comm": 0,
+      "total_hbm_traffic_bytes": 38164260864
+    }
+  },
+  "invariants": {
+    "step_tokens": 16384,
+    "conserved_batch_tokens": true,
+    "useful_flops": 117964800000000,
+    "cluster_fwd_bwd_flops": 117964800000000,
+    "effective_flops_conserved": true,
+    "document_leaks": null,
+    "required_document_leaks": 0
+  }
+}

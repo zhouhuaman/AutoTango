@@ -1,0 +1,634 @@
+{
+  "schema": "autotango.fsir.v1",
+  "phase": "train",
+  "framework": "torchtitan_npu",
+  "revision": "c8990d9ad56f",
+  "profile": "tt_v4_graph",
+  "topology_id": "a5_16",
+  "workload": {
+    "model": "deepseek_moe_r8",
+    "layers": 8,
+    "hidden": 2048,
+    "heads": 16,
+    "experts": 32,
+    "top_k": 4,
+    "seq_len": 4096,
+    "step_tokens": 131072,
+    "useful_flops": 201326592000000
+  },
+  "sched": {
+    "schedule": "serial",
+    "micro_tokens": 8192,
+    "accum": 1,
+    "recompute": "none",
+    "optimizer": "adamw",
+    "dtype": "bf16",
+    "pipeline_stages": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    ]
+  },
+  "parallel": {
+    "world_size": 16,
+    "dp_shard": 16,
+    "dp_replicate": 1,
+    "tp": 1,
+    "pp": 1,
+    "cp": 1,
+    "ep": 8,
+    "etp": 1,
+    "fsdp": "fsdp2",
+    "mesh": "tt_expert",
+    "rank_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "groups": [
+      {
+        "id": "dp_shard0",
+        "axis": "dp_shard",
+        "ranks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "id": "ep0",
+        "axis": "ep",
+        "ranks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "id": "ep1",
+        "axis": "ep",
+        "ranks": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "id": "expert_dp0",
+        "axis": "expert_dp",
+        "ranks": [
+          0,
+          8
+        ]
+      },
+      {
+        "id": "expert_dp1",
+        "axis": "expert_dp",
+        "ranks": [
+          1,
+          9
+        ]
+      },
+      {
+        "id": "expert_dp2",
+        "axis": "expert_dp",
+        "ranks": [
+          2,
+          10
+        ]
+      },
+      {
+        "id": "expert_dp3",
+        "axis": "expert_dp",
+        "ranks": [
+          3,
+          11
+        ]
+      },
+      {
+        "id": "expert_dp4",
+        "axis": "expert_dp",
+        "ranks": [
+          4,
+          12
+        ]
+      },
+      {
+        "id": "expert_dp5",
+        "axis": "expert_dp",
+        "ranks": [
+          5,
+          13
+        ]
+      },
+      {
+        "id": "expert_dp6",
+        "axis": "expert_dp",
+        "ranks": [
+          6,
+          14
+        ]
+      },
+      {
+        "id": "expert_dp7",
+        "axis": "expert_dp",
+        "ranks": [
+          7,
+          15
+        ]
+      }
+    ]
+  },
+  "graph": {
+    "mode": "graph_trainer",
+    "backend": "inductor",
+    "passes": [],
+    "ep_overlap": "off",
+    "cp_overlap": false,
+    "nodes": [
+      {
+        "id": "n_s0_fsdp_ag_fwd_dp_shard0",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_ag_fwd_dp_shard0",
+        "repeat": "micro",
+        "deps": []
+      },
+      {
+        "id": "s0_attn_fwd",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_attn_fwd",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_fsdp_ag_fwd_dp_shard0"
+        ]
+      },
+      {
+        "id": "n_s0_disp_fwd_ep0",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_disp_fwd_ep0",
+        "repeat": "micro",
+        "deps": [
+          "s0_attn_fwd"
+        ]
+      },
+      {
+        "id": "n_s0_disp_fwd_ep1",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_disp_fwd_ep1",
+        "repeat": "micro",
+        "deps": [
+          "s0_attn_fwd"
+        ]
+      },
+      {
+        "id": "s0_moe_fwd",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_moe_fwd",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_disp_fwd_ep0",
+          "n_s0_disp_fwd_ep1"
+        ]
+      },
+      {
+        "id": "n_s0_comb_fwd_ep0",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_comb_fwd_ep0",
+        "repeat": "micro",
+        "deps": [
+          "s0_moe_fwd"
+        ]
+      },
+      {
+        "id": "n_s0_comb_fwd_ep1",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_comb_fwd_ep1",
+        "repeat": "micro",
+        "deps": [
+          "s0_moe_fwd"
+        ]
+      },
+      {
+        "id": "n_s0_comb_bwd_ep0",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_comb_bwd_ep0",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_comb_fwd_ep0",
+          "n_s0_comb_fwd_ep1"
+        ]
+      },
+      {
+        "id": "n_s0_comb_bwd_ep1",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_comb_bwd_ep1",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_comb_fwd_ep0",
+          "n_s0_comb_fwd_ep1"
+        ]
+      },
+      {
+        "id": "s0_moe_bwd",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_moe_bwd",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_comb_bwd_ep0",
+          "n_s0_comb_bwd_ep1"
+        ]
+      },
+      {
+        "id": "n_s0_disp_bwd_ep0",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_disp_bwd_ep0",
+        "repeat": "micro",
+        "deps": [
+          "s0_moe_bwd"
+        ]
+      },
+      {
+        "id": "n_s0_disp_bwd_ep1",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_disp_bwd_ep1",
+        "repeat": "micro",
+        "deps": [
+          "s0_moe_bwd"
+        ]
+      },
+      {
+        "id": "s0_attn_bwd",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_attn_bwd",
+        "repeat": "micro",
+        "deps": [
+          "n_s0_disp_bwd_ep0",
+          "n_s0_disp_bwd_ep1"
+        ]
+      },
+      {
+        "id": "n_s0_fsdp_rs_dp_shard0",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "comm",
+        "ref": "op_s0_fsdp_rs_dp_shard0",
+        "repeat": "step",
+        "deps": [
+          "s0_attn_bwd"
+        ]
+      },
+      {
+        "id": "s0_opt",
+        "phase": "update",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_opt",
+        "repeat": "step",
+        "deps": [
+          "n_s0_fsdp_rs_dp_shard0"
+        ]
+      }
+    ]
+  },
+  "comm": {
+    "dispatcher": "alltoall",
+    "ops": [
+      {
+        "id": "op_s0_fsdp_ag_fwd_dp_shard0",
+        "group": "dp_shard0",
+        "kind": "allgather",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 16777216,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          1
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_disp_fwd_ep0",
+        "group": "ep0",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_disp_fwd_ep1",
+        "group": "ep1",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_comb_fwd_ep0",
+        "group": "ep0",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_comb_fwd_ep1",
+        "group": "ep1",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_comb_bwd_ep0",
+        "group": "ep0",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_comb_bwd_ep1",
+        "group": "ep1",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_disp_bwd_ep0",
+        "group": "ep0",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_disp_bwd_ep1",
+        "group": "ep1",
+        "kind": "alltoall",
+        "dtype": "bf16",
+        "reduce": "none",
+        "bytes": 8388608,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          0
+        ],
+        "chunks": 1
+      },
+      {
+        "id": "op_s0_fsdp_rs_dp_shard0",
+        "group": "dp_shard0",
+        "kind": "reduce_scatter",
+        "dtype": "bf16",
+        "reduce": "sum",
+        "bytes": 67108864,
+        "matrix": [],
+        "algorithm": "ring",
+        "engine": "AIV",
+        "netlayers": [
+          1
+        ],
+        "chunks": 1
+      }
+    ]
+  },
+  "kir": [
+    {
+      "id": "kir_s0_attn_fwd",
+      "op": "stage_attn_fwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 1887436800000,
+      "hbm_bytes": 536870912,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_moe_fwd",
+      "op": "stage_moe_fwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 2306867200000,
+      "hbm_bytes": 536870912,
+      "workspace_bytes": 33554432,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_moe_bwd",
+      "op": "stage_moe_bwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 4613734400000,
+      "hbm_bytes": 16777216,
+      "workspace_bytes": 33554432,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_attn_bwd",
+      "op": "stage_attn_bwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 3774873600000,
+      "hbm_bytes": 16777216,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_opt",
+      "op": "adamw",
+      "atoms": [],
+      "asir": null,
+      "flops": 629145600000,
+      "hbm_bytes": 16777216,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    }
+  ],
+  "edges": [
+    {
+      "src": "n_s0_fsdp_ag_fwd_dp_shard0",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_disp_fwd_ep0",
+      "dst": "ep0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_disp_fwd_ep1",
+      "dst": "ep1",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_comb_fwd_ep0",
+      "dst": "ep0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_comb_fwd_ep1",
+      "dst": "ep1",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_comb_bwd_ep0",
+      "dst": "ep0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_comb_bwd_ep1",
+      "dst": "ep1",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_disp_bwd_ep0",
+      "dst": "ep0",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_disp_bwd_ep1",
+      "dst": "ep1",
+      "kind": "binds",
+      "rule": "domain"
+    },
+    {
+      "src": "n_s0_fsdp_rs_dp_shard0",
+      "dst": "dp_shard0",
+      "kind": "binds",
+      "rule": "domain"
+    }
+  ],
+  "options": {
+    "enable_passes": true
+  }
+}

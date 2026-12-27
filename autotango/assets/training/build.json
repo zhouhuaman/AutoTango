@@ -1,0 +1,37 @@
+[
+  {
+    "role": "Carbon-A",
+    "model": "gemini-4-carbon-high",
+    "task_id": "stage2-A",
+    "state": "done",
+    "artifact_id": "cc658d2dbb2ce6d9b6d3817295c064f7d0bde33f3f5b188b798d7b086c550bef"
+  },
+  {
+    "role": "Carbon-B",
+    "model": "gemini-4-carbon-high",
+    "task_id": "stage2-B",
+    "state": "done",
+    "artifact_id": "9dcbc47174d11b0d6e34eb610c91004711dc6dfc7f1e90eeedfd69b4c65051dc"
+  },
+  {
+    "role": "Carbon-C",
+    "model": "gemini-4-carbon-high",
+    "task_id": "stage2-C",
+    "state": "failed",
+    "artifact_id": null
+  },
+  {
+    "role": "Astra-VM",
+    "model": "controller",
+    "task_id": "stage2-C-integration",
+    "state": "done",
+    "artifact_id": "152d025052571523317329559967e638dabb11038ccf731fd04ab1e568228170"
+  },
+  {
+    "role": "Carbon-D",
+    "model": "gemini-4-carbon-high",
+    "task_id": "stage2-D",
+    "state": "done",
+    "artifact_id": "fa6f7aee377f21230903c8a8495183405ef207e03daac99f176fe6a1689f6ab6"
+  }
+]

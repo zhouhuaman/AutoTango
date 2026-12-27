@@ -1,0 +1,77 @@
+{
+  "patch_id": "c6fee0b77c663cd7b94f35476e6008395399aa4fd5493cb6eda0110dfa94d297",
+  "fsir_id": "ee26021168e383e6203ed41ec41e571f950da3fd4ad618e34f7951c35e0e1fb7",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "status": "ready",
+  "argv": [
+    "--seq-length",
+    "4096",
+    "--micro-batch-size",
+    "1",
+    "--global-batch-size",
+    "4",
+    "--num-layers",
+    "16",
+    "--hidden-size",
+    "2048",
+    "--num-attention-heads",
+    "32",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adamw",
+    "--bf16"
+  ],
+  "env": [
+    {
+      "name": "HCCL_BUFFSIZE",
+      "value": "128"
+    }
+  ],
+  "recipe": [
+    {
+      "field": "kir.kir_s0_dense_bwd.flops",
+      "before": 8388608000000,
+      "after": 19660800000000
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.flops",
+      "before": 4194304000000,
+      "after": 9830400000000
+    },
+    {
+      "field": "sched.accum",
+      "before": 2,
+      "after": 4
+    },
+    {
+      "field": "workload.heads",
+      "before": 16,
+      "after": 32
+    },
+    {
+      "field": "workload.model",
+      "before": "deepseek_moe_r8",
+      "after": "LFM2.5-1.2B-Base"
+    },
+    {
+      "field": "workload.step_tokens",
+      "before": 8192,
+      "after": 16384
+    },
+    {
+      "field": "workload.useful_flops",
+      "before": 25165824000000,
+      "after": 117964800000000
+    }
+  ],
+  "hooks": [],
+  "tuner_id": "a92cc47a84be130c76a28b06329f1e834f033f0aafe7111b42c464936a265c2d",
+  "unsupported": [],
+  "restart": false
+}

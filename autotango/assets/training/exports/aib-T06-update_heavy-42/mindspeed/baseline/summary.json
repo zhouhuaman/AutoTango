@@ -1,0 +1,12 @@
+{
+  "arm": "baseline",
+  "metrics": {
+    "mfu": 0.46963966478981245,
+    "step_ns": 2616474059,
+    "peak_hbm_bytes": 62207863688,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.03069016248175232
+  },
+  "trial_id": "aib-T06-update_heavy-42-t00001",
+  "level": "V1"
+}

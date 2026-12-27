@@ -1,0 +1,87 @@
+[
+  {
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "evidence_ids": [
+      "tt23-t00005"
+    ],
+    "fix": "Enforce executable guard guard_sched_tt_graph_trainer and restore closure invariants before simulation",
+    "guard": "guard_sched_tt_graph_trainer",
+    "lesson_id": "LL-TRAIN-002",
+    "pitfall": "Rejected sched configuration under rule tt_graph_trainer with code COUNT_MISMATCH",
+    "root_cause": "Constraint tt_graph_trainer failed validation with error code COUNT_MISMATCH on torchtitan_npu",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "c8990d9ad56f",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer sched mutation violating tt_graph_trainer in profile tt_v4_graph"
+  },
+  {
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "evidence_ids": [
+      "tt23-t00005"
+    ],
+    "fix": "Enforce executable guard guard_comm_tt_moonep and restore closure invariants before simulation",
+    "guard": "guard_comm_tt_moonep",
+    "lesson_id": "LL-TRAIN-691",
+    "pitfall": "Rejected comm configuration under rule tt_moonep with code CAPABILITY",
+    "root_cause": "Constraint tt_moonep failed validation with error code CAPABILITY on torchtitan_npu",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "c8990d9ad56f",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating tt_moonep in profile tt_v4_graph"
+  },
+  {
+    "atom_ids": [
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-TT-COMM-DEEPEP"
+    ],
+    "evidence_ids": [
+      "tt23-t00002",
+      "tt23-t00004",
+      "tt23-t00014",
+      "tt23-t00015",
+      "tt23-t00032",
+      "tt23-t00045",
+      "tt23-t00051",
+      "tt23-t00057",
+      "tt23-t00071"
+    ],
+    "fix": "Enforce executable guard guard_comm_tuner_conflict and restore closure invariants before simulation",
+    "guard": "guard_comm_tuner_conflict",
+    "lesson_id": "LL-TRAIN-785",
+    "pitfall": "Rejected comm configuration under rule tuner_conflict with code CAPABILITY",
+    "root_cause": "Constraint tuner_conflict failed validation with error code CAPABILITY on torchtitan_npu",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "c8990d9ad56f",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating tuner_conflict in profile tt_v4_graph"
+  }
+]

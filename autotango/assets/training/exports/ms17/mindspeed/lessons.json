@@ -1,0 +1,90 @@
+[
+  {
+    "atom_ids": [
+      "ATOM-MS-GRAPH-MOE-OVERLAP",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD"
+    ],
+    "evidence_ids": [
+      "ms17-t00007"
+    ],
+    "fix": "Enforce executable guard guard_comm_ms_tp_mc2 and restore closure invariants before simulation",
+    "guard": "guard_comm_ms_tp_mc2",
+    "lesson_id": "LL-TRAIN-005",
+    "pitfall": "Rejected comm configuration under rule ms_tp_mc2 with code CAPABILITY",
+    "root_cause": "Constraint ms_tp_mc2 failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating ms_tp_mc2 in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-MS-GRAPH-MOE-OVERLAP",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD"
+    ],
+    "evidence_ids": [
+      "ms17-t00007"
+    ],
+    "fix": "Enforce executable guard guard_sched_work and restore closure invariants before simulation",
+    "guard": "guard_sched_work",
+    "lesson_id": "LL-TRAIN-233",
+    "pitfall": "Rejected sched configuration under rule work with code COUNT_MISMATCH",
+    "root_cause": "Constraint work failed validation with error code COUNT_MISMATCH on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer sched mutation violating work in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-MS-GRAPH-MOE-OVERLAP",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-MS-COMM-HCCL-ADAPTIVE"
+    ],
+    "evidence_ids": [
+      "ms17-t00002",
+      "ms17-t00008",
+      "ms17-t00011",
+      "ms17-t00012",
+      "ms17-t00014",
+      "ms17-t00029",
+      "ms17-t00030",
+      "ms17-t00046",
+      "ms17-t00052",
+      "ms17-t00064",
+      "ms17-t00065",
+      "ms17-t00069"
+    ],
+    "fix": "Enforce executable guard guard_comm_tuner_conflict and restore closure invariants before simulation",
+    "guard": "guard_comm_tuner_conflict",
+    "lesson_id": "LL-TRAIN-785",
+    "pitfall": "Rejected comm configuration under rule tuner_conflict with code CAPABILITY",
+    "root_cause": "Constraint tuner_conflict failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating tuner_conflict in profile ms_v3_moe"
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "--module",
+    "torchtitan_npu_recipes.tests.graph_trainer.deepseek_v4",
+    "--config",
+    "graph_trainer_deepseek_v4_flash_8p_cpt_4k_a5"
+  ],
+  "env": {
+    "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json"
+  },
+  "world_size": 16,
+  "workload_profile": "tt_v4_graph",
+  "hardware_validation": "required",
+  "assumed_dtype": "bf16",
+  "required_external_env": [
+    "HCCL_ALG_TUNER_PLUGIN"
+  ],
+  "requires_python_overlay": true,
+  "recipe_owns_model_and_precision": true,
+  "parallelism": {
+    "data_parallel_replicate_degree": 1,
+    "data_parallel_shard_degree": 16,
+    "tensor_parallel_degree": 1,
+    "pipeline_parallel_degree": 1,
+    "context_parallel_degree": 1,
+    "expert_parallel_degree": 8
+  },
+  "training": {
+    "num_tokens_per_microbatch_per_dp_rank": 8192,
+    "num_tokens_per_train_step": 131072
+  },
+  "compile": {
+    "enable_passes": true,
+    "ep_overlap": "off",
+    "cp_overlap": false
+  }
+}

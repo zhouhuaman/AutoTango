@@ -1,0 +1,33 @@
+{
+  "profile_id": "ms_v3_moe",
+  "steps": [],
+  "coverage": [],
+  "issues": [
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_tp_fwd_tp0"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    },
+    {
+      "code": "CAPABILITY",
+      "layer": "comm",
+      "rule": "unmatched_vm_template",
+      "refs": [
+        "op_s0_tp_bwd_tp0"
+      ],
+      "ranks": [
+        0,
+        1
+      ],
+      "lesson_id": null
+    }
+  ]
+}

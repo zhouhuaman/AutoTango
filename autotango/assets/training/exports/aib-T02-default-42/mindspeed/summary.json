@@ -1,0 +1,241 @@
+{
+  "run_id": "aib-T02-default-42",
+  "generation": 2,
+  "snapshot_id": "09a36114ee2706889e6952dcb4b9dcbeb6ce447e7579bca839d801c32a8bced8",
+  "state": "ready",
+  "level": "V1",
+  "baseline": {
+    "mfu": 0.4134306295082202,
+    "step_ns": 2972203587,
+    "peak_hbm_bytes": 53681088800,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.002543987239996558
+  },
+  "best": {
+    "mfu": 0.6320757756266115,
+    "step_ns": 1944070707,
+    "peak_hbm_bytes": 49295943968,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.0038893893996624065
+  },
+  "speedup": 1.528855702777687,
+  "selected_trial": "aib-T02-default-42-t00002",
+  "fsir_id": "35cecaacc02a42042a842ee2fb44325ac0408c46c5d488d9fbe376c216e76126",
+  "rejects": 3,
+  "frontier": [
+    {
+      "trial_id": "aib-T02-default-42-t00002",
+      "fsir_id": "35cecaacc02a42042a842ee2fb44325ac0408c46c5d488d9fbe376c216e76126",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.6320757756266115,
+        "step_ns": 1944070707,
+        "peak_hbm_bytes": 49295943968,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0038893893996624065
+      }
+    },
+    {
+      "trial_id": "aib-T02-default-42-t00001",
+      "fsir_id": "11eb01dc55432ad7222533fd8bcf0fc4f5f4f5fb008b79fbc00bfadd365cd67a",
+      "level": "V1",
+      "generation": 0,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.4134306295082202,
+        "step_ns": 2972203587,
+        "peak_hbm_bytes": 53681088800,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.002543987239996558
+      }
+    }
+  ],
+  "memory": {
+    "episodes": 9,
+    "lessons": 33,
+    "virtual_drafts": 4,
+    "maturity": {
+      "L0": 11,
+      "L1": 7,
+      "L2": 0,
+      "L3": 0,
+      "L4": 0
+    },
+    "calibration_id": null,
+    "holdout_mape": null
+  },
+  "credits": [
+    {
+      "layer": "sched",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "parallel_ep_scale",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "sched",
+      "operator": "parallel_mesh_factor",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "parallel",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "parallel",
+      "operator": "parallel_mesh_factor",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.04296875,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "parallel_mesh_factor",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_chunks_plane",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.04296875,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "parallel_mesh_factor",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.04296875,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "parallel_mesh_factor",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "regime_subtree_crossover",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "kir",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    }
+  ]
+}

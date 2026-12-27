@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "--seq-length",
+    "2048",
+    "--micro-batch-size",
+    "1",
+    "--global-batch-size",
+    "16",
+    "--num-layers",
+    "36",
+    "--hidden-size",
+    "2560",
+    "--num-attention-heads",
+    "32",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adam",
+    "--bf16",
+    "--hccl-group-buffer-adaptive",
+    "--use-distributed-optimizer",
+    "--reset-attention-mask",
+    "--use-flash-attn",
+    "--sparse-mode",
+    "2",
+    "--use-fused-rmsnorm",
+    "--position-embedding-type",
+    "rope",
+    "--use-fused-rotary-pos-emb",
+    "--use-fused-swiglu"
+  ],
+  "env": {
+    "HCCL_BUFFSIZE": "256",
+    "HCCL_ALG_CONFIG_FILE": "hccl_tuner_config.json"
+  },
+  "world_size": 2,
+  "workload_profile": "ms_v3_moe",
+  "hardware_validation": "required",
+  "assumed_dtype": "bf16",
+  "required_external_env": [
+    "HCCL_ALG_TUNER_PLUGIN"
+  ],
+  "structural_overlay": "structural_patch.json",
+  "host_model_recipe_required": true,
+  "data_bucket": "T03.mixed_boundary",
+  "document_boundary_mask_required": true
+}

@@ -1,0 +1,153 @@
+[
+  {
+    "applies": [
+      "mindspeed",
+      "ms_v3_moe",
+      "partition.virtual"
+    ],
+    "atom_id": "FSIR-RSI-3a49342cc831",
+    "edits": [
+      {
+        "after": "hd",
+        "before": "ring",
+        "field": "comm.allgather.algorithm"
+      },
+      {
+        "after": "hd",
+        "before": "ring",
+        "field": "comm.reduce_scatter.algorithm"
+      },
+      {
+        "after": true,
+        "before": false,
+        "field": "options.hccl_adaptive"
+      }
+    ],
+    "guards": [
+      "guard_step_tokens_invariant",
+      "rollback_reverse_edits",
+      "guard_power_of_two_group"
+    ],
+    "kir_ids": [],
+    "layer": "comm",
+    "links": [],
+    "negatives": [],
+    "sources": [
+      {
+        "line": 1,
+        "path": "autotango/training/memory.py",
+        "repo": "autotango",
+        "revision": "b2d2e775865c",
+        "symbol": "TrainingKnowledgeConsolidator.consolidate"
+      }
+    ],
+    "triggers": [
+      "layer.comm",
+      "virtual_draft",
+      "comm.allgather.algorithm",
+      "comm.reduce_scatter.algorithm",
+      "options.hccl_adaptive"
+    ]
+  },
+  {
+    "applies": [
+      "mindspeed",
+      "ms_v3_moe",
+      "partition.virtual"
+    ],
+    "atom_id": "FSIR-RSI-4d3e62555e8b",
+    "edits": [
+      {
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS",
+          "ATOM-STRUCT-VARLEN-THD-PACK"
+        ],
+        "before": [],
+        "field": "kir.adamw.atoms"
+      },
+      {
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS",
+          "ATOM-STRUCT-VARLEN-THD-PACK"
+        ],
+        "before": [],
+        "field": "kir.dense_bwd.atoms"
+      },
+      {
+        "after": [
+          "ATOM-STRUCT-FUSED-ASCEND-KERNELS",
+          "ATOM-STRUCT-VARLEN-THD-PACK"
+        ],
+        "before": [],
+        "field": "kir.dense_fwd.atoms"
+      }
+    ],
+    "guards": [
+      "guard_step_tokens_invariant",
+      "rollback_reverse_edits"
+    ],
+    "kir_ids": [
+      "kir_s0_dense_fwd",
+      "kir_s0_dense_bwd",
+      "kir_s0_opt"
+    ],
+    "layer": "kir",
+    "links": [],
+    "negatives": [],
+    "sources": [
+      {
+        "line": 1,
+        "path": "autotango/training/memory.py",
+        "repo": "autotango",
+        "revision": "b2d2e775865c",
+        "symbol": "TrainingKnowledgeConsolidator.consolidate"
+      }
+    ],
+    "triggers": [
+      "layer.kir",
+      "virtual_draft",
+      "kir.adamw.atoms",
+      "kir.dense_bwd.atoms",
+      "kir.dense_fwd.atoms"
+    ]
+  },
+  {
+    "applies": [
+      "mindspeed",
+      "ms_v3_moe",
+      "partition.virtual"
+    ],
+    "atom_id": "FSIR-RSI-9c6219e68489",
+    "edits": [
+      {
+        "after": [
+          "struct.fused_ascend_kernels"
+        ],
+        "before": [],
+        "field": "graph.passes"
+      }
+    ],
+    "guards": [
+      "guard_step_tokens_invariant",
+      "rollback_reverse_edits"
+    ],
+    "kir_ids": [],
+    "layer": "graph",
+    "links": [],
+    "negatives": [],
+    "sources": [
+      {
+        "line": 1,
+        "path": "autotango/training/memory.py",
+        "repo": "autotango",
+        "revision": "b2d2e775865c",
+        "symbol": "TrainingKnowledgeConsolidator.consolidate"
+      }
+    ],
+    "triggers": [
+      "layer.graph",
+      "virtual_draft",
+      "graph.passes"
+    ]
+  }
+]

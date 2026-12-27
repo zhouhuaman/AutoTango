@@ -1,0 +1,93 @@
+# AutoTango V1 prediction. Apply the registered recipe edits before launch.
+framework = "mindspeed"
+revision = "b2d2e775865c"
+argv = ["--seq-length", "4096", "--micro-batch-size", "1", "--global-batch-size", "4", "--num-layers", "16", "--hidden-size", "2048", "--num-attention-heads", "32", "--tensor-model-parallel-size", "1", "--pipeline-model-parallel-size", "1", "--context-parallel-size", "1", "--optimizer", "adam", "--bf16", "--hccl-group-buffer-adaptive", "--use-flash-attn", "--sparse-mode", "2", "--use-fused-rmsnorm", "--position-embedding-type", "rope", "--use-fused-rotary-pos-emb", "--use-fused-swiglu"]
+hooks = ["mindspeed.features_manager.hccl_buffer.hccl_buffer_adaptive.HcclBufferAdaptiveFeature"]
+restart = true
+world_size = 1
+workload_profile = "ms_v3_moe"
+hardware_validation = "required"
+assumed_dtype = "bf16"
+required_external_env = ["HCCL_ALG_TUNER_PLUGIN"]
+structural_overlay = "structural_patch.json"
+host_model_recipe_required = true
+data_bucket = "T05.default"
+
+[env]
+HCCL_BUFFSIZE = "256"
+HCCL_ALG_CONFIG_FILE = "hccl_tuner_config.json"
+
+[[edits]]
+field = "graph.passes"
+before = []
+after = ["struct.fused_ascend_kernels"]
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.asir"
+before_is_null = true
+after = "asir.v41.dense_bwd.2ae2c21e9a"
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.atoms"
+before = []
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS"]
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.flops"
+before = 8388608000000
+after = 19660800000000
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.asir"
+before_is_null = true
+after = "asir.egir_9d16665dd893d2"
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.atoms"
+before = []
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS", "KIR-RSI-WKR-E7FD4EF3"]
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.flops"
+before = 4194304000000
+after = 9830400000000
+
+[[edits]]
+field = "kir.kir_s0_opt.asir"
+before_is_null = true
+after = "asir.v41.adamw.2ae2c21e9a"
+
+[[edits]]
+field = "kir.kir_s0_opt.atoms"
+before = []
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS"]
+
+[[edits]]
+field = "options.hccl_adaptive"
+before = false
+after = true
+
+[[edits]]
+field = "sched.accum"
+before = 2
+after = 4
+
+[[edits]]
+field = "workload.heads"
+before = 16
+after = 32
+
+[[edits]]
+field = "workload.model"
+before = "deepseek_moe_r8"
+after = "LFM2.5-1.2B-Base"
+
+[[edits]]
+field = "workload.step_tokens"
+before = 8192
+after = 16384
+
+[[edits]]
+field = "workload.useful_flops"
+before = 25165824000000
+after = 117964800000000

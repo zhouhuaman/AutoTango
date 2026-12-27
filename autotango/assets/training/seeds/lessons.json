@@ -1,0 +1,192 @@
+{
+  "schema": "autotango.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-TRAIN-001",
+      "status": "validated",
+      "pitfall": "Multiplying EP on top of dense DP world_size double-counts ranks or violates expert divisibility across TP-CP-EP-DP-PP and TorchTitan expert meshes.",
+      "root_cause": "EP and ETP form an alternate expert view over the same physical world_size rather than an extra orthogonal multiplier outside D*TP*PP*CP.",
+      "trigger_condition": "Configuring EP > 1 or tp_extend_ep without verifying (D*CP)%EP==0 on MindSpeed, dp_shard%EP==0 on TorchTitan single-TP/CP, and W==PP*expert_replicate*expert_shard*eff_EP*eff_ETP.",
+      "fix": "Validate dense world_size W==D*TP*PP*CP first, derive effective EP/ETP under tp_extend_ep, and check expert count divisibility plus rank group partition coverage.",
+      "guard": "guard_ep_mesh_coverage",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/parallel_state.py",
+        "symbol": "initialize_model_parallel_wrapper",
+        "line": 268
+      },
+      "atom_ids": [
+        "ATOM-MS-PAR-TP-EXTEND-EP",
+        "ATOM-TT-PAR-EXPERT-DEDUP",
+        "ATOM-COMM-EP-HD-DISPATCH"
+      ],
+      "evidence_ids": [
+        "REGR-EP-DOUBLE-COUNT-001"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-002",
+      "status": "validated",
+      "pitfall": "GraphTrainer EP fixed or auto overlap silently falls back or misorders communication when dual-chunk token parity, WORLD partition order, or metadata-before-schedule pass order fails.",
+      "root_cause": "npu_moe_auto_overlap_pass requires unique moe_metadata_pass preceding a unique EP schedule pass, even local token count for 2-chunk split, non-PP WORLD order, and non-precompiled execution.",
+      "trigger_condition": "Enabling graph.ep_overlap fixed or auto on TorchTitan GraphTrainer with odd local tokens, chunks < 2, precompiled=true, PP > 1, or missing/reversed passes.",
+      "fix": "Enforce chunks >= 2, even local tokens, PP == 1, precompiled == false, enable_passes == true, and unique moe_metadata_pass strictly preceding the schedule pass.",
+      "guard": "guard_ep_dual_chunk_pass_order",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/torchtitan/experiments/graph_trainer/auto_overlap.py",
+        "symbol": "_configure_npu_auto_overlap_passes",
+        "line": 186
+      },
+      "atom_ids": [
+        "ATOM-TT-GRAPH-AUTO-OVERLAP",
+        "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+        "ATOM-TT-GRAPH-CP-OVERLAP"
+      ],
+      "evidence_ids": [
+        "REGR-TT-DUAL-CHUNK-ORDER-002"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-003",
+      "status": "validated",
+      "pitfall": "Custom CCU AllGather or ReduceScatter sample passing its own self_check was misreported as HCCL-VM @checker semantic verification pass.",
+      "root_cause": "HCCL-VM @checker does not recognize unregistered custom CCU operators in 05/06 examples and must record checker=unsupported separately from sample self_check.",
+      "trigger_condition": "Running custom CCU_SCHED or CCU_MS collective kernels under HCCL-VM or exporting CCU engine rules without checking checker support boundaries.",
+      "fix": "Keep VM.checker and VM.self_check strictly separate, mark custom CCU ops checker=unsupported unless covered by registered CheckerV3 scenarios, and require layer 0 reachability.",
+      "guard": "guard_vm_checker_vs_self_check",
+      "source": {
+        "repo": "hccl",
+        "revision": "3d8f1e57094f",
+        "path": "examples/05_custom_ops_allgather/ccu/README.md",
+        "symbol": "ccu_checker_boundary",
+        "line": 1
+      },
+      "atom_ids": [
+        "ATOM-COMM-CCU-SCHED-OFFLOAD",
+        "ATOM-COMM-HCCL-TUNER-BUCKET"
+      ],
+      "evidence_ids": [
+        "REGR-VM-SELF-CHECK-003"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-004",
+      "status": "validated",
+      "pitfall": "Repeated V1 virtual simulation wins promoted training atoms into L3_VALIDATED posterior maturity without independent V2/V3 NPU receipts.",
+      "root_cause": "Directly reusing operator evaluate_atom_maturity default verified_npu=True allowed virtual trials to cross the NPU-only L2/L3 evidence boundary.",
+      "trigger_condition": "Refreshing HGR posteriors or consolidating episodes produced at level V0 or V1 without independent NPU receipt verification.",
+      "fix": "Cap V1 virtual observations at L1_PATTERN in virtual scope, reserve L2_DRAFT+ for verified source seeds or>=3 NPU receipts, and require >=6 V2/V3 receipts across >=2 workloads for L3.",
+      "guard": "guard_virtual_evidence_isolation",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "kb/governance.py",
+        "symbol": "evaluate_atom_maturity",
+        "line": 40
+      },
+      "atom_ids": [
+        "ATOM-KIR-GROUPED-GEMM-TILE",
+        "ATOM-KIR-ATTN-ONLINE-SOFTMAX"
+      ],
+      "evidence_ids": [
+        "REGR-VIRTUAL-POLLUTION-004"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-005",
+      "status": "validated",
+      "pitfall": "Enabling MindSpeed --moe-alltoall-mc2 simultaneously with --moe-alltoall-overlap-comm, --use-ascend-mc2, or --moe-tp-extend-ep fails feature validation or corrupts comm scheduling.",
+      "root_cause": "MC2 fused compute-communication kernels take exclusive ownership of HCCL stream/buffer scheduling and conflict with external alltoall overlap and TP-extended EP folding.",
+      "trigger_condition": "options.moe_mc2 enabled alongside options.moe_overlap, options.tp_mc2, options.tp_extend_ep, TP > 1 under alltoall_seq, or ETP > 1 under alltoall.",
+      "fix": "Enforce mutual exclusion between moe_mc2 and moe_overlap/tp_mc2/tp_extend_ep, and check TP==1 for alltoall_seq or ETP==1 for alltoall.",
+      "guard": "guard_ms_mc2_exclusivity",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/moe/moe_alltoall_mc2.py",
+        "symbol": "validate_args",
+        "line": 34
+      },
+      "atom_ids": [
+        "ATOM-MS-COMM-MOE-MC2",
+        "ATOM-MS-GRAPH-MOE-OVERLAP",
+        "ATOM-MS-COMM-TP-MC2"
+      ],
+      "evidence_ids": [
+        "REGR-MS-MC2-CONFLICT-005"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-006",
+      "status": "validated",
+      "pitfall": "DualPipeV schedule fails at startup when PP==1, layers < 2*PP, accum < 2*PP-1, or when combined with CP > 1, VPP chunks, or custom FSDP.",
+      "root_cause": "Bidirectional V-shaped cut-in-half pipeline schedule requires at least two stages, two layers per stage, 2*PP-1 microbatches to fill warmup/cooldown, and untied boundary schedule.",
+      "trigger_condition": "Setting sched.schedule == dualpipev on MindSpeed without PP >= 2, layers >= 2*PP, accum >= 2*PP-1, CP == 1, empty VPP chunks, and fsdp != custom.",
+      "fix": "Gate dualpipev on PP >= 2, layers >= 2*PP, accum >= 2*PP-1, CP == 1, no VPP chunks, and non-custom FSDP without silently altering model weight tying.",
+      "guard": "guard_ms_dualpipev_bounds",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/pipeline_parallel/dualpipev_feature.py",
+        "symbol": "validate_args",
+        "line": 50
+      },
+      "atom_ids": [
+        "ATOM-MS-SCHED-DUALPIPEV",
+        "ATOM-MS-SCHED-DW-DETACH"
+      ],
+      "evidence_ids": [
+        "REGR-MS-DUALPIPEV-006"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-007",
+      "status": "validated",
+      "pitfall": "HMC MegaMoE left external EP dispatch/combine nodes in GraphIR alongside fused KIR.internal_comm, double-counting collective launches and violating single-holder ownership.",
+      "root_cause": "Megakernel fusion folds dispatch and combine semantics into MegaMoeRoutedExperts while requiring TP=CP=PP=1, BF16 GraphTrainer, and external ep_overlap=off.",
+      "trigger_condition": "Enabling comm.dispatcher == hmc without removing external EP comm nodes, without fuses edges, or with TP/CP/PP > 1 or ep_overlap != off.",
+      "fix": "Fold EP dispatch/combine Op IDs exclusively into fused KIR.internal_comm with fuses edges, remove external EP comm nodes, and require TP=CP=PP=1, BF16, and ep_overlap=off.",
+      "guard": "guard_tt_hmc_megakernel_ownership",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "torchtitan_npu_recipes/tests/graph_trainer/deepseek_v4.py",
+        "symbol": "graph_trainer_deepseek_v4_flash_8p_cpt_4k_a5_hmc_megamoe",
+        "line": 179
+      },
+      "atom_ids": [
+        "ATOM-TT-KIR-HMC-MEGAMOE",
+        "ATOM-TT-COMM-MOONEP"
+      ],
+      "evidence_ids": [
+        "REGR-TT-HMC-OWNERSHIP-007"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-008",
+      "status": "validated",
+      "pitfall": "Overlapping byte/rank predicates in hccl_tuner_config.json caused an earlier broad rule with absent candidate to shadow specific bucket rules or exceed plugin rule caps.",
+      "root_cause": "HCCL tuner plugin evaluates inclusive [min,max] predicates sequentially and stops at the first matching rule even if its target candidate is unavailable, with 2000/op and 5000 total limits.",
+      "trigger_condition": "Emitting tuner rules for incast/alltoall/allreduce message buckets with overlapping [min_bytes,max_bytes] intervals or >2000 rules per op.",
+      "fix": "Partition rank and byte intervals disjointly per op type, cap rules below 2000 per op and 5000 total, and verify hit counts on readback.",
+      "guard": "guard_hccl_tuner_first_match",
+      "source": {
+        "repo": "hccl",
+        "revision": "3d8f1e57094f",
+        "path": "examples/07_tuner_plugin/plugin.cpp",
+        "symbol": "MyUpdateAlgoCostTable",
+        "line": 41
+      },
+      "atom_ids": [
+        "ATOM-COMM-HCCL-TUNER-BUCKET",
+        "ATOM-MS-COMM-HCCL-ADAPTIVE"
+      ],
+      "evidence_ids": [
+        "REGR-HCCL-TUNER-SHADOW-008"
+      ]
+    }
+  ]
+}

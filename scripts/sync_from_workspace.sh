@@ -19,8 +19,8 @@ rsync -a --delete \
   "${WORKSPACE_ROOT}/autotango/" "${RELEASE_ROOT}/autotango/"
 cp "${WORKSPACE_ROOT}/autotango/ARCHITECTURE.md" "${RELEASE_ROOT}/ARCHITECTURE.md"
 
-echo "[2/3] 正在独立仓库环境运行 13 项全链路单测与 Zero-Secret 脱敏审计..."
+echo "[2/3] 正在独立仓库环境运行全量离线单测与安全检查..."
 cd "${RELEASE_ROOT}"
-python3 -m unittest discover -s autotango/tests -v
+python3 -B -m unittest discover -s autotango/tests -t . -v
 
 echo "[3/3] 同步与审计全部通过！可执行 git status / git commit / git push 推送演进资产。"

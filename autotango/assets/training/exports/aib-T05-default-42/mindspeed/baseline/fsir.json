@@ -1,0 +1,149 @@
+{
+  "schema": "autotango.fsir.v1",
+  "phase": "train",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "profile": "ms_v3_moe",
+  "topology_id": "ascend910b2_1",
+  "workload": {
+    "model": "LFM2.5-1.2B-Base",
+    "layers": 16,
+    "hidden": 2048,
+    "heads": 32,
+    "experts": 0,
+    "top_k": 0,
+    "seq_len": 4096,
+    "step_tokens": 16384,
+    "useful_flops": 117964800000000
+  },
+  "sched": {
+    "schedule": "serial",
+    "micro_tokens": 4096,
+    "accum": 4,
+    "recompute": "none",
+    "optimizer": "adamw",
+    "dtype": "bf16",
+    "pipeline_stages": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    ]
+  },
+  "parallel": {
+    "world_size": 1,
+    "dp_shard": 1,
+    "dp_replicate": 1,
+    "tp": 1,
+    "pp": 1,
+    "cp": 1,
+    "ep": 1,
+    "etp": 1,
+    "fsdp": "none",
+    "mesh": "dense",
+    "rank_order": [
+      0
+    ],
+    "groups": [
+      {
+        "id": "dp0",
+        "axis": "dp",
+        "ranks": [
+          0
+        ]
+      }
+    ]
+  },
+  "graph": {
+    "mode": "eager",
+    "backend": "none",
+    "passes": [],
+    "ep_overlap": "off",
+    "cp_overlap": false,
+    "nodes": [
+      {
+        "id": "s0_dense_fwd",
+        "phase": "forward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_dense_fwd",
+        "repeat": "micro",
+        "deps": []
+      },
+      {
+        "id": "s0_dense_bwd",
+        "phase": "backward",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_dense_bwd",
+        "repeat": "micro",
+        "deps": [
+          "s0_dense_fwd"
+        ]
+      },
+      {
+        "id": "s0_opt",
+        "phase": "update",
+        "stage": 0,
+        "stream": "compute",
+        "ref": "kir_s0_opt",
+        "repeat": "step",
+        "deps": [
+          "s0_dense_bwd"
+        ]
+      }
+    ]
+  },
+  "comm": {
+    "dispatcher": "none",
+    "ops": []
+  },
+  "kir": [
+    {
+      "id": "kir_s0_dense_fwd",
+      "op": "dense_fwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 9830400000000,
+      "hbm_bytes": 2147483648,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_dense_bwd",
+      "op": "dense_bwd",
+      "atoms": [],
+      "asir": null,
+      "flops": 19660800000000,
+      "hbm_bytes": 16777216,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    },
+    {
+      "id": "kir_s0_opt",
+      "op": "adamw",
+      "atoms": [],
+      "asir": null,
+      "flops": 16800000000,
+      "hbm_bytes": 36000000000,
+      "workspace_bytes": 16777216,
+      "internal_comm": []
+    }
+  ],
+  "edges": [],
+  "options": {}
+}

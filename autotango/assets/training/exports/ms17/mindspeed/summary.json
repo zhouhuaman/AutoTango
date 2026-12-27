@@ -1,0 +1,562 @@
+{
+  "run_id": "ms17",
+  "generation": 5,
+  "snapshot_id": "86f62a43346b1edbd447507d59114940822c70aa14af15d23616c93b14e08f74",
+  "state": "ready",
+  "level": "V1",
+  "baseline": {
+    "mfu": 0.47995756957135505,
+    "step_ns": 60686846,
+    "peak_hbm_bytes": 2824947642,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.00702755256056642
+  },
+  "best": {
+    "mfu": 0.4801019794741752,
+    "step_ns": 60668592,
+    "peak_hbm_bytes": 2892056506,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.007009030306818395
+  },
+  "speedup": 1.0003008805610654,
+  "selected_trial": "ms17-t00009",
+  "fsir_id": "8f7ebd35119fb7c0dadd510c8f3d111616a9f73a282ff611b4c6611a1940540b",
+  "rejects": 13,
+  "frontier": [
+    {
+      "trial_id": "ms17-t00009",
+      "fsir_id": "8f7ebd35119fb7c0dadd510c8f3d111616a9f73a282ff611b4c6611a1940540b",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "0",
+        "3",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.4801019794741752,
+        "step_ns": 60668592,
+        "peak_hbm_bytes": 2892056506,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.007009030306818395
+      }
+    },
+    {
+      "trial_id": "ms17-t00021",
+      "fsir_id": "176a7ed7a6c6d68d68bea2b1a919f5dfe1ab0ce55e286dc675628685936a31a2",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.4799853309170595,
+        "step_ns": 60683336,
+        "peak_hbm_bytes": 2695008100,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.007250293556702288
+      }
+    },
+    {
+      "trial_id": "ms17-t00001",
+      "fsir_id": "9ead0b68b8d4187864765085d15a05273898e6629d902a2c2e59e17fd7ac708e",
+      "level": "V1",
+      "generation": 0,
+      "cell": [
+        "0",
+        "3",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.47995756957135505,
+        "step_ns": 60686846,
+        "peak_hbm_bytes": 2824947642,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.00702755256056642
+      }
+    },
+    {
+      "trial_id": "ms17-t00019",
+      "fsir_id": "9032a3514fa624974e5da4c0ef0486e2e472fd5a191a533cc066d2f684926d25",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.4798535286935255,
+        "step_ns": 60700004,
+        "peak_hbm_bytes": 2627899236,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.007242800181693563
+      }
+    },
+    {
+      "trial_id": "ms17-t00050",
+      "fsir_id": "e4acda69ed3abeeebd5ff98f71bbe605bddbd42efc174cb8296a3d14dab8380a",
+      "level": "V1",
+      "generation": 4,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.457648104832505,
+        "step_ns": 63645213,
+        "peak_hbm_bytes": 2695008100,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.006373927918192371
+      }
+    },
+    {
+      "trial_id": "ms17-t00067",
+      "fsir_id": "7214cfc8ae60d22cd7831c7695b8d4624686e95922801f86c6288cdb1cc3776b",
+      "level": "V1",
+      "generation": 5,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.4575631347548706,
+        "step_ns": 63657032,
+        "peak_hbm_bytes": 2627899236,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.006193125686412775
+      }
+    },
+    {
+      "trial_id": "ms17-t00043",
+      "fsir_id": "b7547896c6f32a88cd2b87a477dce3bd027f377e15ed7e01370eb528241a68b2",
+      "level": "V1",
+      "generation": 3,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.44781690148833114,
+        "step_ns": 65042456,
+        "peak_hbm_bytes": 2607766578,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.006764381713999238
+      }
+    },
+    {
+      "trial_id": "ms17-t00010",
+      "fsir_id": "41df35f26e61c42e02385afeddb0974f840bc8b2768df8c97364107288220bfa",
+      "level": "V1",
+      "generation": 1,
+      "cell": [
+        "0",
+        "3",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.44777552649913543,
+        "step_ns": 65048466,
+        "peak_hbm_bytes": 2625298774,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.006556342158783575
+      }
+    },
+    {
+      "trial_id": "ms17-t00080",
+      "fsir_id": "c5f3b89a27527cc1b738f8f2d4ed9afd92890f6a187e5b15013d85d27ee984f4",
+      "level": "V1",
+      "generation": 5,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.44768496880912645,
+        "step_ns": 65061624,
+        "peak_hbm_bytes": 2428250368,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.00675725524465851
+      }
+    },
+    {
+      "trial_id": "ms17-t00062",
+      "fsir_id": "25839d722a60f4208f2c8bf5178a3b088c87a4de8088531114ffcdc901527b52",
+      "level": "V1",
+      "generation": 4,
+      "cell": [
+        "0",
+        "5",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.42831257695169384,
+        "step_ns": 68004333,
+        "peak_hbm_bytes": 2607766578,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.005965355178176661
+      }
+    },
+    {
+      "trial_id": "ms17-t00034",
+      "fsir_id": "6a381ad9c70dcb02e11a87d69427723dba0b37bf52325f08c423155729e65d81",
+      "level": "V1",
+      "generation": 3,
+      "cell": [
+        "0",
+        "3",
+        "eager",
+        "alltoall"
+      ],
+      "metrics": {
+        "mfu": 0.4282066718174828,
+        "step_ns": 68021152,
+        "peak_hbm_bytes": 2625298774,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.005795785405104577
+      }
+    }
+  ],
+  "memory": {
+    "episodes": 81,
+    "lessons": 11,
+    "virtual_drafts": 6,
+    "maturity": {
+      "L0": 12,
+      "L1": 13,
+      "L2": 0,
+      "L3": 0,
+      "L4": 0
+    },
+    "calibration_id": null,
+    "holdout_mape": null
+  },
+  "credits": [
+    {
+      "layer": "sched",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 2,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0005696614583333334,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "sched_microbatch",
+      "level": "V1",
+      "trials": 3,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "sched_recompute",
+      "level": "V1",
+      "trials": 6,
+      "wins": 3,
+      "rejects": 0,
+      "reward_sum": 0.0023600260416666665,
+      "method": "equal"
+    },
+    {
+      "layer": "parallel",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "parallel",
+      "operator": "parallel_ep_scale",
+      "level": "V1",
+      "trials": 3,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0029296875,
+      "method": "equal"
+    },
+    {
+      "layer": "parallel",
+      "operator": "parallel_mesh_factor",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "graph_ep_overlap",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "joint_ep_comm_overlap",
+      "level": "V0",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 4,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "parallel_ep_scale",
+      "level": "V1",
+      "trials": 3,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0029296875,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "parallel_mesh_factor",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0005696614583333334,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "sched_recompute",
+      "level": "V1",
+      "trials": 6,
+      "wins": 3,
+      "rejects": 0,
+      "reward_sum": 0.0023600260416666665,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_chunks_plane",
+      "level": "V1",
+      "trials": 5,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_engine_algo",
+      "level": "V0",
+      "trials": 8,
+      "wins": 0,
+      "rejects": 8,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "graph_ep_overlap",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "joint_ep_comm_overlap",
+      "level": "V0",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 4,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "parallel_ep_scale",
+      "level": "V1",
+      "trials": 3,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0029296875,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "parallel_mesh_factor",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "sched_microbatch",
+      "level": "V1",
+      "trials": 3,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "graph_ep_overlap",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "joint_ep_comm_overlap",
+      "level": "V0",
+      "trials": 3,
+      "wins": 0,
+      "rejects": 3,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "kir_guided_mutate",
+      "level": "V1",
+      "trials": 6,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "kir",
+      "operator": "parallel_mesh_factor",
+      "level": "V1",
+      "trials": 4,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "regime_subtree_crossover",
+      "level": "V1",
+      "trials": 2,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "kir",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 7,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.0005696614583333333,
+      "method": "single"
+    },
+    {
+      "layer": "kir",
+      "operator": "sched_microbatch",
+      "level": "V1",
+      "trials": 3,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "sched_recompute",
+      "level": "V1",
+      "trials": 6,
+      "wins": 3,
+      "rejects": 0,
+      "reward_sum": 0.002360026041666666,
+      "method": "equal"
+    }
+  ]
+}

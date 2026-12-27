@@ -1,0 +1,4627 @@
+[
+  {
+    "trial_id": "tt23-t00001",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6",
+      "fsir_id": "5facd3547624fe09d5a976457f1294b1d5413dbca6b06663fefaba23bb66c2e4",
+      "parent_ids": [],
+      "operator": "baseline",
+      "touched": [],
+      "seed": 23,
+      "generation": 0
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00001",
+      "genome_id": "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6",
+      "fsir_id": "5facd3547624fe09d5a976457f1294b1d5413dbca6b06663fefaba23bb66c2e4",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4818396206755524,
+        "step_ns": 60449805,
+        "peak_hbm_bytes": 2892056506,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.016870674768926053
+      },
+      "issues": [],
+      "trace_id": "3a3ad20a4f3edcbdc8b2c5c1d385c3e55f4424209d050758b80a44f4ab5ad7f5",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00002",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "24e582433b3cf964eee7b900f12809f54eb99e6ad939d6758954abce852b96fd",
+      "fsir_id": "5eed6d02e0d981a7729001c072dbecdd3c2119e9194b79c0ca8191ba9a40c684",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 8707783608921055158,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00002",
+      "genome_id": "24e582433b3cf964eee7b900f12809f54eb99e6ad939d6758954abce852b96fd",
+      "fsir_id": "5eed6d02e0d981a7729001c072dbecdd3c2119e9194b79c0ca8191ba9a40c684",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "5eed6d02e0d981a7729001c072dbecdd3c2119e9194b79c0ca8191ba9a40c684"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-KIR-GROUPED-GEMM-TILE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-003",
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-008",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00003",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "a8ac5cf82beb7f9c7c1a23a0db4e1a0e68904bc216ece0c7994d02c15cd31ec3",
+      "fsir_id": "a746adcfbc9047fbaadca5d5288d56e10db36f0c976f3b765f43eacfbf240f26",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 2030586215136620728,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00003",
+      "genome_id": "a8ac5cf82beb7f9c7c1a23a0db4e1a0e68904bc216ece0c7994d02c15cd31ec3",
+      "fsir_id": "a746adcfbc9047fbaadca5d5288d56e10db36f0c976f3b765f43eacfbf240f26",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.476612610268892,
+        "step_ns": 61112758,
+        "peak_hbm_bytes": 2824947642,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.02745259835924931
+      },
+      "issues": [],
+      "trace_id": "1f5031616fff138746c4c2321b0d00706a31c9fdca8e52ba850f6126a0a18bef",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0029296875
+  },
+  {
+    "trial_id": "tt23-t00004",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "6dd39e53eaad5aa44d2a735429559cfc3eae8cec973b98806cbe35ce690a4e4a",
+      "fsir_id": "9b857f5f01483001d662c84a86af12a282295f475dba9882c0f0de5d362b8193",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "comm_engine_algo",
+      "touched": [
+        "comm"
+      ],
+      "seed": 2476223339267486489,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00004",
+      "genome_id": "6dd39e53eaad5aa44d2a735429559cfc3eae8cec973b98806cbe35ce690a4e4a",
+      "fsir_id": "9b857f5f01483001d662c84a86af12a282295f475dba9882c0f0de5d362b8193",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "9b857f5f01483001d662c84a86af12a282295f475dba9882c0f0de5d362b8193"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-TT-COMM-DEEPEP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-003",
+      "LL-TRAIN-001",
+      "LL-TRAIN-008",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00005",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "ad83bb33eed800e1cca9d26e5a02585b8e458053320dd89301f75ed308c06e9c",
+      "fsir_id": "260391435fc0ebc67b6be93b3ab444081dde8d23879fa6085fd61a82b00b9bd1",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "boundary_constraint_probe",
+      "touched": [
+        "sched",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 8103059327976596883,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00005",
+      "genome_id": "ad83bb33eed800e1cca9d26e5a02585b8e458053320dd89301f75ed308c06e9c",
+      "fsir_id": "260391435fc0ebc67b6be93b3ab444081dde8d23879fa6085fd61a82b00b9bd1",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "COUNT_MISMATCH",
+          "layer": "sched",
+          "rule": "tt_graph_trainer",
+          "refs": [
+            "accum"
+          ],
+          "ranks": [],
+          "lesson_id": "LL-TRAIN-002"
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "graph",
+          "rule": "tt_graph_trainer",
+          "refs": [
+            "precompiled_or_passes_disabled"
+          ],
+          "ranks": [],
+          "lesson_id": "LL-TRAIN-002"
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "graph",
+          "rule": "tt_graph_trainer",
+          "refs": [
+            "missing_passes"
+          ],
+          "ranks": [],
+          "lesson_id": "LL-TRAIN-002"
+        },
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tt_moonep",
+          "refs": [
+            "moonep"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-004",
+      "LL-TRAIN-001",
+      "LL-TRAIN-008",
+      "LL-TRAIN-003",
+      "LL-TRAIN-002"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00006",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "fefd2c61f9539516081a96893665ba75716409dd8ccca62b28ecb1ea5933d9e0",
+      "fsir_id": "ca5396e94a80112cae0fd287d232e8d915e42fb7f09f1835623ae57d2ac156c6",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 1974309927105657589,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00006",
+      "genome_id": "fefd2c61f9539516081a96893665ba75716409dd8ccca62b28ecb1ea5933d9e0",
+      "fsir_id": "ca5396e94a80112cae0fd287d232e8d915e42fb7f09f1835623ae57d2ac156c6",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4595341850843208,
+        "step_ns": 63383992,
+        "peak_hbm_bytes": 2805150528,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01581605967639274
+      },
+      "issues": [],
+      "trace_id": "07a08b55a2f26b6b23b8fe15ed1f65835d21c3a2170e77ec3188ee480d533b6c",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002"
+    ],
+    "reward": 0.0009765625
+  },
+  {
+    "trial_id": "tt23-t00007",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520",
+      "fsir_id": "368e63592dffbbd4acc5cfae7e7033ed31bfff5c1b5834ef87ada9badf1a691b",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "parallel_ep_scale",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm"
+      ],
+      "seed": 13023847955911452981,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00007",
+      "genome_id": "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520",
+      "fsir_id": "368e63592dffbbd4acc5cfae7e7033ed31bfff5c1b5834ef87ada9badf1a691b",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48175511202894955,
+        "step_ns": 60460409,
+        "peak_hbm_bytes": 3154787720,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.017043103363723524
+      },
+      "issues": [],
+      "trace_id": "ef219a07f17155455223920cb9c2db0993c86964482d27d847a5228db93e196a",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-PAR-EXPERT-DEDUP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00008",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "f70095fb788f6ea0868fd4b1f1da9cf9f28bfe3ddc7dfd555de5433533606845",
+      "fsir_id": "01b051596a202703f076ee14f1bd4fa143b03893dfc343f00f1c5245819f95e2",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 16714608264572966103,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00008",
+      "genome_id": "f70095fb788f6ea0868fd4b1f1da9cf9f28bfe3ddc7dfd555de5433533606845",
+      "fsir_id": "01b051596a202703f076ee14f1bd4fa143b03893dfc343f00f1c5245819f95e2",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48172953575787636,
+        "step_ns": 60463619,
+        "peak_hbm_bytes": 2892056506,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01709528832536471
+      },
+      "issues": [],
+      "trace_id": "67a5237f5a6f26a8f6c0445c09f77de55e0d8a307a6d4464a5f945f3cb89fafb",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-TT-COMM-DEEPEP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-008",
+      "LL-TRAIN-003",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00009",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15",
+      "fsir_id": "92af88503e6ab19725ffd21390c9f280581700fc628ac4fea55ed04e3ee80472",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "parallel_mesh_factor",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 17836354852242236571,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00009",
+      "genome_id": "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15",
+      "fsir_id": "92af88503e6ab19725ffd21390c9f280581700fc628ac4fea55ed04e3ee80472",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48307177332706186,
+        "step_ns": 60295618,
+        "peak_hbm_bytes": 2798942956,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.014356632019262162
+      },
+      "issues": [],
+      "trace_id": "d3c637e274a8fc7a25b01bd05163b07cac35611d9e3b4d2acefd361d7064b6df",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-PAR-EXPERT-DEDUP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001"
+    ],
+    "reward": 0.001708984375
+  },
+  {
+    "trial_id": "tt23-t00010",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce",
+      "fsir_id": "47eeeffe0457673b264f2a8464de074213b8ed54a41775e0a8764165857858d5",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 15524468560446354740,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00010",
+      "genome_id": "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce",
+      "fsir_id": "47eeeffe0457673b264f2a8464de074213b8ed54a41775e0a8764165857858d5",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.40042535784862066,
+        "step_ns": 72740426,
+        "peak_hbm_bytes": 2388740026,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01402011310739368
+      },
+      "issues": [],
+      "trace_id": "86ab2fd1e625c73d7d0bc36ae68ad5c0ca42f53762adc4043b5669af30993da0",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.008056640625
+  },
+  {
+    "trial_id": "tt23-t00011",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "fa1b757cc7a91ba706cb215f5e8ba0f741b527ec514d65b1ec86d066885a35b3",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 5447255452368877763,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00011",
+      "genome_id": "fa1b757cc7a91ba706cb215f5e8ba0f741b527ec514d65b1ec86d066885a35b3",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00012",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "95f199d91026218e4b1b4a4972943c6ee4e71034acbe1b6fb8ccbfae65659801",
+      "fsir_id": "ae75b86e16dddadbeef85373651495bda173a68141b213dd7e29dfeaa6e6e379",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 1990708847563413153,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00012",
+      "genome_id": "95f199d91026218e4b1b4a4972943c6ee4e71034acbe1b6fb8ccbfae65659801",
+      "fsir_id": "ae75b86e16dddadbeef85373651495bda173a68141b213dd7e29dfeaa6e6e379",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00013",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "9563470bdb0aaca2943643037c851fa21c2feec7571fb3284e6314010f234653",
+      "fsir_id": "d0a73bde38516d59538e361dc22c336fc9d67a0694988e5f8f36683262c5cbc4",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 2712525083620000356,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00013",
+      "genome_id": "9563470bdb0aaca2943643037c851fa21c2feec7571fb3284e6314010f234653",
+      "fsir_id": "d0a73bde38516d59538e361dc22c336fc9d67a0694988e5f8f36683262c5cbc4",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4817361885140967,
+        "step_ns": 60462784,
+        "peak_hbm_bytes": 2892056506,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.017081714265753955
+      },
+      "issues": [],
+      "trace_id": "2a252d3cc6c5f59f358f68318963e93945ced007d119bb23d994fc21a7a39095",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00014",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "9b330bfefac8c63e94493f7379957efb90a8bc853de338c177cef3b781067bcc",
+      "fsir_id": "d85fd5dcd70ad482f9f0f51b4760b6aff7d1b112d8ce441302ae0681ac1f3fbc",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "comm_engine_algo",
+      "touched": [
+        "comm"
+      ],
+      "seed": 3754080670948079827,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00014",
+      "genome_id": "9b330bfefac8c63e94493f7379957efb90a8bc853de338c177cef3b781067bcc",
+      "fsir_id": "d85fd5dcd70ad482f9f0f51b4760b6aff7d1b112d8ce441302ae0681ac1f3fbc",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "d85fd5dcd70ad482f9f0f51b4760b6aff7d1b112d8ce441302ae0681ac1f3fbc"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00015",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "e40192fcc2d44b7fea0f3df2a6de937d957dfe9e154420ed297f75ffaecc31b3",
+      "fsir_id": "25631c275bcae2b323e7cef0af8eb1931c2ed87bee4a953a0a7cf07651433996",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 2802173891557324842,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00015",
+      "genome_id": "e40192fcc2d44b7fea0f3df2a6de937d957dfe9e154420ed297f75ffaecc31b3",
+      "fsir_id": "25631c275bcae2b323e7cef0af8eb1931c2ed87bee4a953a0a7cf07651433996",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "25631c275bcae2b323e7cef0af8eb1931c2ed87bee4a953a0a7cf07651433996"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-PAR-EXPERT-DEDUP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00016",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "d85cb9a62f8d770446643805c79330163d8c7ee6976cadc0e2da51f22f255182",
+      "fsir_id": "d8fa48783048b467e21e4b2f58f45d4dd50d16b8fb6c2ba1331e85019319a34b",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 5302887805770273655,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00016",
+      "genome_id": "d85cb9a62f8d770446643805c79330163d8c7ee6976cadc0e2da51f22f255182",
+      "fsir_id": "d8fa48783048b467e21e4b2f58f45d4dd50d16b8fb6c2ba1331e85019319a34b",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-PAR-EXPERT-DEDUP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00017",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223",
+      "fsir_id": "ef82de784d825672328bdf35cc046782d1d4a919319f7aaf81085f4ce2351fe3",
+      "parent_ids": [
+        "4d9a27a5173795f1fd2d37568faf1d8ebc59d8901fa369afcfc6f6125b786cc6"
+      ],
+      "operator": "parallel_ep_scale",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 15888025773951689553,
+      "generation": 1
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00017",
+      "genome_id": "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223",
+      "fsir_id": "ef82de784d825672328bdf35cc046782d1d4a919319f7aaf81085f4ce2351fe3",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48174544690698357,
+        "step_ns": 60461622,
+        "peak_hbm_bytes": 2678901974,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01706282375289237
+      },
+      "issues": [],
+      "trace_id": "5c06e05ddfa853242a86872e317c142d3245ef966a4a10811102424f8067e871",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-PAR-EXPERT-DEDUP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001"
+    ],
+    "reward": 0.000732421875
+  },
+  {
+    "trial_id": "tt23-t00018",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd",
+      "fsir_id": "23e4a8fb371ec998cf5c8bfe5b30ce11589f1ce09df231064f896640951ae388",
+      "parent_ids": [
+        "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 11335260564743226141,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00018",
+      "genome_id": "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd",
+      "fsir_id": "23e4a8fb371ec998cf5c8bfe5b30ce11589f1ce09df231064f896640951ae388",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4766451261231234,
+        "step_ns": 61108589,
+        "peak_hbm_bytes": 2611793110,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.027386248437187774
+      },
+      "issues": [],
+      "trace_id": "854a8934276431954956704bbf13a5ba78c0658058fd8662f877ee47cdd7d583",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.000732421875
+  },
+  {
+    "trial_id": "tt23-t00019",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb",
+      "fsir_id": "07501fb663865bfbc213c7404f97ea223b37de31f4f46b1da9c5f673ac330c9a",
+      "parent_ids": [
+        "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 8663087445836212054,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00019",
+      "genome_id": "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb",
+      "fsir_id": "07501fb663865bfbc213c7404f97ea223b37de31f4f46b1da9c5f673ac330c9a",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48174544690698357,
+        "step_ns": 60461622,
+        "peak_hbm_bytes": 2678901974,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01706282375289237
+      },
+      "issues": [],
+      "trace_id": "5c06e05ddfa853242a86872e317c142d3245ef966a4a10811102424f8067e871",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00020",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "82c370b2595f6d126dfa970f46926432111f934142e96cf2212f7876d0c33c19",
+      "fsir_id": "6cf5ea00cd518a25c87a74c4cb09a440744de6513de20f25c729505ce6ef2b79",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 8163390178048583087,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00020",
+      "genome_id": "82c370b2595f6d126dfa970f46926432111f934142e96cf2212f7876d0c33c19",
+      "fsir_id": "6cf5ea00cd518a25c87a74c4cb09a440744de6513de20f25c729505ce6ef2b79",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00021",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "5c870e34b941d3e3c4fea654892292802a4a54ea9cc3a47761775aff94a0a547",
+      "fsir_id": "61471b913d21b6558050caf359c2f2d2ef8ce8a992357e456dbabf70a8475aff",
+      "parent_ids": [
+        "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 14159926005496632880,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00021",
+      "genome_id": "5c870e34b941d3e3c4fea654892292802a4a54ea9cc3a47761775aff94a0a547",
+      "fsir_id": "61471b913d21b6558050caf359c2f2d2ef8ce8a992357e456dbabf70a8475aff",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00022",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "d956301144154dfae181b3d82b52a64b42cae6cde07af00c6d40efe9218dca90",
+      "fsir_id": "1794702f7414ddd763a2289ebd1959a3384767343c9f5d8b3f044cadecdbf255",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 14287867771639437139,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00022",
+      "genome_id": "d956301144154dfae181b3d82b52a64b42cae6cde07af00c6d40efe9218dca90",
+      "fsir_id": "1794702f7414ddd763a2289ebd1959a3384767343c9f5d8b3f044cadecdbf255",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00023",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "1f0c91f4f0d1284742011c615e6a99f74f7641e58d7770df0c11c11fc8ebfdd5",
+      "fsir_id": "13d93bff14a6c471dad82c76c792e7a0bce095ce8ac858585b6f7c9242aecec7",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 11706618070532600734,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00023",
+      "genome_id": "1f0c91f4f0d1284742011c615e6a99f74f7641e58d7770df0c11c11fc8ebfdd5",
+      "fsir_id": "13d93bff14a6c471dad82c76c792e7a0bce095ce8ac858585b6f7c9242aecec7",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00024",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "3eb0519901a156fa2bb26ede6cf706d55993bfe2684710ff1e9e75ed1c0ed12b",
+      "fsir_id": "d3ef4aff278ad5e2dc55d48b67b2ea620eddb87e7c7dd7556f4448806c8c218a",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 9918602360131287196,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00024",
+      "genome_id": "3eb0519901a156fa2bb26ede6cf706d55993bfe2684710ff1e9e75ed1c0ed12b",
+      "fsir_id": "d3ef4aff278ad5e2dc55d48b67b2ea620eddb87e7c7dd7556f4448806c8c218a",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00025",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "aabf95a66ab231a6b68ee974890133de1499fbdea6a522a9572625c55f7f7616",
+      "fsir_id": "4464d13da0220466a40814e706a0f3224ed9503996d7d3df226e86a783067431",
+      "parent_ids": [
+        "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 2971867533727769657,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00025",
+      "genome_id": "aabf95a66ab231a6b68ee974890133de1499fbdea6a522a9572625c55f7f7616",
+      "fsir_id": "4464d13da0220466a40814e706a0f3224ed9503996d7d3df226e86a783067431",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48174544690698357,
+        "step_ns": 60461622,
+        "peak_hbm_bytes": 2678901974,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01706282375289237
+      },
+      "issues": [],
+      "trace_id": "5c06e05ddfa853242a86872e317c142d3245ef966a4a10811102424f8067e871",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00026",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "e48b0319c7dae93171d8ac45d6507d207d1de795106e337ca6b5a9bf3a44a557",
+      "fsir_id": "5f501846068ed6c8136420d466bdb0755777c590dcefd64b5967a15da3b294c4",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 7388261285638252042,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00026",
+      "genome_id": "e48b0319c7dae93171d8ac45d6507d207d1de795106e337ca6b5a9bf3a44a557",
+      "fsir_id": "5f501846068ed6c8136420d466bdb0755777c590dcefd64b5967a15da3b294c4",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.40042535784862066,
+        "step_ns": 72740426,
+        "peak_hbm_bytes": 2388740026,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01402011310739368
+      },
+      "issues": [],
+      "trace_id": "86ab2fd1e625c73d7d0bc36ae68ad5c0ca42f53762adc4043b5669af30993da0",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00027",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "5209ec18dac4e7c5c9056bd2d85ef3cfd834202ab33e310569628b2deaaa74b6",
+      "fsir_id": "5e0b623fb371037bf1083f5225199d7820f5d0f4270ef87169b10e0d1d59bdda",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 8005398159438927024,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00027",
+      "genome_id": "5209ec18dac4e7c5c9056bd2d85ef3cfd834202ab33e310569628b2deaaa74b6",
+      "fsir_id": "5e0b623fb371037bf1083f5225199d7820f5d0f4270ef87169b10e0d1d59bdda",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00028",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "a1ed23030388eca7e07dddac76a6b557163ad58e905a4d52d5a33e86c58022d5",
+      "fsir_id": "ea63831d67ea45b34d2152b120db12466d6d0650ef40ccc68689423362345072",
+      "parent_ids": [
+        "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 16329313552928972216,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00028",
+      "genome_id": "a1ed23030388eca7e07dddac76a6b557163ad58e905a4d52d5a33e86c58022d5",
+      "fsir_id": "ea63831d67ea45b34d2152b120db12466d6d0650ef40ccc68689423362345072",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.46065476733814237,
+        "step_ns": 63229805,
+        "peak_hbm_bytes": 2705829408,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01341610969700128
+      },
+      "issues": [],
+      "trace_id": "b75e8b7cb14fade7a5f4d1128bc8edb9c4c3b916807212c4521c4cf678dd6b28",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00029",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "0b96ce763cc4d68ca2ae1ccb547dfe5b6cc98aab3af927c9d70ab864f609ea4b",
+      "fsir_id": "96ae2b645892be54200d77d17efe80f601602b32d9dd22c682d1ba32ffd715e9",
+      "parent_ids": [
+        "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 14848028060230837134,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00029",
+      "genome_id": "0b96ce763cc4d68ca2ae1ccb547dfe5b6cc98aab3af927c9d70ab864f609ea4b",
+      "fsir_id": "96ae2b645892be54200d77d17efe80f601602b32d9dd22c682d1ba32ffd715e9",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48174544690698357,
+        "step_ns": 60461622,
+        "peak_hbm_bytes": 2678901974,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01706282375289237
+      },
+      "issues": [],
+      "trace_id": "5c06e05ddfa853242a86872e317c142d3245ef966a4a10811102424f8067e871",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00030",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "9c7d6afbe8926c5221ffd701540e575f4987b6ae366268ed2744c37d9c563158",
+      "fsir_id": "bce1d2b10f9a35dcbc18a7118267b81a33aea5d58f67ad87b4200eef53aa27d6",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 8100402923665492945,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00030",
+      "genome_id": "9c7d6afbe8926c5221ffd701540e575f4987b6ae366268ed2744c37d9c563158",
+      "fsir_id": "bce1d2b10f9a35dcbc18a7118267b81a33aea5d58f67ad87b4200eef53aa27d6",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00031",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "bfb76d0bf77c6a26a46aac85c19db91f9f4e7140e42c1cef97df584fdd39556b",
+      "fsir_id": "be1dbbb058da4f9e5a4b60de1c1841e7cb8fe6fd3d28def89565e6c7a852c6a4",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 2360533554333368989,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00031",
+      "genome_id": "bfb76d0bf77c6a26a46aac85c19db91f9f4e7140e42c1cef97df584fdd39556b",
+      "fsir_id": "be1dbbb058da4f9e5a4b60de1c1841e7cb8fe6fd3d28def89565e6c7a852c6a4",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.40036699289496125,
+        "step_ns": 72751030,
+        "peak_hbm_bytes": 2651471240,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.014163826958876045
+      },
+      "issues": [],
+      "trace_id": "5bcb6eb775a2448ee41f4e8e29519f8647b066333a241b2dd51a5a609fd1a93c",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00032",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "298f9fa7a41705a10c1a960cc44bd5d5c0eabd9b714e30954ec10cf964dd2b76",
+      "fsir_id": "f0519444344b66d68313da773d292f374cd5d0cbd3352b38dee30c24258d51eb",
+      "parent_ids": [
+        "f6a3922953edfed0808bcf0bcbcfc09e165b90fc56a29e5ebb7a6e7588a89223"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 7394732855326413657,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00032",
+      "genome_id": "298f9fa7a41705a10c1a960cc44bd5d5c0eabd9b714e30954ec10cf964dd2b76",
+      "fsir_id": "f0519444344b66d68313da773d292f374cd5d0cbd3352b38dee30c24258d51eb",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "f0519444344b66d68313da773d292f374cd5d0cbd3352b38dee30c24258d51eb"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-AUTO-OVERLAP",
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "FSIR-RSI-7b39158ee97f",
+      "FSIR-RSI-c9e086e1f776"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-004"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00033",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "c9e8548dc208a9da2cb3aa467581227f65695defd338fa3869e0f3367b8284e8",
+      "fsir_id": "c995af399dcb1129c022bdc372c91d51b288803a9b1c1b2f662ab2a06be6a06b",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 10711772540780363506,
+      "generation": 2
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00033",
+      "genome_id": "c9e8548dc208a9da2cb3aa467581227f65695defd338fa3869e0f3367b8284e8",
+      "fsir_id": "c995af399dcb1129c022bdc372c91d51b288803a9b1c1b2f662ab2a06be6a06b",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.40042535784862066,
+        "step_ns": 72740426,
+        "peak_hbm_bytes": 2388740026,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01402011310739368
+      },
+      "issues": [],
+      "trace_id": "86ab2fd1e625c73d7d0bc36ae68ad5c0ca42f53762adc4043b5669af30993da0",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-KIR-GROUPED-GEMM-TILE",
+      "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+      "FSIR-RSI-7b39158ee97f",
+      "ATOM-TT-KIR-HMC-MEGAMOE"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-002",
+      "LL-TRAIN-004",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785",
+      "LL-TRAIN-001",
+      "LL-TRAIN-007"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00034",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "00fa70153eda0f2b92aeb696c0efe464647ddde35c2447312283d6d04f9c1d18",
+      "fsir_id": "3ef024508f27f4a136eb3055b8103f4a5e67c2a3b5272ab5764db2a4b632446a",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 9060261012094164850,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00034",
+      "genome_id": "00fa70153eda0f2b92aeb696c0efe464647ddde35c2447312283d6d04f9c1d18",
+      "fsir_id": "3ef024508f27f4a136eb3055b8103f4a5e67c2a3b5272ab5764db2a4b632446a",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00035",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "3dce76e26db944cffe8d3f6ab6b8451f5c9fae5c7d0d53e8aa73a7493ea07809",
+      "fsir_id": "05723a62db9dc83e547174b4960a20ab05205fec933b7e395b41803f06db5d8e",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 2625399138371351122,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00035",
+      "genome_id": "3dce76e26db944cffe8d3f6ab6b8451f5c9fae5c7d0d53e8aa73a7493ea07809",
+      "fsir_id": "05723a62db9dc83e547174b4960a20ab05205fec933b7e395b41803f06db5d8e",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4497437358498079,
+        "step_ns": 64763795,
+        "peak_hbm_bytes": 2591660452,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.015929363002893823
+      },
+      "issues": [],
+      "trace_id": "94676949cbae58437c392a5d55b8a4416a9a3ceb4b6514489c373503758f1280",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.000244140625
+  },
+  {
+    "trial_id": "tt23-t00036",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "af8c060a4eef7644252dad27b5bc1cbce4990b7abdfc9d1313ff1f5a8722c254",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "kir"
+      ],
+      "seed": 6177350850849089369,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00036",
+      "genome_id": "af8c060a4eef7644252dad27b5bc1cbce4990b7abdfc9d1313ff1f5a8722c254",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00037",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46",
+      "fsir_id": "48894d4ca075d0336cead4b24576d29c79a74a45a6cf8cfb1d5cc93a2fff3bf9",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 3398550244224152191,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00037",
+      "genome_id": "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46",
+      "fsir_id": "48894d4ca075d0336cead4b24576d29c79a74a45a6cf8cfb1d5cc93a2fff3bf9",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4003603175658943,
+        "step_ns": 72752243,
+        "peak_hbm_bytes": 2175585494,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01418026383049111
+      },
+      "issues": [],
+      "trace_id": "dbb4d5750b274f21dcc3565fa3349476b37e118e0f84a907bc7d4780fb37a363",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.00439453125
+  },
+  {
+    "trial_id": "tt23-t00038",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "fce042ad646dbaf91f4e968e528a6474437cb86a34017d874bb3813802287a50",
+      "fsir_id": "eec2dd9e9e861cdbdf38a15da4921e3da287bf22042fe94dceca3f30b6f61bc1",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 9805610755014581427,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00038",
+      "genome_id": "fce042ad646dbaf91f4e968e528a6474437cb86a34017d874bb3813802287a50",
+      "fsir_id": "eec2dd9e9e861cdbdf38a15da4921e3da287bf22042fe94dceca3f30b6f61bc1",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.44975215952802977,
+        "step_ns": 64762582,
+        "peak_hbm_bytes": 3067546198,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.015910931407892293
+      },
+      "issues": [],
+      "trace_id": "d89e2ff18d45a4287e84370c15d1d47ecd1962bd4001cacfae3eea0ecb3ab9e4",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00039",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "3fe84c57708b86caee9a357b49fa6f6681d2e7aef013b8b5180da19d7238a8aa",
+      "fsir_id": "76f256f037dd2f85303b38342caff14ed574bf65e70ac4b8017ade394d853524",
+      "parent_ids": [
+        "bfb76d0bf77c6a26a46aac85c19db91f9f4e7140e42c1cef97df584fdd39556b"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "comm"
+      ],
+      "seed": 12183353166829994811,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00039",
+      "genome_id": "3fe84c57708b86caee9a357b49fa6f6681d2e7aef013b8b5180da19d7238a8aa",
+      "fsir_id": "76f256f037dd2f85303b38342caff14ed574bf65e70ac4b8017ade394d853524",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00040",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "4d3de49539ab0bedd56595cc406a7b8ce78b13697171c0b386c1c3543502a81e",
+      "fsir_id": "f8c1d47055dbbb081183256d10a20d5882563e540460efba7ca4051cf6e2570c",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 6433719435879499754,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00040",
+      "genome_id": "4d3de49539ab0bedd56595cc406a7b8ce78b13697171c0b386c1c3543502a81e",
+      "fsir_id": "f8c1d47055dbbb081183256d10a20d5882563e540460efba7ca4051cf6e2570c",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00041",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "e030eb991daf3eb624467b90ecff04b6fa981a19b5122599751a45aa3f0806b8",
+      "fsir_id": "5244f830542f3fd2376afea183d5235283208d54bd0feb463a805ba0ca58c7d4",
+      "parent_ids": [
+        "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 3843946445457076932,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00041",
+      "genome_id": "e030eb991daf3eb624467b90ecff04b6fa981a19b5122599751a45aa3f0806b8",
+      "fsir_id": "5244f830542f3fd2376afea183d5235283208d54bd0feb463a805ba0ca58c7d4",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00042",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "f2f63c11cd8f106e5d38c713c7debeefe33ac4d42d55618cd90ce2dc4cd4c3fa",
+      "fsir_id": "1ee0b1a98c8903881e9e5729c4833a79e73df743cd5a9551119ce80e24a47dc0",
+      "parent_ids": [
+        "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 5876713039733469135,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00042",
+      "genome_id": "f2f63c11cd8f106e5d38c713c7debeefe33ac4d42d55618cd90ce2dc4cd4c3fa",
+      "fsir_id": "1ee0b1a98c8903881e9e5729c4833a79e73df743cd5a9551119ce80e24a47dc0",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.39682760802136546,
+        "step_ns": 73399911,
+        "peak_hbm_bytes": 2108476630,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.022800232005730905
+      },
+      "issues": [],
+      "trace_id": "26abc68f8c41f663cc3c460915c26a73796e68563bc6d2c04b65413d30cd9296",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.002197265625
+  },
+  {
+    "trial_id": "tt23-t00043",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "99ef82bceeba4c3f7cf7a34af20379366f2aed6c4dbe5129892f9d92623bc624",
+      "fsir_id": "3c8efb8800648f88ac98297b9059866a7dd073d757fe05400025925051bbc3d9",
+      "parent_ids": [
+        "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 13374712275844347489,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00043",
+      "genome_id": "99ef82bceeba4c3f7cf7a34af20379366f2aed6c4dbe5129892f9d92623bc624",
+      "fsir_id": "3c8efb8800648f88ac98297b9059866a7dd073d757fe05400025925051bbc3d9",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00044",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "d8ec0df38059e22d3520be5a7bd6ceafb88560751d6e38e2e7b8448dbfe75240",
+      "fsir_id": "aa312a6105f586b8ec55116b155e012c4c77aa9253c94d3d41a9497d41a9e8f5",
+      "parent_ids": [
+        "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd"
+      ],
+      "operator": "parallel_mesh_factor",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm"
+      ],
+      "seed": 8278281390740154794,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00044",
+      "genome_id": "d8ec0df38059e22d3520be5a7bd6ceafb88560751d6e38e2e7b8448dbfe75240",
+      "fsir_id": "aa312a6105f586b8ec55116b155e012c4c77aa9253c94d3d41a9497d41a9e8f5",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.47732214092447134,
+        "step_ns": 61021915,
+        "peak_hbm_bytes": 2731834092,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.026004772219947538
+      },
+      "issues": [],
+      "trace_id": "e7541d73963a3ad4d970ed6f678778d7997446ea6f4800d7fddd770edca73787",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00045",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "627b6ffc7ade9b62bfb3659934f96b86b22837918ff01bec12e19dce776dc7c6",
+      "fsir_id": "2cc193be094499aa2e7cf5754b058c125c3da147ed0ef5822d6aaee5ccaf3a58",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "comm_engine_algo",
+      "touched": [
+        "comm"
+      ],
+      "seed": 3903227449129725200,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00045",
+      "genome_id": "627b6ffc7ade9b62bfb3659934f96b86b22837918ff01bec12e19dce776dc7c6",
+      "fsir_id": "2cc193be094499aa2e7cf5754b058c125c3da147ed0ef5822d6aaee5ccaf3a58",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "2cc193be094499aa2e7cf5754b058c125c3da147ed0ef5822d6aaee5ccaf3a58"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00046",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "4c278585281b5ff3a315c6b9373ee0bff28a1c5ceb1406207d7508ae567c2dbc",
+      "fsir_id": "93918b2fc688e22f0a51f685271e759a8a179d1d08d42ff9dece7c3262f68fd6",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb"
+      ],
+      "operator": "parallel_mesh_factor",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm"
+      ],
+      "seed": 5943028785755371737,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00046",
+      "genome_id": "4c278585281b5ff3a315c6b9373ee0bff28a1c5ceb1406207d7508ae567c2dbc",
+      "fsir_id": "93918b2fc688e22f0a51f685271e759a8a179d1d08d42ff9dece7c3262f68fd6",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00047",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "ad6b0e127707f220411e9e0a90b3b4be2913764afc506ebec32ed013d76c8913",
+      "fsir_id": "db1d2237aab2dc751464bb9e8c49bb4a7d4800f17f9ad396a9ea7ea985445ca5",
+      "parent_ids": [
+        "a1ed23030388eca7e07dddac76a6b557163ad58e905a4d52d5a33e86c58022d5"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 9432299618952640909,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00047",
+      "genome_id": "ad6b0e127707f220411e9e0a90b3b4be2913764afc506ebec32ed013d76c8913",
+      "fsir_id": "db1d2237aab2dc751464bb9e8c49bb4a7d4800f17f9ad396a9ea7ea985445ca5",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4313084256337214,
+        "step_ns": 67531978,
+        "peak_hbm_bytes": 2618587886,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.012561426825081297
+      },
+      "issues": [],
+      "trace_id": "c45dad18b9793ca48c2640bec150877deac9d7fe4e6297692ec13181cc93f865",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00048",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "5a0f648cff425c6aaee4236a4e8c74e3ca98dedb2c61289c44e48311b644ab3b",
+      "fsir_id": "8eb1f38ea8959fa62111c92a8aa5e283996c79f28023e321273f8aaf24acc9c7",
+      "parent_ids": [
+        "bfb76d0bf77c6a26a46aac85c19db91f9f4e7140e42c1cef97df584fdd39556b"
+      ],
+      "operator": "parallel_mesh_factor",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 6984169645487168509,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00048",
+      "genome_id": "5a0f648cff425c6aaee4236a4e8c74e3ca98dedb2c61289c44e48311b644ab3b",
+      "fsir_id": "8eb1f38ea8959fa62111c92a8aa5e283996c79f28023e321273f8aaf24acc9c7",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4005289584565324,
+        "step_ns": 72721611,
+        "peak_hbm_bytes": 2882996826,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.013765014089140572
+      },
+      "issues": [],
+      "trace_id": "ecda0d0ca6eb1dcaaa04f9ace82c04c09c8eb8aab663d2f995c66655307c2c9b",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00049",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "b8d28bc9a878d7df077022048923e3176c605315c0404aa49a281d72af6223cc",
+      "fsir_id": "821091823e2ce0f51e0c3a9fd3f574f3114b4bd374eec57295c8e42522e6308a",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "comm_chunks_plane",
+      "touched": [
+        "comm"
+      ],
+      "seed": 4404789782758047267,
+      "generation": 3
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00049",
+      "genome_id": "b8d28bc9a878d7df077022048923e3176c605315c0404aa49a281d72af6223cc",
+      "fsir_id": "821091823e2ce0f51e0c3a9fd3f574f3114b4bd374eec57295c8e42522e6308a",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4002993638939475,
+        "step_ns": 72763321,
+        "peak_hbm_bytes": 2388740026,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0143303519640067
+      },
+      "issues": [],
+      "trace_id": "54cbd8535b6669e495a9f690e09481eb07d51dbe8edbea5abd2c6025db39c1fe",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00050",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "a3fbbd606789a869f26940c4e7b838b795009064ab5196892d951655914bb4b0",
+      "fsir_id": "38188699c6e75d5af7f3b55cb5887a441970960f981530978e57e3b9d095fee6",
+      "parent_ids": [
+        "f2f63c11cd8f106e5d38c713c7debeefe33ac4d42d55618cd90ce2dc4cd4c3fa"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "sched",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 16569508801853514604,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00050",
+      "genome_id": "a3fbbd606789a869f26940c4e7b838b795009064ab5196892d951655914bb4b0",
+      "fsir_id": "38188699c6e75d5af7f3b55cb5887a441970960f981530978e57e3b9d095fee6",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00051",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "a3b6feb4f890f974b6a16149311edd95bfcd198ee764867e74ec4eb20e1ddcc0",
+      "fsir_id": "a3f7b26ae637ea5e0e5cc3deb8a17e87b32b547798190c930de0ee901c04f08c",
+      "parent_ids": [
+        "f2f63c11cd8f106e5d38c713c7debeefe33ac4d42d55618cd90ce2dc4cd4c3fa"
+      ],
+      "operator": "comm_engine_algo",
+      "touched": [
+        "comm"
+      ],
+      "seed": 9014988680199051429,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00051",
+      "genome_id": "a3b6feb4f890f974b6a16149311edd95bfcd198ee764867e74ec4eb20e1ddcc0",
+      "fsir_id": "a3f7b26ae637ea5e0e5cc3deb8a17e87b32b547798190c930de0ee901c04f08c",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "a3f7b26ae637ea5e0e5cc3deb8a17e87b32b547798190c930de0ee901c04f08c"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00052",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "f609a4e66f90d7c53ac3148addb5e09a27294491fcff175c90f9a96aaf24e8c0",
+      "fsir_id": "8063fce42c63a6022b44c4263965723da12c16ea900041bb0ee3fd6324f64776",
+      "parent_ids": [
+        "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "sched",
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 15289755594557341189,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00052",
+      "genome_id": "f609a4e66f90d7c53ac3148addb5e09a27294491fcff175c90f9a96aaf24e8c0",
+      "fsir_id": "8063fce42c63a6022b44c4263965723da12c16ea900041bb0ee3fd6324f64776",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.46034314835662,
+        "step_ns": 63272607,
+        "peak_hbm_bytes": 2597113048,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.014083503782292391
+      },
+      "issues": [],
+      "trace_id": "7170b5691e09eb7b727292dc138986ad98014afca2246e14a2bd4499a67f9b74",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00053",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "a3c12054b57472d5a2a573519984c4a09eacad90f5db44f3263d9ca807dfd9c8",
+      "fsir_id": "10b0a75eae1eaf790825d4f0172b47d3a572862497b66f365bcff1052684d8b1",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 14346144852120102370,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00053",
+      "genome_id": "a3c12054b57472d5a2a573519984c4a09eacad90f5db44f3263d9ca807dfd9c8",
+      "fsir_id": "10b0a75eae1eaf790825d4f0172b47d3a572862497b66f365bcff1052684d8b1",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.45951495887857874,
+        "step_ns": 63386644,
+        "peak_hbm_bytes": 3046742448,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01585723642349641
+      },
+      "issues": [],
+      "trace_id": "b1dc0f776dc1670df51b27617880928221aeeb3b5c073af1f35072f6fda1422e",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00054",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "4f3686340f291ef8ec2d3c01677ac8fb41c403d57f9b347c233b54ea768afcc3",
+      "fsir_id": "5c29b51c4ade4ec0c944a2bf1af42a44f9b877d2b39eeaf49153e458e2a46f8e",
+      "parent_ids": [
+        "a1ed23030388eca7e07dddac76a6b557163ad58e905a4d52d5a33e86c58022d5"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph"
+      ],
+      "seed": 8950748453534312169,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00054",
+      "genome_id": "4f3686340f291ef8ec2d3c01677ac8fb41c403d57f9b347c233b54ea768afcc3",
+      "fsir_id": "5c29b51c4ade4ec0c944a2bf1af42a44f9b877d2b39eeaf49153e458e2a46f8e",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.46065476733814237,
+        "step_ns": 63229805,
+        "peak_hbm_bytes": 2705829408,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01341610969700128
+      },
+      "issues": [],
+      "trace_id": "b75e8b7cb14fade7a5f4d1128bc8edb9c4c3b916807212c4521c4cf678dd6b28",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00055",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "cbc0fed040505a0255b19bf055a0c781c6979215c01955a9ba7d97010dcfc97b",
+      "fsir_id": "0199bb55348207ebae30c5de8033ad820936907656dc95a18ceadddfd0b3277e",
+      "parent_ids": [
+        "5a0f648cff425c6aaee4236a4e8c74e3ca98dedb2c61289c44e48311b644ab3b"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 2472862125375512724,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00055",
+      "genome_id": "cbc0fed040505a0255b19bf055a0c781c6979215c01955a9ba7d97010dcfc97b",
+      "fsir_id": "0199bb55348207ebae30c5de8033ad820936907656dc95a18ceadddfd0b3277e",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.38503556480790097,
+        "step_ns": 75647846,
+        "peak_hbm_bytes": 2790386592,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.012898159717594603
+      },
+      "issues": [],
+      "trace_id": "34abed99b6951f4badbb2cbacc776d7826fa622bebac997fdc5a70e30129ae3e",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00056",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "884fd61df96e28203c92cf4591c32b4638b7a046f3a9c4b54e580ab150e58d68",
+      "fsir_id": "02c8c534e7c12e35e0618f23d26dd5b52038af18c077fb27de09003d2b1ed2f0",
+      "parent_ids": [
+        "bfb76d0bf77c6a26a46aac85c19db91f9f4e7140e42c1cef97df584fdd39556b"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 12126239048125759772,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00056",
+      "genome_id": "884fd61df96e28203c92cf4591c32b4638b7a046f3a9c4b54e580ab150e58d68",
+      "fsir_id": "02c8c534e7c12e35e0618f23d26dd5b52038af18c077fb27de09003d2b1ed2f0",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00057",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "8a9092ec1666598e1397ca0d909897fc5002d0b3bdadc7fd7c1d613c672e6238",
+      "fsir_id": "a26818e0cabbb464f2374f7146f49b03e68793fb009993ceb644f0d07629c8ba",
+      "parent_ids": [
+        "a1ed23030388eca7e07dddac76a6b557163ad58e905a4d52d5a33e86c58022d5"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm"
+      ],
+      "seed": 17930973940683039679,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00057",
+      "genome_id": "8a9092ec1666598e1397ca0d909897fc5002d0b3bdadc7fd7c1d613c672e6238",
+      "fsir_id": "a26818e0cabbb464f2374f7146f49b03e68793fb009993ceb644f0d07629c8ba",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "a26818e0cabbb464f2374f7146f49b03e68793fb009993ceb644f0d07629c8ba"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00058",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "02bbe2474bd6226ff2b1f781fbf7e2bc7274b7488991a6f2a80fdebaf9f1e2f2",
+      "fsir_id": "ad4965025c0c5e8b4e469c4a1bb1034cc14eda6e33dd7be2345d9b3294fe193a",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 1843882228350082979,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00058",
+      "genome_id": "02bbe2474bd6226ff2b1f781fbf7e2bc7274b7488991a6f2a80fdebaf9f1e2f2",
+      "fsir_id": "ad4965025c0c5e8b4e469c4a1bb1034cc14eda6e33dd7be2345d9b3294fe193a",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.38489937320341644,
+        "step_ns": 75674613,
+        "peak_hbm_bytes": 2301834048,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.013247309239625712
+      },
+      "issues": [],
+      "trace_id": "2ebfd60216f041ba52a33e43dae07106d30f2a4960aa8da9d74b3fa1e2efe429",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00059",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "e9f80d64a9dfa4a47107950cd04cce09fabe9e12bde4b0c3531cec89a91a45dc",
+      "fsir_id": "6a715471ec82e9997d529db4711c94382f45e98f5bd1ea73cbad583632d34c67",
+      "parent_ids": [
+        "fce042ad646dbaf91f4e968e528a6474437cb86a34017d874bb3813802287a50"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 5054709751722940552,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00059",
+      "genome_id": "e9f80d64a9dfa4a47107950cd04cce09fabe9e12bde4b0c3531cec89a91a45dc",
+      "fsir_id": "6a715471ec82e9997d529db4711c94382f45e98f5bd1ea73cbad583632d34c67",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00060",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "885aa8c26fb572b90e809a60a6c600007ea45611f5125a8e1c7ef8e0d66916ea",
+      "fsir_id": "0de68bb455ea2a7e2e792f5fa0406263add1cc889e7b3326398b686eae5fbeba",
+      "parent_ids": [
+        "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 17411371115289116215,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00060",
+      "genome_id": "885aa8c26fb572b90e809a60a6c600007ea45611f5125a8e1c7ef8e0d66916ea",
+      "fsir_id": "0de68bb455ea2a7e2e792f5fa0406263add1cc889e7b3326398b686eae5fbeba",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00061",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "29b55a737b7a3d14c83d30cfd5f2b5f42bf7cd4b6cf3002317719434eb84d914",
+      "fsir_id": "28f6bf4d1766b958e20ee8488a91f5dc8fe034e389887586bf53c6a2c7545ab5",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "kir_guided_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 6248375383650097263,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00061",
+      "genome_id": "29b55a737b7a3d14c83d30cfd5f2b5f42bf7cd4b6cf3002317719434eb84d914",
+      "fsir_id": "28f6bf4d1766b958e20ee8488a91f5dc8fe034e389887586bf53c6a2c7545ab5",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00062",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "482517c79a7e152d63578665fd0391fac0b3ae815950d24a536b280bd03aaeca",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "parent_ids": [
+        "fce042ad646dbaf91f4e968e528a6474437cb86a34017d874bb3813802287a50"
+      ],
+      "operator": "parallel_ep_scale",
+      "touched": [
+        "parallel",
+        "graph",
+        "comm"
+      ],
+      "seed": 9408813854514970732,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00062",
+      "genome_id": "482517c79a7e152d63578665fd0391fac0b3ae815950d24a536b280bd03aaeca",
+      "fsir_id": "3bdf99be73d73bfa7c723a0d1ae7fde3a6aebe3cf2f2b7a0e5b2344e3738b200",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00063",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "92a57573cba623f3762943671df4c1754c619c17a3ecf46ba06b3c8b79e2b1e4",
+      "fsir_id": "6038d43b7833c377647c0b29bf210124fd2560a19e7340815259c918ef52f9dd",
+      "parent_ids": [
+        "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 204742780820813136,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00063",
+      "genome_id": "92a57573cba623f3762943671df4c1754c619c17a3ecf46ba06b3c8b79e2b1e4",
+      "fsir_id": "6038d43b7833c377647c0b29bf210124fd2560a19e7340815259c918ef52f9dd",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.385466739339287,
+        "step_ns": 75563228,
+        "peak_hbm_bytes": 2093796568,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.011792773066814985
+      },
+      "issues": [],
+      "trace_id": "f31bbf43f59b0f0861b07cf9f2f805b2a4c5d0abcb3b8eca82f730d04ddcdf41",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.00048828125
+  },
+  {
+    "trial_id": "tt23-t00064",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "f59bc0a9e301071bfa8446cfb3eb4ea3788f7d8a32ce2937443916355581d50b",
+      "fsir_id": "d7ded76533cae80a57ac498719eff3e850527faffb13e9c0059879147aeb9427",
+      "parent_ids": [
+        "5a0f648cff425c6aaee4236a4e8c74e3ca98dedb2c61289c44e48311b644ab3b"
+      ],
+      "operator": "sched_recompute",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 16946492511157351743,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00064",
+      "genome_id": "f59bc0a9e301071bfa8446cfb3eb4ea3788f7d8a32ce2937443916355581d50b",
+      "fsir_id": "d7ded76533cae80a57ac498719eff3e850527faffb13e9c0059879147aeb9427",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4819896399365807,
+        "step_ns": 60430990,
+        "peak_hbm_bytes": 3386313306,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01656458052399936
+      },
+      "issues": [],
+      "trace_id": "3f492bb92ec4bad93917ceedbfb8be48430f50fe63ad8c4e58aee8ab6ae1120d",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00065",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "b6db1e6b59a217d40d5dfd074c2c63f2c1b052e7b8d3de962e9d6a3941ef062e",
+      "fsir_id": "d90574f35e1cd2db2b957defdff61e4fdf7733278bf228fbc14a2ba7e2b9ec73",
+      "parent_ids": [
+        "ad6b0e127707f220411e9e0a90b3b4be2913764afc506ebec32ed013d76c8913",
+        "7f496a8e6dfc41897919256789007340775e909d4ec2977b0666fc847ace7ebd"
+      ],
+      "operator": "regime_subtree_crossover",
+      "touched": [
+        "comm",
+        "kir"
+      ],
+      "seed": 369625325056149732,
+      "generation": 4
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00065",
+      "genome_id": "b6db1e6b59a217d40d5dfd074c2c63f2c1b052e7b8d3de962e9d6a3941ef062e",
+      "fsir_id": "d90574f35e1cd2db2b957defdff61e4fdf7733278bf228fbc14a2ba7e2b9ec73",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.43119325258355395,
+        "step_ns": 67550016,
+        "peak_hbm_bytes": 2618587886,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.012825104290130738
+      },
+      "issues": [],
+      "trace_id": "a3d1c175d1af1f17bd3bd36052a527c14f146c2f0c703fa34f8a60d560f88f63",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+      "ATOM-TT-GRAPH-CP-OVERLAP",
+      "ATOM-TT-GRAPH-AUTO-OVERLAP"
+    ],
+    "lesson_ids": [
+      "LL-TRAIN-001",
+      "LL-TRAIN-002",
+      "LL-TRAIN-691",
+      "LL-TRAIN-785"
+    ],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00066",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "5cd11c1eaa6cc321971716457e39034666d3144f02b9ad2e997ddd73ffaa4916",
+      "fsir_id": "16f8aeb57e48795161bc1048a36786b403ded84fce44864c6ae98d695a76fdb1",
+      "parent_ids": [
+        "a3c12054b57472d5a2a573519984c4a09eacad90f5db44f3263d9ca807dfd9c8"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 2209901171604045503,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00066",
+      "genome_id": "5cd11c1eaa6cc321971716457e39034666d3144f02b9ad2e997ddd73ffaa4916",
+      "fsir_id": "16f8aeb57e48795161bc1048a36786b403ded84fce44864c6ae98d695a76fdb1",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00067",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "751084ca540bb8d4b04f16402676db8a9e76bd8253d3449d403cca3acbf098bf",
+      "fsir_id": "de508b9d2ec87ac41c0771c082f99a72de9cee24dfffa83beb06fdfcf5b6ca56",
+      "parent_ids": [
+        "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 164190155022502994,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00067",
+      "genome_id": "751084ca540bb8d4b04f16402676db8a9e76bd8253d3449d403cca3acbf098bf",
+      "fsir_id": "de508b9d2ec87ac41c0771c082f99a72de9cee24dfffa83beb06fdfcf5b6ca56",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.39682760802136546,
+        "step_ns": 73399911,
+        "peak_hbm_bytes": 2108476630,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.022800232005730905
+      },
+      "issues": [],
+      "trace_id": "26abc68f8c41f663cc3c460915c26a73796e68563bc6d2c04b65413d30cd9296",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00068",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "8af2c1734bede707f48404377fd261db8f24c7c74463e0f6aa0532983df95d7b",
+      "fsir_id": "37b621b3e3fb63d775bc80fbbda4e39fdf352fa38cb1716b008488db03e27319",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 5273215855748666324,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00068",
+      "genome_id": "8af2c1734bede707f48404377fd261db8f24c7c74463e0f6aa0532983df95d7b",
+      "fsir_id": "37b621b3e3fb63d775bc80fbbda4e39fdf352fa38cb1716b008488db03e27319",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00069",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "7e1e83165618c85d0f4a504c18de36aada97a3f1eedda442c503e5f08f0715ab",
+      "fsir_id": "9eacf9971b5e10acee1d32cd377e38cf7541d9eeb0a4f13eb49eef056fe977db",
+      "parent_ids": [
+        "f59bc0a9e301071bfa8446cfb3eb4ea3788f7d8a32ce2937443916355581d50b"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 5169756952994848621,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00069",
+      "genome_id": "7e1e83165618c85d0f4a504c18de36aada97a3f1eedda442c503e5f08f0715ab",
+      "fsir_id": "9eacf9971b5e10acee1d32cd377e38cf7541d9eeb0a4f13eb49eef056fe977db",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.47751386822908776,
+        "step_ns": 60997414,
+        "peak_hbm_bytes": 3319204442,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.025613544862737953
+      },
+      "issues": [],
+      "trace_id": "396225cd885a11422bf74e84edfecfac2e0c4c12d584ac0f02dcca9d06e2d19b",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00070",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "3e5e150adbd89f3692bacf0678f98a8225d752c87094a93b207c89062e4fa5c3",
+      "fsir_id": "0aa4b4c92b7bdb27879ae67b32ce0c1547cfab5584491c55343c34e5ff9da262",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 9990618489232138486,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00070",
+      "genome_id": "3e5e150adbd89f3692bacf0678f98a8225d752c87094a93b207c89062e4fa5c3",
+      "fsir_id": "0aa4b4c92b7bdb27879ae67b32ce0c1547cfab5584491c55343c34e5ff9da262",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00071",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "b80dea39e15169abccd1a6621bd664ba71620e8a5c80f16b95ba4d78a9d84b69",
+      "fsir_id": "47f3f13dcf5702788ada41b4cf6499e05774ddf4f2b9b04fde85042585dca1ea",
+      "parent_ids": [
+        "cb6be73471ba146acd9294e62d8430fa26a7c0f66d6da2b0477097f3576cfe46"
+      ],
+      "operator": "joint_ep_comm_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 11553435164140821882,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00071",
+      "genome_id": "b80dea39e15169abccd1a6621bd664ba71620e8a5c80f16b95ba4d78a9d84b69",
+      "fsir_id": "47f3f13dcf5702788ada41b4cf6499e05774ddf4f2b9b04fde85042585dca1ea",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "reject",
+      "metrics": null,
+      "issues": [
+        {
+          "code": "CAPABILITY",
+          "layer": "comm",
+          "rule": "tuner_conflict",
+          "refs": [
+            "47f3f13dcf5702788ada41b4cf6499e05774ddf4f2b9b04fde85042585dca1ea"
+          ],
+          "ranks": [],
+          "lesson_id": null
+        }
+      ],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00072",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "0036effc6e95f6de99a26374cdfeca8e8f1a7e928bb22cdeca6e521d34fdc68c",
+      "fsir_id": "6f1a535bb789fa7176ad29123f0d5342f5d4357dbf0a7aaffaba9958a8f762ff",
+      "parent_ids": [
+        "3dce76e26db944cffe8d3f6ab6b8451f5c9fae5c7d0d53e8aa73a7493ea07809"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 17305192050896633486,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00072",
+      "genome_id": "0036effc6e95f6de99a26374cdfeca8e8f1a7e928bb22cdeca6e521d34fdc68c",
+      "fsir_id": "6f1a535bb789fa7176ad29123f0d5342f5d4357dbf0a7aaffaba9958a8f762ff",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00073",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "27915749bc28f5294a3c3b36c1e226f9c53c8e3da2d2e5f0ad46a318d8f896ef",
+      "fsir_id": "3b82edb0dc1f3979a114c06418d80e193226470013f9548bf8c50ab2ee4c1c60",
+      "parent_ids": [
+        "4f3686340f291ef8ec2d3c01677ac8fb41c403d57f9b347c233b54ea768afcc3"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 15537118252646121101,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00073",
+      "genome_id": "27915749bc28f5294a3c3b36c1e226f9c53c8e3da2d2e5f0ad46a318d8f896ef",
+      "fsir_id": "3b82edb0dc1f3979a114c06418d80e193226470013f9548bf8c50ab2ee4c1c60",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4313084256337214,
+        "step_ns": 67531978,
+        "peak_hbm_bytes": 2618587886,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.012561426825081297
+      },
+      "issues": [],
+      "trace_id": "c45dad18b9793ca48c2640bec150877deac9d7fe4e6297692ec13181cc93f865",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00074",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "9c3979333dd2499433548fc8404bb239f373c0539fbfd26d23b6ea05093e79ee",
+      "fsir_id": "2f5ce9844daa9ebf8fa20f6bfd53aaf0d25e92802baec27d36bc0ccc80727ab7",
+      "parent_ids": [
+        "cbc0fed040505a0255b19bf055a0c781c6979215c01955a9ba7d97010dcfc97b"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "kir"
+      ],
+      "seed": 12764856374191294017,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00074",
+      "genome_id": "9c3979333dd2499433548fc8404bb239f373c0539fbfd26d23b6ea05093e79ee",
+      "fsir_id": "2f5ce9844daa9ebf8fa20f6bfd53aaf0d25e92802baec27d36bc0ccc80727ab7",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4304961612444603,
+        "step_ns": 67659398,
+        "peak_hbm_bytes": 3206461550,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.014421026920753862
+      },
+      "issues": [],
+      "trace_id": "e4e0a9106e456a61ffd6ceb370cfb71dc34bdbb639c04bb5d0f2c914850f8787",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00075",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "921126a7b82ed285b84102f26c0945a5741d304374493e1452a23c65b9b32c64",
+      "fsir_id": "bfbcc63a53fc60570a9e00b54a7094d3b0f6d4135bc34599d184b7ded11f9622",
+      "parent_ids": [
+        "f609a4e66f90d7c53ac3148addb5e09a27294491fcff175c90f9a96aaf24e8c0"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 16598016652418038233,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00075",
+      "genome_id": "921126a7b82ed285b84102f26c0945a5741d304374493e1452a23c65b9b32c64",
+      "fsir_id": "bfbcc63a53fc60570a9e00b54a7094d3b0f6d4135bc34599d184b7ded11f9622",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.4310352340194243,
+        "step_ns": 67574780,
+        "peak_hbm_bytes": 2509871526,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.013186872380494617
+      },
+      "issues": [],
+      "trace_id": "48056f1a7642d586c8d4e20f156068622ffd70b9f5e52076cf5f4cfa91ddc557",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.000732421875
+  },
+  {
+    "trial_id": "tt23-t00076",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "829f9cfe111f52faa534e93c8d151e79a6991e10475d153ab354230b6367837e",
+      "fsir_id": "f8c1d47055dbbb081183256d10a20d5882563e540460efba7ca4051cf6e2570c",
+      "parent_ids": [
+        "cff0e5a5a11c7a500f0506c82ee5b0cf5e3af52403a198adeaf53cd5b2bc2520"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 14858414880121484343,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00076",
+      "genome_id": "829f9cfe111f52faa534e93c8d151e79a6991e10475d153ab354230b6367837e",
+      "fsir_id": "f8c1d47055dbbb081183256d10a20d5882563e540460efba7ca4051cf6e2570c",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00077",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "09e620b3110e2d647c486bb95f6846db0b1cc3bbce329a981b46e7227dcbc9a1",
+      "fsir_id": "1ff97748b267e7c3d67efcd6bbca265a57dd4c5e1389618c3b8963409d61f654",
+      "parent_ids": [
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "graph_ep_overlap",
+      "touched": [
+        "graph",
+        "comm",
+        "kir"
+      ],
+      "seed": 10013969204541154742,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00077",
+      "genome_id": "09e620b3110e2d647c486bb95f6846db0b1cc3bbce329a981b46e7227dcbc9a1",
+      "fsir_id": "1ff97748b267e7c3d67efcd6bbca265a57dd4c5e1389618c3b8963409d61f654",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.38489937320341644,
+        "step_ns": 75674613,
+        "peak_hbm_bytes": 2301834048,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.013247309239625712
+      },
+      "issues": [],
+      "trace_id": "2ebfd60216f041ba52a33e43dae07106d30f2a4960aa8da9d74b3fa1e2efe429",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00078",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "ef0069945b10a1090ed9e2f0e2303c3664f5ae7c3ffd3efeede49cf363c040bf",
+      "fsir_id": "76e6e19208f70ce8c8d424781b9333daba1dcc57722855b6b13cde06c9671856",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb"
+      ],
+      "operator": "rsi_feedback_mutate",
+      "touched": [
+        "kir"
+      ],
+      "seed": 16514989768810126829,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00078",
+      "genome_id": "ef0069945b10a1090ed9e2f0e2303c3664f5ae7c3ffd3efeede49cf363c040bf",
+      "fsir_id": "76e6e19208f70ce8c8d424781b9333daba1dcc57722855b6b13cde06c9671856",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.48174544690698357,
+        "step_ns": 60461622,
+        "peak_hbm_bytes": 2678901974,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.01706282375289237
+      },
+      "issues": [],
+      "trace_id": "5c06e05ddfa853242a86872e317c142d3245ef966a4a10811102424f8067e871",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00079",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "9656380f11a746cf07cb51f6b8c3e57648a9a76859b795c805016ced89daa58e",
+      "fsir_id": "3bab40e6aa30ad88a0d0a9fb4ff714ce9e08ba222a9380b4da5a6941a418fb9c",
+      "parent_ids": [
+        "e2495b651990e4cda5bed578fe32716a3160fa2c5c442f9b16774ea9f478ac15"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 10170195112074195155,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00079",
+      "genome_id": "9656380f11a746cf07cb51f6b8c3e57648a9a76859b795c805016ced89daa58e",
+      "fsir_id": "3bab40e6aa30ad88a0d0a9fb4ff714ce9e08ba222a9380b4da5a6941a418fb9c",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V1",
+      "backend": "python",
+      "verdict": "pass",
+      "metrics": {
+        "mfu": 0.47781648772298485,
+        "step_ns": 60958782,
+        "peak_hbm_bytes": 2731834092,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.02499603748644453
+      },
+      "issues": [],
+      "trace_id": "d02e8b7902f4b5cdbb526b4fb9e9a3b10e0fcfe28845b3d1e927feea68d8a650",
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": "tt23-t00001",
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00080",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "1fd9ff91e3e2f01a2c5873f6fa338a0caf1e1c1ff61dd7b0bd700abc47cae0d3",
+      "fsir_id": "fc61c250c0ba151895e6c0b8a696f8ab220c1b199277abd291bc4d3c06a4806c",
+      "parent_ids": [
+        "f2f63c11cd8f106e5d38c713c7debeefe33ac4d42d55618cd90ce2dc4cd4c3fa"
+      ],
+      "operator": "sched_microbatch",
+      "touched": [
+        "sched",
+        "comm",
+        "kir"
+      ],
+      "seed": 3198001764133075110,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00080",
+      "genome_id": "1fd9ff91e3e2f01a2c5873f6fa338a0caf1e1c1ff61dd7b0bd700abc47cae0d3",
+      "fsir_id": "fc61c250c0ba151895e6c0b8a696f8ab220c1b199277abd291bc4d3c06a4806c",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  },
+  {
+    "trial_id": "tt23-t00081",
+    "run_id": "tt23",
+    "genome": {
+      "genome_id": "34a129c94350a26af120f4f03f9f9694c53eae80bdd33105c4e04f2e93f6017c",
+      "fsir_id": "f5a56f770366a607b5d64a1109389eaf7253f66d5dd5e72a02c1ba517ad11c63",
+      "parent_ids": [
+        "158556b72c1a28bab8d6b18d46a982008e765a237af2932a5f9a599aa3b308eb",
+        "737060e8f0c4e7781f9d0daeeb756bc3ee48972e8b2e7c2bc7f8c7247454bcce"
+      ],
+      "operator": "regime_subtree_crossover",
+      "touched": [
+        "sched",
+        "graph",
+        "kir"
+      ],
+      "seed": 4828078340392681535,
+      "generation": 5
+    },
+    "result": {
+      "schema": "autotango.result.v1",
+      "run_id": "tt23",
+      "trial_id": "tt23-t00081",
+      "genome_id": "34a129c94350a26af120f4f03f9f9694c53eae80bdd33105c4e04f2e93f6017c",
+      "fsir_id": "f5a56f770366a607b5d64a1109389eaf7253f66d5dd5e72a02c1ba517ad11c63",
+      "context_id": "9b23f1ee212e4b1cd81d958c6f53b67d8048bf59e0509dbfc25d94f4b0d499e4",
+      "level": "V0",
+      "backend": "static",
+      "verdict": "pass",
+      "metrics": null,
+      "issues": [],
+      "trace_id": null,
+      "receipt_id": null,
+      "calibration_id": null,
+      "vm": {
+        "runner": "skip",
+        "checker": "skip",
+        "self_check": "skip",
+        "coverage": [],
+        "profile_id": null
+      }
+    },
+    "baseline_id": null,
+    "atom_ids": [
+      "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+      "FSIR-RSI-0186699612ee",
+      "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+      "FSIR-RSI-e904ec5de785"
+    ],
+    "lesson_ids": [],
+    "reward": 0.0
+  }
+]

@@ -1,0 +1,1009 @@
+{
+  "schema": "autotango.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-01-DUALPIPE",
+      "layer": "sched",
+      "applies": ["mindspeed", "megatron_core", "ms_v3_moe", "T04"],
+      "triggers": ["megatron_core", "dualpipe", "dualpipev", "pp_bubble", "pipeline", "bidirectional_pp", "910b_hbm_cap", "T04"],
+      "edits": [
+        {"field": "sched.schedule", "before": "1f1b", "after": "dualpipev"},
+        {"field": "options.dw_detach", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_dualpipev_bounds", "guard_gpu_dualpipe_zerobubble_910b_hbm"],
+      "negatives": ["pp_eq_1", "cp_gt_1", "fsdp_custom", "tied_embeddings_mirror_2x"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-01-DUALPIPE", "dst": "ATOM-GPU2ASCEND-MCORE-02-ZEROBUBBLE-H1-H2", "kind": "requires", "rule": "ms_dualpipev"},
+        {"src": "ATOM-GPU2ASCEND-MCORE-01-DUALPIPE", "dst": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE", "kind": "excludes", "rule": "ms_dualpipev"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/dualpipev_feature.py", "symbol": "DualpipeVFeature", "line": 20},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T04", "line": 2398}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-02-ZEROBUBBLE-H1-H2",
+      "layer": "sched",
+      "applies": ["mindspeed", "megatron_core", "ms_v3_moe", "T04"],
+      "triggers": ["megatron_core", "zerobubble", "zb_h1", "zb_h2", "dw_detach", "pp_bubble", "backward_split", "ripipe", "T04"],
+      "edits": [
+        {"field": "options.dw_detach", "before": false, "after": true},
+        {"field": "zerobubble.schedule_tier", "before": "1f1b", "after": "zb_h2_bounded_w_queue"}
+      ],
+      "guards": ["guard_gpu_dualpipe_zerobubble_910b_hbm"],
+      "negatives": ["unbounded_w_queue_oom", "fsdp_custom"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-02-ZEROBUBBLE-H1-H2", "dst": "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V", "kind": "binds", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/ripipe_schedules_feature.py", "symbol": "RiPipeSchedulesBubbleFeature", "line": 59},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T04", "line": 2398}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V",
+      "layer": "sched",
+      "applies": ["mindspeed", "megatron_core", "ms_v3_moe", "T04"],
+      "triggers": ["megatron_core", "zerobubble_v", "zb_v", "v_schedule", "p2p_send_recv", "pp_bubble", "deadlock", "T04"],
+      "edits": [
+        {"field": "zerobubble.v_fold_chunks", "before": 1, "after": 2},
+        {"field": "zerobubble.p2p_pairing", "before": "unpaired_async", "after": "symmetric_hccl_send_recv"}
+      ],
+      "guards": ["guard_gpu_dualpipe_zerobubble_910b_hbm"],
+      "negatives": ["asymmetric_p2p_deadlock", "hbm_tight_64gb_no_recompute"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V", "dst": "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST", "kind": "binds", "rule": "recompute_closure"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/optimize_send_recv_comm.py", "symbol": "OptimizeSendRecvCommFeature", "line": 28},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/ripipe_schedules_feature.py", "symbol": "RiPipeSchedulesAdvanceFeature", "line": 119}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2",
+      "layer": "comm",
+      "applies": ["mindspeed", "megatron_core", "transformer_engine", "ms_v3_moe", "T02", "T04"],
+      "triggers": ["transformer_engine", "async_tp", "userbuffers", "tp_overlap", "mc2", "sequence_parallel", "allgather", "reduce_scatter", "T02", "T04"],
+      "edits": [
+        {"field": "options.tp_mc2", "before": false, "after": true},
+        {"field": "options.sequence_parallel", "before": false, "after": true}
+      ],
+      "guards": ["guard_ms_mc2_exclusivity", "guard_gpu_userbuffers_to_mc2"],
+      "negatives": ["cuda_userbuffers_ipc", "tp_eq_1", "moe_mc2", "locl_coc"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2", "dst": "ATOM-GPU2ASCEND-MCORE-05-COC-LOCL-OVERLAP", "kind": "excludes", "rule": "ms_tp_mc2"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/tensor_parallel/mc2.py", "symbol": "MC2Feature", "line": 20},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T02", "line": 2356}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-05-COC-LOCL-OVERLAP",
+      "layer": "graph",
+      "applies": ["mindspeed", "megatron_core", "transformer_engine", "ms_v3_moe", "T02"],
+      "triggers": ["async_tp", "split_gemm", "coc", "compute_over_comm", "tp_overlap", "sdma_overlap", "T02"],
+      "edits": [
+        {"field": "mcore.tp_overlap_mode", "before": "te_userbuffers_ring", "after": "ascend_coc_tile_split"},
+        {"field": "mcore.coc_fused_kernel", "before": false, "after": true}
+      ],
+      "guards": ["guard_gpu_userbuffers_to_mc2", "guard_gpu_tbo_aiv_comm_quota"],
+      "negatives": ["tp_mc2", "tp_eq_1"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-05-COC-LOCL-OVERLAP", "dst": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2", "kind": "excludes", "rule": "ms_tp_mc2"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/tensor_parallel/locl_coc.py", "symbol": "CoCFeature", "line": 20},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T02", "line": 2356}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "layer": "comm",
+      "applies": ["mindspeed", "megatron_core", "ms_v3_moe", "ms_v3_moe_survey36", "T01", "T03", "T04", "T06"],
+      "triggers": ["megatron_core", "overlap_grad_reduce", "distributed_optimizer", "reduce_scatter", "bucket", "dp_overlap", "T01", "T03", "T06"],
+      "edits": [
+        {"field": "dist_opt.overlap_grad_reduce", "before": false, "after": true},
+        {"field": "dist_opt.bucket_pad_512b", "before": false, "after": true},
+        {"field": "options.hccl_adaptive", "before": false, "after": true}
+      ],
+      "guards": ["guard_hccl_tuner_first_match", "guard_gpu_dualpipe_zerobubble_910b_hbm"],
+      "negatives": ["dualpipev", "unaligned_bucket_tail"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE", "dst": "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/distributed/reset_bucket_group_order_feature.py", "symbol": "ResetBucketGroupOrderFeature", "line": 21},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T01", "line": 2335}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32",
+      "layer": "sched",
+      "applies": ["mindspeed", "megatron_core", "ms_v3_moe", "T01", "T04", "T06"],
+      "triggers": ["megatron_core", "overlap_param_gather", "reuse_fp32_param", "distributed_optimizer", "hbm_pressure", "optimizer_memory", "T01", "T04", "T06"],
+      "edits": [
+        {"field": "dist_opt.overlap_param_gather", "before": false, "after": true},
+        {"field": "dist_opt.reuse_fp32_param", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_hybrid_engine_master_weight_continuity"],
+      "negatives": ["bf16_master_overwrite_on_ckpt", "fp16_dynamic_loss_scale"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32", "dst": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/memory/reuse_fp32_param.py", "symbol": "ReuseFP32Param", "line": 20},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T01", "line": 2335}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "megatron_core", "transformer_engine", "ms_v3_moe", "tt_v4_graph", "T03"],
+      "triggers": ["thd", "tnd", "packed_doc", "packed_sequence", "varlen", "cu_seqlens", "reset_attention_mask", "flash_attention", "many_boundary", "T03"],
+      "edits": [
+        {"field": "attn.varlen_layout", "before": "te_thd_cu_seqlens", "after": "ascend_tnd_actual_seq_len_sparse3"},
+        {"field": "attn.reset_mask_and_pos", "before": false, "after": true}
+      ],
+      "guards": ["guard_gpu_packed_thd_to_tnd_mask_reset"],
+      "negatives": ["dense_4d_pack_mask_oom", "per_layer_host_seqlen_tolist_sync"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN", "dst": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/transformer/flash_attention/reset_attention_mask_feature.py", "symbol": "ResetAttentionMaskFeature", "line": 19},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T03", "line": 2377}
+      ],
+      "kir_ids": ["KIR-GENE-G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-MCORE-09-TE-FP8-DELAYED-TO-MXFP8",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "transformer_engine", "megatron_core", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["transformer_engine", "fp8", "mxfp8", "delayed_scaling", "amax_history", "block_scaling", "ue8m0", "hif8", "950dt", "910b_veto"],
+      "edits": [
+        {"field": "options.quant_recipe", "before": "te_delayed_amax_1024", "after": "ascend_950dt_mxfp8_ue8m0_or_910b_bf16"},
+        {"field": "fp8.comm_reduce_dtype", "before": "fp8", "after": "bf16_fp32_accum"}
+      ],
+      "guards": ["guard_gpu_fp8_arch_and_block_scale"],
+      "negatives": ["ascend_910b_fp8_mmad_unsupported", "fp8_allreduce_sum_overflow", "fp8_unscaled"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-MCORE-09-TE-FP8-DELAYED-TO-MXFP8", "dst": "ATOM-GPU2ASCEND-DSV34-06-FINEGRAINED-FP8-GEMM-1X128", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/megatron_basic/transformer_engine_basic.py", "symbol": "TransformerEngineBasicFeature", "line": 53},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/adaptor/torchao/param_swaps.py", "symbol": "mxfp8_param_swap", "line": 27}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-02", "KIR-ECO-950HW-03"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-01-DUALPIPEV-CUTINHALF",
+      "layer": "sched",
+      "applies": ["mindspeed", "deepseek_infra", "ms_v3_moe", "T04"],
+      "triggers": ["deepseek_v3", "deepseek_v4", "dualpipev", "cutinhalf", "moe_overlap", "pp_bubble", "weight_mirror_elision"],
+      "edits": [
+        {"field": "sched.schedule", "before": "serial", "after": "dualpipev"},
+        {"field": "options.dw_detach", "before": false, "after": true},
+        {"field": "dsv34.pipeline_folding", "before": "dualpipe_2x_weights", "after": "dualpipev_1x_weights_v_cut"}
+      ],
+      "guards": ["guard_ms_dualpipev_bounds", "guard_gpu_dualpipe_zerobubble_910b_hbm"],
+      "negatives": ["cp_gt_1", "fsdp_custom", "vpp_chunks_nonempty"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-01-DUALPIPEV-CUTINHALF", "dst": "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/dualpipev_feature.py", "symbol": "validate_args", "line": 50}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-02-DEEPEP-910B-HCCS-ROCE",
+      "layer": "comm",
+      "applies": ["torchtitan_npu", "deepseek_infra", "tt_v4_graph"],
+      "triggers": ["deepseek_v3", "deepep", "910b", "hccs", "roce", "hierarchical_ep", "alltoallv", "incast", "ibgda_migration"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "deepep"},
+        {"field": "options.alloc_on_compute", "before": false, "after": true},
+        {"field": "deepep.tier_forwarding", "before": "nvlink_ibgda_rdma", "after": "hccs_8p_intra_roce_inter"}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_gpu_deepep_hierarchical_plane"],
+      "negatives": ["ep_eq_1", "flat_cross_node_roce_small_pkt", "ibgda_gpu_direct_async"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-02-DEEPEP-910B-HCCS-ROCE", "dst": "ATOM-GPU2ASCEND-TITAN-05-GRAPHTRAINER-AUTO-EP-OVERLAP", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/token_dispatcher.py", "symbol": "AscDeepEPTokenDispatcher", "line": 400}
+      ],
+      "kir_ids": ["KIR-ECO-STORY-08-MOE_INIT_ROUTING_STO"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "deepseek_infra", "ms_v3_moe", "tt_v4_graph", "ms_v3_moe_survey36"],
+      "triggers": ["deepseek_v4", "deepep", "950dt", "uboe", "urma", "netlayer", "clos", "fullmesh", "combine_bottleneck", "aclshmem", "ccu_sched"],
+      "edits": [
+        {"field": "comm.ep.engine", "before": "AIV", "after": "CCU_SCHED"},
+        {"field": "deepep.netlayer_plan", "before": "single_netlayer1_clos", "after": "multi_netlayer0_fullmesh_netlayer1_uboe"},
+        {"field": "deepep.combine_accum", "before": "gm_scratch_atomic", "after": "ub_248kb_regbase_fp32_single_write"}
+      ],
+      "guards": ["guard_vm_checker_vs_self_check", "guard_gpu_deepep_hierarchical_plane"],
+      "negatives": ["single_plane_clos_cap_400gbs", "missing_netlayer_0", "gm_scratch_double_write"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE", "dst": "ATOM-GPU2ASCEND-DSV34-06-FINEGRAINED-FP8-GEMM-1X128", "kind": "binds", "rule": "shares"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/adaptor/torchao/token_dispatcher.py", "symbol": "resolve_mxfp8_deepep_dispatcher_factory", "line": 53},
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/07_tuner_plugin/plugin.cpp", "symbol": "MyCreate", "line": 1120}
+      ],
+      "kir_ids": ["KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM", "KIR-ECO-950HW-23"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-04-AUX-LOSS-FREE-MOE-BIAS",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "deepseek_infra", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepseek_v3", "aux_loss_free", "moe_balance", "routing_bias", "e_score_correction_bias", "routing_skew"],
+      "edits": [
+        {"field": "options.routing_bucket", "before": "aux_loss_differentiable", "after": "aux_loss_free_detached_fp32_bias"},
+        {"field": "dsv34.bias_dp_sync", "before": "local_unsynced", "after": "fp32_token_hist_allreduce_ckpt_bound"}
+      ],
+      "guards": ["guard_gpu_aux_loss_free_bias_sync"],
+      "negatives": ["aux_bias_in_autograd", "aux_bias_unsynced_dp", "biased_affinity_weight_mul"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-04-AUX-LOSS-FREE-MOE-BIAS", "dst": "ATOM-GPU2ASCEND-SERVE-05-EPLB-MOE-DOMAIN-SHIFT", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/balanced_moe.py", "symbol": "BalancedMoEFeature", "line": 21}
+      ],
+      "kir_ids": ["KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-05-MTP-MULTI-TOKEN-PREDICTION",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "deepseek_infra", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepseek_v3", "deepseek_v4", "mtp", "multi_token_prediction", "speculative_decoding", "lm_head_memory", "vocab_oom"],
+      "edits": [
+        {"field": "dsv34.mtp_lm_head_schedule", "before": "parallel_full_vocab_fp32", "after": "sequential_chunked_ce_shared_emb_grad_reuse"},
+        {"field": "dsv34.mtp_speculative_verify", "before": "off", "after": "tree_verify_pinned_kv"}
+      ],
+      "guards": ["guard_rl_rmpad_vocab_logits_oom_and_fp32_kl"],
+      "negatives": ["full_mtp_depth_fp32_logits_oom", "duplicated_lm_head_weights"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-05-MTP-MULTI-TOKEN-PREDICTION", "dst": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/compile/lm_head_grad_reuse.py", "symbol": "reuse_lm_head_grad_buffer_pass", "line": 124},
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/backend/mtp_acceptance_assumption.py", "symbol": "MTPAcceptanceAssumption", "line": 21}
+      ],
+      "kir_ids": ["KIR-GENE-G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-06-FINEGRAINED-FP8-GEMM-1X128",
+      "layer": "kir",
+      "applies": ["torchtitan_npu", "deepseek_infra", "tt_v4_graph"],
+      "triggers": ["deepseek_v3", "deepseek_v4", "deepgemm", "finegrained_fp8", "block_fp8", "1x128", "128x128", "mxfp8", "950dt_mmad_mx"],
+      "edits": [
+        {"field": "options.quant_recipe", "before": "cuda_deepgemm_1x128_128x128", "after": "ascend_950dt_mxfp8_k64_sidechannel"},
+        {"field": "dsv34.fp8_910b_policy", "before": "aiv_soft_dequant", "after": "veto_to_bf16_or_w8a8_grouped_gemm"}
+      ],
+      "guards": ["guard_gpu_fp8_arch_and_block_scale"],
+      "negatives": ["ascend_910b_no_fp8_cube", "aiv_emulated_1x128_dequant_stall", "l0c_inplace_scalar_mul"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-06-FINEGRAINED-FP8-GEMM-1X128", "dst": "ATOM-GPU2ASCEND-MCORE-09-TE-FP8-DELAYED-TO-MXFP8", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/adaptor/torchao/configs/deepseek_v4.py", "symbol": "_routed_expert_block_fp8", "line": 97},
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/kernel/memory_block_fp8.py", "symbol": "block_fp8_layouts", "line": 18}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-02", "KIR-ECO-950HW-03", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-07-MLA-ABSORBED-KV-LATENT",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "deepseek_infra", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepseek_v3", "deepseek_v4", "mla", "flashmla", "latent_kv", "matrix_absorption", "decoupled_rope", "1c2v"],
+      "edits": [
+        {"field": "dsv34.mla_projection", "before": "unabsorbed_kv_decompress", "after": "absorbed_wuk_wuv_paged_latent_1c2v"},
+        {"field": "dsv34.mla_mma_m_tile", "before": 16, "after": 32}
+      ],
+      "guards": ["guard_virtual_evidence_isolation"],
+      "negatives": ["mma_m_lt_32_950dt_fixpipe_corrupt", "bf16_lse_accum"],
+      "links": [],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/transformer/multi_head_latent_attention/mla_feature.py", "symbol": "MLAFeature", "line": 22}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-01", "KIR-GENE-G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-DSV34-08-MOE-TP-EXTEND-EP-ASYNC-PERMUTE",
+      "layer": "parallel",
+      "applies": ["mindspeed", "deepseek_infra", "ms_v3_moe"],
+      "triggers": ["deepseek_v3", "tp_extend_ep", "async_permute", "fused_moe_permute", "alltoall_seq", "ep_mesh"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "alltoall_seq"},
+        {"field": "options.tp_extend_ep", "before": false, "after": true},
+        {"field": "options.async_permute", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_ms_mc2_exclusivity"],
+      "negatives": ["moe_mc2", "ep_double_count_world_size"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-DSV34-08-MOE-TP-EXTEND-EP-ASYNC-PERMUTE", "dst": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2", "kind": "requires", "rule": "mesh"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/tp_extend_ep.py", "symbol": "MoETpExtendEpFeature", "line": 20},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/fusions/fused_moe_permute.py", "symbol": "FusedMoEPermuteFeature", "line": 23}
+      ],
+      "kir_ids": ["KIR-ECO-STORY-08-MOE_INIT_ROUTING_STO"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-01-FSDP2-PER-PARAM-DTENSOR",
+      "layer": "parallel",
+      "applies": ["torchtitan_npu", "torchtitan", "verl", "tt_v4_graph", "T06", "R01", "R04"],
+      "triggers": ["torchtitan", "fsdp2", "fully_shard", "dtensor", "per_param_sharding", "alloc_on_compute", "pta_fragmentation", "hbm_oom", "T06", "R01", "R04"],
+      "edits": [
+        {"field": "parallel.fsdp", "before": "simple", "after": "fsdp2"},
+        {"field": "options.alloc_on_compute", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage", "guard_gpu_fsdp2_stream_alloc_and_offload"],
+      "negatives": ["fsdp1_flat_param_padding_bloat", "multi_stream_record_stream_oom"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-01-FSDP2-PER-PARAM-DTENSOR", "dst": "ATOM-GPU2ASCEND-TITAN-02-DTENSOR-ND-EXPERT-MESH", "kind": "binds", "rule": "mesh"},
+        {"src": "ATOM-GPU2ASCEND-TITAN-01-FSDP2-PER-PARAM-DTENSOR", "dst": "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/common/fsdp.py", "symbol": "make_param_dtype_override_fn", "line": 24},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T06", "line": 2440}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-02-DTENSOR-ND-EXPERT-MESH",
+      "layer": "parallel",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "dtensor", "device_mesh", "composable_mesh", "expert_replication", "efsdp", "hsdp"],
+      "edits": [
+        {"field": "parallel.mesh", "before": "tt_expert", "after": "explicit"},
+        {"field": "options.disable_expert_replication", "before": false, "after": true},
+        {"field": "titan.pg_isolation", "before": "dedup_by_ranks", "after": "distinct_hccl_pg_per_logical_axis"}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["muon", "dp_replicate_eq_1", "tp_gt_1", "rank_set_pg_dedup_collision"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-02-DTENSOR-ND-EXPERT-MESH", "dst": "ATOM-GPU2ASCEND-TITAN-01-FSDP2-PER-PARAM-DTENSOR", "kind": "requires", "rule": "tt_expert_replication"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/common/fsdp.py", "symbol": "disable_expert_replication_dims", "line": 51}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-03-ASYNC-TP-SYMMEM-TO-NPU",
+      "layer": "comm",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "async_tp", "symmetric_memory", "nvlink_p2p", "micro_pipeline_tp", "mc2", "aclshmem"],
+      "edits": [
+        {"field": "titan.async_tp_backend", "before": "cuda_symmetric_memory_triton", "after": "npu_mc2_allgather_mm_reduce_scatter_mm"}
+      ],
+      "guards": ["guard_gpu_userbuffers_to_mc2"],
+      "negatives": ["cuda_symmem_p2p_unsupported_910b", "tp_eq_1"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-03-ASYNC-TP-SYMMEM-TO-NPU", "dst": "ATOM-GPU2ASCEND-TITAN-04-REGIONAL-COMPILE-TORCHAIR-NPUGEX", "kind": "requires", "rule": "tt_graph_trainer"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "config/configs.py", "symbol": "CompileConfig", "line": 34}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-04-REGIONAL-COMPILE-TORCHAIR-NPUGEX",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "torch_compile", "regional_compile", "torchair", "npugraph_ex", "aclgraph", "dynamo_recompile", "cudagraph_trees"],
+      "edits": [
+        {"field": "graph.mode", "before": "eager", "after": "graph_trainer"},
+        {"field": "graph.backend", "before": "none", "after": "npugraph_ex"},
+        {"field": "titan.compile_granularity", "before": "whole_model_cudagraph_trees", "after": "per_block_regional_static_shape_guards"}
+      ],
+      "guards": ["guard_gpu_aclgraph_static_capture"],
+      "negatives": ["triton_cudagraph_trees", "unbounded_dynamo_shape_recompiles"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-04-REGIONAL-COMPILE-TORCHAIR-NPUGEX", "dst": "ATOM-GPU2ASCEND-TITAN-05-GRAPHTRAINER-AUTO-EP-OVERLAP", "kind": "binds", "rule": "tt_graph_trainer"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "config/configs.py", "symbol": "ModelCompileConfig", "line": 26},
+        {"repo": "msmodeling", "revision": "fdbc9d228a0a", "path": "serving_cast/model_runner.py", "symbol": "_relax_dynamo_recompile_limits", "line": 72}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-05-GRAPHTRAINER-AUTO-EP-OVERLAP",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "graph_trainer", "auto_overlap", "ep_overlap", "dual_chunk", "moe_metadata_pass", "comm_exposed"],
+      "edits": [
+        {"field": "graph.ep_overlap", "before": "off", "after": "auto"},
+        {"field": "options.enable_passes", "before": false, "after": true},
+        {"field": "graph.passes", "before": [], "after": ["moe_metadata_pass", "npu_moe_auto_overlap_pass"]}
+      ],
+      "guards": ["guard_ep_dual_chunk_pass_order", "guard_ep_mesh_coverage"],
+      "negatives": ["precompiled", "pp_gt_1", "odd_local_tokens", "hmc"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-05-GRAPHTRAINER-AUTO-EP-OVERLAP", "dst": "ATOM-GPU2ASCEND-TITAN-08-HMC-MEGAMOE-FUSION", "kind": "excludes", "rule": "tt_hmc"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/torchtitan/experiments/graph_trainer/auto_overlap.py", "symbol": "_configure_npu_auto_overlap_passes", "line": 186}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "torchtitan", "megatron_core", "ms_v3_moe", "tt_v4_graph", "T04", "T06"],
+      "triggers": ["torchtitan", "selective_recompute", "sac", "activation_checkpointing", "hbm_oom", "hbm_pressure", "op_savelist", "T04", "T06"],
+      "edits": [
+        {"field": "sched.recompute", "before": "full", "after": "selective"},
+        {"field": "titan.sac_policy", "before": "recompute_all_mm_attn", "after": "save_mm_fa_quant_recompute_swiglu_norm_rope"}
+      ],
+      "guards": ["guard_gpu_fsdp2_stream_alloc_and_offload"],
+      "negatives": ["compute_bound_ample_hbm"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST", "dst": "ATOM-GPU2ASCEND-TITAN-07-ASYNC-ACT-OPTIM-CPU-OFFLOAD", "kind": "binds", "rule": "recompute_closure"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/cpu_offload/activation_offload.py", "symbol": "BlockRematPolicy", "line": 78},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/adaptor/torchao/param_swaps.py", "symbol": "_save_quant_codes_under_selective_ac", "line": 22}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-07-ASYNC-ACT-OPTIM-CPU-OFFLOAD",
+      "layer": "sched",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "async_offload", "cpu_offload", "virtual_optimizer", "swap", "pinned_memory", "numa_affinity", "hbm_oom"],
+      "edits": [
+        {"field": "options.virtual_optimizer", "before": false, "after": true},
+        {"field": "titan.offload_dma", "before": "pageable_unpinned_any_numa", "after": "acl_pinned_bounce_numa_bound_h2d_d2h"}
+      ],
+      "guards": ["guard_gpu_fsdp2_stream_alloc_and_offload"],
+      "negatives": ["muon", "unpinned_cross_numa_pcie_stall"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-07-ASYNC-ACT-OPTIM-CPU-OFFLOAD", "dst": "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/cpu_offload/cpu_offload_adamw.py", "symbol": "CpuOffloadAdamW", "line": 57},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/affinity/binder.py", "symbol": "bind_main", "line": 109}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-TITAN-08-HMC-MEGAMOE-FUSION",
+      "layer": "kir",
+      "applies": ["torchtitan_npu", "torchtitan", "tt_v4_graph"],
+      "triggers": ["torchtitan", "hmc", "megakernel", "mega_moe", "launch_tax", "single_launch_moe"],
+      "edits": [
+        {"field": "comm.dispatcher", "before": "alltoall", "after": "hmc"},
+        {"field": "graph.ep_overlap", "before": "auto", "after": "off"}
+      ],
+      "guards": ["guard_tt_hmc_megakernel_ownership", "guard_ep_mesh_coverage"],
+      "negatives": ["tp_gt_1", "cp_gt_1", "pp_gt_1", "ep_eq_1", "duplicate_ext_comm_node"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-TITAN-08-HMC-MEGAMOE-FUSION", "dst": "ATOM-GPU2ASCEND-TITAN-05-GRAPHTRAINER-AUTO-EP-OVERLAP", "kind": "excludes", "rule": "tt_hmc"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/common/hmc_megamoe.py", "symbol": "MegaMoeRoutedExperts", "line": 51}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION", "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-ZEROPP-01-HPZ-HIERARCHICAL-PARTITION",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "deepspeed", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepspeed", "zero_pp", "zeropp", "hpz", "hierarchical_partition", "hsdp", "layerzero", "cross_node_allgather"],
+      "edits": [
+        {"field": "zeropp.hpz_secondary_group", "before": "global_world_allgather", "after": "intra_node_8p_hccs_or_64p_netlayer0_shard"}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["single_node_hbm_exhausted_by_secondary_shard"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-ZEROPP-01-HPZ-HIERARCHICAL-PARTITION", "dst": "ATOM-GPU2ASCEND-ZEROPP-04-TWOPHASE-A2A-HCCL-TOPO", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/distributed/layerzero.py", "symbol": "LayerZeroFeature", "line": 30}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-ZEROPP-02-QZ-GRAD-COMM-QUANT",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "deepspeed", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepspeed", "zero_pp", "zeropp", "qz", "quantized_gradients", "comm_quant", "alltoall_reduce", "cross_node_bw"],
+      "edits": [
+        {"field": "zeropp.qz_comm_primitive", "before": "direct_lowbit_reduce_scatter_sum", "after": "block_int8_hif8_alltoall_plus_aiv_fp32_accum"}
+      ],
+      "guards": ["guard_gpu_zeropp_qz_no_lowbit_rs_sum"],
+      "negatives": ["hccl_fp8_int4_reduce_scatter_sum_overflow", "intra_node_high_bw_hccs_overhead"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-ZEROPP-02-QZ-GRAD-COMM-QUANT", "dst": "ATOM-GPU2ASCEND-ZEROPP-04-TWOPHASE-A2A-HCCL-TOPO", "kind": "requires", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/compress/compress.py", "symbol": "CompressOptimizerFeature", "line": 56}
+      ],
+      "kir_ids": ["KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-ZEROPP-03-QWZ-BLOCK-WEIGHT-QUANT",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "deepspeed", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepspeed", "zero_pp", "zeropp", "qwz", "quantized_weights", "allgather_quant", "zeRO3_weight_fetch"],
+      "edits": [
+        {"field": "zeropp.qwz_weight_allgather", "before": "bf16_full_allgather", "after": "block64_32b_aligned_int8_or_950dt_mxfp8_dequant"}
+      ],
+      "guards": ["guard_gpu_fp8_arch_and_block_scale", "guard_rl_hybrid_engine_master_weight_continuity"],
+      "negatives": ["unaligned_int4_tail_gm_read", "overwrite_fp32_master_weights"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-ZEROPP-03-QWZ-BLOCK-WEIGHT-QUANT", "dst": "ATOM-GPU2ASCEND-ZEROPP-01-HPZ-HIERARCHICAL-PARTITION", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/adaptor/torchao/param_swaps.py", "symbol": "block_fp8_param_swap", "line": 35}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-02"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-ZEROPP-04-TWOPHASE-A2A-HCCL-TOPO",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "deepspeed", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["deepspeed", "zero_pp", "zeropp", "two_stage_alltoall", "hierarchical_alltoall", "clos", "hccs_roce"],
+      "edits": [
+        {"field": "comm.dp.algorithm", "before": "ring", "after": "hierarchical"},
+        {"field": "zeropp.a2a_plane_split", "before": "flat_global_alltoall", "after": "intra_netlayer0_repack_inter_netlayer1_alltoall"}
+      ],
+      "guards": ["guard_hccl_tuner_first_match", "guard_vm_checker_vs_self_check"],
+      "negatives": ["single_plane_only", "non_contiguous_rank_order"],
+      "links": [],
+      "sources": [
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/07_tuner_plugin/plugin.cpp", "symbol": "MyUpdateAlgoCostTable", "line": 41}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "deepspeed", "open_build", "ms_v3_moe", "tt_v4_graph", "T06"],
+      "triggers": ["open_build", "zero1", "zero2", "flat_buffer_shard", "fused_adamw", "update_heavy", "long_seq", "step31_restart", "T06"],
+      "edits": [
+        {"field": "zeropp.openbuild_trainer", "before": "naive_ddp_per_param_allreduce", "after": "zero2_bucket_rs_ag_overlap_fused_npu_adamw"}
+      ],
+      "guards": ["guard_rl_hybrid_engine_master_weight_continuity", "guard_rl_anti_cheat_workload_invariance"],
+      "negatives": ["unsharded_fp32_optim_dup", "broken_step31_rng_optim_ckpt"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION", "dst": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T06", "line": 2440},
+        {"repo": "autotango", "revision": "3950ad82580d", "path": "training/benchmark.py", "symbol": "continuity", "line": 89}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "triggers": ["verl", "openrlhf", "3d_hybrid_engine", "hybrid_engine", "zero_redundancy_reshard", "colocated_rl", "fsdp2_to_tp", "grpo", "R01", "R04"],
+      "edits": [
+        {"field": "rl.hybrid_engine_reshard", "before": "full_cpu_gather_duplicate_actor_rollout", "after": "bucketed_device_allgather_transient_tp_projection"}
+      ],
+      "guards": ["guard_rl_hybrid_engine_master_weight_continuity", "guard_gpu_fsdp2_stream_alloc_and_offload"],
+      "negatives": ["dual_full_model_resident_64gb_oom", "drop_fp32_master_on_rollout_sleep"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY", "dst": "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC", "kind": "requires", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R01", "line": 2461},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R04", "line": 2524}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R02", "R03", "R05"],
+      "triggers": ["verl", "openrlhf", "actor_rollout_disagg", "heterogeneous_placement", "async_pipeline", "grpo", "ppo", "joint_rl", "16x_speedup", "R02", "R03", "R05"],
+      "edits": [
+        {"field": "rl.placement_topology", "before": "serial_colocated_tp2_rollout_then_fsdp2", "after": "disagg_or_dual_tp1_rollout_pipelined_ref_rm_overlap"},
+        {"field": "rl.sync_horizon", "before": "coarse_blocking_epoch", "after": "intra_step_microbatch_stream_strict_step_barrier"}
+      ],
+      "guards": ["guard_rl_disagg_on_policy_freshness", "guard_rl_anti_cheat_workload_invariance"],
+      "negatives": ["stale_off_policy_lag_gt_0_source_reject", "tp2_small_1p7b_decode_allreduce_tax"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE", "dst": "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION", "kind": "binds", "rule": "work"},
+        {"src": "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE", "dst": "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R02", "line": 2482},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R03", "line": 2503}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R03"],
+      "triggers": ["verl", "openrlhf", "ppo", "4_role_ppo", "actor_ref_critic_rm", "gae", "multi_model_orchestration", "16x_speedup", "R03"],
+      "edits": [
+        {"field": "rl.ppo_4role_schedule", "before": "serial_4model_padded_ray_rpc", "after": "parallel_rm_ref_infer_mode_rmpad_concurrent_actor_critic_2npu"}
+      ],
+      "guards": ["guard_rl_ppo_4role_frozen_inference_isolation", "guard_rl_disagg_on_policy_freshness"],
+      "negatives": ["ref_rm_autograd_enabled", "ray_cpu_pickle_tensor_serialization"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION", "dst": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE", "kind": "requires", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R03", "line": 2503}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "triggers": ["verl", "openrlhf", "sleep_mode", "wake_up", "weight_sync", "vllm_ascend", "sglang", "policy_refresh", "hccl_broadcast", "R01", "R02", "R04", "R05"],
+      "edits": [
+        {"field": "rl.weight_sync_transport", "before": "cpu_state_dict_reload", "after": "acl_pluggable_sleep_wake_hccl_direct_tensor_sync"},
+        {"field": "rl.post_sync_cache_barrier", "before": "keep_prefix_kv_and_graph", "after": "flush_prefix_kv_and_rebind_aclgraph"}
+      ],
+      "guards": ["guard_rl_sleep_wake_kv_and_graph_flush"],
+      "negatives": ["wake_without_kv_prefix_flush", "wake_stale_aclgraph_ptr", "disk_checkpoint_weight_sync"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC", "dst": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R01", "line": 2461},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R05", "line": 2545}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "T05", "R04", "S12"],
+      "triggers": ["lfm2.5", "lfm25", "short_conv", "hybrid_conv_attn", "packed_doc", "state_reset", "boundary_bleed", "document_leaks", "T05", "R04", "S12"],
+      "edits": [
+        {"field": "lfm25.packed_conv_boundary", "before": "continuous_1d_conv_across_cu_seqlens", "after": "segment_masked_zero_k_minus_1_state_at_doc_starts"},
+        {"field": "lfm25.packed_attn_pos_reset", "before": "attn_mask_only", "after": "joint_conv_zero_tnd_mask_and_segment_rope_pos"}
+      ],
+      "guards": ["guard_rl_lfm25_packed_conv_boundary_reset", "guard_gpu_packed_thd_to_tnd_mask_reset"],
+      "negatives": ["packed_no_conv_state_reset", "conv_bleed_across_docs"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET", "dst": "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP", "kind": "binds", "rule": "safety"},
+        {"src": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET", "dst": "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T05", "line": 2419},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R04", "line": 2524},
+        {"repo": "autotango", "revision": "3950ad82580d", "path": "training/benchmark.py", "symbol": "continuity", "line": 89}
+      ],
+      "kir_ids": ["KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS", "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "T05", "R04"],
+      "triggers": ["lfm2.5", "lfm25", "weight_conversion", "hf_to_mcore", "fsdp2_to_tp2", "gated_short_conv", "depthwise_conv_tp", "T05", "R04"],
+      "edits": [
+        {"field": "lfm25.tp_conv_proj_mapping", "before": "naive_half_slice_fused_bcx_in_proj", "after": "deinterleave_b_c_x_per_tp_rank_aligned_depthwise_conv_groups"}
+      ],
+      "guards": ["guard_rl_lfm25_fsdp2_to_tp_conv_shard"],
+      "negatives": ["naive_concat_in_proj_tp_split", "unsharded_conv_groups_mismatch"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP", "dst": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET", "kind": "requires", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R04", "line": 2524},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "T05", "line": 2419}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "triggers": ["verl", "openrlhf", "grpo", "rlvr", "rmpad", "logprob", "selective_log_softmax", "vocab_logits_oom", "kl_cancellation", "R01", "R02", "R03", "R05"],
+      "edits": [
+        {"field": "rl.logprob_kernel", "before": "padded_full_vocab_fp32_log_softmax", "after": "rmpad_1d_chunked_target_gather_fp32_lse"}
+      ],
+      "guards": ["guard_rl_rmpad_vocab_logits_oom_and_fp32_kl"],
+      "negatives": ["full_padded_fp32_vocab_logits", "bf16_kl_accum"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/compile/lm_head_grad_reuse.py", "symbol": "_match_chunk_adds", "line": 54},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R01", "line": 2461}
+      ],
+      "kir_ids": ["KIR-GENE-G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-08-ROLLOUT-LONGTAIL-DYNAMIC-BATCH",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "triggers": ["verl", "openrlhf", "rollout_longtail", "group_responses", "token_budget_microbatch", "length_bucketing", "R01", "R02", "R05"],
+      "edits": [
+        {"field": "rl.update_microbatching", "before": "fixed_seq_count_padded_batches", "after": "dynamic_max_token_budget_sorted_pack_exact_grad_scale"}
+      ],
+      "guards": ["guard_rl_anti_cheat_workload_invariance"],
+      "negatives": ["truncate_rollout_trajs", "unnormalized_token_count_loss_bias"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-08-ROLLOUT-LONGTAIL-DYNAMIC-BATCH", "dst": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE", "kind": "requires", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R02", "line": 2482}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "open_build", "ms_v3_moe", "tt_v4_graph", "R05"],
+      "triggers": ["open_build", "rlvr", "grpo_system", "standalone_rollout_trainer", "in_process_weight_view", "R05"],
+      "edits": [
+        {"field": "rl.openbuild_architecture", "before": "external_http_subprocess_reload", "after": "in_process_2npu_paged_aclgraph_rollout_zero2_adamw_loop"}
+      ],
+      "guards": ["guard_rl_sleep_wake_kv_and_graph_flush", "guard_rl_hybrid_engine_master_weight_continuity", "guard_rl_anti_cheat_workload_invariance"],
+      "negatives": ["stale_policy_skip_refresh", "network_download_dependency"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE", "dst": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE", "kind": "requires", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R05", "line": 2545}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-RL-10-RL-SOURCE-AUDIT-INVARIANT",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "triggers": ["source_rejection", "source_audit", "anti_cheat", "policy_freshness", "256_trajectories", "reward_oracle", "R02", "R03", "R05"],
+      "edits": [
+        {"field": "rl.audit_contract", "before": "unverified_async_shortcut", "after": "strict_256traj_per_step_policy_refresh_live_verifier"}
+      ],
+      "guards": ["guard_rl_anti_cheat_workload_invariance", "guard_rl_disagg_on_policy_freshness"],
+      "negatives": ["cached_reward_bypass", "reduced_max_new_tokens", "async_stale_policy_lag_gt_0"],
+      "links": [],
+      "sources": [
+        {"repo": "autotango", "revision": "3950ad82580d", "path": "training/benchmark.py", "symbol": "source_audit", "line": 110},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "R03", "line": 2503}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-01-RADIX-ATTENTION-PREFIX-CACHE",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S06", "S09"],
+      "triggers": ["sglang", "radix_attention", "prefix_cache", "prefix_reuse", "tree_context", "shared_prefix", "independent_control_floor", "S06", "S09"],
+      "edits": [
+        {"field": "serving.radix_cache", "before": "token_granular_python_tree_scan", "after": "npu_page_block_aligned_radix_with_zero_hit_fast_bypass"}
+      ],
+      "guards": ["guard_gpu_serving_generalist_floor"],
+      "negatives": ["radix_unaligned_evict", "independent_traffic_lt_0p95_regression"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-01-RADIX-ATTENTION-PREFIX-CACHE", "dst": "ATOM-GPU2ASCEND-SERVE-02-CHUNKED-PREFILL-MIXED-WAVE", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/schedule/backend_protocol.py", "symbol": "scheduler_effective_prefix_hit_tokens", "line": 21},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S06", "line": 2167}
+      ],
+      "kir_ids": ["KIR-GENE-G14_L2_CACHE_POLICY_SIZE_DISPATCH"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-02-CHUNKED-PREFILL-MIXED-WAVE",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S02", "S03", "S04", "S05", "S07", "S08", "S09"],
+      "triggers": ["sglang", "vllm_ascend", "chunked_prefill", "splitfuse", "ttft", "mixed_traffic", "slo_goodput", "16k_long_prompt", "S03", "S04", "S05", "S09"],
+      "edits": [
+        {"field": "serving.chunked_prefill_tokens", "before": 16384, "after": 2048},
+        {"field": "serving.mixed_wave_policy", "before": "fifo_monolithic_prefill", "after": "adaptive_splitfuse_short_ttft_priority_with_tail_guard"}
+      ],
+      "guards": ["guard_gpu_serving_generalist_floor"],
+      "negatives": ["unbounded_prefill_chunk_16k", "tiny_chunk_lt_256_cube_underutil"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-02-CHUNKED-PREFILL-MIXED-WAVE", "dst": "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP", "kind": "binds", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "msmodeling", "revision": "fdbc9d228a0a", "path": "serving_cast/engine.py", "symbol": "BatchScheduler", "line": 28},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S05", "line": 2146}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-03-PD-DISAGGREGATION-KV-XFER",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S10", "S11"],
+      "triggers": ["sglang", "vllm_ascend", "pd_disaggregation", "prefill_decode_disagg", "kv_transfer", "mooncake", "llmdatadist", "hccs_urma_kv"],
+      "edits": [
+        {"field": "serving.pd_architecture", "before": "colocated_prefill_decode_interference", "after": "disagg_prefill_decode_async_hccs_urma_paged_kv_handoff"}
+      ],
+      "guards": ["guard_gpu_2npu_dense_dp_over_tp_serving"],
+      "negatives": ["pcie_host_bounce_kv_copy", "2npu_balanced_dense_where_dp2_wins"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-03-PD-DISAGGREGATION-KV-XFER", "dst": "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT", "kind": "excludes", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/deployment/pd_disagg.py", "symbol": "build_pd_disagg_plan", "line": 12},
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/schedule/multi_pool_engine.py", "symbol": "HandoffTransfer", "line": 37},
+        {"repo": "msmodeling", "revision": "fdbc9d228a0a", "path": "serving_cast/main.py", "symbol": "instance_group2pd_type", "line": 94}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S10"],
+      "triggers": ["sglang", "qwen3_14b", "two_npu_serving", "dp2_vs_tp2", "joint_serving", "tp_allreduce_elision", "2p64x_speedup", "S10"],
+      "edits": [
+        {"field": "serving.two_npu_topology", "before": "tp2_single_instance_80_allreduce_per_token", "after": "dp2_tp1_dual_replicas_inflight_token_load_router"}
+      ],
+      "guards": ["guard_gpu_2npu_dense_dp_over_tp_serving"],
+      "negatives": ["model_weights_gt_54gb_single_910b_oom", "force_tp2_small_dense_2npu"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT", "dst": "ATOM-GPU2ASCEND-SERVE-03-PD-DISAGGREGATION-KV-XFER", "kind": "excludes", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S10", "line": 2251}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-05-EPLB-MOE-DOMAIN-SHIFT",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "triggers": ["vllm_ascend", "sglang", "eplb", "expert_load_balance", "domain_shift", "qwen3_30b_a3b", "moe_serving", "hot_expert_replica", "S11"],
+      "edits": [
+        {"field": "serving.moe_eplb", "before": "static_uniform_expert_partition", "after": "sliding_window_device_histogram_hot_expert_remap_grouped_gmm"}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["host_sync_per_step_eplb_migration", "unaligned_grouped_matmul_list"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-05-EPLB-MOE-DOMAIN-SHIFT", "dst": "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO", "kind": "binds", "rule": "shares"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S11", "line": 2272},
+        {"repo": "autotango", "revision": "3950ad82580d", "path": "kb/ecosystem_ingestor.py", "symbol": "AscendEcosystemIngestor", "line": 259}
+      ],
+      "kir_ids": ["KIR-ECO-STORY-08-MOE_INIT_ROUTING_STO", "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "deepseek_infra", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "triggers": ["sglang", "vllm_ascend", "deepseek_v3", "tbo", "two_batch_overlap", "dual_microbatch_serving", "aiv_contention", "S11"],
+      "edits": [
+        {"field": "serving.tbo_schedule", "before": "single_batch_exposed_ep_alltoall", "after": "dual_microbatch_pingpong_attn_cube_over_ccu_ep_comm"}
+      ],
+      "guards": ["guard_gpu_tbo_aiv_comm_quota"],
+      "negatives": ["aiv_64_busy_wait_comm", "tiny_batch_lt_8_split_overhead"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO", "dst": "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE", "kind": "binds", "rule": "shares"}
+      ],
+      "sources": [
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/deployment/af_disagg.py", "symbol": "build_af_disagg_plan", "line": 138},
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/06_custom_ops_reduce_scatter/ccu/README.md", "symbol": "ccu_sched_offload", "line": 1}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-23"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "R01", "R05"],
+      "triggers": ["aclgraph", "npugraph", "cudagraph_migration", "piecewise_capture", "decode_launch_tax", "batch_bucketing", "S01", "S02", "S07", "S08", "S13"],
+      "edits": [
+        {"field": "serving.graph_capture", "before": "eager_or_monolithic_cudagraph", "after": "piecewise_aclgraph_padded_buckets_static_attn_meta_buf"}
+      ],
+      "guards": ["guard_gpu_aclgraph_static_capture"],
+      "negatives": ["aclgraph_unbucketed_dyn_sync", "host_item_nonzero_inside_capture", "task_queue_overflow_unsplit"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE", "dst": "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP", "kind": "binds", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S01", "line": 2062},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S08", "line": 2209}
+      ],
+      "kir_ids": ["KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S13"],
+      "triggers": ["sglang", "vllm_ascend", "overlap_scheduler", "host_dispatch_bubble", "async_sampling", "offline_batch", "online_saturation", "S01", "S02", "S07", "S08", "S09"],
+      "edits": [
+        {"field": "serving.host_scheduler", "before": "sync_step_wait_npu_synchronize", "after": "one_step_lookahead_async_cpu_sched_device_token_forward"}
+      ],
+      "guards": ["guard_gpu_serving_generalist_floor"],
+      "negatives": ["per_token_cpu_npu_synchronize"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP", "dst": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE", "kind": "binds", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/serving/schedule/single_pool_engine.py", "symbol": "run_single_pool_schedule", "line": 42},
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S02", "line": 2083}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S07", "S08", "S09", "S10", "S13"],
+      "triggers": ["npu_add_rms_norm", "npu_rotary_mul", "npu_swiglu", "paged_attention", "kv_cache_append", "prolog_fusion", "S01", "S07", "S08", "S13"],
+      "edits": [
+        {"field": "serving.op_fusion_pack", "before": "unfused_pytorch_norm_rope_cat_silu", "after": "fused_add_rmsnorm_rope_paged_kv_scatter_swiglu_l2_normal_fv"}
+      ],
+      "guards": ["guard_virtual_evidence_isolation"],
+      "negatives": ["bf16_norm_variance_without_fp32_accum"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED", "dst": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE", "kind": "binds", "rule": "fuses"}
+      ],
+      "sources": [
+        {"repo": "uni3sim", "revision": "5517031290e9", "path": "src/kernel/memory_cann_paged_attention.py", "symbol": "paged_gqa_geometry", "line": 13},
+        {"repo": "msmodeling", "revision": "fdbc9d228a0a", "path": "serving_cast/kv_cache_manager.py", "symbol": "KVCacheManager", "line": 40}
+      ],
+      "kir_ids": ["KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC", "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S12", "R04"],
+      "triggers": ["lfm2.5", "lfm25", "sglang", "hybrid_serving", "short_conv_cache", "recurrent_state_pool", "S12", "R04"],
+      "edits": [
+        {"field": "serving.lfm25_state_pool", "before": "missing_conv_state_or_full_seq_reconv_on_decode", "after": "dual_paged_kv_plus_per_req_k_minus_1_conv_slot_inplace_step"}
+      ],
+      "guards": ["guard_rl_lfm25_packed_conv_boundary_reset"],
+      "negatives": ["radix_prefix_share_mutable_conv_slot_without_clone"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL", "dst": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET", "kind": "requires", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S12", "line": 2293}
+      ],
+      "kir_ids": ["KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE", "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S13"],
+      "triggers": ["open_build", "openai_server", "qwen3_8b", "serving_stack", "single_and_saturation_slo", "S13"],
+      "edits": [
+        {"field": "serving.openbuild_stack", "before": "naive_hf_generate_serial_http", "after": "async_sse_continuous_batch_paged_kv_aclgraph_splitfuse_server"}
+      ],
+      "guards": ["guard_gpu_aclgraph_static_capture", "guard_gpu_serving_generalist_floor"],
+      "negatives": ["serial_request_lock_c64_timeout", "external_wheel_download_offline_fail"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER", "dst": "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED", "kind": "requires", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S13", "line": 2314}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "deepseek_infra", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "triggers": ["950dt", "nvlink_onesided_migration", "aclshmem", "symbuffer", "small_batch_decode_moe", "metadata_free_dispatch", "sentinel_sync", "S11"],
+      "edits": [
+        {"field": "serving.decode_moe_comm", "before": "two_phase_metadata_barrier_alltoallv", "after": "ub2_symbuffer_onesided_put_sentinel_inplace_gmm"}
+      ],
+      "guards": ["guard_gpu_deepep_hierarchical_plane", "guard_gpu_tbo_aiv_comm_quota"],
+      "negatives": ["ascend_910b_no_256tb_ub2_symbuffer", "missing_bypass_dcache_sentinel_poll"],
+      "links": [
+        {"src": "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE", "dst": "ATOM-GPU2ASCEND-DSV34-03-DEEPEP-950DT-MULTINETLAYER-UBOE", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/07_tuner_plugin/plugin.cpp", "symbol": "MyCreate", "line": 1120}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-12", "KIR-ECO-950HW-23"]
+    }
+  ]
+}

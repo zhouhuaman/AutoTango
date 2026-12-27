@@ -1,0 +1,12 @@
+{
+  "arm": "baseline",
+  "metrics": {
+    "mfu": 0.4142113486709378,
+    "step_ns": 889980444,
+    "peak_hbm_bytes": 27136481280,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.0
+  },
+  "trial_id": "aib-T05-default-42-t00001",
+  "level": "V1"
+}

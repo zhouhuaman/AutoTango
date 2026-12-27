@@ -1,0 +1,1580 @@
+{
+  "patch_id": "f2a65bd7b62b8eb3c488e189ce51dd72d4a8d4d7fc4300071f64a4ac8775cfdc",
+  "fsir_id": "b0b48672859c29c5b3a033255c4540f7a1e9e88358f891c2bdecacefad9378a1",
+  "framework": "mindspeed",
+  "revision": "b2d2e775865c",
+  "status": "ready",
+  "argv": [
+    "--seq-length",
+    "512",
+    "--micro-batch-size",
+    "1",
+    "--global-batch-size",
+    "64",
+    "--num-layers",
+    "36",
+    "--hidden-size",
+    "2560",
+    "--num-attention-heads",
+    "32",
+    "--tensor-model-parallel-size",
+    "1",
+    "--pipeline-model-parallel-size",
+    "1",
+    "--context-parallel-size",
+    "1",
+    "--optimizer",
+    "adamw",
+    "--bf16"
+  ],
+  "env": [
+    {
+      "name": "HCCL_BUFFSIZE",
+      "value": "128"
+    }
+  ],
+  "recipe": [
+    {
+      "field": "comm.dispatcher",
+      "before": "alltoall",
+      "after": "none"
+    },
+    {
+      "field": "comm.op.op_s0_comb_bwd_ep0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_bwd_ep0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_bwd_ep0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_bwd_ep0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_bwd_ep0.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_fwd_ep0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_fwd_ep0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_fwd_ep0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_fwd_ep0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_comb_fwd_ep0.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_bwd_ep0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_bwd_ep0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_bwd_ep0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_bwd_ep0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_bwd_ep0.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_fwd_ep0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_fwd_ep0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_fwd_ep0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_fwd_ep0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_disp_fwd_ep0.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b0.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b0.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b0.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b0.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b0.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b1.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b1.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b1.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b1.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b1.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b10.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b10.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b10.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b10.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b10.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b11.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b11.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b11.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b11.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b11.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b12.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b12.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b12.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b12.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b12.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b13.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b13.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b13.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b13.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b13.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b14.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b14.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b14.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b14.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b14.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b2.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b2.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b2.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b2.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b2.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b3.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b3.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b3.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b3.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b3.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b4.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b4.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b4.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b4.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b4.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b5.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b5.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b5.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b5.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b5.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b6.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b6.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b6.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b6.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b6.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b7.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b7.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b7.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b7.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b7.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b8.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b8.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b8.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b8.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b8.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b9.algorithm",
+      "before": "ring",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b9.chunks",
+      "before": 1,
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b9.dtype",
+      "before": "bf16",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b9.engine",
+      "before": "AIV",
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_dp_ar_dp0_b9.netlayers",
+      "before": [
+        0
+      ],
+      "after": null
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b0.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b0.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b0.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b0.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b0.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b1.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b1.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b1.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b1.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b1.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b10.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b10.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b10.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b10.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b10.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b11.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b11.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b11.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b11.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b11.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b12.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b12.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b12.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b12.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b12.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b13.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b13.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b13.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b13.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b13.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b14.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b14.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b14.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b14.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b14.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b2.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b2.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b2.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b2.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b2.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b3.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b3.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b3.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b3.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b3.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b4.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b4.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b4.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b4.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b4.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b5.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b5.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b5.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b5.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b5.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b6.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b6.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b6.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b6.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b6.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b7.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b7.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b7.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b7.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b7.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b8.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b8.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b8.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b8.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b8.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b9.algorithm",
+      "before": null,
+      "after": "ring"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b9.chunks",
+      "before": null,
+      "after": 1
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b9.dtype",
+      "before": null,
+      "after": "bf16"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b9.engine",
+      "before": null,
+      "after": "AIV"
+    },
+    {
+      "field": "comm.op.op_s0_fsdp_rs_dp_shard0_b9.netlayers",
+      "before": null,
+      "after": [
+        0
+      ]
+    },
+    {
+      "field": "kir.kir_s0_attn_bwd.atoms",
+      "before": [],
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_bwd.flops",
+      "before": 8493465600000,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_bwd.hbm_bytes",
+      "before": 16777216,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_bwd.workspace_bytes",
+      "before": 16777216,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.atoms",
+      "before": [],
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.flops",
+      "before": 4246732800000,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.hbm_bytes",
+      "before": 377487360,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_attn_fwd.workspace_bytes",
+      "before": 16777216,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.atoms",
+      "before": null,
+      "after": []
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.flops",
+      "before": null,
+      "after": 8192000000000
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.hbm_bytes",
+      "before": null,
+      "after": 16777216
+    },
+    {
+      "field": "kir.kir_s0_dense_bwd.workspace_bytes",
+      "before": null,
+      "after": 16777216
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.atoms",
+      "before": null,
+      "after": []
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.flops",
+      "before": null,
+      "after": 4096000000000
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.hbm_bytes",
+      "before": null,
+      "after": 188743680
+    },
+    {
+      "field": "kir.kir_s0_dense_fwd.workspace_bytes",
+      "before": null,
+      "after": 16777216
+    },
+    {
+      "field": "kir.kir_s0_moe_bwd.atoms",
+      "before": [],
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_bwd.flops",
+      "before": 10380902400000,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_bwd.hbm_bytes",
+      "before": 16777216,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_bwd.workspace_bytes",
+      "before": 33554432,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.atoms",
+      "before": [],
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.flops",
+      "before": 5190451200000,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.hbm_bytes",
+      "before": 377487360,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_moe_fwd.workspace_bytes",
+      "before": 33554432,
+      "after": null
+    },
+    {
+      "field": "kir.kir_s0_opt.flops",
+      "before": 56000000448,
+      "after": 28000000224
+    },
+    {
+      "field": "kir.kir_s0_opt.hbm_bytes",
+      "before": 120000000960,
+      "after": 60000000480
+    },
+    {
+      "field": "options.grouped_gemm",
+      "before": true,
+      "after": false
+    },
+    {
+      "field": "parallel.dp_replicate",
+      "before": 2,
+      "after": 1
+    },
+    {
+      "field": "parallel.dp_shard",
+      "before": 1,
+      "after": 2
+    },
+    {
+      "field": "parallel.ep",
+      "before": 2,
+      "after": 1
+    },
+    {
+      "field": "parallel.fsdp",
+      "before": "none",
+      "after": "custom"
+    },
+    {
+      "field": "parallel.mesh",
+      "before": "ms_cp_ep",
+      "after": "dense"
+    },
+    {
+      "field": "sched.accum",
+      "before": 2,
+      "after": 32
+    },
+    {
+      "field": "sched.micro_tokens",
+      "before": 4096,
+      "after": 512
+    },
+    {
+      "field": "workload.experts",
+      "before": 32,
+      "after": 0
+    },
+    {
+      "field": "workload.heads",
+      "before": 16,
+      "after": 32
+    },
+    {
+      "field": "workload.hidden",
+      "before": 2048,
+      "after": 2560
+    },
+    {
+      "field": "workload.model",
+      "before": "deepseek_moe_r8",
+      "after": "Qwen3-4B-Base"
+    },
+    {
+      "field": "workload.seq_len",
+      "before": 4096,
+      "after": 512
+    },
+    {
+      "field": "workload.step_tokens",
+      "before": 16384,
+      "after": 32768
+    },
+    {
+      "field": "workload.top_k",
+      "before": 4,
+      "after": 0
+    },
+    {
+      "field": "workload.useful_flops",
+      "before": 113246208000000,
+      "after": 786432000000000
+    }
+  ],
+  "hooks": [],
+  "tuner_id": "4b3aa9d50c27948390cd7a5d7a79005e7f6ce9c98ee2724b33bf85f5cd5b9d52",
+  "unsupported": [],
+  "restart": true
+}

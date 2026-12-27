@@ -1,0 +1,236 @@
+[
+  {
+    "atom_id": "ATOM-COMM-CCU-SCHED-OFFLOAD",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-COMM-EP-HD-DISPATCH",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-COMM-HCCL-TUNER-BUCKET",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-KIR-ATTN-ONLINE-SOFTMAX",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 4,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-KIR-GROUPED-GEMM-TILE",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 8,
+    "wins": 1
+  },
+  {
+    "atom_id": "ATOM-SCHED-SELECTIVE-RECOMPUTE",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 19,
+    "wins": 6
+  },
+  {
+    "atom_id": "ATOM-TT-COMM-DEEPEP",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 1,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-TT-GRAPH-AUTO-OVERLAP",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 13,
+    "wins": 4
+  },
+  {
+    "atom_id": "ATOM-TT-GRAPH-CP-OVERLAP",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 9,
+    "wins": 3
+  },
+  {
+    "atom_id": "ATOM-TT-GRAPH-FIXED-EP-OVERLAP",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 9,
+    "wins": 3
+  },
+  {
+    "atom_id": "ATOM-TT-KIR-HMC-MEGAMOE",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 4,
+    "wins": 0
+  },
+  {
+    "atom_id": "ATOM-TT-PAR-EXPERT-DEDUP",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 3,
+    "wins": 2
+  },
+  {
+    "atom_id": "ATOM-TT-SCHED-VIRTUAL-OPTIM",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 19,
+    "wins": 6
+  },
+  {
+    "atom_id": "FSIR-RSI-0186699612ee",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 7,
+    "wins": 3
+  },
+  {
+    "atom_id": "FSIR-RSI-16a961e57eb8",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 7,
+    "wins": 2
+  },
+  {
+    "atom_id": "FSIR-RSI-1e8c4d98b83c",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 5,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-26fc9f6a795f",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 8,
+    "wins": 3
+  },
+  {
+    "atom_id": "FSIR-RSI-53da155e75e2",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 14,
+    "wins": 3
+  },
+  {
+    "atom_id": "FSIR-RSI-726961c7cf47",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 12,
+    "wins": 4
+  },
+  {
+    "atom_id": "FSIR-RSI-7b39158ee97f",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 21,
+    "wins": 8
+  },
+  {
+    "atom_id": "FSIR-RSI-7f397c814dd9",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 7,
+    "wins": 2
+  },
+  {
+    "atom_id": "FSIR-RSI-c4cd8cb6a5ba",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 5,
+    "wins": 1
+  },
+  {
+    "atom_id": "FSIR-RSI-c9e086e1f776",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 21,
+    "wins": 8
+  },
+  {
+    "atom_id": "FSIR-RSI-ddb2f8d19889",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 21,
+    "wins": 8
+  },
+  {
+    "atom_id": "FSIR-RSI-e904ec5de785",
+    "level": "V1",
+    "maturity": "L1_PATTERN",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 13,
+    "wins": 4
+  },
+  {
+    "atom_id": "FSIR-RSI-f074d408555c",
+    "level": "V1",
+    "maturity": "L0_EPISODE",
+    "receipt_ids": [],
+    "scope_id": "torchtitan_npu.tt_v4_graph",
+    "trials": 5,
+    "wins": 1
+  }
+]

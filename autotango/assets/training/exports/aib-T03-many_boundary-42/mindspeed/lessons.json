@@ -1,0 +1,30 @@
+[
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-COMM-EP-HD-DISPATCH",
+      "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
+      "ATOM-MS-GRAPH-MOE-OVERLAP"
+    ],
+    "evidence_ids": [
+      "aib-T03-many_boundary-42-t00005",
+      "aib-T03-many_boundary-42-t00008"
+    ],
+    "fix": "Enforce executable guard guard_parallel_benchmark_scope and restore closure invariants before simulation",
+    "guard": "guard_parallel_benchmark_scope",
+    "lesson_id": "LL-TRAIN-290",
+    "pitfall": "Rejected parallel configuration under rule benchmark_scope with code CAPABILITY",
+    "root_cause": "Constraint benchmark_scope failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer parallel mutation violating benchmark_scope in profile ms_v3_moe"
+  }
+]

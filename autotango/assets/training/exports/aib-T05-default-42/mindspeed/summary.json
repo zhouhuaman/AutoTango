@@ -1,0 +1,202 @@
+{
+  "run_id": "aib-T05-default-42",
+  "generation": 2,
+  "snapshot_id": "8d7edbb52a9115bbeab5d5a3478ca9748db7738031f4b067f3ecdc36d387f84b",
+  "state": "ready",
+  "level": "V1",
+  "baseline": {
+    "mfu": 0.4142113486709378,
+    "step_ns": 889980444,
+    "peak_hbm_bytes": 27136481280,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.0
+  },
+  "best": {
+    "mfu": 0.6330714549729576,
+    "step_ns": 582303936,
+    "peak_hbm_bytes": 27136481280,
+    "bubble_ratio": 0.0,
+    "comm_exposed_ratio": 0.0
+  },
+  "speedup": 1.5283778607328526,
+  "selected_trial": "aib-T05-default-42-t00006",
+  "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+  "rejects": 4,
+  "frontier": [
+    {
+      "trial_id": "aib-T05-default-42-t00006",
+      "fsir_id": "816f073b244409b696166e11e9c1e639f1415fa1dfe7f313d7674212ad3c1182",
+      "level": "V1",
+      "generation": 2,
+      "cell": [
+        "0",
+        "0",
+        "eager",
+        "none"
+      ],
+      "metrics": {
+        "mfu": 0.6330714549729576,
+        "step_ns": 582303936,
+        "peak_hbm_bytes": 27136481280,
+        "bubble_ratio": 0.0,
+        "comm_exposed_ratio": 0.0
+      }
+    }
+  ],
+  "memory": {
+    "episodes": 9,
+    "lessons": 32,
+    "virtual_drafts": 3,
+    "maturity": {
+      "L0": 13,
+      "L1": 5,
+      "L2": 0,
+      "L3": 0,
+      "L4": 0
+    },
+    "calibration_id": null,
+    "holdout_mape": null
+  },
+  "credits": [
+    {
+      "layer": "sched",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "sched",
+      "operator": "parallel_ep_scale",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "sched",
+      "operator": "sched_microbatch",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "sched",
+      "operator": "sched_recompute",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "parallel",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.038167317708333336,
+      "method": "equal"
+    },
+    {
+      "layer": "graph",
+      "operator": "graph_ep_overlap",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "comm_chunks_plane",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    },
+    {
+      "layer": "comm",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.038167317708333336,
+      "method": "equal"
+    },
+    {
+      "layer": "comm",
+      "operator": "graph_ep_overlap",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "boundary_constraint_probe",
+      "level": "V0",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 1,
+      "reward_sum": 0.0,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "enable_fused_ascend_kernels",
+      "level": "V1",
+      "trials": 1,
+      "wins": 1,
+      "rejects": 0,
+      "reward_sum": 0.03816731770833333,
+      "method": "equal"
+    },
+    {
+      "layer": "kir",
+      "operator": "rsi_feedback_mutate",
+      "level": "V1",
+      "trials": 1,
+      "wins": 0,
+      "rejects": 0,
+      "reward_sum": 0.0,
+      "method": "single"
+    }
+  ]
+}

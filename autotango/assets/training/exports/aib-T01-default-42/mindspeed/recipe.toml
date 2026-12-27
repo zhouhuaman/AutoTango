@@ -1,0 +1,1488 @@
+# AutoTango V1 prediction. Apply the registered recipe edits before launch.
+framework = "mindspeed"
+revision = "b2d2e775865c"
+argv = ["--seq-length", "2048", "--micro-batch-size", "1", "--global-batch-size", "16", "--num-layers", "36", "--hidden-size", "2560", "--num-attention-heads", "32", "--tensor-model-parallel-size", "1", "--pipeline-model-parallel-size", "1", "--context-parallel-size", "1", "--optimizer", "adam", "--bf16", "--hccl-group-buffer-adaptive", "--use-distributed-optimizer", "--overlap-grad-reduce", "--overlap-param-gather", "--use-flash-attn", "--sparse-mode", "2", "--use-fused-rmsnorm", "--position-embedding-type", "rope", "--use-fused-rotary-pos-emb", "--use-fused-swiglu"]
+hooks = ["mindspeed.features_manager.hccl_buffer.hccl_buffer_adaptive.HcclBufferAdaptiveFeature"]
+restart = true
+world_size = 2
+workload_profile = "ms_v3_moe"
+hardware_validation = "required"
+assumed_dtype = "bf16"
+required_external_env = ["HCCL_ALG_TUNER_PLUGIN"]
+structural_overlay = "structural_patch.json"
+host_model_recipe_required = true
+data_bucket = "T01.default"
+
+[env]
+HCCL_BUFFSIZE = "256"
+HCCL_ALG_CONFIG_FILE = "hccl_tuner_config.json"
+
+[[edits]]
+field = "comm.dispatcher"
+before = "alltoall"
+after = "none"
+
+[[edits]]
+field = "comm.op.op_s0_comb_bwd_ep0.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_bwd_ep0.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_bwd_ep0.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_bwd_ep0.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_bwd_ep0.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_fwd_ep0.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_fwd_ep0.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_fwd_ep0.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_fwd_ep0.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_comb_fwd_ep0.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_bwd_ep0.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_bwd_ep0.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_bwd_ep0.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_bwd_ep0.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_bwd_ep0.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_fwd_ep0.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_fwd_ep0.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_fwd_ep0.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_fwd_ep0.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_disp_fwd_ep0.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b0.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b0.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b0.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b0.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b0.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b1.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b1.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b1.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b1.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b1.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b10.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b10.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b10.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b10.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b10.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b11.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b11.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b11.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b11.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b11.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b12.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b12.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b12.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b12.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b12.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b13.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b13.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b13.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b13.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b13.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b14.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b14.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b14.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b14.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b14.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b2.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b2.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b2.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b2.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b2.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b3.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b3.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b3.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b3.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b3.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b4.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b4.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b4.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b4.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b4.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b5.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b5.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b5.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b5.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b5.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b6.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b6.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b6.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b6.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b6.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b7.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b7.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b7.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b7.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b7.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b8.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b8.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b8.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b8.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b8.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b9.algorithm"
+before = "ring"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b9.chunks"
+before = 1
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b9.dtype"
+before = "bf16"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b9.engine"
+before = "AIV"
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_dp_ar_dp0_b9.netlayers"
+before = [0]
+after_is_null = true
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b0.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b1.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b10.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b11.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b12.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b13.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b14.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b2.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b3.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b4.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b5.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b6.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b7.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b8.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_ag_upd_dp_shard0_b9.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b0.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b0.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b0.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b0.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b0.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b1.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b1.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b1.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b1.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b1.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b10.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b10.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b10.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b10.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b10.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b11.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b11.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b11.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b11.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b11.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b12.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b12.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b12.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b12.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b12.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b13.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b13.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b13.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b13.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b13.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b14.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b14.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b14.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b14.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b14.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b2.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b2.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b2.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b2.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b2.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b3.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b3.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b3.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b3.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b3.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b4.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b4.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b4.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b4.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b4.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b5.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b5.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b5.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b5.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b5.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b6.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b6.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b6.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b6.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b6.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b7.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b7.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b7.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b7.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b7.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b8.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b8.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b8.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b8.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b8.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b9.algorithm"
+before_is_null = true
+after = "hd"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b9.chunks"
+before_is_null = true
+after = 4
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b9.dtype"
+before_is_null = true
+after = "bf16"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b9.engine"
+before_is_null = true
+after = "AIV"
+
+[[edits]]
+field = "comm.op.op_s0_fsdp_rs_dp_shard0_b9.netlayers"
+before_is_null = true
+after = [0]
+
+[[edits]]
+field = "graph.passes"
+before = []
+after = ["struct.fused_ascend_kernels"]
+
+[[edits]]
+field = "kir.kir_s0_attn_bwd.atoms"
+before = []
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_bwd.flops"
+before = 8493465600000
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_bwd.hbm_bytes"
+before = 16777216
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_bwd.workspace_bytes"
+before = 16777216
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_fwd.atoms"
+before = []
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_fwd.flops"
+before = 4246732800000
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_fwd.hbm_bytes"
+before = 1509949440
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_attn_fwd.workspace_bytes"
+before = 16777216
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.asir"
+before_is_null = true
+after = "asir.egir_bd0ea24a1dc418"
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.atoms"
+before_is_null = true
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS", "ATOM-STRUCT-DIST-OPT-OVERLAP"]
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.flops"
+before_is_null = true
+after = 32768000000000
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.hbm_bytes"
+before_is_null = true
+after = 16777216
+
+[[edits]]
+field = "kir.kir_s0_dense_bwd.workspace_bytes"
+before_is_null = true
+after = 16777216
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.asir"
+before_is_null = true
+after = "asir.egir_feed732f2f1abb"
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.atoms"
+before_is_null = true
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS", "ATOM-STRUCT-DIST-OPT-OVERLAP"]
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.flops"
+before_is_null = true
+after = 16384000000000
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.hbm_bytes"
+before_is_null = true
+after = 1509949440
+
+[[edits]]
+field = "kir.kir_s0_dense_fwd.workspace_bytes"
+before_is_null = true
+after = 16777216
+
+[[edits]]
+field = "kir.kir_s0_moe_bwd.atoms"
+before = []
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_bwd.flops"
+before = 10380902400000
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_bwd.hbm_bytes"
+before = 16777216
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_bwd.workspace_bytes"
+before = 33554432
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_fwd.atoms"
+before = []
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_fwd.flops"
+before = 5190451200000
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_fwd.hbm_bytes"
+before = 1509949440
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_moe_fwd.workspace_bytes"
+before = 33554432
+after_is_null = true
+
+[[edits]]
+field = "kir.kir_s0_opt.asir"
+before_is_null = true
+after = "asir.egir_6e7062318d7e52"
+
+[[edits]]
+field = "kir.kir_s0_opt.atoms"
+before = []
+after = ["ATOM-STRUCT-FUSED-ASCEND-KERNELS", "ATOM-STRUCT-DIST-OPT-OVERLAP"]
+
+[[edits]]
+field = "kir.kir_s0_opt.flops"
+before = 56000000448
+after = 28000000224
+
+[[edits]]
+field = "kir.kir_s0_opt.hbm_bytes"
+before = 120000000960
+after = 60000000480
+
+[[edits]]
+field = "options.grouped_gemm"
+before = true
+after = false
+
+[[edits]]
+field = "options.hccl_adaptive"
+before = false
+after = true
+
+[[edits]]
+field = "parallel.dp_replicate"
+before = 2
+after = 1
+
+[[edits]]
+field = "parallel.dp_shard"
+before = 1
+after = 2
+
+[[edits]]
+field = "parallel.ep"
+before = 2
+after = 1
+
+[[edits]]
+field = "parallel.fsdp"
+before = "none"
+after = "custom"
+
+[[edits]]
+field = "parallel.mesh"
+before = "ms_cp_ep"
+after = "dense"
+
+[[edits]]
+field = "sched.accum"
+before = 2
+after = 8
+
+[[edits]]
+field = "sched.micro_tokens"
+before = 4096
+after = 2048
+
+[[edits]]
+field = "workload.experts"
+before = 32
+after = 0
+
+[[edits]]
+field = "workload.heads"
+before = 16
+after = 32
+
+[[edits]]
+field = "workload.hidden"
+before = 2048
+after = 2560
+
+[[edits]]
+field = "workload.model"
+before = "deepseek_moe_r8"
+after = "Qwen3-4B-Base"
+
+[[edits]]
+field = "workload.seq_len"
+before = 4096
+after = 2048
+
+[[edits]]
+field = "workload.step_tokens"
+before = 16384
+after = 32768
+
+[[edits]]
+field = "workload.top_k"
+before = 4
+after = 0
+
+[[edits]]
+field = "workload.useful_flops"
+before = 113246208000000
+after = 786432000000000

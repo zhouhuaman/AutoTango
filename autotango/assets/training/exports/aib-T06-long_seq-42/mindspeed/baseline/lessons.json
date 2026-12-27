@@ -1,0 +1,127 @@
+[
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "evidence_ids": [
+      "aib-T06-long_seq-42-t00004"
+    ],
+    "fix": "Enforce executable guard guard_comm_ms_tp_mc2 and restore closure invariants before simulation",
+    "guard": "guard_comm_ms_tp_mc2",
+    "lesson_id": "LL-TRAIN-005",
+    "pitfall": "Rejected comm configuration under rule ms_tp_mc2 with code CAPABILITY",
+    "root_cause": "Constraint ms_tp_mc2 failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating ms_tp_mc2 in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "evidence_ids": [
+      "aib-T06-long_seq-42-t00004"
+    ],
+    "fix": "Enforce executable guard guard_sched_work and restore closure invariants before simulation",
+    "guard": "guard_sched_work",
+    "lesson_id": "LL-TRAIN-233",
+    "pitfall": "Rejected sched configuration under rule work with code COUNT_MISMATCH",
+    "root_cause": "Constraint work failed validation with error code COUNT_MISMATCH on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer sched mutation violating work in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+      "ATOM-COMM-HCCL-TUNER-BUCKET",
+      "ATOM-COMM-CCU-SCHED-OFFLOAD",
+      "ATOM-COMM-EP-HD-DISPATCH"
+    ],
+    "evidence_ids": [
+      "aib-T06-long_seq-42-t00005"
+    ],
+    "fix": "Enforce executable guard guard_parallel_benchmark_scope and restore closure invariants before simulation",
+    "guard": "guard_parallel_benchmark_scope",
+    "lesson_id": "LL-TRAIN-290",
+    "pitfall": "Rejected parallel configuration under rule benchmark_scope with code CAPABILITY",
+    "root_cause": "Constraint benchmark_scope failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer parallel mutation violating benchmark_scope in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32",
+      "ATOM-GPU2ASCEND-TITAN-06-SELECTIVE-AC-SAVELIST",
+      "FSIR-RSI-f96910311a48",
+      "ATOM-GPU2ASCEND-MCORE-03-ZEROBUBBLE-V"
+    ],
+    "evidence_ids": [
+      "aib-T06-long_seq-42-t00007"
+    ],
+    "fix": "Enforce executable guard guard_graph_readback and restore closure invariants before simulation",
+    "guard": "guard_graph_readback",
+    "lesson_id": "LL-TRAIN-386",
+    "pitfall": "Rejected graph configuration under rule readback with code CAPABILITY",
+    "root_cause": "Constraint readback failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer graph mutation violating readback in profile ms_v3_moe"
+  },
+  {
+    "atom_ids": [
+      "ATOM-GPU2ASCEND-ZEROPP-05-OPENBUILD-ZERO12-BUCKET-FUSION",
+      "ATOM-GPU2ASCEND-MCORE-08-PACKED-THD-FLASH-ATTN",
+      "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+      "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32"
+    ],
+    "evidence_ids": [
+      "aib-T06-long_seq-42-t00004"
+    ],
+    "fix": "Enforce executable guard guard_comm_ms_moe_overlap and restore closure invariants before simulation",
+    "guard": "guard_comm_ms_moe_overlap",
+    "lesson_id": "LL-TRAIN-828",
+    "pitfall": "Rejected comm configuration under rule ms_moe_overlap with code CAPABILITY",
+    "root_cause": "Constraint ms_moe_overlap failed validation with error code CAPABILITY on mindspeed",
+    "source": {
+      "line": 1,
+      "path": "autotango/training/memory.py",
+      "repo": "autotango",
+      "revision": "b2d2e775865c",
+      "symbol": "TrainingKnowledgeConsolidator.consolidate"
+    },
+    "status": "validated",
+    "trigger_condition": "Layer comm mutation violating ms_moe_overlap in profile ms_v3_moe"
+  }
+]

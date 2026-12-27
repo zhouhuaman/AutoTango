@@ -133,8 +133,18 @@ def launch_studio_server(host: str = "127.0.0.1", port: int = 8765) -> int:
     except ImportError:
         pass
 
+    from .training_router import serve_training
+
     class _Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if not serve_training(self):
+                self.send_error(501)
+
+        do_DELETE = do_PUT = do_PATCH = do_HEAD = do_OPTIONS = do_POST
+
         def do_GET(self) -> None:  # noqa: N802
+            if serve_training(self):
+                return
             if self.path.startswith("/api/autotango/studio"):
                 payload = build_studio_dashboard_payload()
                 body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")

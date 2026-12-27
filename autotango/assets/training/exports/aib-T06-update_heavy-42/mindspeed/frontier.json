@@ -1,0 +1,78 @@
+[
+  {
+    "trial_id": "aib-T06-update_heavy-42-t00006",
+    "fsir_id": "98e65314304349b1ec67393ee0defba610db37372777a8ac69896c79ccbf3fa4",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.6955882655597793,
+      "step_ns": 1766562291,
+      "peak_hbm_bytes": 56549747592,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.0027551137170741297
+    }
+  },
+  {
+    "trial_id": "aib-T06-update_heavy-42-t00009",
+    "fsir_id": "7d69e77c2ea89153d8cd1c7567972b4ff53dcffdd48b86075e362996bb20768b",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.6430435512517186,
+      "step_ns": 1910912562,
+      "peak_hbm_bytes": 50572864392,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.00590730796608788
+    }
+  },
+  {
+    "trial_id": "aib-T06-update_heavy-42-t00002",
+    "fsir_id": "a0ae944dac6ec2d0e6b69cee7daee61ff9fecf7a5a53bfa66261c647c4cea416",
+    "level": "V1",
+    "generation": 1,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.6206974721021048,
+      "step_ns": 1979708401,
+      "peak_hbm_bytes": 50505755528,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.0405842819879007
+    }
+  },
+  {
+    "trial_id": "aib-T06-update_heavy-42-t00008",
+    "fsir_id": "c7d856a6764b7bd67ca0e300174169337be12530c8609f43ebdcdd910c34607a",
+    "level": "V1",
+    "generation": 2,
+    "cell": [
+      "0",
+      "0",
+      "eager",
+      "none"
+    ],
+    "metrics": {
+      "mfu": 0.48231271925657343,
+      "step_ns": 2547724642,
+      "peak_hbm_bytes": 50572864392,
+      "bubble_ratio": 0.0,
+      "comm_exposed_ratio": 0.004424872615413514
+    }
+  }
+]
