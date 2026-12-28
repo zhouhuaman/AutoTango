@@ -512,7 +512,22 @@ class HardwareOpLUT:
         self._comm_bucket_scales: Dict[str, float] = {}
         self._comm_scales: Dict[str, float] = {}
         self._comm_fixed_ms: Dict[str, float] = {}
+        self._comm_curves: Dict[Tuple[str, int], List[Tuple[int, float]]] = {}
         self._calibrated_samples: int = 0
+
+    @classmethod
+    def for_arch(cls, arch: str, *, calibrated: bool = False) -> HardwareOpLUT:
+        """Use analytical priors unless the caller opts into a matching V2 asset."""
+        canonical = resolve_arch_name(arch)
+        if not calibrated:
+            return cls(canonical)
+        if canonical != "Ascend910B2":
+            raise FileNotFoundError(f"No packaged V2 calibration for {canonical}")
+        directory = Path(__file__).resolve().parents[2] / "assets" / "training" / "calibration"
+        lut = cls.load(directory / "ascend910b2_v2_lut.json")
+        if lut.arch != canonical or not lut._calibrated_samples:
+            raise ValueError(f"Missing or mismatched calibration for {canonical}")
+        return lut
 
     @staticmethod
     def classify_op(name: str) -> str:
@@ -863,6 +878,17 @@ class HardwareOpLUT:
             return float(event.duration_ms) * self._spec.comm_scale_vs_910b2
         return self._analytic_comm_ms(event)
 
+    def _index_comm_samples(self) -> None:
+        self._comm_curves.clear()
+        for key, ms in self._comm_fixed_ms.items():
+            fields = key.split("|")
+            if len(fields) == 3 and fields[1].isdecimal() and fields[2].isdecimal():
+                size = int(fields[2])
+                if size > 0:
+                    self._comm_curves.setdefault((fields[0], int(fields[1])), []).append((size, ms))
+        for points in self._comm_curves.values():
+            points.sort()
+
     def comm_ms(self, event: VirtualCommEvent) -> float:
         """Estimate HCCL collective duration in milliseconds for ``event``."""
         kind = _normalize_comm_kind(event.name)
@@ -872,6 +898,21 @@ class HardwareOpLUT:
 
         base = self._base_comm_ms(event)
         bkey = f"{kind}|{_size_bucket(nbytes)}"
+        # FakeHCCL can supply a topology-dependent duration. Multiplying
+        # this by a scale fitted against a different (analytic) prior would
+        # count link costs twice. Use absolute measurements for this group.
+        group = len(event.ranks) or 2
+        points = self._comm_curves.get((kind, group))
+        if points and nbytes:
+            # Outside the measured range keep the endpoint payload rate.
+            lo, ms_lo = points[0]
+            if nbytes <= lo:
+                return ms_lo * nbytes / lo
+            for hi, ms_hi in points[1:]:
+                if nbytes <= hi:
+                    return ms_lo + (ms_hi - ms_lo) * (nbytes - lo) / (hi - lo)
+                lo, ms_lo = hi, ms_hi
+            return ms_lo * nbytes / lo
         if bkey in self._comm_bucket_scales:
             return base * self._comm_bucket_scales[bkey]
         if kind in self._comm_scales:
@@ -981,6 +1022,9 @@ class HardwareOpLUT:
                     ratio = measured_ms / base_ms
                     comm_ratios.setdefault(kind_key, []).append(ratio)
                     comm_bucket_ratios.setdefault(f"{kind_key}|{_size_bucket(nbytes)}", []).append(ratio)
+                    if nbytes and not uncal_ms:
+                        key = f"{kind_key}|{len(ranks) or 2}|{nbytes}"
+                        comm_fixed.setdefault(key, []).append(measured_ms)
                 else:
                     comm_fixed.setdefault(kind_key, []).append(measured_ms)
             else:
@@ -1030,6 +1074,7 @@ class HardwareOpLUT:
         for k, vals in comm_fixed.items():
             self._comm_fixed_ms[k] = float(statistics.median(vals))
         self._calibrated_samples += len(raw_list)
+        self._index_comm_samples()
 
         if path is not None:
             self.save(path)
@@ -1102,6 +1147,7 @@ class HardwareOpLUT:
         lut._comm_bucket_scales = _load_map("comm_bucket_scales")
         lut._comm_scales = _load_map("comm_scales")
         lut._comm_fixed_ms = _load_map("comm_fixed_ms")
+        lut._index_comm_samples()
         return lut
 
     @classmethod

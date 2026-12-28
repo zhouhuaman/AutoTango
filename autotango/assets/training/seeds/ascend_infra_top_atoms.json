@@ -1,0 +1,666 @@
+{
+  "schema": "autotango.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "triggers": [
+        "rope",
+        "rotary",
+        "cos_sin",
+        "cos",
+        "sin",
+        "rope_cache",
+        "const_cache",
+        "t_pass",
+        "zero_copy",
+        "elide_cat",
+        "full_head_dim",
+        "version_guard",
+        "dtype_scale_stream_guard",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "edits": [
+        {
+          "field": "rope.cos_sin_const_cache",
+          "before": "recompute_cos_sin_every_layer_step",
+          "after": "tensor_local_version_dtype_scale_stream_cache"
+        },
+        {
+          "field": "rope.full_head_dim_t_pass",
+          "before": "unconditional_slice_and_empty_cat",
+          "after": "zero_copy_bypass_when_rot_dim_eq_head_dim"
+        }
+      ],
+      "guards": [
+        "guard_infra_rope_cache_version_and_zerocopy"
+      ],
+      "negatives": [
+        "learned_freqs_requires_grad",
+        "inference_mode_saved_tensor_reuse",
+        "cross_stream_unready_cos_sin",
+        "stale_inplace_freq_mutation"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY",
+          "dst": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+          "kind": "binds",
+          "rule": "dense_kernel_fusion"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY",
+          "dst": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+          "kind": "binds",
+          "rule": "host_dispatch_reduction"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "core/fusions/fused_rope.py",
+          "symbol": "apply_rotary_pos_emb_bshd",
+          "line": 40
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T01",
+          "line": 2335
+        }
+      ],
+      "kir_ids": [
+        "KIR-ASCEND-INFRA-ROPE-CONST-CACHE-ZEROCOPY",
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+      "layer": "sched",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T01",
+        "T02",
+        "T04"
+      ],
+      "triggers": [
+        "grad_clip",
+        "clip_grad",
+        "foreach_mul",
+        "_foreach_mul",
+        "inplace_foreach_mul",
+        "multi_tensor_scale",
+        "inplace_grad_scale",
+        "elide_temp_grad_copy",
+        "grad_norm",
+        "peak_hbm",
+        "T01",
+        "T02",
+        "T04"
+      ],
+      "edits": [
+        {
+          "field": "grad_clip.scale_dispatch",
+          "before": "per_tensor_out_of_place_mul_and_copy",
+          "after": "grouped_device_dtype_foreach_mul_inplace"
+        },
+        {
+          "field": "grad_clip.temp_grad_alloc",
+          "before": "ephemeral_full_grad_copy",
+          "after": "zero_alloc_alias_inplace_or_mul_out"
+        }
+      ],
+      "guards": [
+        "guard_infra_inplace_grad_clip_foreach_scale"
+      ],
+      "negatives": [
+        "distinct_src_dst_inplace_corruption",
+        "non_floating_grad_foreach_mul",
+        "ungrouped_mixed_dtype_foreach_mul"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+          "dst": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+          "kind": "binds",
+          "rule": "optimizer_fusion"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+          "dst": "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT",
+          "kind": "binds",
+          "rule": "tp2_step_stability"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "core/megatron_basic/requirements_basic.py",
+          "symbol": "multi_tensor_scale",
+          "line": 52
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T02",
+          "line": 2356
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+      "layer": "sched",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T01",
+        "T02"
+      ],
+      "triggers": [
+        "adamw",
+        "fused_adamw",
+        "multi_tensor_adamw",
+        "batch_compatible_params",
+        "device_dtype_batch",
+        "group_tensors_by_device_and_dtype",
+        "optimizer_dispatch",
+        "launch_tax",
+        "T01",
+        "T02"
+      ],
+      "edits": [
+        {
+          "field": "optim.adamw_launch_granularity",
+          "before": "per_parameter_single_element_list_loop",
+          "after": "device_dtype_grouped_multi_tensor_batch"
+        },
+        {
+          "field": "optim.step_state_broadcast",
+          "before": "per_param_host_scalar_dispatch",
+          "after": "replicated_device_step_tensor_list"
+        }
+      ],
+      "guards": [
+        "guard_infra_multi_tensor_batch_adamw"
+      ],
+      "negatives": [
+        "heterogeneous_dtype_single_fused_call",
+        "amsgrad_state_arity_mismatch",
+        "host_item_step_sync_in_update"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+          "dst": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+          "kind": "binds",
+          "rule": "optimizer_fusion"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+          "dst": "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY",
+          "kind": "binds",
+          "rule": "host_dispatch_reduction"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "core/optimizer/adamw.py",
+          "symbol": "adamw",
+          "line": 37
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T01",
+          "line": 2335
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ]
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T01",
+        "T04",
+        "T05"
+      ],
+      "triggers": [
+        "npu_vocab_cross_entropy",
+        "npu_cross_entropy_loss",
+        "vocab_cross_entropy",
+        "large_vocab_ce",
+        "cross_entropy",
+        "log_softmax",
+        "unsharded_tp1_vocab",
+        "max_rows_200000",
+        "int64_target",
+        "T01",
+        "T04",
+        "T05"
+      ],
+      "edits": [
+        {
+          "field": "loss.vocab_cross_entropy_kernel",
+          "before": "eager_multi_op_log_softmax_nll_chain",
+          "after": "npu_cross_entropy_loss_fp32_unsharded"
+        },
+        {
+          "field": "loss.vocab_ce_guard_contract",
+          "before": "unchecked_vocab_loss_dispatch",
+          "after": "tp1_int64_in_range_max_200000_rows_zero_smoothing"
+        }
+      ],
+      "guards": [
+        "guard_infra_npu_vocab_cross_entropy_bounds"
+      ],
+      "negatives": [
+        "tp_gt_1_sharded_vocab",
+        "rows_gt_200000_unsplit",
+        "non_int64_or_ignore_oob_target",
+        "nonzero_label_smoothing"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+          "dst": "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY",
+          "kind": "binds",
+          "rule": "dense_kernel_fusion"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+          "dst": "ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH",
+          "kind": "binds",
+          "rule": "short_horizon_pretrain"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "core/tensor_parallel/cross_entropy.py",
+          "symbol": "calculate_predicted_logits",
+          "line": 20
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T05",
+          "line": 2419
+        }
+      ],
+      "kir_ids": [
+        "KIR-ASCEND-INFRA-VOCAB-CROSS-ENTROPY-FP32",
+        "KIR-GENE-G10_ONLINE_TILED_SOFTMAX_LOGSUMEXP",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT",
+      "layer": "parallel",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T02",
+        "T04"
+      ],
+      "triggers": [
+        "gc_collect",
+        "manual_gc",
+        "tp_sync_gc",
+        "gc_boundary_align",
+        "cyclic_gc",
+        "full_gc_jitter",
+        "tail_latency_jitter",
+        "straggler",
+        "hccl_collective_stall",
+        "T02",
+        "T04"
+      ],
+      "edits": [
+        {
+          "field": "runtime.cyclic_gc_policy",
+          "before": "async_threshold_auto_gc_per_rank",
+          "after": "gc_disable_plus_post_setup_aligned_interval_collect"
+        },
+        {
+          "field": "runtime.tp_gc_boundary",
+          "before": "unsynchronized_rank_heap_generation",
+          "after": "deterministic_step_boundary_across_tp_ranks"
+        }
+      ],
+      "guards": [
+        "guard_infra_tp_sync_gc_boundary"
+      ],
+      "negatives": [
+        "async_auto_gc_in_tp_collective_loop",
+        "mismatched_or_negative_manual_gc_interval",
+        "per_microbatch_full_gc_thrash"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT",
+          "dst": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+          "kind": "binds",
+          "rule": "tp2_step_stability"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT",
+          "dst": "ATOM-GPU2ASCEND-MCORE-04-ASYNC-TP-MC2",
+          "kind": "binds",
+          "rule": "ms_tp_mc2"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "training.py",
+          "symbol": "pretrain",
+          "line": 175
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T02",
+          "line": 2356
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX",
+      "layer": "comm",
+      "applies": [
+        "mindspeed",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "T04"
+      ],
+      "triggers": [
+        "overlap_param_gather",
+        "pp_rank_gt_0",
+        "ddp_bucketing",
+        "retain_buckets_pp",
+        "param_gather_prefetch",
+        "disable_bucketing_fix",
+        "monolithic_bucket",
+        "pipeline_parallel",
+        "T04"
+      ],
+      "edits": [
+        {
+          "field": "ddp.pp_nonfirst_stage_bucketing",
+          "before": "disable_bucketing_on_pp_rank_gt_0_without_grad_overlap",
+          "after": "retain_multi_buckets_when_overlap_grad_reduce_or_overlap_param_gather"
+        },
+        {
+          "field": "dist_opt.overlap_param_gather",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_infra_ddp_pp_overlap_param_gather_bucketing"
+      ],
+      "negatives": [
+        "monolithic_single_bucket_pp_gt_0",
+        "dp_eq_1_unused_param_gather_bucket_hook"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX",
+          "dst": "ATOM-GPU2ASCEND-MCORE-07-DIST-OPT-PARAM-GATHER-REUSE-FP32",
+          "kind": "binds",
+          "rule": "domain"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX",
+          "dst": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+          "kind": "binds",
+          "rule": "t04_joint_stack"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "core/distributed/reset_bucket_group_order_feature/distributed_data_parallel.py",
+          "symbol": "distributed_data_parallel_init_wrapper",
+          "line": 19
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T04",
+          "line": 2398
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH",
+      "layer": "graph",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "megatron_core",
+        "ms_v3_moe",
+        "ms_v3_moe_survey36",
+        "tt_v4_graph",
+        "T01",
+        "T03",
+        "T04",
+        "T05"
+      ],
+      "triggers": [
+        "fast_exit",
+        "e2e_wall_time",
+        "e2e_weight_20pct",
+        "cold_start",
+        "deferred_cleanup",
+        "acl_hccl_teardown",
+        "checkpoint_fsync_guard",
+        "stdio_flush_barrier",
+        "T01",
+        "T03",
+        "T04",
+        "T05"
+      ],
+      "edits": [
+        {
+          "field": "lifecycle.post_train_teardown",
+          "before": "blocking_python_gc_and_acl_hccl_atexit_drain",
+          "after": "ckpt_fsync_rank_barrier_stdio_flush_fast_exit"
+        },
+        {
+          "field": "lifecycle.cold_start_import",
+          "before": "eager_unused_extension_jit_probe",
+          "after": "lazy_on_demand_operator_bind"
+        }
+      ],
+      "guards": [
+        "guard_infra_e2e_fast_exit_checkpoint_and_log_flush"
+      ],
+      "negatives": [
+        "premature_exit_before_checkpoint_fsync",
+        "unflushed_stdout_trajectory_truncation",
+        "exit_without_distributed_rank_barrier"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH",
+          "dst": "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY",
+          "kind": "binds",
+          "rule": "short_horizon_pretrain"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH",
+          "dst": "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT",
+          "kind": "binds",
+          "rule": "runtime_lifecycle"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "mindspeed",
+          "revision": "b2d2e775865c",
+          "path": "training.py",
+          "symbol": "train_step",
+          "line": 90
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T01",
+          "line": 2335
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "open_build",
+        "ms_v3_moe",
+        "tt_v4_graph",
+        "T06"
+      ],
+      "triggers": [
+        "T06",
+        "open_build",
+        "ascendc",
+        "tilelang",
+        "fused_vector_kernel",
+        "clip_adamw_bf16_writeback",
+        "precompiled_zero_jit",
+        "float_free_init",
+        "splitmix64",
+        "fnv1a",
+        "zstd",
+        "byte_shuffle",
+        "checkpoint_codec",
+        "step_31_continuity"
+      ],
+      "edits": [
+        {
+          "field": "openbuild.optimizer_vector_kernel",
+          "before": "multi_pass_eager_clip_fp32_adamw_bf16_cast",
+          "after": "precompiled_ascendc_tilelang_single_pass_clip_adamw_bf16_rne_writeback"
+        },
+        {
+          "field": "openbuild.param_initialization",
+          "before": "serial_host_fp32_prng_full_model_init",
+          "after": "sharded_uint64_fnv1a_splitmix64_float_free_rne_bf16_allgather"
+        },
+        {
+          "field": "openbuild.checkpoint_codec",
+          "before": "blocking_raw_uncompressed_state_dump",
+          "after": "pinned_byteplane_shuffle_parallel_zstd_fsync_atomic_rename"
+        }
+      ],
+      "guards": [
+        "guard_infra_t06_fused_adamw_init_zstd_continuity"
+      ],
+      "negatives": [
+        "runtime_jit_compile_in_scored_window",
+        "bf16_truncation_without_rne_rounding",
+        "lossy_ckpt_missing_fp32_master_or_moments",
+        "duplicated_tied_embedding_preclip_norm"
+      ],
+      "links": [
+        {
+          "src": "ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK",
+          "dst": "ATOM-GPU2ASCEND-MCORE-06-DIST-OPT-GRAD-REDUCE",
+          "kind": "binds",
+          "rule": "domain"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK",
+          "dst": "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE",
+          "kind": "fuses",
+          "rule": "optimizer_fusion"
+        },
+        {
+          "src": "ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK",
+          "dst": "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW",
+          "kind": "fuses",
+          "rule": "optimizer_fusion"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "autotango",
+          "revision": "3950ad82580d",
+          "path": "training/virtual_runtime/pretrain_t06_openbuild.py",
+          "symbol": "OpenBuildRecipe",
+          "line": 205
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "T06",
+          "line": 2440
+        }
+      ],
+      "kir_ids": [
+        "KIR-ASCEND-INFRA-FUSED-CLIP-ADAMW-BF16-WRITEBACK",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"
+      ]
+    }
+  ]
+}

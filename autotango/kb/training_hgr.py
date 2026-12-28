@@ -35,15 +35,20 @@ _TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "overlap": ("comm", "exposed", "moe", "auto", "fixed", "inductor", "aiv", "ccu"),
     "contention": ("aiv", "ccu", "sched", "offload", "vector", "stall"),
     "megakernel": ("hmc", "mega", "moe", "fuse", "launch"),
+    "rope": ("rotary", "cos", "sin", "cache", "zero", "copy", "pass"),
+    "foreach": ("grad", "clip", "scale", "inplace", "mul"),
+    "vocab": ("cross", "entropy", "npu", "loss", "log", "softmax"),
+    "gc": ("collect", "manual", "cyclic", "jitter", "straggler"),
+    "zstd": ("checkpoint", "codec", "byte", "shuffle", "open", "build"),
 }
 
 _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
     ("clos", "cross", "plane", "hierarchical", "netlayer", "fullmesh", "ring", "hd"),
-    ("aiv", "ccu", "sched", "contention", "vector", "stall", "offload"),
-    ("hbm", "oom", "recompute", "fsdp", "fsdp2", "swap", "virtual", "replication"),
+    ("aiv", "ccu", "sched", "contention", "vector", "stall", "offload", "foreach", "rope", "gc"),
+    ("hbm", "oom", "recompute", "fsdp", "fsdp2", "swap", "virtual", "replication", "inplace", "zstd"),
     ("ep", "alltoall", "alltoallv", "incast", "skew", "deepep", "moonep", "routing", "buffer"),
-    ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch"),
-    ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro"),
+    ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch", "ascendc", "tilelang", "vocab"),
+    ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro", "bucketing"),
 )
 
 
@@ -114,10 +119,19 @@ class TrainingHGR:
 
     def __init__(
         self,
-        atoms: Sequence[Atom],
-        lessons: Sequence[Lesson],
+        atoms: Optional[Sequence[Atom]] = None,
+        lessons: Optional[Sequence[Lesson]] = None,
         kir: Optional[KIRKnowledgeBase] = None,
     ) -> None:
+        if atoms is None:
+            from autotango.kb.training_ingestor import TrainingIngestor
+
+            atoms = TrainingIngestor().ingest(None)
+        if lessons is None:
+            from autotango.kb.training_ingestor import load_lessons
+
+            lessons = load_lessons()
+
         self._atoms: Dict[str, Atom] = {}
         self._atom_order: List[str] = []
         for a in atoms:
@@ -126,7 +140,19 @@ class TrainingHGR:
                 self._atom_order.append(a.atom_id)
 
         self._lessons: List[Lesson] = list(lessons)
-        self._kir: KIRKnowledgeBase = kir if kir is not None else KIRKnowledgeBase()
+        if kir is not None:
+            self._kir = kir
+        else:
+            self._kir = KIRKnowledgeBase()
+            if any(
+                kid.startswith("KIR-ASCEND-INFRA-")
+                for a in self._atoms.values()
+                for kid in a.kir_ids
+            ):
+                from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
+
+                for k_atom in build_ascend_infra_kir_atoms():
+                    self._kir.register(k_atom)
         self._kir_retriever = TangoHGRRetriever(self._kir)
         # Keyed by (atom_id, scope_id, level) to keep virtual V1 and NPU V2/V3 strictly isolated
         self._posteriors: Dict[Tuple[str, str, str], Posterior] = {}
@@ -231,14 +257,17 @@ class TrainingHGR:
                         self._adj[u].add(v)
                         self._adj[v].add(u)
 
-        # Bind validated LL-TRAIN lessons to atoms via explicit atom_ids or shared executable guard
+        # Bind validated LL-TRAIN / LL-GPU2ASCEND / LL-RL / LL-ASCEND-INFRA lessons to atoms
         for lesson in self._lessons:
             if lesson.status != "validated":
                 continue
             for aid in self._atom_order:
                 atom = self._atoms[aid]
-                if aid in lesson.atom_ids or (lesson.guard in atom.guards
-                        and lesson.lesson_id.startswith("LL-TRAIN-") and not aid.startswith("ATOM-GPU2ASCEND-")):
+                if aid in lesson.atom_ids or (
+                    lesson.guard in atom.guards
+                    and lesson.lesson_id.startswith("LL-TRAIN-")
+                    and not aid.startswith(("ATOM-GPU2ASCEND-", "ATOM-ASCEND-INFRA-"))
+                ):
                     if lesson not in self._atom_to_lessons[aid]:
                         self._atom_to_lessons[aid].append(lesson)
 
@@ -369,7 +398,7 @@ class TrainingHGR:
                 )
             )
             if (
-                lesson.source.repo in (query.framework, "hccl", "autotango")
+                lesson.source.repo in (query.framework, "hccl", "autotango", "ascendinfrabench")
                 and (not q_term_set or bool(l_toks & q_term_set) or any(aid in {a.atom_id for a in pool} for aid in lesson.atom_ids))
             ):
                 mandatory_guards.add(lesson.guard)
@@ -515,15 +544,22 @@ class TrainingHGR:
         codes = {t.lower() for t in (*query.terms, *query.signals)
                  if re.fullmatch(r"[TRStrs][0-9]{2}", t)}
         explicit = set(tokenize_ascend(" ".join(query.terms), expand_synonyms=False))
+        bare_catalogue_code = (
+            bool(codes)
+            and explicit == codes
+            and not query.signals
+            and query.layer is None
+        )
 
         def sort_key(atom):
             aid = atom.atom_id
             exact = bool(codes.intersection(self._doc_fields[aid]["triggers"]))
+            catalogue_anchor = bare_catalogue_code and exact and aid.startswith("ATOM-GPU2ASCEND-")
             # Retain a directly named intervention (including its warnings)
             # even when its score is discounted by a soft negative.
             named = explicit and explicit.issubset(self._doc_fields[aid]["triggers"])
             title = explicit and explicit.issubset(tokenize_ascend(aid, expand_synonyms=False))
-            return (not exact, not title, not named, -score_map[aid], aid)
+            return (not exact, not catalogue_anchor, not title, not named, -score_map[aid], aid)
         remaining = sorted(pool, key=sort_key)
         selected: List[Atom] = []
         while remaining and len(selected) < query.top_k:

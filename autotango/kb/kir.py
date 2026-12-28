@@ -37,6 +37,7 @@ VALID_PROVENANCE_FAMILIES = (
     "triton_flaggems_vllm_mindspeed_atb",
     "ascend_history_fa",
     "ascend_950dt_field_kb",
+    "ascend_infra_top",
 )
 
 # Mapping from v1.0 schedule primitives to formal Tango-KIR algebraic transforms
@@ -86,6 +87,9 @@ _PRIMITIVE_TO_ALGEBRA: Dict[str, str] = {
     "UNCONDITIONAL_SYNC_PHASES": "UnconditionalThreadSyncPhase",
     "BRANCHLESS_MIN_MAX_SWAP": "BranchlessMinMaxSwap",
     "HOST_ZERO_EXTENT_EARLY_EXIT": "ZeroExtentHostEarlyExit",
+    "FUSE_CLIP_ADAMW_BF16_SINGLE_AIV_PASS": "SinglePassClipAdamWBF16Writeback",
+    "CACHE_ROPE_COS_SIN_ELIDE_FULL_CAT": "VersionedRoPECacheZeroCopyBypass",
+    "UNSHARDED_FP32_ONLINE_VOCAB_CE": "OnlineFP32VocabLogSumExpNLL",
 }
 
 
@@ -484,7 +488,14 @@ class KIRKnowledgeBase:
         """Load unified KIR database, falling back gracefully to corpus + bridged seed genes."""
         kb_path = assets_dir / "kir_knowledge_base.json"
         if kb_path.is_file():
-            return cls.load(kb_path)
+            kb = cls.load(kb_path)
+            if assets_dir == ASSETS_DIR:
+                from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
+
+                for atom in build_ascend_infra_kir_atoms():
+                    if atom.atom_id not in kb._atoms:
+                        kb.register(atom)
+            return kb
 
         kb = cls()
         gene_bank_path = assets_dir / "gene_bank.json"
@@ -505,4 +516,10 @@ class KIRKnowledgeBase:
                 raw_c = json.loads(corpus_path.read_text(encoding="utf-8"))
                 for item in raw_c.get("atoms", []):
                     kb.register(KnowledgeAtomIR.from_dict(item))
+        if assets_dir == ASSETS_DIR:
+            from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
+
+            for atom in build_ascend_infra_kir_atoms():
+                if atom.atom_id not in kb._atoms:
+                    kb.register(atom)
         return kb

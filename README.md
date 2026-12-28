@@ -1,6 +1,6 @@
-# AutoTango v4.4 · 昇腾全栈亲和 RSI 自动优化平台（LLM 训练 · 推理预埋 · 底层算子）
+# AutoTango v4.5 · 昇腾全栈亲和 RSI 自动优化平台（LLM 训练 · 推理预埋 · 底层算子 · 910B2 真机校准）
 
-> **核心理念**：*框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一的五层全栈昇腾亲和 IR（`Tango-FSIR` / `Tango-KIR`）、跨生态形式化知识蒸馏、以及「V1 解析粗筛 → V1.5 无卡全真框架算子拦截 → V2 真机成对校准」三层验证闭环，才是可复用的核心演进底座。*
+> **核心理念**：*框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一的五层全栈昇腾亲和 IR（`Tango-FSIR` / `Tango-KIR`）、跨生态形式化知识蒸馏、以及「V1 解析粗筛 → V1.5 无卡全真框架算子拦截 → V2 昇腾真机成对校准」三层验证闭环，才是可复用的核心演进底座。*
 
 ---
 
@@ -11,8 +11,9 @@
 - **[docs/02_KEY_TECHNOLOGIES.md](docs/02_KEY_TECHNOLOGIES.md)** — 核心关键技术详解（6 大跨层 Structural Lowering、GPU 6 生态蒸馏与 `TrainingHGR` 检索、**V1.5 全真算子/通信拦截运行时**、`EvoTrain` 帕累托进化、AscendInfraBench 24 题对齐，含 6 张原理/时序/状态机图）
 - **[docs/03_USER_MANUAL.md](docs/03_USER_MANUAL.md)** — 完整使用手册（3 种运行模式、30+ CLI 命令速查、本地无卡跑通真实 `MindSpeed-LLM`/`TorchTitan-NPU` 调优、Perfetto Trace 分析、真机 8 卡 `framework_patch.zip` 部署与 LUT 校准、排障 FAQ）
 - **[docs/04_VERIFICATION_AND_CASES.md](docs/04_VERIFICATION_AND_CASES.md)** — 全量验证案例与实验实录（AscendInfraBench 6 题影子榜、V1.5 负例拦截、**真实 36 层 4.02B Qwen3 在 MindSpeed-LLM 与 TorchTitan-NPU 上的 3 代 RSI 进化与全量消融**、双进程分布式校验与安全审计）
-- **[docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md](docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md)** — **v4.4 新增：`AscendInfraBench` 预训练 6 题（`T01–T06`）全深度优化总报告与 6 份逐题报告**（V1.5 冻结标尺 6 题几何均值 `1.9543×` / 相对强对照 `+19.95%`，`V2 = 0`）
-- **[docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md](docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md)** — **v4.4 新增：做题反哺 RSI 自进化审计报告**（21 项 P0/P1/P2 系统短板诊断 + 15 项已落地改造与回归证明）
+- **[docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md](docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md)** — **v4.4：`AscendInfraBench` 预训练 6 题（`T01–T06`）全深度优化总报告与 6 份逐题报告**（V1.5 冻结标尺 6 题几何均值 `1.9543×` / 相对强对照 `+19.95%`）
+- **[docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md](docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md)** — **v4.4：做题反哺 RSI 自进化审计报告**（21 项 P0/P1/P2 系统短板诊断 + 15 项已落地改造与回归证明）
+- **[docs/v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md](docs/v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md)** — **v4.5 新增：真实昇腾 `910B2` 全量 Sim2Real 校准（HCCL 误差 `72.13%→10.76%`、22 组训练 MAPE `17.27%→13.38%`）+ `T01–T06` 36L/16L 真机部署实测报告** + 官网 6 题 8 项真机技术知识蒸馏（离线训练库扩充至 83 原子 / 36 教训 / 36 护栏）
 
 ---
 

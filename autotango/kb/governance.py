@@ -63,6 +63,7 @@ def evaluate_atom_maturity(
         "triton_flaggems_vllm_mindspeed_atb",
         "ascend_history_fa",
         "ascend_950dt_field_kb",
+        "ascend_infra_top",
     )
     if verified_npu and trials >= 12 and win_rate >= 0.90 and distinct_ops >= 3:
         return "L4_STANDARD"

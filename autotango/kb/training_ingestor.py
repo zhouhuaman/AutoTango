@@ -137,6 +137,12 @@ def _gpu_kb():
     return GPUEcosystemIngestor()
 
 
+def _ascend_infra_top_kb():
+    from .ascend_infra_top_ingestor import ASCEND_INFRA_GUARDS, AscendInfraTopIngestor
+    TRAINING_GUARD_REGISTRY.update(ASCEND_INFRA_GUARDS)
+    return AscendInfraTopIngestor()
+
+
 def load_profile(name: str, seed_path: Optional[Path] = None) -> Profile:
     """Load and validate an immutable training Profile by ID from sanitized seeds."""
     path = Path(seed_path) if seed_path is not None else PROFILES_SEED_PATH
@@ -186,6 +192,7 @@ def load_lessons(seed_path: Optional[Path] = None) -> List[Lesson]:
         lessons.append(lesson)
     if seed_path is None:
         lessons.extend(_gpu_kb().lessons())
+        lessons.extend(_ascend_infra_top_kb().lessons())
     return lessons
 
 
@@ -265,6 +272,7 @@ class TrainingIngestor:
 
     def __init__(self, seed_path: Optional[Path] = None) -> None:
         self.include_gpu = seed_path is None
+        self.include_infra_top = seed_path is None
         self.seed_path = Path(seed_path) if seed_path is not None else ATOMS_SEED_PATH
 
     def _validate_atom(self, atom: Atom) -> None:
@@ -330,6 +338,15 @@ class TrainingIngestor:
                 self._validate_atom(atom)
                 if atom.atom_id in by_id:
                     raise ValueError("duplicate GPU seed")
+                atoms.append(atom)
+                by_id[atom.atom_id] = atom
+
+        if self.include_infra_top:
+            infra_refs = refs if refs and (Path(refs) / "ascendinfrabench").is_dir() else None
+            for atom in _ascend_infra_top_kb().ingest(infra_refs):
+                self._validate_atom(atom)
+                if atom.atom_id in by_id:
+                    raise ValueError("duplicate AscendInfraTop seed")
                 atoms.append(atom)
                 by_id[atom.atom_id] = atom
 

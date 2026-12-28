@@ -1,0 +1,181 @@
+{
+  "schema": "autotango.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-ASCEND-INFRA-001",
+      "status": "validated",
+      "pitfall": "Recomputing rotary torch.cos and torch.sin per layer and unconditionally slicing and concatenating an empty t_pass tail when rot_dim equals head_dim adds dozens of redundant AIV launches and backward slice copies per microbatch on Ascend 910B2 and 950DT, while unguarded global caching corrupts in-place frequency updates, learned frequencies, inference-mode tensors, or multi-stream execution.",
+      "root_cause": "Small per-layer trigonometric casts and zero-width concatenations incur host-to-ACL queue tax and extra HBM round-trips, whereas NPU tensors produced on one stream are not implicitly ready on another stream and inference tensors lack autograd version counters.",
+      "trigger_condition": "Executing rotary position embeddings across dense or packed pretraining tasks (T01, T02, T03) with full-width head rotary dimension or caching rotary cos/sin factors without checking tensor _version, target dtype, mscale, active NPU stream, requires_grad, and inference mode.",
+      "fix": "Bypass tensor slicing and torch.cat altogether whenever rot_dim equals head_dim (t_pass is None), and bind a single-entry rotary cache keyed by (_version, dtype, mscale, current_stream) gated strictly on non-inference tensors with requires_grad disabled.",
+      "guard": "guard_infra_rope_cache_version_and_zerocopy",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/fusions/fused_rope.py",
+        "symbol": "apply_rotary_pos_emb_bshd",
+        "line": 40
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T01-T03-ROPE-CACHE-001"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-002",
+      "status": "validated",
+      "pitfall": "Eager Python fallback loops in multi_tensor_scale that evaluate dst.copy_(src * scale) materialize full-gradient temporary buffers and double HBM traffic during gradient clipping on 64 GiB Ascend 910B2, while blindly running _foreach_mul_ in-place when src is not dst or across mixed dtypes corrupts unclipped tensors or fails NPU dispatch.",
+      "root_cause": "Out-of-place multiplication allocates ephemeral gradient tensors right at the end-of-backward HBM peak and serializes hundreds of single-tensor ACL launches, whereas torch._foreach_mul_ requires homogeneous (device, dtype) buckets and strict src-is-dst aliasing.",
+      "trigger_condition": "Running gradient norm clipping on Ascend 910B2 or 950DT pretraining (T01, T02, T04) without fused C++ multi_tensor_scale or applying batched in-place scaling without verifying src-to-dst identity and (device, dtype) partitioning.",
+      "fix": "Partition aliased floating-point gradient lists by (device, dtype) for zero-allocation batched torch._foreach_mul_ in-place scaling, and route non-aliased destination pairs through preallocated torch.mul(..., out=dst) without temporary copies.",
+      "guard": "guard_infra_inplace_grad_clip_foreach_scale",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/megatron_basic/requirements_basic.py",
+        "symbol": "multi_tensor_scale",
+        "line": 52
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T02-FOREACH-GRAD-CLIP-002"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-003",
+      "status": "validated",
+      "pitfall": "Dispatching fused AdamW inside a per-parameter Python loop with single-element tensor lists wastes milliseconds of host and ACL launch overhead per update on 36-layer models (T01, T02), whereas batching ungrouped mixed-dtype parameter lists or misaligned amsgrad and step_tensor lists causes NPU kernel launch failures.",
+      "root_cause": "Multi-tensor torch._fused_adamw_ amortizes Python and CANN launch latency across an entire homogeneous tensor bucket, but enforces uniform (device, dtype) membership and exact list-length parity across params, grads, moments, and device step tensors.",
+      "trigger_condition": "Invoking functional AdamW updates per parameter in MindSpeed or Megatron pretraining (T01, T02) or grouping parameter lists without partitioning by (device, dtype) and matching amsgrad state arity.",
+      "fix": "Group (params, grads, exp_avgs, exp_avg_sqs, max_exp_avg_sqs) into homogeneous (device, dtype) buckets and launch one multi-tensor fused AdamW kernel per bucket with a matching device-resident step_tensor list and zero host .item() synchronization.",
+      "guard": "guard_infra_multi_tensor_batch_adamw",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/optimizer/adamw.py",
+        "symbol": "adamw",
+        "line": 37
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T01-T02-BATCH-ADAMW-003"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-004",
+      "status": "validated",
+      "pitfall": "Routing vocabulary loss unconditionally into torch_npu.npu_cross_entropy_loss under TP > 1 sharded vocabularies, batches above 200000 rows, non-int64 or out-of-vocabulary ignore targets, BF16 uncast logits, or nonzero label smoothing causes ACL execution errors or silent gradient divergence on T01, T04, and T05.",
+      "root_cause": "Ascend native npu_cross_entropy_loss fuses online log-sum-exp and NLL backward over an unsharded vocabulary in FP32 without materializing multiple [N, V] intermediates, but its CANN kernel contract enforces TP == 1, 0 < rows <= 200000, int64 targets in [0, V), and zero smoothing.",
+      "trigger_condition": "Replacing eager log_softmax and NLL chains on large-vocabulary models (Qwen3 151936 or LFM2.5 65536 in T01, T04, T05) without checking tensor-parallel degree, row count cap, int64 target range, FP32 logit cast, and label_smoothing == 0.0.",
+      "fix": "Upcast unsharded logits to FP32 and dispatch native npu_vocab_cross_entropy only when TP == 1, 0 < num_rows <= 200000, target.dtype == int64 on the same NPU device, 0 <= target < vocab_size, and label_smoothing == 0.0, falling back cleanly to distributed vocab-parallel cross-entropy otherwise.",
+      "guard": "guard_infra_npu_vocab_cross_entropy_bounds",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/tensor_parallel/cross_entropy.py",
+        "symbol": "calculate_predicted_logits",
+        "line": 20
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T01-T04-T05-VOCAB-CE-004"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-005",
+      "status": "validated",
+      "pitfall": "Allowing asynchronous threshold-driven Python cyclic garbage collection or omitting a synchronized post-setup gc.collect() promotion boundary across TP ranks causes different ranks to freeze in Full GC on different steps, stalling all peer ranks at HCCL TP collectives on T02.",
+      "root_cause": "Minor rank-0 logging and wrapper allocation differences skew Python generational object counters across ranks; a single 80 ms Gen-2 GC pause on one TP rank blocks every coupled AllReduce, AllGather, or ReduceScatter across the entire TP group.",
+      "trigger_condition": "Running multi-rank tensor-parallel or pipeline-parallel training (T02 Qwen3-4B TP2 or T04 4-NPU) with automatic Python cyclic GC enabled or without deterministic cross-rank GC boundary alignment.",
+      "fix": "Disable automatic generational cyclic GC (gc.disable()), run an explicit synchronized gc.collect() immediately after model and optimizer setup on every rank to promote long-lived objects together, and trigger manual collections only at identical positive step intervals across all ranks.",
+      "guard": "guard_infra_tp_sync_gc_boundary",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "training.py",
+        "symbol": "pretrain",
+        "line": 175
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T02-TP-SYNC-GC-005"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-006",
+      "status": "validated",
+      "pitfall": "Megatron DDP disables parameter bucketing on non-first pipeline stages (pp_rank > 0) whenever overlap_grad_reduce is false, merging the entire stage into one monolithic bucket and destroying overlap_param_gather layer-ahead AllGather overlap on T04.",
+      "root_cause": "Distributed Optimizer forward pre-hooks issue asynchronous HCCL AllGathers per DDP bucket; collapsing pp_rank > 0 into a single giant bucket forces layer 0 of later pipeline stages to wait for all stage parameters to finish transferring before compute begins.",
+      "trigger_condition": "Configuring PP > 1 with DP > 1 and overlap_param_gather enabled (such as 4-NPU PP2 x DP2 in T04) while DDP bucketing remains gated exclusively on (pp_rank == 0 and overlap_grad_reduce).",
+      "fix": "Preserve multi-bucket DDP partitioning across all pipeline stages (pp_rank >= 0) whenever either overlap_grad_reduce or overlap_param_gather is active so downstream pipeline ranks prefetch parameter buckets asynchronously ahead of layer compute.",
+      "guard": "guard_infra_ddp_pp_overlap_param_gather_bucketing",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "core/distributed/reset_bucket_group_order_feature/distributed_data_parallel.py",
+        "symbol": "distributed_data_parallel_init_wrapper",
+        "line": 19
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T04-PP-PARAM-GATHER-BUCKET-006"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-007",
+      "status": "validated",
+      "pitfall": "Standard Python interpreter teardown on Ascend 910B spends 10 to 25 seconds draining ACL contexts, HCCL communicators, and extension atexit hooks (degrading 20%-E2E-weighted short runs like T01 and T05), yet invoking os._exit(0) before NPU stream sync, rank barrier, checkpoint fsync, and stdio flush truncates checkpoints or drops final metrics.",
+      "root_cause": "os._exit(0) bypasses buffered Python file/stdio streams, background checkpoint threads, and collective completion barriers, risking partial checkpoint manifests or peer-rank HCCL broken-pipe aborts if invoked before durable commit.",
+      "trigger_condition": "Applying E2E fast_exit or deferred teardown optimizations on short-horizon training benchmarks (T01, T03, T04, T05) where checkpoints, trajectory logs, or multi-rank collectives are active at the end of training.",
+      "fix": "Enforce a strict 4-step pre-exit fence before os._exit(0): synchronize NPU streams and fsync plus atomically rename all saved checkpoints, execute a final torch.distributed.barrier() across all ranks, flush and fsync trajectory logs plus stdout and stderr, and disable fast_exit while background async writers remain in flight.",
+      "guard": "guard_infra_e2e_fast_exit_checkpoint_and_log_flush",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "training.py",
+        "symbol": "train_step",
+        "line": 90
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T01-T05-E2E-FAST-EXIT-007"
+      ]
+    },
+    {
+      "lesson_id": "LL-ASCEND-INFRA-008",
+      "status": "validated",
+      "pitfall": "Unfused clip + FP32 AdamW + BF16 cast sweeps 32+ GiB of optimizer state multiple times on 2-NPU T06, while runtime AscendC/TileLang JIT compilation inflates timed E2E latency, naive float PRNG or double-counted tied-embedding norms break step-1 parity, and lossy or non-atomic checkpoint codecs fail the fresh step-31 continuity gate.",
+      "root_cause": "OpenBuild 2-NPU Qwen3-4B update-heavy throughput is bounded jointly by AIV optimizer HBM bandwidth, cold-start initialization, and 48 GiB full-state checkpoint I/O; any runtime JIT compile, non-RNE BF16 truncation, or missing FP32 master/moment shard violates strict admission invariants.",
+      "trigger_condition": "Co-designing custom AscendC/TileLang vector optimizer kernels, fast deterministic weight initialization, and compressed checkpoint persistence for full-stack 2-NPU Ascend 910B2 or 950DT training (T06).",
+      "fix": "Deploy a precompiled zero-JIT UB-double-buffered AscendC/TileLang vector kernel fusing global grad clip scaling, FP32 AdamW moment/decay/master updates, and round-to-nearest-even BF16 shard writeback; initialize each rank's owned parameter shard via parallel float-free uint64 FNV-1a + SplitMix64 bit assembly with single-counted tied-embedding norm; and persist all four state arrays via lossless byte-plane-shuffled parallel zstd frames committed by fsync and atomic rename.",
+      "guard": "guard_infra_t06_fused_adamw_init_zstd_continuity",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/virtual_runtime/pretrain_t06_openbuild.py",
+        "symbol": "OpenBuildRecipe",
+        "line": 205
+      },
+      "atom_ids": [
+        "ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK"
+      ],
+      "evidence_ids": [
+        "AIB-TOP-T06-FULLSTACK-ASCENDC-ZSTD-008"
+      ]
+    }
+  ]
+}

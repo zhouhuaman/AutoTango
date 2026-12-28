@@ -74,6 +74,7 @@ flowchart TB
 | 04 | [全量验证案例与实验实录（04_VERIFICATION_AND_CASES.md）](04_VERIFICATION_AND_CASES.md) | 严格证据分级说明、AscendInfraBench 6 题影子优化、V1.5 四组拦截与负例探针、**真实上游 MindSpeed-LLM（36 层 4.02B Qwen3）与 TorchTitan-NPU（36 层 4.02B Qwen3）3 代进化实录与全量消融**、2 进程分布式数值校验、双环境测试与安全审计 | 4 张进化/消融/验证流图 | 评审专家、基准测试人员 |
 | 05 | [v4.4 预训练 6 题总报告（v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md）](v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md) | `T01`–`T06` 全深度（36L 4B / 36L 8B / 16L LFM2.5 混合短卷积 / OpenBuild Step31 续训）逐题优化报告与强基线增量对比 | 含 6 份分报告 + 显存水位图 | 基准攻关与训练工程师 |
 | 06 | [v4.4 RSI 自进化审计（v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md）](v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md) | 做题反哺 RSI 自身演进：21 项 P0/P1/P2 系统短板诊断、15 项已落地底座修复（卷积/短卷积融合、CPU SDPA 纠偏、6D 拓扑槽位、流式 CE、不可变工作负载锁、2L→4L OOM 外推、Step31/权重转换门禁） | 含决策流图与双标尺复查表 | RSI 平台架构师 |
+| 07 | [v4.5 真机 910B2 校准与 T01–T06 实测（v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md）](v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md) | 86 条真机 910B2 算子/HCCL 采集与 Sim2Real LUT 校准（HCCL MAPE `72.13%→10.76%`、22 组训练 MAPE `17.27%→13.38%`）、T01–T06 36L/16L 真机配对实测、T04 第 2 步 OOM 现场修复与 T06 独立进程 Step31 续训实证 | 含全量实测表与 Sim2Real 误差对照 | 硬件性能与系统工程师 |
 
 ---
 
