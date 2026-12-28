@@ -1643,9 +1643,9 @@ class EvoTrain:
         for generation in range(self.budget.generations):
             frozen_before = self.archive.snapshot(level=base_res.level, credits=self.aos.credits())
             prev_frontier_metrics = frozenset(p.metrics for p in frozen_before.frontier)
-            prev_cells_metrics = tuple(
-                (cell, frozenset(p.metrics for p in pts))
-                for cell, pts in sorted(frozen_before.cells.items())
+            # Identical metrics in another niche preserve diversity but do not reset patience.
+            prev_cells_metrics = frozenset(
+                p.metrics for pts in frozen_before.cells.values() for p in pts
             )
 
             # Build frozen parent lookup from prior generations
@@ -2081,9 +2081,8 @@ class EvoTrain:
 
             cur_level_snap = self.archive.snapshot(level=base_res.level, credits=current_credits)
             cur_frontier_metrics = frozenset(p.metrics for p in cur_level_snap.frontier)
-            cur_cells_metrics = tuple(
-                (cell, frozenset(p.metrics for p in pts))
-                for cell, pts in sorted(cur_level_snap.cells.items())
+            cur_cells_metrics = frozenset(
+                p.metrics for pts in cur_level_snap.cells.values() for p in pts
             )
             if cur_frontier_metrics == prev_frontier_metrics and cur_cells_metrics == prev_cells_metrics:
                 stagnant_count += 1

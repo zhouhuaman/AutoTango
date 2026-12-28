@@ -131,6 +131,11 @@ def _upstream_card(framework, result):
     return card
 
 
+def cmd_train_pretrain_rsi(args):
+    from .virtual_runtime.pretrain_suite import FROZEN, TASKS, run_pretrain_rsi
+    return _emit(run_pretrain_rsi(args.tasks or TASKS, results=args.results or FROZEN, out_dir=args.out_dir))
+
+
 def cmd_train_upstream_rsi(args):
     from .contracts import canonical
     from .virtual_runtime.upstream_rsi_loop import run_rsi
@@ -234,6 +239,14 @@ def register_training_commands(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--seed", type=int, default=17)
     p.add_argument("--arch", choices=("Ascend910B2", "Ascend950DT_9582"), default="Ascend910B2")
     p.add_argument("--export-trace", type=Path, help="Candidate trace path. Control uses .baseline suffix.")
+    p = sub.add_parser("train-pretrain-rsi", help="Audit or rerun the six V1.5 pre-training tasks",
+                       description="Audit saved V1.5 results by default. Use --out-dir to run fresh searches.")
+    p.set_defaults(func=_execute, action=cmd_train_pretrain_rsi)
+    p.add_argument("--task", dest="tasks", action="append", choices=("T01", "T02", "T03", "T04", "T05", "T06"),
+                   help="Repeat for a subset. Defaults to all six tasks.")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--results", type=Path, help="Read-only directory containing T01..T06")
+    source.add_argument("--out-dir", type=Path, help="Run new searches under DIR/results using installed adapters")
     p = command("upstream-rsi", cmd_train_upstream_rsi, "Profile upstream Qwen3 training (virtual V1.5)")
     p.add_argument("--framework", choices=("mindspeed-llm", "torchtitan-npu", "both"), default="both")
     p.add_argument("--generations", type=_positive, default=3)

@@ -28,6 +28,54 @@ def chunked_loss(hidden, weight, bias, labels, chunks=4):
                for h, target in zip(x.chunk(chunks), y.chunk(chunks))) / y.ne(-100).sum()
 
 
+def streaming_chunked_loss(hidden, weight, bias, labels, chunks=4):
+    """Aligned mean CE, ignore -100. Cache first derivatives, never replay the head.
+
+    One logits tile at a time. The weight gradient is accumulated directly
+    with addmm_ to avoid allocating another vocabulary-sized matrix per tile.
+    """
+    import torch
+    import torch.nn.functional as F
+    from torch.autograd.function import once_differentiable
+
+    class StreamingCE(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, x, w, b, target):
+            dtype = torch.float64 if x.dtype == torch.float64 else torch.float32
+            valid = target.ne(-100)
+            count = valid.sum()
+            total = x.new_zeros((), dtype=dtype)
+            dx = torch.empty_like(x)
+            dw = torch.zeros_like(w)
+            db = torch.zeros_like(b) if b is not None else None
+            for h, y, keep, dh in zip(*(t.chunk(chunks) for t in (x, target, valid, dx))):
+                logp = F.log_softmax(F.linear(h, w, b), dim=-1, dtype=dtype)
+                total.add_(F.nll_loss(logp, y, reduction="sum", ignore_index=-100))
+                # dL/dlogits = (p - one_hot) / N. Mask before dividing
+                # so all-padding batches retain zero gradients, like mean CE.
+                logp.exp_().scatter_add_(1, y.clamp_min(0)[:, None], -keep[:, None].to(dtype))
+                logp.mul_(keep[:, None]).div_(count.clamp_min(1))
+                dz = logp.to(x.dtype)
+                torch.mm(dz, w, out=dh)
+                dw.addmm_(dz.T, h)
+                if db is not None:
+                    db.add_(dz.sum(0))
+                del logp, dz
+            ctx.save_for_backward(dx, dw, db)
+            return total / count
+
+        @staticmethod
+        @once_differentiable
+        def backward(ctx, scale):
+            return tuple(g * scale if g is not None and need else None
+                         for g, need in zip(ctx.saved_tensors, ctx.needs_input_grad)) + (None,)
+
+    x, y = hidden.flatten(0, -2), labels.reshape(-1)
+    if len(x) != len(y) or type(chunks) is not int or chunks < 1 or not len(y):
+        raise ValueError("expected aligned nonempty targets and positive chunks")
+    return StreamingCE.apply(x, weight, bias, y)
+
+
 class _ParallelAdamW:
     """Synchronous DP or ZeRO-2 with one ready bucket per unique parameter.
 

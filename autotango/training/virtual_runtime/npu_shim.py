@@ -258,6 +258,29 @@ class VirtualNPUShim:
             tape.emit(VirtualSyncEvent, name="mc2.join", deps=(c.id, event.id))
         return (out, *aux) if extra else out
 
+    def npu_causal_conv1d(self, x, weight, bias=None, activation=None, cu_seqlens=None):
+        """Depthwise BSH or packed TH meta op. Each exclusive end resets the FIR state."""
+        if x.ndim not in (2, 3) or weight.ndim not in (2, 3):
+            raise ValueError("expected BSH/TH and [H,K] or [H,1,K]")
+        width = weight.size(-1)
+        valid = (weight.size(0) == x.size(-1) and width > 0 and
+                 (weight.ndim == 2 or weight.size(1) == 1) and weight.dtype == x.dtype
+                 and activation in (None, "silu", "swish"))
+        if cu_seqlens is not None:
+            if isinstance(cu_seqlens, FakeTensor):
+                raise ValueError("packed endpoints require host metadata")
+            ends = tuple(cu_seqlens.tolist() if isinstance(cu_seqlens, torch.Tensor) else cu_seqlens)
+            if ends and ends[0] == 0:
+                ends = ends[1:]
+            valid = (valid and x.ndim == 2 and bool(ends) and ends[-1] == x.size(0)
+                     and all(type(e) is int and e > start for start, e in zip((0,) + ends, ends)))
+        xs = (x, weight)
+        if bias is not None:
+            valid = valid and bias.shape == (x.size(-1),) and bias.dtype == x.dtype
+            xs += (bias,)
+        return self._fuse("npu_causal_conv1d", x.shape, *xs, valid=valid,
+                          flops=2 * width * x.numel())
+
     def npu_rms_norm(self, x, gamma, epsilon=1e-6):
         return self._fuse(
             "npu_rms_norm",

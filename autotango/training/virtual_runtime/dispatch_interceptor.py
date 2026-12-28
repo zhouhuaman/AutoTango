@@ -1,7 +1,8 @@
 """Observe dispatcher traffic without allocating device storage."""
 
 from contextlib import ExitStack
-from weakref import finalize, ref
+from math import prod
+from weakref import finalize, getweakrefs
 
 import torch
 from torch._subclasses.fake_tensor import FakeTensor, FakeTensorMode
@@ -11,12 +12,29 @@ from torch.utils._pytree import tree_leaves
 from .contracts import VirtualAllocEvent, VirtualOpEvent, VirtualSyncEvent
 
 
+class _Lifetime:
+    """Moves with the tensor's __dict__ during swap_tensors, without weakrefs on the tensor."""
+
+
+def _conv_flops(name, args, outputs):
+    # ATen weights already encode channels per group. For transposed conv
+    # each input element contributes to a kernel-sized output neighbourhood.
+    if "backward" in name:
+        dy, x, weight = args[:3]
+        transposed, mask = args[7], args[10]
+        count = x.numel() if transposed else dy.numel()
+        return 2 * count * prod(weight.shape[1:]) * sum(mask[:2]) + dy.numel() * mask[2]
+    x, weight = args[:2]
+    count = x.numel() if args[6] else outputs[0].numel()
+    return 2 * count * prod(weight.shape[1:])
+
+
 class VirtualDispatchMode(TorchDispatchMode):
     def __init__(self, tape):
         super().__init__()
         self.tape = tape
         self.fake = FakeTensorMode()
-        self.live = {}
+        self._owner = object()
         self.storages = {}
         self.sequence = 0
         self.stack = ExitStack()
@@ -40,32 +58,31 @@ class VirtualDispatchMode(TorchDispatchMode):
             self.tape.metadata_reads += 1
             return tensor
 
-    def _release(self, obj, key, storage_id, tid):
-        pair = self.live.get(obj)
-        if pair and pair[1] == tid:
-            self.live.pop(obj)
+    def _release(self, key, tid):
         record = self.storages[key]
         record[1] -= 1
         if not record[1]:
             self.storages.pop(key)
             self.tape.emit(
-                VirtualAllocEvent, kind="free", tensor_id=tid, storage_id=storage_id, nbytes=record[2]
+                VirtualAllocEvent, kind="free", tensor_id=tid, storage_id=record[0], nbytes=record[2]
             )
 
     def _track(self, t):
-        obj = id(t)
-        if obj in self.live and self.live[obj][0]() is t:
+        storage = t.untyped_storage()
+        key = storage._cdata
+        token = getattr(t, "_autotango_lifetime", None)
+        if token is not None and token.owner is self._owner and token.key == key:
             return
         self.sequence += 1
         tid = self.sequence
-        self.live[obj] = ref(t), tid
-        storage = t.untyped_storage()
-        key = storage._cdata
         kind = "view" if key in self.storages else "alloc"
         record = self.storages.setdefault(key, [tid, 0, storage.nbytes()])
         record[1] += 1
         self.tape.emit(VirtualAllocEvent, kind=kind, tensor_id=tid, storage_id=record[0], nbytes=record[2])
-        finalize(t, self._release, obj, key, record[0], tid).atexit = False
+        token = _Lifetime()
+        token.owner, token.key = self._owner, key
+        finalize(token, self._release, key, tid).atexit = False
+        t._autotango_lifetime = token
 
     def __torch_dispatch__(self, func, types, args=(), kwargs=None):
         kw = kwargs or {}
@@ -74,17 +91,10 @@ class VirtualDispatchMode(TorchDispatchMode):
             return func(*args, **kw)
         inputs = [x for x in tree_leaves((args, kw)) if isinstance(x, torch.Tensor)]
         # Noncapturable AdamW keeps a host scalar step counter.
-        if self.tape.phase in ("optimizer", "optim", "optimizer_step"):
-            if (
-                name == "aten.lift_fresh.default"
-                and inputs
-                and not isinstance(inputs[0], FakeTensor)
-                and inputs[0].ndim == 0
-            ):
-                return inputs[0]
-            if inputs and all(t.ndim == 0 and not isinstance(t, FakeTensor) for t in inputs):
-                with _disable_current_modes():
-                    return func(*args, **kw)
+        if inputs and all(not isinstance(t, FakeTensor) and t.device.type == "cpu" and t.ndim == 0
+                          for t in inputs):
+            with _disable_current_modes():
+                return func(*args, **kw)
         if inputs and all(
             not isinstance(x, FakeTensor)
             and x.numel() <= 65536
@@ -103,6 +113,15 @@ class VirtualDispatchMode(TorchDispatchMode):
         outputs = [x for x in tree_leaves(result) if isinstance(x, FakeTensor)]
         for t in inputs + outputs:
             if isinstance(t, FakeTensor):
+                # Recent PyTorch also caches FakeTensor wrappers in a mode-local
+                # WeakValueDictionary. Only evict the wrappers being converted
+                # or detached for Parameter construction. Leave user refs intact.
+                if name in ("aten._to_copy.default", "aten.detach.default"):
+                    memo = self.fake.fake_tensor_converter.tensor_memo
+                    for handle in getweakrefs(t):
+                        key = getattr(handle, "key", None)
+                        if key is not None and memo.get(key) is t:
+                            del memo[key]
                 self._track(t)
         if getattr(self.tape, "fusing", False):
             return result
@@ -116,8 +135,15 @@ class VirtualDispatchMode(TorchDispatchMode):
             return result
         tensors = inputs + outputs
         flops = 0
-        if name.startswith(("aten.mm.", "aten.bmm.", "aten.addmm.")) and outputs:
-            flops = 2 * outputs[0].numel() * inputs[-1].shape[-2]
+        if name.startswith(("aten.mm.", "aten.bmm.", "aten.addmm.", "aten.addmm_.")) and outputs:
+            # out= is an output buffer, never the contraction operand. The
+            # in-place weight-gradient addmm_ has an accumulator at args[0].
+            rhs = args[2] if name.startswith("aten.addmm") else args[1]
+            flops = 2 * outputs[0].numel() * rhs.shape[-2]
+            if "out" in kw:
+                tensors = [x for x in args if isinstance(x, torch.Tensor)] + outputs
+        elif name.startswith(("aten.convolution.", "aten._convolution.", "aten.convolution_backward.")) and outputs:
+            flops = _conv_flops(name, args, outputs)
         size = sum(t.numel() * t.element_size() for t in tensors)
         self.tape.emit(
             VirtualOpEvent,

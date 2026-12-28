@@ -338,12 +338,19 @@ class TrainingHGR:
             if self._is_compatible(self._atoms[aid], query, ctx, dead_set)
         ]
 
+        # Scope dense pretraining explicitly. Keep guards from the unfiltered
+        # pool and never infer dense semantics from hardware alone.
+        dense = (ctx.profile.arch.lower() in ("ascend910b2", "910b2") and
+                 bool((signal_set | set(query.terms)) & {"T01", "T02", "T03", "T04", "T06", "dense_pretrain"}))
+
         # Layer-filtered candidate pool
         pool: List[Atom] = [
             a for a in all_compat if (query.layer is None or a.layer == query.layer)
         ]
 
         q_terms = _expand_training_tokens([query.layer or "", *query.terms, *query.signals])
+        if "hbm_oom_projected" in signal_set:
+            q_terms.extend(("recompute", "selective", "chunk_loss", "hbm", "oom"))
         q_term_set = set(q_terms)
         q_hw = _train_hw_vec(q_terms)
 
@@ -367,6 +374,8 @@ class TrainingHGR:
             ):
                 mandatory_guards.add(lesson.guard)
 
+        if dense:
+            pool = [a for a in pool if not re.search(r"(?:^|[-_])(GRPO|MTP)(?:[-_]|$)", a.atom_id, re.I)]
         if not pool:
             elapsed = max(1, time.perf_counter_ns() - t0)
             return Retrieval(

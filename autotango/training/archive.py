@@ -33,10 +33,13 @@ def dominates(a: Metrics, b: Metrics) -> bool:
 
 
 def behavior_cell(fsir: FSIR) -> Tuple[str, ...]:
-    """Encode (floor(log2(pp)), floor(log2(ep)), graph.mode, comm.dispatcher) as decimal IDs."""
+    """Keep the original prefix and isolate tensor, shard and rematerialization choices."""
     pp_bin = str(max(1, int(fsir.parallel.pp)).bit_length() - 1)
     ep_bin = str(max(1, int(fsir.parallel.ep)).bit_length() - 1)
-    return (pp_bin, ep_bin, fsir.graph.mode, fsir.comm.dispatcher)
+    prefix = (pp_bin, ep_bin, fsir.graph.mode, fsir.comm.dispatcher)
+    axes = (str(fsir.parallel.tp), str(fsir.parallel.dp_shard), fsir.sched.recompute)
+    # The v4 wire key denotes the unsharded, non-recomputed default.
+    return prefix if axes == ("1", "1", "none") else prefix + axes
 
 
 def _clamp01(value: float) -> float:

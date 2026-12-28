@@ -1,4 +1,4 @@
-# AutoTango v4.3 · 昇腾全栈亲和 RSI 自动优化平台（LLM 训练 · 推理预埋 · 底层算子）
+# AutoTango v4.4 · 昇腾全栈亲和 RSI 自动优化平台（LLM 训练 · 推理预埋 · 底层算子）
 
 > **核心理念**：*框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一的五层全栈昇腾亲和 IR（`Tango-FSIR` / `Tango-KIR`）、跨生态形式化知识蒸馏、以及「V1 解析粗筛 → V1.5 无卡全真框架算子拦截 → V2 真机成对校准」三层验证闭环，才是可复用的核心演进底座。*
 
@@ -7,10 +7,12 @@
 ## 文档中心（强烈推荐从这里开始）
 
 - **[docs/README.md](docs/README.md)** — 全栈全景架构图、版本演进路线图与文档导航
-- **[docs/01_SYSTEM_DESIGN.md](docs/01_SYSTEM_DESIGN.md)** — 系统总体设计（5 层 `Tango-FSIR`、四大子系统协作、双运行态边界与防作弊安全护栏，含 7 张架构/类/时序图）
-- **[docs/02_KEY_TECHNOLOGIES.md](docs/02_KEY_TECHNOLOGIES.md)** — 核心关键技术详解（6 大跨层 Structural Lowering、GPU 6 生态蒸馏与 `TrainingHGR` 检索、**V1.5 全真算子/通信拦截运行时**、`EvoTrain` 帕累托进化、AscendInfraBench 24 题对齐，含 9 张原理/时序/状态机图）
+- **[docs/01_SYSTEM_DESIGN.md](docs/01_SYSTEM_DESIGN.md)** — 系统总体设计（5 层 `Tango-FSIR`、四大子系统协作、双运行态边界与防作弊安全护栏，含 6 张架构/类/时序图）
+- **[docs/02_KEY_TECHNOLOGIES.md](docs/02_KEY_TECHNOLOGIES.md)** — 核心关键技术详解（6 大跨层 Structural Lowering、GPU 6 生态蒸馏与 `TrainingHGR` 检索、**V1.5 全真算子/通信拦截运行时**、`EvoTrain` 帕累托进化、AscendInfraBench 24 题对齐，含 6 张原理/时序/状态机图）
 - **[docs/03_USER_MANUAL.md](docs/03_USER_MANUAL.md)** — 完整使用手册（3 种运行模式、30+ CLI 命令速查、本地无卡跑通真实 `MindSpeed-LLM`/`TorchTitan-NPU` 调优、Perfetto Trace 分析、真机 8 卡 `framework_patch.zip` 部署与 LUT 校准、排障 FAQ）
 - **[docs/04_VERIFICATION_AND_CASES.md](docs/04_VERIFICATION_AND_CASES.md)** — 全量验证案例与实验实录（AscendInfraBench 6 题影子榜、V1.5 负例拦截、**真实 36 层 4.02B Qwen3 在 MindSpeed-LLM 与 TorchTitan-NPU 上的 3 代 RSI 进化与全量消融**、双进程分布式校验与安全审计）
+- **[docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md](docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md)** — **v4.4 新增：`AscendInfraBench` 预训练 6 题（`T01–T06`）全深度优化总报告与 6 份逐题报告**（V1.5 冻结标尺 6 题几何均值 `1.9543×` / 相对强对照 `+19.95%`，`V2 = 0`）
+- **[docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md](docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md)** — **v4.4 新增：做题反哺 RSI 自进化审计报告**（21 项 P0/P1/P2 系统短板诊断 + 15 项已落地改造与回归证明）
 
 ---
 
@@ -72,7 +74,10 @@ python3 -m autotango train-v15-profile --framework mindspeed --task T03 --export
 # 详见 docs/03_USER_MANUAL.md §1.3
 python3 -m autotango train-upstream-rsi --framework both --generations 3 --out-dir ./rsi_out
 
-# 6. 启动 AutoTango Studio v4 统一驾驶舱 (浏览器访问 http://127.0.0.1:8765/v4)
+# 6. （v4.4 新增）统一运行或审计 AscendInfraBench 预训练 6 题（T01–T06）RSI 套件
+python3 -m autotango train-pretrain-rsi --help
+
+# 7. 启动 AutoTango Studio v4 统一驾驶舱 (浏览器访问 http://127.0.0.1:8765/v4)
 python3 -m autotango studio --host 127.0.0.1 --port 8765
 ```
 
@@ -80,7 +85,7 @@ python3 -m autotango studio --host 127.0.0.1 --port 8765
 
 ## 验证与安全基线
 
-- **系统 Python 3.9（无上游依赖）**：`219` 项测试 — **`209 PASS` / `10 SKIP`（上游专项） / `0 FAIL`**
-- **Python 3.12（挂载真实 MindSpeed-LLM + TorchTitan-NPU）**：**`23/23 PASS`**
+- **系统 Python 3.9（无上游依赖）**：`256` 项测试 — **`237 PASS` / `19 SKIP`（上游专项） / `0 FAIL`**
+- **Python 3.12（挂载真实 MindSpeed-LLM + TorchTitan-NPU）**：v4.3 + v4.4 专项 **`60/60 PASS`**
 - **Zero-Secret / Zero-PII 扫描**：**`0` 命中**；上游连续源码片段扫描：**`0` 匹配**
-- **历史里程碑标签**：`v3.0.0-op-rsi`（单算子 RSI 冻结里程碑）、`v4.3.0-upstream-rsi`（全栈训练 + V1.5 拦截 + 真实上游 RSI 里程碑）
+- **历史里程碑标签**：`v3.0.0-op-rsi`（单算子 RSI 冻结里程碑）、`v4.3.0-upstream-rsi`（真实上游框架 RSI + 完整文档）、`v4.4.0-pretrain-rsi`（预训练 6 题 `T01–T06` 全深度优化 + 15 项 RSI 底座自进化升级）

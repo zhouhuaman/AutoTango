@@ -61,7 +61,10 @@ OP_FAMILIES: Tuple[str, ...] = (
     "Elemwise",
     "Roofline",
 )
-_FAMILY_BY_LOWER: Dict[str, str] = {fam.lower(): fam for fam in OP_FAMILIES}
+# Preserve the public v4.2 calibration catalogue. These additional models
+# have independent calibration keys, including on persistence and reload.
+ALL_OP_FAMILIES = OP_FAMILIES + ("Convolution", "ShortConv_SSM", "UnfusedSDPA")
+_FAMILY_BY_LOWER: Dict[str, str] = {fam.lower(): fam for fam in ALL_OP_FAMILIES}
 
 
 @dataclass(frozen=True)
@@ -513,7 +516,7 @@ class HardwareOpLUT:
 
     @staticmethod
     def classify_op(name: str) -> str:
-        """Map an ATen, ``torch_npu``, or canonical op name to one of the 8 LUT families."""
+        """Map an ATen, ``torch_npu``, or canonical op name to a LUT family."""
         if not name:
             return "Roofline"
         low = name.strip().lower()
@@ -522,6 +525,12 @@ class HardwareOpLUT:
         stem = _normalize_op_stem(low)
         if stem in _FAMILY_BY_LOWER:
             return _FAMILY_BY_LOWER[stem]
+        if stem.startswith("npu_causal_conv1d"):
+            return "ShortConv_SSM"
+        if stem.lstrip("_").startswith("convolution"):
+            return "Convolution"
+        if "scaled_dot_product" in stem or ("attention" in stem and "for_cpu" in stem):
+            return "UnfusedSDPA"
         if any(k in low for k in ("grouped_matmul", "grouped_gemm", "megamoe", "moe_gmm")) or stem == "gmm":
             return "GroupedGEMM"
         if any(
@@ -530,7 +539,6 @@ class HardwareOpLUT:
                 "fusion_attention",
                 "flash_attention",
                 "flash_attn",
-                "scaled_dot_product_attention",
                 "varlen_attn",
                 "thd_attn",
                 "thd_attention",
@@ -566,7 +574,32 @@ class HardwareOpLUT:
         low_name = event.name.lower()
         is_bwd = "backward" in low_name or "grad" in low_name or "bwd" in low_name
 
-        if family == "MatMul":
+        if family in ("Convolution", "ShortConv_SSM"):
+            # Shape-only records lack stride/padding. Assume same spatial
+            # extent. Dispatch records carry exact output sizes via FLOPs.
+            fused = family == "ShortConv_SSM"
+            index = 2 if is_bwd else 1
+            w = shapes[index] if len(shapes) > index else ()
+            x = shapes[0]
+            out = _numel(x)
+            if not fused and not is_bwd and len(x) >= 3 and w:
+                out = x[0] * w[0] * _numel(x[2:])
+            taps = (w[-1] if fused else _numel(w[1:])) if w else 1
+            flops = flops or (4 if is_bwd else 2) * out * taps
+            nbytes = nbytes or elem_bytes * (sum(map(_numel, shapes)) +
+                                              (sum(map(_numel, shapes[1:])) if is_bwd else out))
+        elif family == "UnfusedSDPA":
+            # CPU SDPA is a proxy for math attention. Backward starts with dO.
+            offset = int(is_bwd and len(shapes) >= 4)
+            q = shapes[offset]
+            k = shapes[offset + 1] if len(shapes) > offset + 1 else q
+            if len(q) >= 2 and len(k) >= 2:
+                scores = _numel(q[:-1]) * k[-2]
+                flops = flops or (8 if is_bwd else 4) * scores * q[-1]
+                # Score and probability matrices each written and read.
+                io = nbytes or elem_bytes * (_numel(q) + _numel(k)) * (4 if is_bwd else 2)
+                nbytes = io + (8 if is_bwd else 4) * scores * elem_bytes
+        elif family == "MatMul":
             s0 = shapes[0]
             s1 = shapes[1] if len(shapes) >= 2 else s0
             if s0 and len(s1) >= 2:
@@ -717,6 +750,21 @@ class HardwareOpLUT:
             t_comp = self._cube_ms(float(flops), sp.gmm_eff, dtype_mult)
             t_mem = self._hbm_ms(float(nbytes), sp.gmm_eff)
             ms = self._launch_for_bytes(nbytes, 1.35) + self._pipe_combine(t_comp, t_mem, 0.20)
+        elif family in ("Convolution", "ShortConv_SSM"):
+            # Sliding windows reuse taps in local memory. Dense channel
+            # contractions use Cube, depthwise short kernels use Vector.
+            idx = 2 if "backward" in stem else 1
+            w = event.shapes[idx] if len(event.shapes) > idx else ()
+            fused = family == "ShortConv_SSM"
+            vector = fused or (len(w) >= 2 and w[1] == 1)
+            eff = sp.elemwise_bw_eff if fused else sp.roofline_bw_eff
+            compute = (self._vector_ms(flops, eff) if vector else
+                       self._cube_ms(flops, sp.matmul_eff, dtype_mult))
+            ms = self._launch_for_bytes(nbytes) + self._pipe_combine(compute, self._hbm_ms(nbytes, eff))
+        elif family == "UnfusedSDPA":
+            launches = 6 if "backward" in stem else 3
+            ms = launches * self._launch_for_bytes(nbytes) + max(
+                self._cube_ms(flops, sp.matmul_eff, dtype_mult), self._hbm_ms(nbytes, sp.elemwise_bw_eff))
         elif family == "FA":
             # Ascend MIX_CV async ping-pong: AIC executes QK^T & PV GEMMs while AIV streams online softmax.
             cube_flops = 0.88 * float(flops)
@@ -1049,7 +1097,7 @@ class HardwareOpLUT:
 
         lut._op_bucket_scales = _load_map("op_bucket_scales")
         lut._op_scales = _load_map("op_scales")
-        lut._family_scales = _load_map("family_scales", frozenset(OP_FAMILIES))
+        lut._family_scales = _load_map("family_scales", frozenset(ALL_OP_FAMILIES))
         lut._op_fixed_ms = _load_map("op_fixed_ms")
         lut._comm_bucket_scales = _load_map("comm_bucket_scales")
         lut._comm_scales = _load_map("comm_scales")
