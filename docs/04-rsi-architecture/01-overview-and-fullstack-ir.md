@@ -1,4 +1,4 @@
-# 4.1 全栈 RSI 架构与中间表示
+# 4.1 总体架构与全栈统一 IR
 
 把一个训练任务的微批调大，单个矩阵乘可能更快，激活峰值也会上升。若全局批量固定，梯度累积次数随之改变，通信桶的就绪时刻也会移动。只保存一个内核或一组启动参数，很难回头判断性能差异来自哪一步。
 
@@ -12,13 +12,45 @@ AutoTango 用中间表示（IR）分别记录工作负载、可修改的执行�
 
 v1 把调度规则从后端代码中分离出来。v2 用 Tango-KIR 保存可复用的知识，用 Tango-EGIR 表达可变异的方案。v3 把算子搜索、协同审查和 Studio 放在同一套工作流中。
 
+```mermaid
+flowchart TB
+    A["v1 调度规则脱离后端"] --> B["v2 Tango-KIR 保存适用规则"]
+    A --> C["v2 Tango-EGIR 表达可变方案"]
+    B -->|指导变异| D["v3 算子搜索与协同审查"]
+    C -->|提交候选| D
+    D --> E["Studio 复查试验"]
+    D --> F["v4 将搜索扩到整步训练"]
+```
+
 ### v4.0–v4.5 预训练演进
 
 v4.0–v4.1 把搜索范围扩到整步训练。v4.2 引入 V1.5 拦截，v4.3 接入上游框架，v4.4 用 T01–T06 复核专用配方。到 v4.5，910B2 的 V2 样本可用于对照和校准预测。
 
+```mermaid
+flowchart TB
+    A["v4.0–4.1 整步仿真"] --> B["v4.2 拦截实际调用"]
+    B --> C["v4.3 接入上游框架"]
+    C --> D["v4.4 复核 T01–T06"]
+    E["v4.5 引入 910B2 实测"] -->|校准| F["同一轨迹重新估时"]
+    D -->|提供轨迹| F
+```
+
 ### v5.0 全栈统一 RSI
 
 推理服务和在线强化学习沿用固定负载、搜索候选、核验证据的流程。选入口时先看要固定的是形状、训练步、请求流还是策略版本。
+
+```mermaid
+flowchart LR
+    A["v5.0 固定负载"] --> B["算子形状"]
+    A --> C["训练步工作量"]
+    A --> D["服务请求流"]
+    A --> E["策略版本约束"]
+    B --> F["plan / run-rsi"]
+    C --> G["train-sim / train-evolve"]
+    D --> H["simulate_serving / evolve_serving"]
+    E --> I["simulate_rl / evolve_rl"]
+    F & G & H & I --> J["按各自门禁核验证据"]
+```
 
 #### 四类工作负载与求值入口
 
@@ -39,19 +71,66 @@ v4.0–v4.1 把搜索范围扩到整步训练。v4.2 引入 V1.5 拦截，v4.3 �
 
 `autotango/evolution/ir.py` 中的 `CanonicalScheduleIR` 用 `dispatch_plan` 描述多种形状区间的分派，另存 `selected_genes`、`guard_genes` 和 `schedule_primitives`。投影目标可选 `tilelang`、`triton` 或 `ascend_npu_ir`。投影结果仍需编译、数值检查和计时。
 
+```mermaid
+flowchart TB
+    A["dispatch_plan"] --> B{"按形状分派"}
+    B -->|小形状| C["分支 A 的分块与流水"]
+    B -->|大形状| D["分支 B 的分块与流水"]
+    C & D --> E["投影同一调度意图"]
+    E --> F["tilelang"]
+    E --> G["triton"]
+    E --> H["ascend_npu_ir"]
+    F & G & H --> I["各后端分别编译、验数、计时"]
+```
+
 ### Tango-EGIR 分支基因组
 
 `autotango/evolution/egir.py` 中的 `RSIGenome` 保存路由器 `router` 和分支列表 `branches`。分支可以改变拓扑变换、分块、流水同步与后端选项。`genome_id` 的输入包括算子名、类型、架构、路由和分支。代数与父代标识另存，因此同一执行方案可以追踪不同的生成路径。
 
+```mermaid
+flowchart LR
+    A["RSIGenome"] --> B["op_name / archetype / arch_id"]
+    A --> C["router 形状路由"]
+    A --> D["branches 分块与同步"]
+    B & C & D --> E["共同决定 genome_id"]
+    A --> F["generation / parent_ids"]
+    F --> G["单独追踪生成路径"]
+```
+
 ### Tango-KIR 知识原子
 
 可迁移的规则写成 `autotango/kb/kir.py` 的 `KnowledgeAtomIR`。它记录触发条件、变换、反例边界及后验。训练图的 `KIR` 则表示一次计算所引用的算子、工作量、工作区和内部通信。读代码时可用 `KIR.atoms` 追溯规则，不能把一条知识记录当成一次内核执行。
+
+```mermaid
+flowchart LR
+    A["KnowledgeAtomIR"] --> B["semantic_signature"]
+    A --> C["bottleneck_trigger"]
+    B & C --> D["问题与瓶颈是否匹配"]
+    A --> E["canonical_transforms"]
+    A --> F["falsification_boundary"]
+    E & F --> G["能改什么、何时失效"]
+    A --> H["posterior"]
+    H --> I["历史试验支持度"]
+    J["KIR.atoms"] -.->|引用| A
+```
 
 ## 训练层的五层 FSIR
 
 ### 冻结负载与框架版本
 
 `autotango/training/contracts.py` 将 `FSIR` 定义为冻结的数据类，`schema` 为 `autotango.fsir.v1`，`phase` 为 `train`。`framework` 取 `mindspeed` 或 `torchtitan_npu`。`revision`、`profile` 和 `topology_id` 决定配方解释所需的环境。`workload` 固定模型、层数、隐藏宽度、头数、专家参数、序列长度、步 token 数和有效 FLOPs。
+
+```mermaid
+flowchart LR
+    A["FSIR 冻结实例"] --> B["schema / phase"]
+    B --> C["autotango.fsir.v1 / train"]
+    A --> D["framework / revision"]
+    D --> E["MindSpeed 或 TorchTitan-NPU 版本"]
+    A --> F["profile / topology_id"]
+    F --> G["能力集与设备布局"]
+    A --> H["workload"]
+    H --> I["模型形状、步 token 与有效 FLOPs"]
+```
 
 ### 五层字段与复查项
 
@@ -62,6 +141,20 @@ v4.0–v4.1 把搜索范围扩到整步训练。v4.2 引入 V1.5 拦截，v4.3 �
 | `graph: GraphIR` | `mode`、`backend`、`passes`、`nodes` | 节点依赖、执行流、按微批或按步重复 |
 | `comm: CommIR` | `dispatcher`、`ops` | 组成员、消息字节数、算法、引擎、网络平面与分块 |
 | `kir: Tuple[KIR, ...]` | `flops`、`hbm_bytes`、`workspace_bytes`、`internal_comm` | 工作区峰值及融合后通信是否重复计费 |
+
+```mermaid
+flowchart LR
+    A["FSIR"] --> B["sched · micro_tokens / accum"]
+    A --> C["parallel · groups"]
+    A --> D["graph · nodes"]
+    A --> E["comm · ops"]
+    A --> F["kir · internal_comm"]
+    B --> G["每步 token 守恒"]
+    C --> H["通信成员与 rank 覆盖"]
+    D --> I["核对依赖与执行次数"]
+    E --> H
+    E & F --> J["融合前后同一传输只计一次"]
+```
 
 #### 调度与每步工作量
 
@@ -107,13 +200,52 @@ flowchart TB
 
 `TrainingSession.prepare(profile_id, topology_id, seed)` 根据画像的 `framework.*` 能力选择适配器，要求拓扑与画像架构相同。它返回 `Candidate` 和 `RunContext`。前者持有 `fsir` 与 `genome`，后者携带画像、拓扑、校准状态、后端和种子。`fsir_id` 标识方案，`context_id` 标识评估条件。相同方案在不同校准状态下可以有不同预测。
 
+```mermaid
+flowchart TB
+    A["画像、拓扑与种子"] --> B{"架构与适配器匹配"}
+    B -->|否| C["停止准备"]
+    B -->|是| D["TrainingSession.prepare"]
+    D --> E["Candidate 绑定 fsir 与 genome"]
+    D --> F["RunContext 绑定环境与校准状态"]
+    E --> G["fsir_id 标识方案"]
+    F --> H["context_id 标识评估条件"]
+    G & H --> I["用两项标识定位一次比较"]
+```
+
 ### 工作负载一致性检查
 
 `Runtime.validate` 先核对候选身份，再调用 `ConstraintEngine.check`。即使字段各自合法，若候选改变了基线的工作负载、优化器、精度、框架、画像或拓扑，仍会收到 `WORKLOAD_CHANGED`。专项基准还会限制可调并行轴等条件。
 
+```mermaid
+flowchart TB
+    A["Runtime.validate 核对身份"] --> B["ConstraintEngine.check"]
+    C["基线负载、优化器、精度"] --> D{"负载与训练设置一致"}
+    B --> D
+    H["基线框架、画像、拓扑"] --> E
+    D -->|是| E{"环境一致"}
+    D -->|否| F["WORKLOAD_CHANGED"]
+    E -->|否| F
+    E -->|是| G["继续核对专项并行轴与其他约束"]
+```
+
 ### 双框架补丁往返验证
 
 两个适配器 `MindSpeedAdapter` 与 `TorchTitanNPUAdapter` 都位于 `autotango/training/framework_adapters.py`。下面在内存中完成规范化、下发与回读，检查两份内置画像，不会启动训练或写入运行记录。
+
+```mermaid
+sequenceDiagram
+    participant S as TrainingSession
+    participant F as 规范化 FSIR
+    participant A as 框架适配器
+    loop 分别使用 ms_v3_moe 和 tt_v4_graph
+        S->>F: 准备候选并记下原始标识
+        F->>A: lower 下发方案和上下文
+        A-->>S: 返回 ready 补丁及其标识
+        S->>A: readback 回读补丁
+        A-->>F: 还原 FSIR
+        F-->>S: 比较原始、补丁和回读三份标识
+    end
+```
 
 ```bash
 python3 -B - <<'PY'
@@ -137,6 +269,23 @@ PY
 ### 三阶段 Read-Back 校验
 
 当前两个画像各得到 64 个 rank、5 条 KIR 和 56 条通信操作。这里检查的是适配器往返一致性。完整运行还会执行以下检查。
+
+```mermaid
+sequenceDiagram
+    participant R as Runtime
+    participant A as 适配器
+    participant S as 训练会话
+    participant X as 导出器
+    R->>A: 一、下发并回读
+    A-->>R: 核对标识、修订与框架
+    Note over R,A: 回读不符则阻塞，另查调优冲突
+    S->>A: 二、迁移画像
+    A-->>S: 目标补丁或阻塞
+    X->>S: 三、取回通过项
+    S-->>X: 补丁与调优标识
+    X->>A: 确认支持再回读
+    A-->>X: 复核回读和专项规则，仍未获真机验证
+```
 
 #### 1. 下发补丁与调优冲突
 
@@ -163,6 +312,19 @@ PY
 | `kv` | `KVCacheIR` | 前缀树、卷积状态、缓存条目数 |
 | `parallel` | `ParallelMoEIR` | 单卡或双卡布局、专家均衡、域偏斜 |
 | `kir` | `ServingKirIR` | `qkv_rmsnorm_rope` 融合开关 |
+
+```mermaid
+flowchart LR
+    W["ServingWorkloadSpec"] -->|含零权重项| V["固定请求流评估"]
+    A["ServingFSIR"] --> B["sched · 并发与批 token"]
+    A --> C["graph · 图与草稿长度"]
+    A --> D["kv · 前缀与卷积历史"]
+    A --> E["parallel · 专家布局"]
+    A --> F["kir · 投影后融合"]
+    B & C --> G["批次如何执行"]
+    D & E & F --> H["资源配置"]
+    G & H --> V
+```
 
 #### 请求调度与批次预算
 
@@ -196,6 +358,19 @@ PY
 | `train` | `TrainUpdateIR` | FSDP2、去填充、优势与 KL、优化器、卷积重置 |
 | `memory` | `MemoryLifecycleIR` | KV 休眠和优化器卸载 |
 
+```mermaid
+flowchart LR
+    A["RLFSIR"] --> B["placement · 角色与 rank"]
+    A --> C["refit · 路径与刷新间隔"]
+    A --> D["rollout · 后端、TP 与槽数"]
+    A --> E["train · 优势、KL 与重置"]
+    A --> F["memory · KV 休眠与卸载"]
+    B & C --> G["IPC 要求两侧 rank 集合相同"]
+    C & D --> H["采样实际读到哪个版本"]
+    D & E --> I["按响应轨迹核对更新"]
+    F --> J["计入唤醒与加载成本"]
+```
+
 #### 角色放置与设备集合
 
 先按 `placement` 列出每个角色的 rank。若计划通过 IPC 共享权重，检查 Actor 和 rollout 的集合是否完全相同。
@@ -222,6 +397,31 @@ PY
 
 `training.contracts.Result.level` 只接受 V0、V1、V2、V3。V0 表示静态检查，V1 表示解析或事件仿真。V1.5 的 PyTorch 拦截结果用独立记录关联快照和试验。
 
+```mermaid
+flowchart TB
+    A["候选 FSIR"] --> B["V0 静态约束"]
+    B -->|通过| C["V1 时间或容量预测"]
+    C --> D["Result.level 保留 V1"]
+    C -->|可选复核| E["V1.5 拦截 PyTorch 调用"]
+    E --> F["单独保存拦截结果"]
+    D & F --> G["用快照和试验标识关联"]
+```
+
 ### V2、V3 与官方评测
 
-V2、V3 要走独立硬件证据路径。官方榜单是另一套评测协议。继续阅读 [知识检索](02-knowledge-base-and-tango-hgr.md)、[进化与记忆](03-evolution-and-memory.md) 和 [虚拟验证与校准](04-virtual-runtime-and-sim2real.md)。
+V2、V3 要走独立硬件证据路径。官方榜单是另一套评测协议。继续阅读 [知识检索](02-knowledge-base-and-guards.md)、[进化与记忆](04-evolution-and-memory.md) 和 [虚拟验证与校准](05-virtual-runtime-and-sim2real.md)。
+
+```mermaid
+stateDiagram-v2
+    state "V0 静态检查" as V0
+    state "V1 仿真预测" as V1
+    state "V2 指定硬件实测" as V2
+    state "V3 更大规模硬件证据" as V3
+    state "官方评测结果" as Official
+    [*] --> V0
+    V0 --> V1 : 约束通过后仿真
+    V1 --> V1 : 仅补充虚拟记录
+    V1 --> V2 : 独立核验 V2 回执
+    V2 --> V3 : 另验规模与物理平面回执
+    [*] --> Official : 按官方协议单独评测
+```

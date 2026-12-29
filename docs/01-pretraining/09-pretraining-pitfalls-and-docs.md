@@ -1,955 +1,6 @@
-# 1.3 在 MindSpeed 与 TorchTitan 中定位训练开销
+# 1.9 910B2 八大陷阱与官方文档总表
 
-[上一章](02-parallelism-and-comm.md)的 T04 案例改变了梯度桶的生存期。要在框架中复现这类改动，先沿一次更新追踪三处代码。谁决定分片，谁在反向钩子中发起通信，谁在更新后把新参数交给下一层。只看启动参数，无法确认优化是否实际运行。
-
-## 1. MindSpeed-LLM 技术点全景关系与组合决策
-
-先确认训练入口。Megatron 通过 MindSpeed 安装特性，独立 FSDP2 由模型路径选择包装边界。两条路径都要在第一次更新后核对真实梯度、参数形状和状态归属。
-
-```mermaid
-flowchart TB
-    D["模型、数据、初始状态"] --> M["Megatron · 补丁安装与校验"]
-    D --> FS["独立 FSDP2 · YAML 选择分片"]
-    M --> F["计算 · RMSNorm、RoPE、FA、SwiGLU"]
-    F --> T["通信 · TP 与 SP"]
-    MC["TP MC2"] -->|requires| T
-    F --> MM["MoE MC2 专家交换"]
-    MM ---|excludes| MO["moe_overlap 独立交换重叠"]
-    M --> P["DualPipeV"]
-    P -->|requires| N["PP 大于 1 且词表解绑定"]
-    P ---|excludes| C["CP 大于 1"]
-    FS -->|synergy| L["显存 · 重算与分块 CE"]
-    T --> U["分布式更新与检查点"]
-    L --> U
-    MM --> U
-    U --> V["确定性复现与性能剖析"]
-    V -->|synergy| A["并行搜索与稳态复测"]
-```
-
-**依赖、协同与互斥矩阵**
-
-| 技术点 | 依赖条件 | 协同项 | 互斥或冲突边界 |
-|---|---|---|---|
-| 插件补丁 | 导入适配器并命中特性 | 参数校验与调用栈检查 | 同目标重复直接替换会冲突 |
-| Megatron | 模型 spec 和并行组 | 融合核、重算、分片优化器 | 独立 FSDP2 的 YAML 不传给该入口 |
-| 独立 FSDP2 | 模型路径命中 | 按层重算、分块词表 | 与集成式 FSDP2 的字段不能混用 |
-| MC2 | TP 大于 1、SP、支持的机型 | 层内投影 | 本地候选排除 DualPipeV，基础仓排除 MoE |
-| [MoE MC2](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/moe/moe_alltoall_mc2.py) | 匹配的专家 dispatcher | 共享专家重叠 | TP MC2、moe_overlap 与 TP 扩展 EP |
-| DualPipeV | 层数、微批及 PP 约束 | 冷却段分离权重梯度 | CP 大于 1、VPP、梯度归约重叠 |
-| 数值验证 | 固定游标与随机状态 | 确定性与逐层比对 | 采集窗口不计入稳态吞吐 |
-
-**按瓶颈选择组合**
-
-| 瓶颈症状 | 先做什么 | 再叠加什么 | 验收依据 |
-|---|---|---|---|
-| 开关生效但时间线未变 | 查入口与对象绑定 | 核对实际算子名 | 每层调用次数 |
-| 首步通过、次步 OOM | 查矩状态和词表临时值 | 分片、重算后再调桶 | 稳态最大 rank 峰值 |
-| 稠密层通信长 | 建 TP 与 SP 基线 | 合规机型试 MC2 | 反向末桶与步时 |
-| MoE 有慢卡 | 统计专家行数 | 分别试重排、GMM 和交换重叠 | 最忙 rank 的交换与计算 |
-| 损失偏离 | 固定批次和拓扑 | 确定性复现后定位首个异常层 | 更新后主权重差 |
-
-| 入口 | 优先查阅 | 在 NPU 上验证 |
-|---|---|---|
-| Megatron-Core 与 MindSpeed-LLM | 并行组、模块替换、分布式优化器 | 补丁生效顺序、通信桶与参数视图 |
-| DeepSpeed ZeRO | 分片阶段、参数预取和换出 | 完整参数出现时间、主机传输 |
-| PyTorch FSDP2 | fully_shard 的模块边界 | DTensor 放置和前向后重分片 |
-| TorchTitan-NPU | 并行计划、编译区域和图变换 | 重排后的依赖与实际通信次数 |
-
-低精度训练还要检查矩阵输入格式、累加类型、尺度和检查点。910B2 的本地配方使用 BF16。迁往 950DT 时可评估 FP8 或 MXFP8，但尺度分组和更新方式会影响数值。仅把 GPU 配置里的 FP8 开关移过来无法验证内核选择。
-
-```mermaid
-flowchart TB
-    A["模型与并行配置"] --> M["MindSpeed 特性校验"]
-    A --> T["TorchTitan 设备网格"]
-    M --> P["注册补丁和通信钩子"]
-    T --> G["分片与图变换"]
-    P --> X["检查算子和通信时间线"]
-    G --> X
-    X --> V["对齐损失与参数更新"]
-```
-
-> **官方参考文档**：[MindSpeed 调用链](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/core_call_flow.md) · [LLM 训练指南](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/user_guide.md) · [TorchTitan-NPU 架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md)
-
-## 2. MindSpeed 补丁与训练入口
-
-```mermaid
-flowchart TB
-    X["模型结构、数据与初始权重"] --> M["pretrain_gpt.py"]
-    M --> C["Megatron Core 和 MindSpeed 特性"]
-    C --> G["并行组、流水调度和分布式优化器"]
-    X --> F["train_fsdp2.py 与独立 YAML"]
-    F --> P["匹配模型路径并逐层分片"]
-    P --> D["FSDP2 Trainer 与检查点"]
-    G --> V["对齐有效标签、首步损失与更新"]
-    D --> V
-```
-
-### MindSpeed 插件化补丁
-
-#### 解决什么问题
-
-从 `features_manager` 追踪参数注册、校验和补丁挂载，再检查构造出的实际模块。若补丁依赖导入顺序，在替换前就保存的函数引用可能仍指向旧实现。用一次小批采集 QKV 投影次数、归约类型、形状和调用栈，比只打印配置更可靠。
-
-#### 原理与机制
-
-```mermaid
-flowchart TB
-    A["导入 megatron_adaptor"] --> B["patch_features 读取早期参数"]
-    B --> C["features_manager 遍历启用的 Feature"]
-    C --> D["pre_register_patches 后第一次 apply_patches"]
-    D --> E["register_patches 后第二次 apply_patches"]
-    E --> F["初始化时执行已挂接的参数校验"]
-    F --> G["构造模型，前向命中替换后的绑定"]
-```
-
-**区分登记、安装与执行。** `MindSpeedFeaturesManager` 管理特性清单、参数注册及前后校验，`MindSpeedPatchesManager` 按目标路径管理替代函数和包装器。正常启动时两轮安装都在导入期完成。初始化触发校验，真正的设备算子要等训练调用。显式 `repatch(args)` 另走一轮重装流程。
-
-#### 适用场景与边界
-
-同一路径若已有直接替换，再次注册通常报冲突。名字以 `wrapper` 或 `decorator` 结尾的包装器按登记顺序套用，先 A 后 B 得到 `B(A(replacement))`。安装时还会扫描已载入模块，更新同名且仍指向旧对象的绑定。局部闭包或改名别名仍可能持有旧对象。若另有包装器，身份断言需改为追踪调用栈。某条 fused bias 路径已注册，不保证模型选用这条分支。
-
-#### 框架中的使用方式
-
-以 `FusedSwigluFeature.register_patches` 为例，下面第一段是特性内部登记动作，后半段是安装后的检查。不要在业务脚本重复登记。
-
-```python
-from mindspeed.core.fusions.fused_bias_swiglu import SwiGLUFunction
-
-def register_example(pm):
-    pm.register_patch("megatron.core.fusions.fused_bias_swiglu.SwiGLUFunction",
-                      SwiGLUFunction)
-
-def verify_after_install():
-    from megatron.core.fusions import fused_bias_swiglu as target
-    assert target.SwiGLUFunction is SwiGLUFunction
-```
-
-> **官方参考文档**：[特性开发](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/feature_development.md) · [导入入口](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/megatron_adaptor.py) · [特性管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/features_manager.py) · [补丁管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/patch_utils.py) · [SwiGLU 注册](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/fusions/fused_bias_swiglu.py)
-
-### Megatron 训练轨道
-
-#### 解决什么问题
-
-把流水参数传给不负责调度的入口，可能造成配置校验失败或实际调度与预期不同。
-
-#### 原理与机制
-
-`pretrain_gpt.py` 通过 Megatron Core 构建并行组，再让流水调度器按照微批数安排前反向。假设 8 卡、TP2、PP2、CP1，则 DP2。若全局批量 16、微批 1，累积 8 次，满足前章所述微批下限。此例选择 DualPipeV，未启用 TP MC2。
-
-#### 适用场景与边界
-
-若要单独测试 TP MC2，先移除 DualPipeV 的调度与分离参数，保持 TP 与 SP，用普通流水重新建立基线，再只加入 `--use-ascend-mc2`。测试 MoE 的 grouped GEMM 或 AllToAll 重叠应另设对照。
-
-#### 框架中的使用方式
-
-下面是仓内适配器使用的启动片段。模型、数据和优化器参数通过调用者的参数列表补入。
-
-```bash
-torchrun --nproc_per_node=8 pretrain_gpt.py \
-    --tensor-model-parallel-size 2 \
-    --pipeline-model-parallel-size 2 \
-    --sequence-parallel \
-    --untie-embeddings-and-output-weights \
-    --schedules-method dualpipev \
-    --dualpipev-dw-detach \
-    --recompute-granularity selective \
-    --bf16 "$@"
-```
-
-> **官方参考文档**：[预训练流程](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain.md) · [权重梯度分离](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/dualpipev.md) · [参数校验](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/pipeline_parallel/dualpipev_feature.py)
-
-### 独立 FSDP2 训练轨道
-
-#### 解决什么问题
-
-模型模块名和分片规则未匹配时，聚合边界可能退化到整个模型。
-
-#### 原理与机制
-
-`train_fsdp2.py` 按 YAML 中的 `fsdp_modules` 找到子模块，先应用对应的分片计划，再让优化器接管本地分片。检查模型类是否能加载绑定词表和自定义层。
-
-#### 适用场景与边界
-
-迁移 36 层模型时，先确认层模式命中 36 次，再核对 embedding、lm_head 是否共享，以及优化器是否持有分片后的参数。上一章 MindSpeed 集成路径的 `sharding_size` 等字段有自己的 schema。独立入口按模型路径配置。两条路径对齐时先冻结 token 序列、文档边界和标签移位，再查权重映射及梯度归约。
-
-#### 框架中的使用方式
-
-独立入口位于 MindSpeed-LLM。准备好本地模型和数据后，上游 A2 八卡示例使用 `bash examples/fsdp2/qwen3/pretrain_qwen3_8b_4k_fsdp2_A2.sh`。脚本把 YAML 传给 `train_fsdp2.py`，下列为同一配置的节选。`stage: pt` 确定任务，`train_from_scratch: false` 表示从已有权重继续训练。它与本地 T04 的四卡随机初始化条件不同。
-
-```yaml
-model:
-  train_from_scratch: false
-data:
-  cutoff_len: 4096
-parallel:
-  fsdp_modules: ["model.layers.{*}", "model.embed_tokens", "lm_head"]
-  recompute: true
-  recompute_modules: ["model.layers.{*}"]
-training:
-  stage: pt
-  optimizer: adamw
-  lr: 1.0e-5
-  max_grad_norm: 1.0
-```
-
-> **官方参考文档**：[MCore 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain.md) · [FSDP2 快速入门](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/fsdp2_quick_start.md) · [独立后端](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/fsdp2_basic_features.md) · [模型适配](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/develop/fsdp2/model_adaptation.md) · [预训练数据](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/data_process_pretrain.md) · [A2 八卡 YAML](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/examples/fsdp2/qwen3/pretrain_qwen3_8b_4k_fsdp2_A2.yaml)
-
-## 3. NPU 融合算子逐项验收
-
-```mermaid
-flowchart LR
-    A["残差输入"] --> B["RMSNorm"] --> Q["QKV 投影"]
-    Q --> R["Q 和 K 旋转"] --> F["融合注意力"]
-    F --> O["输出投影与残差"] --> N["RMSNorm"]
-    N --> G["GateUp 投影"] --> S["融合 SwiGLU"] --> D["Down 投影"]
-```
-
-下列数组汇总稠密模型的候选项。第一次对照只改变一个融合开关，保留相同结构和输入。
-
-```bash
-fusion_args=(--normalization RMSNorm --use-fused-rmsnorm
-             --swiglu --use-fused-swiglu
-             --position-embedding-type rope --use-fused-rotary-pos-emb
-             --use-flash-attn)
-```
-
-| 路径 | 被合并的工作 | 最小对照 |
-|---|---|---|
-| RMSNorm | 平方归约、倒数平方根、逐通道缩放 | 核对 epsilon、FP32 累加、输出与尺度梯度 |
-| RoPE 与 FA | 旋转对读写、分块 softmax 与值聚合 | 非零位置、不同 KV 头数、变长段末、反向 |
-| SwiGLU 与 GMM | SiLU、逐元素乘、按专家批量发射 | 对调两半做负例，加一个零行专家 |
-| Token permute 与 unpermute | 聚集专家输入、按原索引还原 | 重复 ID、TopK 分数与路由梯度 |
-| Matmul Add 与 AdamW | 乘积累加或参数和状态的联合更新 | 预填非零累加区，核对首步及恢复步 |
-
-### RMSNorm 融合归一化
-
-#### 解决什么问题
-
-平方、求均值、倒数平方根和缩放逐项发射会反复读取同一行。
-
-#### 原理与机制
-
-融合核按行计算统计量，复用片上输入完成缩放。TorchTitan-NPU 的 `fused_ops` 通过 `override.common` 替换组件，`ops` 提供后端实现。进入编译图的自定义算子还要验证形状推断、别名和反向注册。以 RMSNorm 为例，包装层取 `torch_npu.npu_rms_norm(x, weight, eps)[0]`，不能把完整返回元组传给下一层。
-
-#### 适用场景与边界
-
-epsilon、累加精度和尺度梯度需一起验证。处理元组返回值时应区分归一化输出与辅助统计。
-
-#### 框架中的使用方式
-
-MindSpeed 对照 `--normalization RMSNorm`，实验组加 `--use-fused-rmsnorm`。
-
-> **官方参考文档**：[RMSNorm](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rms_norm.md) · [融合算子接入](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/fused_ops.md) · [RMSNorm 替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/rms_norm.py)
-
-### RoPE 融合旋转
-
-#### 解决什么问题
-
-按通道切片、取负、拼接和乘加会产生短向量核与中间写回。
-
-#### 原理与机制
-
-旋转核在同一位置读取成对通道及正余弦表，直接写出旋转后的头向量。
-
-#### 适用场景与边界
-
-配对顺序与检查点一致才可替换。零位置无法暴露符号错位，改测位置 1 和段末。
-
-#### 框架中的使用方式
-
-在 `--position-embedding-type rope` 上加 `--use-fused-rotary-pos-emb`。表缓存的独立验收见陷阱 1。
-
-> **官方参考文档**：[RoPE](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rotary-embedding.md) · [旋转算子](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_rotary_position_embedding.md)
-
-### FA 融合注意力
-
-#### 解决什么问题
-
-T05 若显式生成六层概率方阵，可仅为这些 FP32 激活花掉 48 GiB。
-
-#### 原理与机制
-
-按键块维护行最大值、归一化分母和加权输出，反向从统计量重建必要分块。
-
-#### 适用场景与边界
-
-先用单段因果掩码核对输出，再验证 TND 两段、不同 KV 头数、末行及输入梯度。
-
-#### 框架中的使用方式
-
-MindSpeed 使用 `--use-flash-attn`。变长路径再按预处理方式检查 `--reset-attention-mask` 与累计段末。
-
-> **官方参考文档**：[融合注意力](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/flash-attention.md) · [融合注意力接口](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/fusion_attention.md) · [变长注意力](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/variable_length_flash_attention.md)
-
-### SwiGLU 门控融合
-
-#### 解决什么问题
-
-Gate 与 Up 投影已经拼合时，独立激活和相乘仍可能多写一份全宽中间值。
-
-#### 原理与机制
-
-例如 2048 行、$I=9728$，若单独物化 BF16 的 SiLU 输出，要多写再读一份 38 MiB 张量。融合有机会少搬 76 MiB，仍需核对反向保存和实际内存带宽。
-
-#### 适用场景与边界
-
-确认每卡两半对应相同通道。固定一个非对称输入，交换两半后参考结果应变化。
-
-#### 框架中的使用方式
-
-在 `--swiglu` 基线上添加 `--use-fused-swiglu`，分别查前向和梯度调用。
-
-> **官方参考文档**：[RMSNorm](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rms_norm.md) · [SwiGLU](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swiglu.md) · [专家重排](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/moe-token-permute-and-unpermute.md) · [乘加融合](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_matmul_add.md) · [算子总表](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/ops_list.md) · [融合算子接入](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/fused_ops.md)
-
-### MoE 令牌重排融合
-
-#### 解决什么问题
-
-TopK 每行产生多个目的专家，索引和逆置换会多次读写激活。
-
-#### 原理与机制
-
-按目的专家聚集行，回收时通过保存的映射还原源行并汇总路由贡献。
-
-#### 适用场景与边界
-
-该路径不支持 allgather。设置容量因子时还要按容量补齐，测试重复目的和空专家。
-
-#### 框架中的使用方式
-
-MindSpeed 的 alltoall 路径用 `--moe-token-dispatcher-type alltoall --expert-tensor-parallel-size 1 --moe-permute-fusion`。
-
-> **官方参考文档**：[专家重排](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/moe-token-permute-and-unpermute.md)
-
-### GMM 专家分组矩阵乘
-
-#### 解决什么问题
-
-专家行数不等，逐专家启动小矩阵乘会留下大量发射间隙。
-
-#### 原理与机制
-
-把同类矩阵乘的输入按专家排好，分组边界指定每个专家处理的行段。
-
-#### 适用场景与边界
-
-构造零行和超热专家，核对边界、输出排列和权重梯度。确认后端支持目标精度。
-
-#### 框架中的使用方式
-
-MindSpeed 的 MoE 脚本启用 `--moe-grouped-gemm`，检查时间线是否命中 `npu_gmm`。
-
-> **官方参考文档**：[分组乘](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-gmm.md) · [分组矩阵乘](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/gmm.md)
-
-### Matmul Add 梯度累加
-
-#### 解决什么问题
-
-多个微批累积同一权重梯度时，单独写出乘积再相加会产生临时矩阵。
-
-#### 原理与机制
-
-让矩阵乘直接累加到已有梯度区。用非零初值可以区分累加与覆盖。
-
-#### 适用场景与边界
-
-要求输入类型与累加区满足核约束。MindSpeed 的 `--quant-grads` 要关闭此融合。
-
-#### 框架中的使用方式
-
-按 MindSpeed 说明，在兼容的基线中移除 `--no-gradient-accumulation-fusion`。检查第二个微批后的梯度增量。
-
-> **官方参考文档**：[乘加融合](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_matmul_add.md) · [低精度优化器](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/low-precision-optimizer.md)
-
-## 4. MindSpeed 数值与性能诊断
-
-```mermaid
-flowchart TB
-    A["固定数据游标、种子和并行组"] --> B["两次独立进程复现"]
-    B --> C["定位首个分歧的层与 rank"]
-    B --> D["稳定后另开性能采集"]
-    D --> E["最慢 rank 的算子、通信、主机空档"]
-    E --> F["单项变更后关闭采集复测"]
-```
-
-### NPU 确定性训练
-
-#### 解决什么问题
-
-同一批数据两次反向有舍入差时，难以判断差异来自实现还是执行次序。
-
-#### 原理与机制
-
-MindSpeed 的 `npu_deterministic` 特性用于建立复现组。固定软件、拓扑、初始化、数据与 dropout 状态，检查 HCCL 确定性配置是否改变算法，再分层比较前向、输入梯度和更新后的主权重。T03 的跨文档梯度为零与两次输入梯度逐位相同是不同判据。发现偏差时按首个异常算子采样，避免先收集全模型的大量转储。
-
-#### 适用场景与边界
-
-仅在固定软件、设备和并行拓扑下比较逐位结果。将性能数据单独采集。
-
-#### 框架中的使用方式
-
-MindSpeed 增加 `--npu-deterministic`，记录 `HCCL_DETERMINISTIC` 的实际取值和选中的集合算法。
-
-> **官方参考文档**：[MindSpeed 确定性计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_deterministic.md) · [确定性归约](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_DETERMINISTIC.md) · [MindSpeed-LLM 确定性计算](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/deterministic_computation.md)
-
-### MindSpeed 性能剖析
-
-#### 解决什么问题
-
-只看平均步时会遗漏迟到的 rank，也难以区分 Python 空隙和设备等待。
-
-#### 原理与机制
-
-| 观察 | 如何拆解 | 下一轮只改一项 |
-|---|---|---|
-| 设备队列长时间为空 | 对齐 dataloader、GC、标量同步和 kernel launch | 暂用固定批次复跑 |
-| 向量核密集 | 看每层发射数、格式转换、是否反复建表 | 替换一个融合算子 |
-| 通信提前进入却很晚结束 | 比较同组最后到达者及报文大小 | 调一档桶大小或关闭一次预取 |
-| PP 首尾失衡 | 比较分层计算、词表投影与 P2P 等待 | 移一层并复核显存 |
-| 第二步预留突增 | 标记首次 Adam 状态、桶与跨流存储 | 先延迟桶申请，再单独测流复用 |
-
-例如每步 32768 个输入 token，最慢卡 2.85 s，则吞吐约 11498 tok/s。若另一张卡仅用 2.5 s，取平均时间会高估吞吐。带 profiler 的窗口只用于解释时间线，最终报告用关闭采集的配对运行。
-
-#### 适用场景与边界
-
-采集步号应落在训练长度内，rank 是全局编号。内存采集依赖 CPU 采集。只在定位调用者时追加 `--profile-with-stack`。上表按 Megatron 调优指南的诊断顺序安排对照。
-
-#### 框架中的使用方式
-
-```bash
-profile_args=(--profile --profile-step-start 10 --profile-step-end 12
-              --profile-level level1 --profile-ranks 0 1 --profile-with-cpu
-              --profile-with-memory --profile-record-shapes
-              --profile-save-path ./profile_dir)
-```
-
-> **官方参考文档**：[确定性计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_deterministic.md) · [确定性归约](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_DETERMINISTIC.md) · [性能采集](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/profile.md) · [Megatron 调优](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/megatron_performance_optimization.md) · [LLM 采集](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/profiling.md) · [精度诊断](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/msprobe.md)
-
-### 多维自动并行搜索
-
-#### 解决什么问题
-
-手工改变 CP 后若未同步调整 DP 与累积，候选吞吐没有相同的批量分母。
-
-#### 原理与机制
-
-```mermaid
-flowchart LR
-    A["固定总卡数、模型和每步 token"] --> B["剔除维度与特性冲突"]
-    B --> C["估计各级静态状态和激活峰值"]
-    C --> D["实测代表层和集合通信"]
-    D --> E["候选整步复跑并核对损失"]
-```
-
-以 16 卡、36 层、全局批量 32 为例，先用下列算术筛选稠密候选。TP2、PP2、CP1 对应 DP4，微批 2 时累积 4 次。改成 CP2 后 DP 降到 2，累积必须升到 8 次，若仍按 4 次更新就改变了优化问题。
-
-#### 适用场景与边界
-
-算术通过后仍需检查层放置、微批限制和峰值。搜索阶段保留相同的模型与 token 预算。
-
-#### 框架中的使用方式
-
-```python
-def accumulation(tp, pp, cp, mbs):
-    dp, rem = divmod(16, tp * pp * cp)
-    assert dp and not rem and 36 % pp == 0
-    steps, rem = divmod(32, dp * mbs)
-    assert steps and not rem
-    return dp, steps
-
-assert accumulation(2, 2, 1, 2) == (4, 4)
-assert accumulation(2, 2, 2, 2) == (2, 8)
-```
-
-在 MindSpeed 多维搜索脚本中启用 `--auto-parallel`，按集群补齐节点数和每节点进程数。
-
-> **官方参考文档**：[多维自动并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/Automatic_Parallelism.md)
-
-### Auto Settings 混合搜索
-
-#### 解决什么问题
-
-大规模并行组合难以逐一实机复跑。
-
-#### 原理与机制
-
-白盒估算缩小候选范围，黑盒试跑校正估计，最后用固定样本做整步比较。
-
-#### 适用场景与边界
-
-该入口至少使用 16 卡。四卡 T04 保留手工配对。
-
-#### 框架中的使用方式
-
-Auto Settings 提供白盒建模、黑盒试跑与混合搜索，文档中的混合片段为 `--auto-settings --auto-settings-type mixed --auto-settings-ranks 16 --auto-settings-work-dir ./auto_settings_dir`，还需按基线补齐集群启动参数。
-
-> **官方参考文档**：[混合搜索](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/auto_settings.md)
-
-### TE 低精度在线比对
-
-#### 解决什么问题
-
-最终损失只能反映累积误差，难以定位首次异常量化。
-
-#### 原理与机制
-
-对同一输入保留 BF16 计算作为对照，按算子顺序找出首个偏离的转换或矩阵乘。
-
-#### 适用场景与边界
-
-只对支持 TE 的配置采样。在线重复计算与转储都应退出吞吐测试窗口。
-
-#### 框架中的使用方式
-
-低精度候选可独立打开 `--te-comparison-with-bf16` 查找首个异常 cast 或量化矩阵乘，不把在线比对的额外计算计入候选吞吐。
-
-> **官方参考文档**：[多维自动并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/Automatic_Parallelism.md) · [混合搜索](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/auto_settings.md) · [低精度在线比对](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/te-comparison-online.md) · [张量转储](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_datadump.md)
-
-## 5. TorchTitan-NPU 技术点全景关系与组合决策
-
-从 Python 配方出发，先确认实际替换的组件和张量布局，再选择捕获范围。图中 pass 名的简写来自本地适配器，下文列出 0.4.0 对应源码名。
-
-```mermaid
-flowchart TB
-    R["配方与 override.common"] --> D["显存 · DeviceMesh 与 DTensor"]
-    D --> L["计算 · TrainerEx 局部编译"]
-    D --> G["图编译 · GraphTrainer 联合图"]
-    G -->|synergy| M["显存 · 重算策略"]
-    G --> EP["通信 · EP overlap"]
-    EP -->|requires| A["moe_metadata_pass"]
-    A --> B["ep_schedule_pass"]
-    A --> C["auto_overlap 替换固定调度"]
-    EP ---|excludes| P["本地适配器加载 precompiled"]
-    R --> H["HMC MegaMoE"]
-    H ---|excludes| X["同分支独立 AllToAll 或 EP overlap"]
-    G --> S["检测 · SDC 梯度与通信校验"]
-    S ---|excludes| SR["sdc_replayer"]
-    R --> F["容错 · TorchFT 完整副本"]
-    F --> T["计划抢占或 Last Words"]
-    U["主机 · CPU 绑核"] -->|synergy| L
-```
-
-**依赖、协同与互斥矩阵**
-
-| 技术点 | 依赖条件 | 协同项 | 互斥或冲突边界 |
-|---|---|---|---|
-| override.common | 初始化与配置转换完成 | 选算子后检查 DTensor | 同节点父子级重复替换会冲突 |
-| 局部编译 | 可捕获的张量区域 | 重复块与形状复用 | 单个区域的 fullgraph 不容许图中断 |
-| GraphTrainer | 前向、损失、反向联合捕获 | 重算、通信调度 | 不能把 eager 的钩子顺序当作图序 |
-| 固定 EP overlap | EP 大于 1、两块等分、单微批 | 元数据先于调度 | 与自动调度不能同时重排，本地适配器排除 precompiled |
-| auto_overlap | 保留元数据并替换调度 pass | 实测代价校准 | 加载 precompiled 时跳过改写 |
-| HMC 图执行 | 支持 FX 的 HyperMulticore | 融合专家计算与交换 | 关闭独立 EP overlap 和内层 dispatcher |
-| SDC | 校验模式与执行路径匹配 | 首个异常层和 rank 定位 | 原生或图检测与 replayer 互斥 |
-| TorchFT | 完整副本与共同提交点 | 检查点、数据游标 | Last Words 要求关闭 elastic |
-
-**按瓶颈选择组合**
-
-| 瓶颈症状 | 先做什么 | 再叠加什么 | 验收依据 |
-|---|---|---|---|
-| 启动成功却没命中融合核 | 打印最终配方 | 查 override 和 local shape | 调用栈和设备核名称 |
-| 形状变化时长停顿 | 统计编译次数 | 缩小捕获区域、复用形状 | 冷启动与稳态各计时 |
-| 专家通信暴露 | 核对真实 EP 和两块元数据 | 固定排程后再试自动排程 | 同组顺序与反向梯度 |
-| 图训练 HBM 触顶 | 核对分片与保存节点 | 改 memory_policy | AG 与 GEMM 重放次数 |
-| 无报错但梯度异常 | 冻结可疑批次 | 选一条 SDC 路径，再隔离重放 | 首个异常步与可重复性 |
-| 副本要释放或失效 | 计划释放先验 quorum | 故障退出另设遗言保存 | 重加入或新进程恢复后的步号 |
-
-## 6. TorchTitan-NPU 组件与布局
-
-### 分层架构与配方入口
-
-#### 解决什么问题
-
-从模型类推断实际算子时，容易漏掉导入期注册和后续配置转换。
-
-#### 原理与机制
-
-```mermaid
-flowchart TB
-    A["导入 torchtitan_npu"] --> B["patches"] --> C["config 转换"] --> D["extensions 注册"] --> E["ops 注册"]
-    R["Python recipe"] --> F["加载完整 Trainer 配置"]
-    E --> F
-    F --> O["按 override.imports 替换组件"]
-    O --> M["模型构造与并行化"]
-    M --> T["TrainerEx 或 GraphTrainerEx"]
-```
-
-#### 适用场景与边界
-
-软件快照决定可用字段。这里使用 0.4.0 的 Python 配方，先只打印配置。
-
-#### 框架中的使用方式
-
-包导入阶段安装通用补丁与配置转换，运行时再按显式 override 选择组件。模型实现放在 `models`，完整配方放在 `torchtitan_npu_recipes`。例如先打印单卡调试工厂的最终配置，核对数值精度和算子入口。
-
-```bash
-MODULE=torchtitan_npu_recipes.tests.models.deepseek_v4 \
-CONFIG=deepseek_v4_flash_1p_2k NGPU=1 \
-bash scripts/run_train.sh --print-config
-```
-
-> **官方参考文档**：[架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) · [Python 配方](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/python_recipes.md) · [快速开始](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md)
-
-### override.common 替换
-
-#### 解决什么问题
-
-包已导入时仍可能沿用上游默认组件。
-
-#### 原理与机制
-
-按配方列出的模块查找目标配置，在构造模型前将目标换成 NPU 实现。
-
-#### 适用场景与边界
-
-同一节点只保留一条替换路径。追加前检查已有条目，尤其是整个专家层与内部 dispatcher。
-
-#### 框架中的使用方式
-
-```python
-# 在 recipe 工厂中替换或追加一次，先排除同组件的另一实现
-name = "torchtitan_npu.override.common.rms_norm.asc"
-if name not in config.override.imports:
-    config.override.imports = [*config.override.imports, name]
-```
-
-> **官方参考文档**：[组件替换](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/README.md) · [RMSNorm 替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/rms_norm.py)
-
-### DTensor 分片核对
-
-#### 解决什么问题
-
-全局权重形状相同，各卡常驻字节仍可能相差数倍。
-
-#### 原理与机制
-
-`DeviceMesh` 描述逻辑轴，DTensor 记录每个张量在这些轴上复制还是分片。用一层检查实际 local shape 和通信组，再把并行计划铺到全模型。
-
-#### 适用场景与边界
-
-例如一个 $[8192,4096]$ 的权重沿 0 维均分 4 片，本地应为 $[2048,4096]$，BF16 占 16 MiB。引入副本轴后要同时看 `Replicate()` 与 `Shard(0)` 的顺序。打印的全局形状相同，并不意味着所有 rank 都持有整张权重。
-
-#### 框架中的使用方式
-
-```python
-# FSDP2 包裹完成、尚未解分片时检查
-from torch.distributed.tensor import DTensor
-for fqn, p in model.named_parameters():
-    if isinstance(p, DTensor):
-        print(fqn, tuple(p.shape), p.placements, tuple(p.to_local().shape))
-```
-
-> **官方参考文档**：[架构与加载阶段](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) · [Python 配方](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/python_recipes.md) · [组件替换](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/README.md) · [RMSNorm 替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/rms_norm.py) · [启动入口](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md)
-
-## 7. 区域编译与联合图调度
-
-```mermaid
-flowchart TB
-    X["Python 训练配置"] --> L["局部 local_compile_regions"]
-    L --> I["TorchInductor 与 AscendC Codegen"]
-    I --> A["AutoFuse，训练循环仍为 eager"]
-    X --> G["GraphTrainer 使用 minimal_fx_tracer"]
-    G --> J["联合捕获前向、loss 与反向"]
-    J --> P["函数化、重算策略与通信调度"]
-    P --> N["编译执行后回到图外裁剪和更新"]
-```
-
-### 局部 torch.compile
-
-#### 解决什么问题
-
-每个小算子交给主机逐个发射时，重复块间容易出现空隙。
-
-#### 原理与机制
-
-遇到长序列重编译，先统计每个区域的图数量、形状守卫和回退原因。逐层或按重复块编译可以缩小重新编译的范围，跨区的变换机会也会减少。
-
-#### 适用场景与边界
-
-A5 的局部编译示例只选择 loss、fp32_to_bf16_split、rope 三个区域。用 2048、4096、2048 三个长度重复喂入，检查末次是否复用已编译图。若未复用，查看形状、步幅与 Python 常量守卫。冷编译耗时与稳态分开统计。
-
-#### 框架中的使用方式
-
-从 TorchTitan-NPU 仓根运行 A5 的 AscendC 后端示例。
-
-```bash
-NGPU=8 MODULE=torchtitan_npu_recipes.tests.models.deepseek_v4 \
-CONFIG=deepseek_v4_flash_43layers_16experts_local_compile_bf16_a5 \
-TORCH_DEVICE_BACKEND_AUTOLOAD=0 TORCHINDUCTOR_NPU_BACKEND=ascendc \
-bash scripts/run_train.sh
-```
-
-> **官方参考文档**：[局部编译与 AutoFuse](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torch_compile.md)
-
-### TorchAir 区域编译
-
-#### 解决什么问题
-
-需要单独确认 FFN 子模块能否捕获时，整步编译会把数据加载和通信问题混进测试。
-
-#### 原理与机制
-
-将 FFN 模块作为编译边界，TorchAir 向 `torch.compile` 提供 NPU 后端。比较同一组权重和输入的 eager 与编译输出。
-
-#### 适用场景与边界
-
-此处采用 MindSpeed FFN 官方示例。上节 TorchTitan-NPU A5 配方走 Inductor 与 AscendC，快照中未找到 TorchAir 配方开关。
-
-#### 框架中的使用方式
-
-在 MindSpeed 文档定义的 `FFNModel` 和算子导入完成后执行下列片段。
-
-```python
-import os
-import torch
-import torchair as tng
-from torchair.configs.compiler_config import CompilerConfig
-
-os.environ["ENABLE_ACLNN"] = "true"
-backend = tng.get_npu_backend(compiler_config=CompilerConfig())
-compiled_ffn = torch.compile(FFNModel().npu(), backend=backend, dynamic=True)
-```
-
-> **官方参考文档**：[MindSpeed FFN 图模式示例](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/ffn.md)
-
-### GraphTrainer 静态联合图
-
-#### 解决什么问题
-
-局部图只能看到区域内部，缺少改变跨层激活保存与反向通信的完整依赖。
-
-#### 原理与机制
-
-GraphTrainer 需要同时看到前后向才能改变保存集合、移动通信并检查依赖。V4 图路径涉及 SimpleFSDP，不应把 eager FSDP2 的逐层钩子当作图中必有的调度点。若怀疑某项重算引入通信，在图中对齐参数全名和 AG 的消费者，再用实际时间线计数。
-
-#### 适用场景与边界
-
-裁剪和更新留在图外。图配置和设备环境必须匹配，先检查目标模型的重算策略。
-
-#### 框架中的使用方式
-
-在仓根打印 A3 八卡图配置。
-
-```bash
-MODULE=torchtitan_npu_recipes.tests.graph_trainer.deepseek_v4 \
-CONFIG=graph_trainer_deepseek_v4_flash_8p_cpt_4k_a3 NGPU=8 \
-bash scripts/run_train.sh --print-config
-```
-
-> **官方参考文档**：[局部编译与 AutoFuse](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torch_compile.md) · [V4 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer.md) · [V4.1 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_1_graph_trainer.md) · [图重算](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer_recompute.md)
-
-### ep_overlap 固定调度
-
-#### 解决什么问题
-
-专家交换与计算串行时，两块各耗 5 ms，前向共需 10 ms。
-
-#### 原理与机制
-
-```mermaid
-flowchart TB
-    M["捕获前沿序列切成两个 chunk"] --> G["联合 FX 图"]
-    G --> A["生成 chunk 元数据"]
-    A --> V["检查交换结构和跨 rank 顺序"]
-    V --> F["固定调度"]
-    V --> C["测量代价后自动调度"]
-    F --> B["后续编译与数值验证"]
-    C --> B
-```
-
-`moe_metadata_pass -> ep_schedule_pass` 是本地适配器的固定调度顺序。两者各出现一次，元数据必须在前。自动方案把后者换为 `npu_moe_auto_overlap_pass`。0.4.0 源码中生成元数据的实际名称为 `populate_eager_chunk_metadata_pass`，固定调度为 `ep_overlap_schedule_pass`。这些名字供读图和排错，训练入口由 `pass_pipeline` 选路。
-
-```mermaid
-flowchart LR
-    D0["Dispatch 0"] --> G0["专家计算 0"] --> C0["Combine 0"]
-    D0 --> D1["Dispatch 1"] --> G1["专家计算 1"] --> C1["Combine 1"]
-    D1 --> C0
-    C0 --> C1
-```
-
-图示一种合法的前向次序。若每块 Dispatch、计算、Combine 各耗 1、3、1 ms，同一计算流串行两次计算，通信流用第二次 Dispatch 覆盖第一块计算的一部分，再用第一次 Combine 覆盖第二块计算的一部分，理想总时长从 10 降到 8 ms。反向须另查依赖。自动调度用实测开销选择顺序，所有 rank 的同组集合调用仍须一致。V4 的 HMC MegaMoE 专用配方关闭 EP overlap，保留 `mutation-functionalization`。
-
-#### 适用场景与边界
-
-本地适配器对固定和自动重叠都要求 `enable_passes` 开启、`precompiled` 关闭。在 `autotango/training/framework_adapters.py` 中检查图模式、后端、EP 大于 1、PP 为 1、微批累积和本地 token 数能否均分成两块。若 $8192$ 行经 TP 和 CP 切分后只剩 $2048$ 行，两块各 $1024$ 行。先验整除再做整数除法，避免丢尾。使用 HMC 融合交换时检查另一个 pass 是否又插入相同通信。
-
-#### 框架中的使用方式
-
-以下函数在 V4 图配方返回前调用。固定调度用 `configure_overlap(config, auto=False)`，保证 EP 大于 1，且使用单微批。
-
-```python
-from torchtitan.experiments.graph_trainer.configs import EpOverlapConfig
-
-def configure_overlap(config, auto):
-    config.training.num_tokens_per_train_step = -1
-    config.compile.ep_overlap = EpOverlapConfig(
-        enabled=True, chunk_dim="seq", module_fqn="layers.*.feed_forward")
-    config.compile.pass_pipeline = (
-        "mutation-functionalization+npu_auto_overlap" if auto
-        else "mutation-functionalization")
-    return config
-```
-
-> **官方参考文档**：[固定 EP 调度](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_ep_overlap.md) · [V4 图配置](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu_recipes/graph_trainer/deepseek_v4.py)
-
-### auto_overlap 自动调度
-
-#### 解决什么问题
-
-当两块行数或网络代价变化时，固定排程的空档可能不再容纳一次交换。
-
-#### 原理与机制
-
-沿用切块元数据，以实测代价替换固定调度。调度 pass 缺失、重复或正在加载 `precompiled` 产物时跳过改写，不能据此断言已有产物内部没有重叠。
-
-#### 适用场景与边界
-
-先固定设备组和序列长度，比较冷校准与稳态收益。HMC 融合路径保持独立 EP overlap 关闭。
-
-#### 框架中的使用方式
-
-使用上节 `configure_overlap(config, auto=True)`。自动路径在进程启动前还需设置以下变量。两个配置都要求真实 EP 交换、EP 大于 1，0.4.0 SPMD 的 EP overlap 或自定义 pass pipeline 使用单微批。
-
-```bash
-export TORCHINDUCTOR_USE_TORCH_PROFILER_BENCHMARKER=1
-export TORCHINDUCTOR_USE_EXPERIMENTAL_BENCHMARKER=0
-```
-
-> **官方参考文档**：[固定 EP 调度](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_ep_overlap.md) · [自动重叠](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_auto_overlap.md) · [调度替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/extensions/torchtitan/experiments/graph_trainer/auto_overlap.py) · [V4 图配置](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu_recipes/graph_trainer/deepseek_v4.py)
-
-## 8. TorchTitan-NPU 检测与容错
-
-### SDC 静默损坏检测
-
-#### 解决什么问题
-
-训练没有报错，但梯度异常时，应先定位最早偏离的设备与算子。
-
-#### 原理与机制
-
-```mermaid
-flowchart TB
-    X["同一输入与权重"] --> E["Eager 原生梯度检测"]
-    X --> G["GraphTrainer 的 SDC.Config"]
-    G --> A["梯度抽样"]
-    G --> H["HCCL 检测"]
-    G --> C["矩阵乘校验"]
-    A --> L["记录首个异常步、rank、算子和张量"]
-    H --> L
-    C --> L
-    E --> L
-```
-
-梯度突变也可能来自数据或数值溢出。先查异常前的输入、非有限值和损失缩放，再看同一 rank 的 HCCL 或矩阵乘校验是否同时告警。抽样间隔为 3 时只覆盖候选参数的一个子集，漏检风险与开销要一起评估。
-
-#### 适用场景与边界
-
-checksum 依赖梯度检测，示例切回基础 pass pipeline。`sdc_replayer` 用重放一致性复核，和上述两类 NPU SDC 互斥。保留异常前最后一份可信检查点，在独立进程重放相同数据，比较首个偏离层及重复性，避免把一次 loss spike 直接判为硬件损坏。
-
-#### 框架中的使用方式
-
-Eager 可在导入前设置 `NPU_ASD_CONFIG='enable:true,with_checksum:false'`。下例用于另一次 0.4.0 图训练，清除冲突的原生检测设置，通过 `torchtitan_npu.train` 启动。
-
-```python
-from torchtitan_npu.extensions.components.sdc import SDC
-config.compile.pass_pipeline = "mutation-functionalization"
-config.sdc = SDC.Config(gradient_enabled=True, with_checksum=True, hccl_mode=2)
-```
-
-> **官方参考文档**：[SDC 配置与互斥](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/sdc.md) · [SDC 使用指南](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/sdc.md) · [数值对齐](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/numerical_alignment.md)
-
-### TorchFT 计划抢占
-
-#### 解决什么问题
-
-计划收回一台机器时，直接停止个别 rank 会破坏副本内部的集合通信。
-
-#### 原理与机制
-
-```mermaid
-flowchart TB
-    A["两个完整副本各四卡"] --> P["计划抢占"]
-    P --> Q["Lighthouse 在成员决策中移出目标副本"]
-    Q --> S["幸存副本继续，launcher 释放目标资源"]
-    S --> R["资源归还后重拉副本并重新加入"]
-    A --> F["故障或提交拒绝"]
-    F --> B["健康副本停在完整更新边界"]
-    B --> W["选一个完整副本写检查点和游标"]
-    W --> T["确认发布后结束本次训练"]
-```
-
-#### 适用场景与边界
-
-计划抢占面向整个副本。两机各四卡时，申请第二台的四卡可移出副本 1，剩余副本在满足 quorum 的前提下推进。控制端、Lighthouse 和训练端须使用支持抢占的匹配构建。先比对 layout、设备列表和成员状态，再验证归还后全局步和数据游标连续。
-
-#### 框架中的使用方式
-
-在已配置 TorchFT 的配方中设 `config.fault_tolerance.enable_preemption = True`。由支持抢占的 launcher 注册副本，先演练移出和重新加入。
-
-> **官方参考文档**：[计划抢占](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_preemption.md)
-
-### Last Words 遗言保存
-
-#### 解决什么问题
-
-故障或提交被拒后，若各副本分别保存本地进度，恢复点可能由不同步号拼成。
-
-#### 原理与机制
-
-健康副本停在完整更新边界，选举一个完整 writer 发布分片与游标。
-
-#### 适用场景与边界
-
-遗言机制要求至少两个完整副本、同步 FSDP 与 EP、`min_replica_size == group_size`，不支持 TP、CP、PP。开启 checkpoint 及各副本数据游标保存，使用支持原子替换和 fsync 的共享目录。例如第 101 步提交被拒绝时，检查最后共同提交的步号是否为 100，再对齐 writer 产生的所有分片与游标。写入失败或超时直接报错，没有备用 writer，也不会自动重启。恢复只选择已发布的完整版本。
-
-#### 框架中的使用方式
-
-以下字段写入独立的应急配方，`run_id` 是各副本约定的本次运行标识。
-
-```python
-ft = emergency.fault_tolerance
-ft.enable_elastic = False
-ft.last_words.enable = True
-ft.last_words.run_id = run_id
-```
-
-> **官方参考文档**：[计划抢占](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_preemption.md) · [遗言保存](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_last_words.md) · [检查点](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/checkpoint.md) · [MindSpeed-LLM 高可用](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/high_availability.md)
-
-### CPU Affinity 绑核
-
-#### 解决什么问题
-
-个别进程与取数线程抢占同一 CPU，可能推迟整组进入集合操作。
-
-#### 原理与机制
-
-```mermaid
-flowchart LR
-    A["Linux 进程可用 CPU"] --> B["按 rank 选择允许域"]
-    B --> C["模式 1 宽域绑定"]
-    B --> D["模式 2 细分线程"]
-    D --> E["main、ACL、release、watchdog"]
-    D --> W["其余核分配给 worker"]
-```
-
-#### 适用场景与边界
-
-适用于 Linux。先看容器或作业实际允许的 CPU 集合，避免按整机核数分配线程。
-
-#### 框架中的使用方式
-
-启动前用 `export CPU_AFFINITY_CONF=2,turbo:auto` 试验，和 `1,turbo:auto` 比较。若分到 12 个核，四类线程各保留一个后有 8 个核可给 worker。少于四核时会共享。`turbo` 只在允许域内排列优先级。抽查初始化前后主线程与后台线程的允许列表，比较取数间隔、H2D 等待和最慢 rank 的 P95。CPU 亲和性不保证主机内存分配在相邻 NUMA 节点。
-
-```python
-import os
-from pathlib import Path
-for task in Path("/proc/self/task").iterdir():
-    try:
-        print(task.name, sorted(os.sched_getaffinity(int(task.name))))
-    except ProcessLookupError:
-        continue
-```
-
-> **官方参考文档**：[CPU 亲和性](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_affinity.md) · [性能与内存调试](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/metrics_and_debugging.md) · [快慢卡定位](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/slow_fast_card_analysis.md)
+汇总 Ascend 910B2 预训练高频八大实战陷阱（RoPE 缓存、梯度裁剪、AdamW、分块 Loss、同步 GC、参数预取、快速退出与 Zstd 续训）、完整实测对照，以及预训练四仓官方文档直达总表。
 
 ## 9. 910B2 预训练八大实战陷阱
 
@@ -978,6 +29,17 @@ flowchart TB
 相同频率和长度在 36 层各建一次表，会重复发射正余弦计算。
 
 #### 原理与机制
+
+```mermaid
+flowchart TB
+    A["同一微批经过 36 层"] -->|每层独立建表| B["正余弦表计算 36 次"]
+    A -->|层间共享| C["首层建表 1 次"]
+    C --> D{"频率对象、版本、设备、精度、长度及缩放仍匹配"}
+    D -->|是| E["其余 35 层可复用"]
+    D -->|否| F["表已失效，重新计算"]
+    G["频率原地修改但长度不变"] -->|只看长度| H["误用旧表，位置旋转出错"]
+    G -->|核查版本| F
+```
 
 对照旧路径 `torch.cat((rotated, x[..., rot_dim:]), dim=-1)`。满头旋转时尾段长度为零，直接返回 `rotated` 可避免拼接。36 层共用同一频率对象且命中缓存时，每个微批的建表次数可从 36 次降到 1 次。原地修改频率后应重新建表，用同一长度再跑一次验证失效机制。
 
@@ -1038,6 +100,16 @@ def apply_ascend_rope_safe(q, k, inv_freq, seq_len, scale=1.0):
 
 #### 原理与机制
 
+```mermaid
+flowchart TB
+    A["梯度为 3、4，阈值 1"] --> B["全局范数 5，缩放系数约 0.2"]
+    B -->|先乘再复制| C["生成整份临时结果"]
+    C --> D["一亿个 FP32 元素多占约 381 MiB"]
+    B -->|唯一存储原地缩放| E["只乘一次，得到 0.6、0.8"]
+    B -->|同时传平铺区和它的视图| F["同一地址被乘两次"]
+    F --> G["错误结果 0.12、0.16"]
+```
+
 在分片域内求唯一梯度的平方和，复制参数只计一次。先完成必要的跨卡规约和非有限值检查，再算 $c=\min(1,\tau/(\lVert g\rVert_2+\epsilon))$。若梯度带 loss scale，先还原尺度。下面要求输入是无重叠的稠密梯度，系数是零维设备张量。
 
 ```mermaid
@@ -1093,6 +165,18 @@ def scale_distinct(src, dst, coef):
 
 #### 原理与机制
 
+```mermaid
+flowchart TB
+    A["某参数初始步号 0，β1 = 0.9"] --> B{"本步有梯度吗"}
+    B -->|无| C["跳过该参数，步号仍为 0"]
+    B -->|有| D["仅 AdamW 将步号推进到 1"]
+    B -->|外层也加一| E["再经 AdamW 推进到 2"]
+    D --> F["正确分母 1 − 0.9 = 0.1"]
+    E --> G["错误分母 1 − 0.9² = 0.19"]
+    F --> H["首步即能通过主权重差异发现错位"]
+    G --> H
+```
+
 步数由 AdamW 内部更新。若外层提前给 `state_step` 加一，首步偏置修正就会用到第二步的分母。设备端常驻步数需要后端支持相应模式，不能从 `foreach=True` 推断没有主机同步。对照时检查首步、跳过无梯度参数的一步和恢复后的第一步。
 
 ```mermaid
@@ -1137,6 +221,18 @@ def update_local_shard(optimizer, master_and_bf16):
 旧路径 `cross_entropy(local_logits, global_labels)` 在两卡各 4 个词、全局目标 6 时可能越界。即使目标 2 在卡 0 的范围内，局部归一化也少了另一半分母。若 8 个 logits 都为零，正确损失为 $\log 8$，局部只有 $\log 4$。本地候选对 `-100` 走支持忽略标签的实现。示例的 `bool(...all())` 会同步设备，实际可在数据校验阶段建立相同保证。原生包装器只接收完整词表的 FP32 logits，安全回退仍需保留标签平滑。
 
 #### 原理与机制
+
+```mermaid
+flowchart TB
+    A["Rank 0 · 词 0 至 3"] -->|四个零 logits| B["局部分母为 4"]
+    C["Rank 1 · 词 4 至 7"] -->|四个零 logits| D["局部分母为 4"]
+    B -->|只在卡 0 算 CE| F["目标 2 得 log 4，目标 6 越界"]
+    B --> S["全局最大值为 0，归约指数和为 8"]
+    D --> S
+    C -->|全局目标 6 对应本地列 2| T["取目标 logit 并跨卡同步"]
+    T --> Y["正确损失 log 8"]
+    S --> Y
+```
 
 ```mermaid
 flowchart TB
@@ -1198,6 +294,23 @@ MindSpeed-LLM 完整词表的 FSDP2 路径可用 `--loss-compute-mode chunk --lo
 
 ```mermaid
 sequenceDiagram
+    participant A as Rank 0
+    participant B as Rank 1
+    Note over A,B: 对照实验，双方采用相同的正步号条件
+    A->>B: 第 100 步边界到达
+    B-->>A: 双方进入回收窗口
+    par 集中回收
+        A->>A: 本地 GC
+    and 同步回收
+        B->>B: 本地 GC
+    end
+    Note over A,B: 两端都完成后才离开同步点
+    A->>B: 下一次 TP 集合调用
+    B-->>A: 核对到达时间差，端到端计入回收开销
+```
+
+```mermaid
+sequenceDiagram
     participant A as rank 0
     participant B as rank 1
     A->>A: 进入集合调用并等待
@@ -1248,6 +361,16 @@ def aligned_gc_window():
 #### 原理与机制
 
 ```mermaid
+flowchart TB
+    P["PP Rank 1 · 启用参数预取"] -->|仅按非首级判定| A["禁用分桶，等全部 18 层权重"]
+    P -->|检查预取和梯度归约开关| B["保留分桶，首桶提前聚合"]
+    X["Rank 0 传来微批激活"] --> F["首层两个输入都已就绪"]
+    B -->|首桶权重| F
+    A -->|整级聚合结束才满足| W["即使激活已到也可能等待"]
+    F --> C["首层启动，记录首次读取时间"]
+```
+
+```mermaid
 flowchart LR
     A["整级单桶"] --> B["等待全级 AG"] --> C["首层启动"]
     D["分层多桶"] --> E["首桶 AG 完成"]
@@ -1296,6 +419,26 @@ assert should_disable_ddp_bucketing(1, 2, False, False)
 危险顺序是 `submit_save()` 后直接退出。正确的进程边界如下，所有异常都应传播为失败。只有各卡均健康且进入成功路径时才做最终同步，避免在故障处理中无限等待。
 
 #### 原理与机制
+
+```mermaid
+sequenceDiagram
+    participant A as 训练进程
+    participant B as 分片写入端
+    participant C as 发布协调者
+    A->>B: 提交异步保存
+    alt 提交后立即退出
+        Note over A,B: 分片可能尚未落盘
+        C->>C: 新版本没有完整清单
+    else 等待写入并传播结果
+        B->>B: 同步临时文件并替换本地分片
+        B-->>C: 各卡上报持久化结果
+        alt 全部分片核验通过
+            C-->>A: 发布完成标志，允许正常收尾
+        else 任一卡失败或超时
+            C-->>A: 报错并保留上一完整版本
+        end
+    end
+```
 
 冷启动中按需加载可减少未使用算子的初始化，但首次编译仍会落在某个计时窗口。收尾阶段先等待异步更新和主机拷贝完成，再序列化一致快照。每个 rank 写自己的分片，同目录临时文件完成后再替换。
 
@@ -1351,6 +494,17 @@ MindSpeed-LLM 的 `--ckpt-format torch_dist --async-save` 路径在训练结束�
 第 30 步能落盘，仍可能在恢复后因步号、数据游标或舍入差异走向另一条轨迹。
 
 #### 原理与机制
+
+```mermaid
+flowchart TB
+    R["第 30 步存档，准备独立进程重放"] --> A{"第 31 步输入与连续运行一致吗"}
+    A -->|否| B["查数据游标、随机数状态和分片范围"]
+    A -->|是| C{"损失相同且梯度范数相同吗"}
+    C -->|否| D["默认环境长档损失差为 0，范数差 2.968e-5"]
+    C -->|是| E{"双卡完整状态哈希一致吗"}
+    E -->|否| F["查 AdamW 步号、矩、学习率与 BF16 舍入"]
+    E -->|是| G["本次环境与档位通过逐位核对"]
+```
 
 ```mermaid
 flowchart TB

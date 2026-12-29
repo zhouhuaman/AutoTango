@@ -1,4 +1,4 @@
-# 1.1 从模型方程到训练显存
+# 1.1 单层计算、显存峰值与词表投影
 
 一张 64 GiB 的 910B2 能否全量训练 Qwen3-4B？只数 BF16 权重会得到 7.49 GiB。再放入梯度、主权重和 Adam 的两个矩，就已经用去 59.94 GiB。[硬件章](../00-foundations/01-ascend-hardware-architecture.md)给出的起始预算只有约 60–61 GiB。即使能加载模型，第一次更新也很可能失败。
 
@@ -89,6 +89,19 @@ $$
 
 BF16 输入通常先在 FP32 中求平方和及倒数平方根，再按需要转回。
 
+```mermaid
+flowchart TB
+    X["一行 x = (3, 4)，示例 ε = 0"] --> S["FP32 平方得到 (9, 16)"]
+    S --> M["均方 (9 + 16) / 2 = 12.5"]
+    M --> R["行内共享 1 / √12.5"]
+    X --> U["两个通道乘同一个倒数"]
+    R --> U
+    G["逐通道 γ = (1, 1)"] --> Y["输出约 (0.849, 1.131)"]
+    U --> Y
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Y good
+```
+
 #### 适用场景与边界
 
 核对检查点中的 epsilon 和缩放长度。RMSNorm 保留非零均值，不能直接替换要求去均值的 LayerNorm。
@@ -108,6 +121,25 @@ BF16 输入通常先在 FP32 中求平方和及倒数平方根，再按需要转
 #### 原理与机制
 
 Qwen3 还在各头内部对 Q 和 K 归一化。同一类头共享一组长度为 $d_h$ 的尺度，所以每层 QK-Norm 共 $2d_h$ 个参数。V 不经过这组旋转与归一化。
+
+```mermaid
+flowchart LR
+    subgraph query["Q · 每头单独求 RMS"]
+        A["Q 头 0 的 128 维"] --> X["除以头 0 的 RMS"]
+        B["Q 头 1 的 128 维"] --> Y["除以头 1 的 RMS"]
+        X --> G["共用 γQ 的 128 个尺度"]
+        Y --> G
+    end
+    subgraph keys["K · 另一套尺度"]
+        C["每个 K 头的 128 维"] --> Z["各除以本头 RMS"]
+        Z --> H["共用 γK 的 128 个尺度"]
+    end
+    G --> P["归一化后做 RoPE"]
+    H --> P
+    V["V 头"] --> T["保留原值参与加权求和"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class G,H keep
+```
 
 #### 适用场景与边界
 
@@ -148,6 +180,18 @@ $$
 \sin(m\boldsymbol{\theta})
 \end{bmatrix}
 $$
+
+```mermaid
+flowchart TB
+    A["头维 128 · 半维配对"] --> P["选通道 j 与 j + 64，记作 (a, b)"]
+    P --> C["原向量 (a, b) × cos φ"]
+    P --> S["转四分之一圈 (−b, a) × sin φ"]
+    C --> Z["两项相加，φ = mθ_j"]
+    S --> Z
+    Z --> E["自测 φ = π/2 时 (1, 0) 变 (0, 1)"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class Z keep
+```
 
 #### 适用场景与边界
 
@@ -256,6 +300,19 @@ mla_args=(--multi-latent-attention --kv-lora-rank 512 --q-lora-rank 1536
 
 YaRN 按波长分区，在插值与外推之间平滑过渡，并校正注意力缩放。长度倍数由目标窗口除以原窗口得到。
 
+```mermaid
+flowchart TB
+    A["窗口从 4096 延至 32768 · 倍数 8"] --> L["长波长 · 低频"]
+    A --> M["过渡带"]
+    A --> H["短波长 · 高频"]
+    L --> B["插值 · 角频率缩为 θ/8"]
+    M --> C["平滑混合 θ/8 与 θ"]
+    H --> D["外推 · 保留 θ"]
+    B --> R["按频段旋转 Q 和 K，再校正注意力缩放"]
+    C --> R
+    D --> R
+```
+
 #### 适用场景与边界
 
 先对照原窗口内的损失，再测试跨越 4096 边界的长程任务。只改长度上限无法验证外推精度。
@@ -282,6 +339,21 @@ $$
 
 预拼 Gate 与 Up 后只要读一次输入就能产出 $[T,2I]$。这可以少一次调用，参数仍有 $3HI$ 个。TP 切分时应让每个 rank 拿到同一组通道的两路值。
 
+```mermaid
+flowchart LR
+    X["输入 T × 2560"] --> W["拼接投影 T × 19456"]
+    subgraph pair["同一组 9728 个通道"]
+        G["Gate 半区"] --> S["逐元素 SiLU"]
+        U["Up 半区"] --> M["同列相乘"]
+        S --> M
+    end
+    W --> G
+    W --> U
+    M --> D["Down 投影回 T × 2560"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class M good
+```
+
 #### 适用场景与边界
 
 取某专家的一对通道，Gate 为 $[0,\log 3]$，Up 为 $[5,4]$，门控结果为 $[0,3\log 3]$。若 Down 的某列为 $[2,1]^\top$，输出为 $3\log 3$。交换 Gate 和 Up 会改变结果，可用来检查权重拼接顺序。
@@ -305,6 +377,19 @@ MoE 按 token 选择专家。设 $u$ 为归一化后的输入，$N_s$ 个共享�
 $$
 G(u)=\sum_{j=1}^{N_s}E^{(s)}_j(u)+\sum_{i\in\mathcal T}g_i E^{(r)}_i(u).
 $$
+
+```mermaid
+flowchart TB
+    T["一个 token 的隐藏向量 u"] --> R["路由器给 128 个专家打分"]
+    R --> A["Top 8 · 只执行选中专家"]
+    R --> B["其余 120 个本行不计算，权重仍驻留"]
+    A --> F["按路由权重加权求和"]
+    T -->|"若另配共享专家"| H["共享分支每行执行"]
+    F --> Y["合并为该 token 的输出"]
+    H --> Y
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class A keep
+```
 
 #### 适用场景与边界
 
@@ -479,6 +564,19 @@ $$
 +a[2H(h_q+h_k)+2d_h]+c(4H^2+3H).
 $$
 
+```mermaid
+flowchart TB
+    E["输入嵌入 · 151936 × H"] --> Q{"输出头共享同一参数吗？"}
+    L["输出投影 · 151936 × H"] --> Q
+    Q -->|"4B 共享"| T["H = 2560，只计 388956160 个"]
+    Q -->|"8B 独立"| U["H = 4096，共计 1244659712 个"]
+    T --> S["再加 36 层参数与末层 RMSNorm"]
+    U --> S
+    S --> N["对照检查点总数与底层存储地址"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class T keep
+```
+
 #### 适用场景与边界
 
 以 8B 为例，$1244659712+4096+36(41943296+150994944+8192)=8190735360$。检查权重转换时，除了总数还要检查词嵌入和输出头是否共享存储。数值相等的两份独立参数会被更新两次，随后可能分离。
@@ -527,6 +625,21 @@ flowchart TB
 | Qwen3-4B | 7.49 | 59.94 | 67.43 |
 | Qwen3-8B | 15.26 | 122.05 | 137.31 |
 | LFM2.5-1.2B | 2.18 | 17.44 | 19.62 |
+
+```mermaid
+flowchart TB
+    subgraph full["每参数完整驻留"]
+        W["BF16 权重 2 B"] --> S["共 16 B"]
+        G["BF16 梯度 2 B"] --> S
+        M["FP32 主权重 4 B"] --> S
+        V["Adam 两个矩 8 B"] --> S
+    end
+    S --> X["4B 全模型占 59.94 GiB"]
+    X --> P["按 60 GiB 规划仅剩约 0.06 GiB"]
+    G -.->|"若改为 FP32 多 2 B"| Y["18 B 方案占 67.43 GiB"]
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class P warn
+```
 
 #### 适用场景与边界
 
@@ -604,6 +717,23 @@ M_{\rm layer}=bs(8H+4h_q+4h_k+6I+4N_q).
 $$
 
 T04 取 $b=4,s=2048$，单层为 $8192(32768+20480+73728+128)=993$ MiB，36 层约 34.91 GiB，已经超出余量。若整层重算、只留各层 BF16 入口，每层 $2bsH=64$ MiB，36 层共 2.25 GiB。反向仍要临时重建当前层，不能把 2.25 GiB 当成峰值。
+
+```mermaid
+flowchart LR
+    subgraph layer["T04 · 每层 8192 行"]
+        A["归一化 256 MiB"] --> M["单层共 993 MiB"]
+        B["注意力张量 160 MiB"] --> M
+        C["前馈 576 MiB"] --> M
+        D["行统计 1 MiB"] --> M
+    end
+    M --> S["36 层全留 34.91 GiB"]
+    E["重算 · 每层只留入口 64 MiB"] --> U["36 个入口共 2.25 GiB"]
+    U --> F["反向还需当前层重建空间"]
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class S warn
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class U good
+```
 
 #### 适用场景与边界
 
@@ -689,536 +819,3 @@ def streaming_ce(h, w, target, chunk=1024):
 例如两块有效行数为 3、1，损失和为 6、4，正确均值为 2.5，先取块均值再平均会得到 3。以整词表 CE 为金标准逐项对比 `total`、`dh` 和 `w.grad`，再测最后不足一块和整块全忽略。
 
 > **官方参考文档**：[ChunkLoss](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/chunk_loss.md) · [FSDP2 参数](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/arguments.md) · [多预测分支分块](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/mtp.md)
-
-## 4. 重算与激活卸载
-
-| 方法 | 反向前保留的设备激活 | 额外代价 | 检查项 |
-|---|---|---|---|
-| 保留激活 | 全部保存张量 | 无重算或搬运 | 计入第二步状态 |
-| 选择性重算 | 除重算项外的中间值 | 重放部分子图 | 实际保存列表和融合边界 |
-| 整层重算 | 仅保留层边界等必要量 | 重做层前向 | 随机状态和通信是否重复 |
-| 异步卸载 | 未卸载或已预取的部分 | D2H、H2D 和锁页内存 | 预取是否赶上反向 |
-
-先按每节省 1 GiB 增加多少步时排序。v4.5 的 T06 长档补充对照中，重算 8 层使峰值分配从 57.45 降至 53.57 GiB，步时从 2763.52 增至 2896.34 ms，约合 34.2 ms/GiB。预留量只降了 0.45 GiB。排查 OOM 时要分清回收的是活跃张量还是能交还给其他内存池的预留段。
-
-> **官方参考文档**：[激活重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/recomputation.md) · [注意力卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap_attention.md)
-
-### Selective 选择性重算
-
-#### 解决什么问题
-
-T04 每层约 993 MiB 的示例中，若只差少量容量，重放整个前向的代价可能过高。
-
-#### 原理与机制
-
-保留子图入口，反向时重新生成选中的中间值。选择粒度决定丢掉多少张量，也决定哪些通信会被重放。
-
-```mermaid
-flowchart TB
-    F["同一层前向"] --> A["Selective 保留投影和 FFN 结果"]
-    A --> AR["重放选中的注意力子图"]
-    F --> B["Full 只留分组入口和必要状态"]
-    B --> BR["从入口重放组内前向"]
-    F --> C["GraphTrainer 联合前反向图"]
-    C --> CR["先保留强制节点，再按策略重放"]
-```
-
-#### 适用场景与边界
-
-FA 已消去大方阵时，可回收的注意力中间值会减少。legacy 的 FA 与此选择性路径不兼容。
-
-#### 框架中的使用方式
-
-MindSpeed 用 `--recompute-activations`。在相同微批下比较注意力重放次数与分配峰值。
-
-> **官方参考文档**：[激活重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/recomputation.md) · [归一化重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/norm-recompute.md)
-
-### Full 整层分组重算
-
-#### 解决什么问题
-
-多层前馈和归一化输出占满 HBM 时，只重放注意力仍可能放不下。
-
-#### 原理与机制
-
-以单级 12 层为例。Full Recompute 的 `uniform` 每 3 层一组时有 4 个组入口，按上面的 64 MiB 入口估计共 256 MiB，反向要容纳组内重建值。换成 `block` 则只重算开头 3 层，另 9 层仍按常规保存。
-
-#### 适用场景与边界
-
-增大组长可减少入口数量，却会放大反向重建的临时峰值。带随机算子的组必须重现相同随机状态。
-
-#### 框架中的使用方式
-
-```bash
-# 两次独立试验，在同一训练脚本中择一追加
-uniform_args=(--recompute-granularity full --recompute-method uniform --recompute-num-layers 3)
-block_args=(--recompute-granularity full --recompute-method block --recompute-num-layers 3)
-```
-
-> **官方参考文档**：[激活重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/recomputation.md)
-
-### GraphTrainer 细粒度重算
-
-#### 解决什么问题
-
-固定按层切分可能重复运行代价高的专家投影。
-
-#### 原理与机制
-
-DeepSeek-V4 GraphTrainer 在联合 FX 图上保留随机状态、反向必需值和 FSDP 强制节点，裁剪和更新在图外。
-
-#### 适用场景与边界
-
-只在对应的 V4 联合图上比较策略。模型结构改变后要重新检查匹配到的节点。
-
-#### 框架中的使用方式
-
-以 `config.compile.memory_policy = "full"` 为基线，再试 `"dsv4-mhc"` 和 `"dsv4-mhc-moe-save"`。后者多存专家激活，减少 W13 或 W1/W3 的重放。检查同一层的 GEMM 计数、参数聚合次数和峰值。如果三者均未变，先看图中是否匹配到了目标算子。
-
-> **官方参考文档**：[重算粒度](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/recomputation.md) · [归一化重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/norm-recompute.md) · [V4 细粒度重算](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/deepseek4_fine_grained_recompute.md) · [联合图保存策略](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer_recompute.md)
-
-### swap_attention 卸载
-
-#### 解决什么问题
-
-整层重算会重复执行大矩阵乘，注意力保存值又要一直占用设备内存。
-
-#### 原理与机制
-
-```mermaid
-sequenceDiagram
-    participant C as NPU 计算流
-    participant D as D2H 流
-    participant H as 锁页主存
-    participant P as H2D 流
-    C->>D: 第 i 层保存张量已写完
-    D->>H: 异步拷出
-    C->>C: 继续前向
-    D-->>C: 源存储可回收
-    C->>P: 反向到第 i 加一层时预取
-    H->>P: 读回第 i 层
-    C->>C: 计算第 i 加一层反向
-    P-->>C: 事件完成后才能消费
-```
-
-#### 适用场景与边界
-
-需要 FA 和足够的锁页内存。只有拷出后到预取前的间隔能回收显存，靠近反向的层要单独计时。
-
-#### 框架中的使用方式
-
-MindSpeed 在 FA 上追加 `--use-flash-attn --swap-attention`。MCore 默认预取 self_attention，叠加 `--recompute-num-layers 3` 时每个 PP 级前 3 层的全连接部分另做重算。D2H 完成前不能回收源，H2D 完成前不能回收主机槽。
-
-> **官方参考文档**：[注意力卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap_attention.md) · [异步激活卸载](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_activation_offload.md)
-
-### 按层异步卸载激活
-
-#### 解决什么问题
-
-同一层里的激活大小和重建成本不同。把所有保存值都换出，可能使 910B2 在反向开始前等待整层回传。
-
-#### 原理与机制
-
-MindSpeed-LLM 的 `async_save_on_cpu` 在保存钩子中过滤张量，以层号和张量序号记录存储位置。只有通过基础检查和自定义筛选的值才进入换出流程。反向取回当前值时，可提前读取后续值。
-
-#### 适用场景与边界
-
-优先选择重建代价高、传输量小的保存值。末层紧邻反向，源码跳过它的前向 D2H。若重算已经丢弃某项激活，不能把该项再次计入卸载收益。
-
-#### 框架中的使用方式
-
-按 MindSpeed-LLM 的 Qwen3 MoE 例子，先创建一条拷贝流，按层传入编号。以下假设 `layers` 中每个块接收并返回一个隐藏状态张量，实际模型保留原有掩码和位置参数。
-
-```python
-import torch
-import torch_npu
-from mindspeed_llm.fsdp2.features.async_offload import async_save_on_cpu
-
-offload_stream = torch.npu.Stream()
-for index, layer in enumerate(layers):
-    with async_save_on_cpu(h2d_stream=offload_stream, d2h_stream=offload_stream,
-                           block_idx=index, depth=len(layers), prefetch=True):
-        hidden = layer(hidden)
-```
-
-> **官方参考文档**：[异步激活卸载](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_activation_offload.md) · [保存钩子源码](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/mindspeed_llm/fsdp2/features/async_offload.py) · [Qwen3 MoE 调用](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/mindspeed_llm/fsdp2/models/qwen3/qwen3_moe.py)
-
-### 激活卸载与反向预取
-
-#### 解决什么问题
-
-反向在取回激活时才发起 H2D，会把整段传输放在关键路径上。
-
-#### 原理与机制
-
-TorchTitan-NPU 的 `activation_offload` 用 saved tensor hooks 配合内置 Remat 策略，适用 PP1 的 eager 或 block_compile。末层留在设备，默认跳过小于 1 MiB 的张量以及参数、非基础格式等。假设每层换出 64 MiB，实测前应先按单向 32 GiB/s 的假定带宽估算，读回约 1.95 ms。若前一段反向只提供 1.2 ms，则仍暴露约 0.75 ms。预取提前一层会多占一个设备槽，还要检查跨 NUMA 访问。
-
-#### 适用场景与边界
-
-使用内置 `ActivationRematConfig` 策略。eager 配方要求 `compile=None` 且 `local_compile_regions` 为空。把跳过的小张量与末层驻留量计入预算。
-
-#### 框架中的使用方式
-
-TorchTitan-NPU 配方设置 `config.training.enable_activation_offload = True`，默认阈值可显式写为 `config.training.activation_offload_min_bytes = 1 << 20`。
-
-> **官方参考文档**：[Remat 预取](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/activation_offload.md)
-
-### FSDP2 CPU 卸载
-
-#### 解决什么问题
-
-长时间占用设备的是分片参数和梯度时，激活卸载无法降低这部分底线。
-
-#### 原理与机制
-
-`cpu_offload` 改变 FSDP2 权重和梯度的驻留位置。权重从锁页内存预取，RS 后梯度回主存，后续微批可在 NPU 分块累加。该方案默认矩状态仍驻 NPU，另选 `swap_optimizer` 才让矩回主机。对 1 亿本地参数，单份 BF16 权重每次读入 200 MB，若梯度同精度则每次写回也要 200 MB。按实际聚合、累积次数与激活拷贝合计总线需求。
-
-#### 适用场景与边界
-
-先测单次聚合和归约，再乘以每步的微批数。若链路已被激活预取占满，应分别测两条路径。
-
-#### 框架中的使用方式
-
-让 `act` 和 `host` 分别指向两份独立的 TorchTitan-NPU 基线配置，第二份启用 CPU Offload。
-
-```python
-# 激活卸载对照组
-act.training.enable_activation_offload = True
-# 参数和梯度卸载实验组
-host.training.enable_cpu_offload = True
-```
-
-> **官方参考文档**：[swap-attention](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap_attention.md) · [异步激活卸载](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_activation_offload.md) · [Remat 预取](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/activation_offload.md) · [FSDP2 CPU Offload](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_offload.md)
-
-## 5. 优化器状态与矩阵更新
-
-先区分两个决策。把状态放在哪个设备决定传输量，选择更新算法决定需要哪些状态和计算布局。
-
-```mermaid
-flowchart TB
-    P["有梯度的本地分片"] --> A["AdamW 方案"]
-    A --> V["virtual 在首次 step 前分配主机映射的两个矩"]
-    V --> U["NPU 通过映射地址读写"]
-    P --> M["另一方案按参数名匹配矩阵"]
-    M --> L["FlexShard 转为计算布局"]
-    L --> NS["动量矩阵做 Newton-Schulz 迭代"]
-    NS --> S["写回存储布局"]
-    M --> D["未匹配参数走 AdamW"]
-```
-
-### Virtual Optimizer
-
-#### 解决什么问题
-
-AdamW 在首次更新时创建两个矩，可能用完正反向留下的余量。
-
-#### 原理与机制
-
-TorchTitan-NPU 的 Virtual Optimizer（`virtual_optimizer`） 在 pre-hook 里用 `torch_npu.empty_with_swapped_memory` 构造 `exp_avg` 和 `exp_avg_sq`，只接管未初始化且有梯度的状态。`step` 仍是设备标量。DTensor 只分配本地形状，空分片走普通空张量。1 亿 FP32 元素的两个矩约为 0.745 GiB。映射保留主机访问成本，不能按 HBM 带宽估算更新。
-
-#### 适用场景与边界
-
-TorchTitan-NPU 的 `virtual` 与 `swap_optimizer` 替换同一配置，二选一。首次建立状态前安装，恢复时检查已有矩的位置。
-
-#### 框架中的使用方式
-
-将以下模块追加到配方，保留模型原有 override。
-
-```python
-config.override.imports = [
-    *config.override.imports,
-    "torchtitan_npu.override.common.optimizer.virtual",
-]
-```
-
-MindSpeed 同名能力另有按 PP 级给定预算的接口。四级流水可用 `--virtual-optimizer 6 5 4 3` 分别指定 6、5、4、3 GB 的目标，合计 18 GB。核对实际卸载量时要看各级本来拥有多少矩状态。TorchTitan 的 virtual override 没有这组容量参数。
-
-> **官方参考文档**：[映射矩状态](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/virtual_optimizer.md) · [逐级卸载预算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/virtual-optimizer.md)
-
-### Swap 分块更新
-
-#### 解决什么问题
-
-全部矩同时回迁会重现更新峰值。
-
-#### 原理与机制
-
-按块预取矩、更新并换出，设备只保留在途块。减少批次数会增大并发驻留量。
-
-#### 适用场景与边界
-
-MindSpeed 的分布式 fused_adamw 路径不与 `--reuse-fp32-param` 或矩量化同开。
-
-#### 框架中的使用方式
-
-在 MindSpeed 使用 `--use-distributed-optimizer --optimizer-selection fused_adamw --swap-optimizer --swap-optimizer-times 16`，按更新时间和峰值调次数。
-
-> **官方参考文档**：[优化器分块卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap-optimizer.md)
-
-### Muon 动量正交化
-
-#### 解决什么问题
-
-矩阵更新的少数奇异方向可能远强于其他方向。希望调整整个矩阵的更新谱时，需要保留跨行关系。
-
-#### 原理与机制
-
-**Muon 的正交化对象是动量矩阵。** 它使用一阶梯度和动量，以矩阵迭代近似极分解的正交因子，不求 Hessian，也不依赖 Adam 的逐元素二阶矩。满秩方阵 $M=U\Sigma V^\top$ 的理想更新方向为 $UV^\top$。以 $\operatorname{diag}(3,1)$ 为例，理想方向为单位阵。下式用基础三次迭代说明小奇异值怎样放大，实际配方的系数、步数和学习率缩放另计。
-
-```python
-import torch
-x = torch.diag(torch.tensor([3., 1.]))
-x = x / x.norm()
-for _ in range(10):
-    x = 1.5 * x - 0.5 * (x @ x.T) @ x
-torch.testing.assert_close(x, torch.eye(2))
-```
-
-#### 适用场景与边界
-
-按行拆开后各自正交化会漏掉跨行内积。NPU 的 DistMuon 用 FlexShard 按矩阵所有权、块或专家维转换布局。参考配方设 `ns_steps=10`、`adjust_lr_fn="match_rms_adamw"`，计算布局为 BF16，持久动量精度另定。其余参数由兜底 AdamW 接收。V4.1 的 Host Engram 表由 CPU SparseAdam 更新。先单独核对矩阵分组，再评估 NovaSwap 的更新流水。
-
-#### 框架中的使用方式
-
-MindSpeed 设置 `--optimizer muon --bf16`。先记录矩阵与标量参数分组，再比较相同 token 数下的损失。更换算法后需重新校准学习率。
-
-> **官方参考文档**：[映射矩状态](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/virtual_optimizer.md) · [DistMuon 与 NovaSwap](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/muon_optimizer.md) · [MindSpeed Muon](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/muon-optimizer.md) · [优化器分块卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap-optimizer.md) · [逐级卸载预算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/virtual-optimizer.md)
-
-## 6. 低精度训练边界
-
-```mermaid
-flowchart LR
-    W["主权重与激活"] --> B["BF16 基线"]
-    B --> A["按张量或组统计幅度"]
-    A --> Q["量化值与 scale"]
-    Q --> G["选定 GEMM 的前向和两路反向"]
-    G --> R["恢复输出尺度并检查数值"]
-    B --> H["保留高精度的归一化和路由等路径"]
-```
-
-### BF16 混合精度基线
-
-#### 解决什么问题
-
-全 FP32 的计算权重和激活加倍占用 HBM。
-
-#### 原理与机制
-
-矩阵乘输入使用 BF16，按实现保留 FP32 累加、归一化统计量和优化器状态。
-
-#### 适用场景与边界
-
-本地 910B2 的 T01–T06 使用 BF16。切换格式前保存一份固定输入的梯度和更新结果。
-
-#### 框架中的使用方式
-
-MindSpeed-LLM 先用 `--bf16` 跑通完整更新，再检查每个参数组的状态类型。
-
-> **官方参考文档**：[Qwen3-8B 预训练脚本](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/examples/mcore/qwen3/pretrain_qwen3_8b_4K_ptd.sh) · [分片更新](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/distributed-optimizer.md)
-
-### FP8 张量尺度
-
-#### 解决什么问题
-
-低位宽压缩矩阵乘输入时，少量离群值会挤占有效表示范围。
-
-#### 原理与机制
-
-本地 910B2 的 T01–T06 以 BF16 训练，不能据此推算 FP8 吞吐。950DT 属于需要另配 A5 算子环境的评估路径。MindSpeed Transformer Engine 管理缩放状态。Delayed 使用历史最大绝对值，tensorwise 每次看整个张量，局部分块可隔离离群值。例如同一张量两组最大值分别为 1 和 256，共用尺度时小组只利用大组的 $1/256$ 幅度。验证要同时比较前向、输入梯度和权重梯度。
-
-#### 适用场景与边界
-
-仅在已适配的 TE 环境试验，先排除溢出或大量舍入为零。
-
-#### 框架中的使用方式
-
-在 MCore 配方中使用 `--use-mcore-models --transformer-impl transformer_engine --use-flash-attn --bf16 --fp8-format e4m3 --fp8-recipe tensorwise`。历史尺度对照改用 `--fp8-recipe delayed`。
-
-> **官方参考文档**：[TE 与缩放策略](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/transformer_engine.md)
-
-### MXFP8 分组尺度
-
-#### 解决什么问题
-
-同张量内不同通道的数值范围相差数百倍时，共用尺度会牺牲小值精度。
-
-#### 原理与机制
-
-TorchAO-NPU 的 `all_mxfp8` 路径以 32 个 E4M3 元素共享一个 E8M0 尺度。4096 个元素的单向有效载荷为 $4096+128=4224$ B，BF16 为 8192 B。Block FP8 按 $32\times32$ 分块，二维路径还保留两个方向的尺度。对齐、转置缓存、主权重与优化器另计。V4 的 mHC、compressor APE、attention sink 和训练路由器需检查 FP32 保护。低精度 GMM 的 blockwise 限制和低精度通算融合限制按 TE 文档分别检查。记录饱和比例、零值占比、梯度范数和恢复后第一步的 scale，最后比较端到端吞吐。
-
-#### 适用场景与边界
-
-按 A5 配方检查数据布局、格式和转置支持。主权重、路由和矩的精度分别核算。
-
-#### 框架中的使用方式
-
-```bash
-# MindSpeed MCore 的 TE 片段，需匹配硬件与软件版本
-te_args=(--use-mcore-models --transformer-impl transformer_engine --use-flash-attn
-         --bf16 --fp8-format e4m3 --fp8-recipe mxfp8)
-```
-
-> **官方参考文档**：[TE 与缩放策略](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/transformer_engine.md) · [MXFP8 权重管理](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/mxfp8/Zero_Redundancy_Weight.md) · [低精度训练](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/low_precision_training.md) · [FSDP2 量化](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/quantization.md)
-
-### 优化器矩量化
-
-#### 解决什么问题
-
-在模型计算精度不变时，Adam 的两份矩仍可能是最大常驻项。
-
-#### 原理与机制
-
-**优化器量化另算。** 1 亿参数的两份 FP32 矩共 800 MB。若用 `--quant-states mxfp8`，仅按 8 位有效载荷计为 200 MB，实际还要加尺度、对齐和临时反量化区。
-
-#### 适用场景与边界
-
-状态量化和梯度量化均排除 `--swap-optimizer`。逐步核对矩误差和恢复后的主权重差。
-
-#### 框架中的使用方式
-
-MindSpeed 单独试 `--quant-states mxfp8`，记录尺度和临时反量化区。
-
-> **官方参考文档**：[TE 与缩放策略](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/transformer_engine.md) · [MXFP8 权重管理](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/mxfp8/Zero_Redundancy_Weight.md) · [低精度训练](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/low_precision_training.md) · [FSDP2 量化](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/quantization.md) · [矩与梯度量化](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/low-precision-optimizer.md)
-
-### 梯度压缩精度
-
-#### 解决什么问题
-
-FP32 梯度比 BF16 计算权重每参数多 2 B。
-
-#### 原理与机制
-
-MindSpeed 的梯度量化路径把 FP32 梯度压成 FP16，指数范围也随之缩小。
-
-#### 适用场景与边界
-
-观察非有限值、裁剪频率和更新差异。关闭 GEMM 梯度累加融合与优化器交换。
-
-#### 框架中的使用方式
-
-在基线上追加 `--quant-grads --no-gradient-accumulation-fusion`。
-
-> **官方参考文档**：[低精度优化器](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/low-precision-optimizer.md)
-
-## 7. 变长拼包与跨段隔离
-
-### THD/TND 变长拼包
-
-#### 解决什么问题
-
-多篇短文档共用一条长序列时，普通因果掩码允许后篇读取前篇。
-
-#### 原理与机制
-
-长度 $l_1,\dots,l_D$ 的文档拼成 $T$ 行，定义 $c_0=0,c_d=\sum_{i=1}^d l_i$。常见 THD 接口的 `cu_seqlens` 为 $[0,c_1,\dots,c_D]$，本书 TND 自注意力接口的 `actual_seq_qlen` 和 `actual_seq_kvlen` 都为 $[c_1,\dots,c_D]$。不要丢掉最后一个段末。
-
-```mermaid
-flowchart TB
-    L["文档长度 3 和 2"] --> P["累计段末 3 和 5"]
-    P --> A["因果注意力分段"]
-    P --> B["位置编号 0 1 2 0 1"]
-    P --> C["屏蔽段末预测"]
-    P --> D["清空卷积历史"]
-```
-
-稠密因果注意力有 $T(T+1)/2$ 对位置，分段后只有 $\sum_d l_d(l_d+1)/2$ 对。4096 行均分 16 段时理论配对数约少 16 倍。910B2 融合 BNSD 单段中位 0.9592 ms，TND 16 段 0.2078 ms。两者执行不同的注意力语义，约 4.62 倍的时间比只说明分段工作量的影响。相同 16 段的 eager 时间为 0.8685 ms。
-
-令 $\delta(t)$ 返回零基位置 $t$ 所属的文档编号，文档从 1 编号。加性掩码应满足
-
-$$
-M_{t, \tau}^{\text{packed}} = \begin{cases}
-0, & \text{若 } \delta(t) = \delta(\tau) \;\land\; \tau \le t \\
--\infty, & \text{若 } \delta(t) \neq \delta(\tau) \;\lor\; \tau > t
-\end{cases}
-$$
-
-#### 适用场景与边界
-
-按题目要求将位置重置为 $t-c_{\delta(t)-1}$。若以当前位置预测下一项，屏蔽 $c_d-1$ 处的跨界目标。若框架内部再移位标签，要在移位后的预测坐标检查，避免多屏蔽一个 token。纯 RoPE 的相对位置性质不能代替标签隔离。
-
-核宽 $K$ 的卷积只读取本段内的历史，越界项跳过。
-
-$$
-h_t=\sum_{\tau=0}^{\min(K-1,t-c_{\delta(t)-1})}
-w_\tau\odot z_{t-\tau}.
-$$
-
-#### 框架中的使用方式
-
-```python
-from itertools import accumulate
-lengths = [3, 2]
-ends = list(accumulate(lengths))
-cu_seqlens = [0, *ends]                   # THD
-actual_seq_qlen = actual_seq_kvlen = ends  # 本例 TND
-positions = [p for n in lengths for p in range(n)]
-labels = [12, 13, -100, 22, -100]         # 输入 11 12 13 | 21 22
-```
-
-MindSpeed-LLM 预处理追加 `--append-eod`，训练加入 `--reset-attention-mask`。需要段内位置时设置 `--reset-position-ids`。若按 MindSpeed 的 CP causal 路径补齐，还要启用 `--variable-seq-lengths`。
-
-> **官方参考文档**：[EOD 重置](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/eod-reset.md) · [变长注意力](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/variable_length_flash_attention.md) · [EOD 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain_eod.md)
-
-### V4 压缩键分段
-
-#### 解决什么问题
-
-压缩后键流与查询行数不同，共用同一组偏移会把窗口移入相邻文档。
-
-#### 原理与机制
-
-**DeepSeek-V4 的 TND 只在融合核边界出现。** 模型层仍接受按批排列的文档。`positions` 驱动元数据构造，压缩器按篇池化，索引器产生候选，局部展平后的 Q 和键流分别使用各自的边界。不能把普通接口的累计段末直接复制给压缩键。
-
-```mermaid
-flowchart LR
-    X["原行边界 0 128 384"] --> Q["Q 展平成 TND，共 384 行"]
-    X --> K["每篇独立压缩，比例 4"]
-    K --> C["压缩键边界 0 32 96"]
-    Q --> A["融合稀疏注意力"]
-    C --> A
-    A --> Y["还原批维与行维"]
-```
-
-#### 适用场景与边界
-
-该配方无 CP 时按压缩比最小公倍数 128 对齐。真实长度 125 和 250 各在 EOS 后补 3 和 6 行，补位标签忽略。连续 CP 按 $128C$、HeadTail 按 $256C$ 对齐，$C=2$ 时分别为 256 与 512。上面的 3、2 行只用于普通变长接口。还要检查压缩块、局部窗口、MTP 目标和短卷积历史是否使用同一文档划分。
-
-#### 框架中的使用方式
-
-在 TorchTitan-NPU V4 的 `_flash_config` 中，无 CP 的该例可传 `per_doc_alignment=128`。启用 CP 时保留工厂按并行度生成的默认对齐。
-
-> **官方参考文档**：[变长注意力](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/variable_length_flash_attention.md) · [EOD 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain_eod.md) · [V4 TND](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_tnd.md) · [压缩键与 CP](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/context_parallel.md) · [V4 训练工厂](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu_recipes/models/deepseek_v4.py)
-
-### 跨段零泄漏探针
-
-#### 解决什么问题
-
-输出相同仍可能有跨段梯度。
-
-#### 原理与机制
-
-固定随机数和上游梯度，扰动文档 A，只对未改动的 B 施加上游梯度。检查 B 的输出、B 的输入梯度是否变化，并检查 $\partial L_B/\partial X_A$ 是否为零。不要拿共享参数的总梯度做这个判据，改变 A 本来就会改变参数梯度。另做一个故意合并边界的负例，确认探针能发现污染。
-
-#### 适用场景与边界
-
-| T03 注意力探针 | 16 段 | 4 段 |
-|---|---:|---:|
-| 默认模式未改文档输出差 | 0 | 0 |
-| 默认模式未改文档输入梯度差 | 0.0009765625 | 0.015625 |
-| 默认模式跨段梯度最大值 | 0 | 0 |
-| 合并边界后跨段梯度最大值 | 2.28125 | 1.140625 |
-| 确定性模式 36 层输出差与输入梯度差 | 0 | 0 |
-
-[真机记录](../06-benchmarks/02-pretraining-t01-t06.md)把默认吞吐与确定性验证分开。重复反向有舍入差并不能单独证明跨段泄漏，有限测试通过也不能证明任意输入都隔离。
-
-#### 框架中的使用方式
-
-MindSpeed-LLM 对同一批样本加 `--npu-deterministic` 复测，并保留合并边界的负例。
-
-> **官方参考文档**：[EOD 数据预处理](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/preprocess-eod-data.md) · [确定性计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_deterministic.md) · [数值对齐](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/numerical_alignment.md)
-
-## 8. 从显存预算选择切分轴
-
-回到开头的 4B 模型。按 60 GiB 预算扣除 59.94 GiB 的满额状态，仅剩约 0.06 GiB。即使把词表投影切得很细，反向仍要保留各层入口。应先降低常驻量，再按实测峰值选择分块和重算粒度。若只有末端投影冲高，则先试分块 CE，避免重放整层前向。
-
-[下一章](02-parallelism-and-comm.md)把这些张量分给不同 rank，并算出为此新增的通信量。

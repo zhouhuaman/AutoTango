@@ -105,33 +105,51 @@ extra_css:
 
 # Canonical 22-Chapter (+ Home) Navigation Tree — MUST match site.js, build_index.py, docs/index.md
 nav:
-  - "首页 · 昇腾全栈性能优化手册": index.md
-  - "Part 0 · 硬件与基础设施":
-      - "0.1 达芬奇与 Roofline": 00-foundations/01-ascend-hardware-architecture.md
-      - "0.2 大模型基础设施": 00-foundations/02-llm-infra-landscape.md
-  - "Part 1 · 预训练":
-      - "1.1 预训练显存与长序列": 01-pretraining/01-fundamentals-and-memory.md
-      - "1.2 5D 并行与 HCCL": 01-pretraining/02-parallelism-and-comm.md
-      - "1.3 MindSpeed-LLM 与 TorchTitan-NPU": 01-pretraining/03-frameworks-mindspeed-torchtitan.md
-  - "Part 2 · 推理服务":
-      - "2.1 Prefill、Decode 与 KV Cache": 02-serving/01-prefill-decode-and-kv-cache.md
-      - "2.2 ACLGraph、前缀复用与投机解码": 02-serving/02-graph-prefix-speculative.md
-      - "2.3 vLLM-Ascend 与 SGLang-NPU": 02-serving/03-frameworks-vllm-sglang-moe.md
-  - "Part 3 · 在线强化学习":
-      - "3.1 GRPO、PPO 与显存生命周期": 03-rl/01-grpo-ppo-math-and-lifecycle.md
-      - "3.2 分布式 RL 与权重同步": 03-rl/02-distributed-rl-architecture.md
-      - "3.3 verl-Ascend 与 MindSpeed-RL": 03-rl/03-frameworks-verl-mindspeed-rl.md
-  - "Part 4 · 全栈 RSI":
-      - "4.1 全栈 IR 与框架映射": 04-rsi-architecture/01-overview-and-fullstack-ir.md
-      - "4.2 知识库与 Tango-HGR": 04-rsi-architecture/02-knowledge-base-and-tango-hgr.md
-      - "4.3 帕累托搜索与 MAP-Elites": 04-rsi-architecture/03-evolution-and-memory.md
-      - "4.4 虚拟执行与 Sim2Real": 04-rsi-architecture/04-virtual-runtime-and-sim2real.md
-  - "Part 5 · 使用与扩展":
-      - "5.1 CLI 与 Studio": 05-guides/01-quickstart-and-cli.md
-      - "5.2 扩展 AutoTango": 05-guides/02-extending-autotango.md
-  - "Part 6 · 基准与实测":
-      - "6.1 算子与 910B2 校准": 06-benchmarks/01-operator-rsi-and-910b2-calibration.md
-      - "6.2 预训练 T01–T06": 06-benchmarks/02-pretraining-t01-t06.md
-      - "6.3 强化学习 R01–R05": 06-benchmarks/03-rl-r01-r05.md
-      - "6.4 推理服务 S01–S13": 06-benchmarks/04-serving-s01-s13.md
-      - "6.5 AscendInfraBench 汇总": 06-benchmarks/05-master-24task-report.md
+  - 首页: index.md
+  - "Part 0 · 硬件与三大场景总览":
+      - "0.1 达芬奇微架构与 Roofline": 00-foundations/01-ascend-hardware-architecture.md
+      - "0.2 预训练 · 推理 · RL 三大场景全景": 00-foundations/02-llm-infra-landscape.md
+      - "0.3 八大昇腾上游框架文档总索引": 00-foundations/03-ecosystem-docs-index.md
+  - "Part 1 · 大模型预训练":
+      - "1.1 单层计算、显存峰值与词表投影": 01-pretraining/01-fundamentals-and-memory.md
+      - "1.2 重算、卸载、优化器与低精度": 01-pretraining/02-recompute-offload-and-precision.md
+      - "1.3 长序列变长拼包与跨段零泄漏": 01-pretraining/03-packed-sequence-and-isolation.md
+      - "1.4 数据并行、FSDP2、TP 与 MC2": 01-pretraining/04-dp-fsdp2-and-tp-mc2.md
+      - "1.5 上下文并行与流水线调度": 01-pretraining/05-context-and-pipeline-parallel.md
+      - "1.6 MoE 专家并行与 HCCL 通信": 01-pretraining/06-moe-ep-and-hccl.md
+      - "1.7 MindSpeed-LLM 深度剖析": 01-pretraining/07-mindspeed-llm-deep-dive.md
+      - "1.8 TorchTitan-NPU 深度剖析": 01-pretraining/08-torchtitan-npu-deep-dive.md
+      - "1.9 910B2 八大陷阱与官方文档总表": 01-pretraining/09-pretraining-pitfalls-and-docs.md
+  - "Part 2 · 大模型推理 Serving":
+      - "2.1 Prefill/Decode 物理与整页 KV 池": 02-serving/01-prefill-decode-and-kv-cache.md
+      - "2.2 KV 多级卸载、PD 分离与 SLO 调度": 02-serving/02-kv-offload-pd-and-slo.md
+      - "2.3 图捕获、静态编译与异步重叠": 02-serving/03-graph-capture-and-async-sched.md
+      - "2.4 Radix 前缀复用、投机解码与量化": 02-serving/04-radix-speculative-and-quant.md
+      - "2.5 vLLM-Ascend 与 SGLang 架构对照": 02-serving/05-vllm-ascend-and-sglang-arch.md
+      - "2.6 单卡 8B 与双卡 14B Dense 实战": 02-serving/06-single-and-dual-card-dense.md
+      - "2.7 大规模 MoE 专家并行与 EPLB": 02-serving/07-moe-ep-and-eplb-serving.md
+      - "2.8 LFM2.5 混合推理与官方文档总表": 02-serving/08-hybrid-lfm25-and-serving-docs.md
+  - "Part 3 · 在线强化学习 (RL)":
+      - "3.1 PPO/GRPO 数学、GAE/KL 与显存潮汐": 03-rl/01-grpo-ppo-math-and-lifecycle.md
+      - "3.2 在线 RL 算法演进：DAPO、IS 与 LoRA": 03-rl/02-online-rl-algorithms-evolution.md
+      - "3.3 控制器、权重重切分与图地址稳定": 03-rl/03-weight-resharding-and-graph-stability.md
+      - "3.4 角色摆位、卸载、续跑与多轮沙箱": 03-rl/04-placement-offload-and-multi-turn.md
+      - "3.5 verl-Ascend 深度剖析": 03-rl/05-verl-ascend-deep-dive.md
+      - "3.6 MindSpeed-RL 深度剖析": 03-rl/06-mindspeed-rl-deep-dive.md
+      - "3.7 LFM2.5 混合架构 RL 与官方文档总表": 03-rl/07-hybrid-lfm25-rl-and-docs.md
+  - "Part 4 · AutoTango 全栈 RSI":
+      - "4.1 总体架构与全栈统一 IR": 04-rsi-architecture/01-overview-and-fullstack-ir.md
+      - "4.2 全栈知识库、Atom 与 7-Slot 护栏": 04-rsi-architecture/02-knowledge-base-and-guards.md
+      - "4.3 Tango-HGR 四通道检索与治理": 04-rsi-architecture/03-tango-hgr-retrieval.md
+      - "4.4 帕累托进化、MAP-Elites 与三层记忆": 04-rsi-architecture/04-evolution-and-memory.md
+      - "4.5 V1/V1.5 虚拟拦截与 Sim2Real 校准": 04-rsi-architecture/05-virtual-runtime-and-sim2real.md
+  - "Part 5 · 使用与开发手册":
+      - "5.1 快速上手、离线 CLI 与 Studio": 05-guides/01-quickstart-and-cli.md
+      - "5.2 开发者扩展：原子、LUT 与适配器": 05-guides/02-extending-autotango.md
+      - "5.3 13 项排错速查与多 Agent 协同": 05-guides/03-troubleshooting-and-multi-agent.md
+  - "Part 6 · 实证基准与 24 题战报":
+      - "6.1 算子 RSI 与 910B2 V2 校准": 06-benchmarks/01-operator-rsi-and-910b2-calibration.md
+      - "6.2 预训练 T01–T06 真机实测": 06-benchmarks/02-pretraining-t01-t06.md
+      - "6.3 强化学习 R01–R05 真机实测": 06-benchmarks/03-rl-r01-r05.md
+      - "6.4 推理服务 S01–S13 真机实测": 06-benchmarks/04-serving-s01-s13.md
+      - "6.5 AscendInfraBench 24 题全栈总战报": 06-benchmarks/05-master-24task-report.md

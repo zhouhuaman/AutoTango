@@ -1,4 +1,4 @@
-# 0.2 大模型全生命周期基础设施与生态映射
+# 0.2 预训练 · 推理 · RL 三大场景全景
 
 [上一章](01-ascend-hardware-architecture.md)算出了矩阵乘和通信的时间下界。现在把一段耗时 10 ms 的计算缩短到 5 ms。它如果藏在另一条 20 ms 的通信流下面，训练步时可能没有变化。如果它恰好在每轮解码的关键路径上，生成 256 个 token 就有机会省下约 1.28 秒。判断收益之前，先画出等待关系。
 
@@ -67,6 +67,19 @@ flowchart TB
 
 设全局批量为 $G$，序列长 $S$，数据并行度 $D$，每卡微批 $b$。等长且整除时，每次更新包含 $G/(Db)$ 轮微批。TP 的多个 rank 共同处理一份样本，只计一次。
 
+```mermaid
+flowchart TB
+    A["T01 每轮微批"] --> D["DP 副本 0 · 1 条序列"]
+    A --> E["DP 副本 1 · 另 1 条序列"]
+    D --> R["每轮计 2 条"]
+    E --> R
+    R --> G["8 轮累积 16 条再更新"]
+    G --> T["16 × 2048 = 32768 个输入 token"]
+    A -.-> F["若有 TP，同一序列的分片只计一次"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class G keep
+```
+
 ### 有效 token 吞吐
 
 先明确是否扣除填充和忽略标签。若每步有效 token 数为 $N$，耗时为 $T$ 秒，卡数为 $p$，每卡峰值为 $P$，则
@@ -75,11 +88,34 @@ $$
 R=N/T,\qquad {\rm MFU}=\frac{F_{\rm model}}{pPT}.
 $$
 
+```mermaid
+flowchart TB
+    subgraph batch["示例 · 8 个输入位置"]
+        A["8 个位置"] -->|"去掉 2 个填充位"| B["6 个真实 token"]
+        B -->|"另有 1 个忽略标签"| N["5 个有效目标"]
+    end
+    A --> I["按输入计 · 2 秒得 4 tok/s"]
+    N --> V["按目标计 · 2 秒得 2.5 tok/s"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class N good
+```
+
 ### MFU 算力利用率
 
 上一式的分子是约定的模型计算量，分母是所有卡在该步时内按峰值能完成的计算量。
 
 稠密模型常用 $F_{\rm model}\approx6\Psi N$ 粗估，假设每个权重每 token 参与一次前向和两次反向矩阵乘。长序列要补注意力项，稀疏模型要区分激活参数和常驻参数。重算影响时间，重复执行的 FLOP 不再算作有效工作。
+
+```mermaid
+flowchart TB
+    A["T01 约 40.22 亿参数"] --> N["6Ψ × 32768 约 791 TFLOP"]
+    B["两卡合计 640 TFLOP/s"] --> M["峰值 × 2.886 秒约 1847 TFLOP"]
+    N -->|"有效计算量"| R["MFU 约 42.8%"]
+    M -->|"可用计算量"| R
+    C["重算会拉长步时"] -.-> M
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class R good
+```
 
 #### T01 双卡训练算例
 
@@ -91,9 +127,34 @@ $$
 
 令 $a_j,f_j,e_j$ 表示到达、首个输出和结束时刻。首 token 延迟 $\mathrm{TTFT}_j=f_j-a_j$。客户端记录的首 token 延迟同时包含排队、预填充和首个输出的传输时间。
 
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant Q as 服务队列
+    participant N as NPU
+    C->>Q: 0 ms 请求到达
+    Q->>Q: 排队 100 ms
+    Q->>N: 开始预填充
+    N->>N: 预填充与首步采样 280 ms
+    N-->>C: 传输 20 ms 后收到首个 token
+    Note over C,N: 示例 TTFT 为 400 ms
+```
+
 ### 端到端请求延迟
 
 端到端延迟 $E_j=e_j-a_j$。若两个请求的首个 token 都等了 0.4 秒，一个生成 16 个 token，另一个生成 256 个，后者更容易受逐步解码延迟影响。比较时按输入和输出长度分组。
+
+```mermaid
+flowchart TB
+    A["示例 · 两个请求都在 0.4 秒收到首 token"] --> B["总长 16 个 · 还需 15 步"]
+    A --> C["总长 256 个 · 还需 255 步"]
+    B -->|"每步 10 ms"| S["再等 0.15 秒"]
+    C -->|"每步 10 ms"| L["再等 2.55 秒"]
+    S --> X["末 token 到达 0.55 秒"]
+    L --> Y["末 token 到达 2.95 秒"]
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class L warn
+```
 
 ### SLO 达标吞吐
 
@@ -103,6 +164,17 @@ $$
 G_{\rm SLO}=\frac1T\sum_{j\in\mathcal J}\mathbf1\{\text{输出有效且 }E_j\le\tau\}.
 $$
 
+```mermaid
+flowchart TB
+    T["计分请求 1200 条"] --> C{"输出有效且 E2E ≤ 3.2 秒？"}
+    C -->|"否"| X["120 条不计入分子"]
+    C -->|"是"| Y["1080 条达标"]
+    Y -->|"窗口 120 秒"| A["9 req/s"]
+    Y -->|"含排空共 125 秒"| B["8.64 req/s"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Y good
+```
+
 #### 排空时间对计分窗口的影响
 
 假设有 1200 条计分请求，1080 条在 3.2 秒内正确完成，若计时 120 秒则达标吞吐为 9 req/s。若计入排空后窗口为 125 秒，就降至 8.64 req/s。
@@ -111,9 +183,31 @@ $$
 
 固定并发下慢请求会推迟下一次到达。若始终维持 16 个在途请求，某个请求慢 1 秒，相应槽位也要晚 1 秒才能补入新请求。
 
+```mermaid
+sequenceDiagram
+    participant C as 压测端
+    participant A as 槽位 1
+    participant B as 槽位 2 至 16
+    C->>A: 发送慢请求
+    C->>B: 填满其余 15 个槽位
+    B-->>C: 其中一条完成
+    C->>B: 立即补发一条
+    Note over C,A: 槽位 1 多占用 1 秒
+    A-->>C: 慢请求完成
+    C->>A: 该槽位晚 1 秒补发
+```
+
 ### 开放流量压测
 
 开放流量下到达时刻独立于完成时刻，长期输入超过处理能力会形成积压。两类实验不能只按平均并发对比。
+
+```mermaid
+xychart-beta
+    title "开放流量示例（每秒到达 10 条，完成 8 条，初始为空）"
+    x-axis "时间（秒）" [0, 1, 2, 3, 4, 5, 6]
+    y-axis "未完成请求数" 0 --> 14
+    line [0, 2, 4, 6, 8, 10, 12]
+```
 
 > **官方参考文档**：[服务入门](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/quick_start.md) · [性能测试](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/evaluation/performance_testing.mdx)
 
@@ -125,6 +219,20 @@ $$
 R_{\rm RL}=\frac{1000\sum_u n_u}{\sum_u\max_r t_{ur}}.
 $$
 
+```mermaid
+sequenceDiagram
+    participant S as 采样器
+    participant R as 打分角色
+    participant T as 训练角色
+    Note over S,T: 同步步时从采样开始
+    S->>R: 交付版本 t 的轨迹和行为概率
+    R->>T: 返回奖励及所需的参考和价值分数
+    T->>T: 算优势并更新参数
+    T->>S: 安装新版本
+    S-->>T: 最慢分片也已就绪
+    Note over S,T: 到这里才停止本步计时
+```
+
 #### 跨步吞吐的加权口径
 
 不要把各阶段最慢值直接相加，最慢卡可能随阶段改变。也不要平均各步速率。例如两步都生成 736 个 token，分别用 1 秒和 3 秒，合并吞吐是 368 tok/s，算术平均却给出 490.67。只报采样速度还会漏掉训练和权重传输。
@@ -134,6 +242,26 @@ $$
 ## 框架迁移与语义核对
 
 ### GPU 与昇腾组件映射
+
+```mermaid
+flowchart LR
+    subgraph gpu["原有 GPU 路径"]
+        A["CUDA 内核"]
+        B["FlashAttention"]
+        C["NCCL 集合通信"]
+        D["CUDA Graphs"]
+    end
+    subgraph npu["昇腾侧入口"]
+        E["Ascend C"]
+        F["torch_npu 融合注意力"]
+        G["HCCL"]
+        H["ACLGraph"]
+    end
+    A --> E --> I["核对分块和事件"]
+    B --> F --> J["对齐掩码和段末"]
+    C --> G --> K["核对 rank 和同步点"]
+    D --> H --> L["固定形状与地址"]
+```
 
 | 工作层 | 常见 GPU 路径 | 昇腾侧入口 | 首先复核 |
 |---|---|---|---|
@@ -155,6 +283,23 @@ $$
 #### 原理与机制
 
 下例与仓内 T03 的等长自注意力路径一致。Q 和 KV 头数可以不同，段末偏移以 token 为单位，不含前导 0。调用者传入该版本所需的压缩因果掩码。头维为 128 时，点积缩放系数 $1/\sqrt{128}\approx0.08839$。对照单段结果时，检查是否在投影后和注意力核内重复缩放。
+
+```mermaid
+flowchart LR
+    subgraph packed["TND 示例 · 段末为 3 和 5"]
+        A["A 段 · 行 0、1、2"]
+        B["B 段 · 行 3、4"]
+    end
+    A -->|"普通因果允许"| X["行 3 可读 0 至 3，发生泄漏"]
+    B -->|"按所属段截断"| Y["行 3 只读键 3"]
+    B --> Z["行 4 只读键 3 和 4"]
+    Y --> R["与单跑 B 逐行对照"]
+    Z --> R
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class X warn
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Y good
+```
 
 #### 适用场景与边界
 
@@ -191,6 +336,26 @@ T05 的短卷积会绕过注意力掩码，单独重置注意力无法切断历�
 
 对核宽 3 的因果卷积，$y_t=w_0x_t+w_1x_{t-1}+w_2x_{t-2}$。新段第一项必须屏蔽两个历史抽头，第二项仍要屏蔽一个。只清段首输出会留下第二个 token 的污染。把前段最后两项放大，再检查后段输出和对前段的梯度，很容易暴露这种错误。
 
+```mermaid
+flowchart LR
+    subgraph bad["核宽 3 · 连续卷积"]
+        P["B₀ 读 A 倒二、A 末、B₀"]
+        Q["B₁ 读 A 末、B₀、B₁"]
+    end
+    subgraph ok["同一卷积核 · 按段清历史"]
+        U["B₀ 读 0、0、B₀"]
+        V["B₁ 读 0、B₀、B₁"]
+    end
+    P -->|"屏蔽 2 个抽头"| U
+    Q -->|"屏蔽 1 个抽头"| V
+    U --> T["B₂ 开始读 B₀、B₁、B₂"]
+    V --> T
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class P,Q warn
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class U,V good
+```
+
 #### 适用场景与边界
 
 只有真实文档边界才清空历史。序列并行的切片边界仍要接续同篇数据。
@@ -210,6 +375,21 @@ MindSpeed 用 `--reset-attention-mask --reset-position-ids` 取得分段语义�
 #### 原理与机制
 
 循环中的 `.item()`、`.cpu()` 可能让主机先等设备完成，再决定下一次发射。
+
+```mermaid
+sequenceDiagram
+    participant H as Python 主机
+    participant N as NPU 队列
+    H->>N: 发射核 A
+    H->>H: 日志取标量时阻塞
+    N-->>H: 核 A 完成并返回标量
+    Note over N: 等主机处理日志
+    H->>N: 发射核 B
+    Note over H,N: 若 B 不依赖该数值可推迟读取
+    H->>N: 连续下发 A 和 B
+    N->>N: A 完成后直接执行 B
+    N-->>H: 稍后取日志
+```
 
 #### 适用场景与边界
 
@@ -231,6 +411,20 @@ MindSpeed 用 `--reset-attention-mask --reset-position-ids` 取得分段语义�
 
 把相近长度填到同一档，减少计算图变体，但会增加无效行。
 
+```mermaid
+flowchart TB
+    A["示例 · 请求有 2049 个有效行"] --> B["仅有 4096 档"]
+    A --> C["增设 2304 档"]
+    B --> P["补 2047 行，复用已有图"]
+    C --> Q["仅补 255 行，需另捕获一张图"]
+    P --> D["同时记录捕获次数与填充耗时"]
+    Q --> D
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class P warn
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Q good
+```
+
 #### 适用场景与边界
 
 以 2049 行补到 4096 行为例，近一半行是填充。短请求占多数时应加测更小的形状档。
@@ -250,6 +444,19 @@ MindSpeed 用 `--reset-attention-mask --reset-position-ids` 取得分段语义�
 #### 原理与机制
 
 若只有训练切回采样很慢，统计参数是否经过主机序列化，核对共享存储地址和版本号。共享地址省去复制，却不能替代更新完成事件。
+
+```mermaid
+sequenceDiagram
+    participant S as 采样流
+    participant U as 更新流
+    participant W as 共享权重区
+    S->>W: 最后一次读取旧版本
+    S-->>U: 旧版本读完才允许覆盖
+    U->>W: 写入新分片并完成重排
+    U-->>S: 记录并传递 ready 事件
+    S->>S: 等待事件并核对版本
+    S->>W: 开始下一轮读取
+```
 
 #### 适用场景与边界
 
@@ -281,6 +488,18 @@ flowchart LR
 
 ### T01–T06 预训练
 
+```mermaid
+flowchart LR
+    A["训练候选要复核什么？"] --> B["固定并行与样本"]
+    B --> C["T01 双卡 DP · 对齐损失轨迹"]
+    B --> D["T02 双卡 TP · 去重复梯度"]
+    B --> E["T03 变长拼包 · 测跨段泄漏"]
+    A --> F["改变拓扑或实现"]
+    F --> G["T04 四卡以内 · 连跑多步查峰值"]
+    F --> H["T05 混合层 · 权重往返校验"]
+    F --> I["T06 自建训练器 · 重启复测第 31 步"]
+```
+
 | 题号与范围 | 目标框架与卡数 | 模型 | 负载 | 计分指标 | 准入条件 |
 |---|---|---|---|---|---|
 | `T01` `Fixed` | MindSpeed-LLM，2 卡 | Qwen3-4B | BF16 固定 DP2，`seq=2048, GBS=16, MBS=1`，30 步 | 训练 `tok/s`（稳态权重 0.8，E2E 权重 0.2） | Loss / 梯度轨迹与收敛门禁 |
@@ -291,6 +510,20 @@ flowchart LR
 | `T06` `OpenBuild` | Open Build，2 卡 | Qwen3-4B | 自建训练器覆盖 `long_seq (2048/16)` 与 `update_heavy (512/64)` | 两档稳态 `tok/s` 等权几何均值 | Step 30→31 独立进程重启状态一致 |
 
 ### S01–S13 推理服务
+
+```mermaid
+flowchart LR
+    A["推理候选的请求流"] --> B["吞吐与延迟"]
+    B --> D["S01、S02 离线与饱和吞吐"]
+    B --> E["S03 至 S05 首 token 与达标率"]
+    B --> F["S06 前缀复用 · 加独立对照"]
+    A --> G["跨场景或引擎"]
+    G --> H["S07、S08 固定 8B 负载换引擎"]
+    G --> I["S09 同一代码跑前 6 类场景"]
+    A --> J["改变拓扑与实现"]
+    J --> K["S10、S11 双卡内测混跑和路由"]
+    J --> L["S12 查状态隔离，S13 查流式协议"]
+```
 
 | 题号与范围 | 目标框架与卡数 | 模型 | 负载 | 计分指标 | 准入条件 |
 |---|---|---|---|---|---|
@@ -310,6 +543,22 @@ flowchart LR
 
 ### R01–R05 在线强化学习
 
+```mermaid
+flowchart TB
+    A["每轮采样记录策略版本"] --> G["GRPO · 组内算优势"]
+    A --> P["R03 PPO · Critic 和奖励模型打分"]
+    G --> B["R01 单卡组归一化"]
+    G --> C["R02 核对版本次序"]
+    G --> D["R04 段首清历史"]
+    G --> E["R05 离线重放"]
+    P --> F["核对 GAE 和正向 KL"]
+    B --> T["刷新权重后结算全周期响应 tok/s"]
+    C --> T
+    D --> T
+    E --> T
+    F --> T
+```
+
 | 题号与范围 | 目标框架与卡数 | 模型 | 负载 | 计分指标 | 准入条件 |
 |---|---|---|---|---|---|
 | `R01` `Fixed` | verl + vLLM-Ascend，1 卡 | Qwen3-0.6B | 单卡共置 FSDP2 Actor + TP1 Rollout，8 步合计 256 条轨迹（本地） | 端到端 GRPO 合并响应 `tok/s` | 逐步权重刷新 + GRPO 组归一化等价 |
@@ -327,13 +576,51 @@ $$
 R=\exp\left(\sum_{w_k>0}w_k\log r_k\right).
 $$
 
+```mermaid
+flowchart TB
+    A["吞吐从 100 到 120 tok/s"] --> X["候选除基线 = 1.20"]
+    B["延迟从 50 到 40 ms"] --> Y["基线除候选 = 1.25"]
+    X --> Q{"指定下限都通过？"}
+    Y --> Q
+    Q -->|"否"| Z["淘汰候选"]
+    Q -->|"是，例中等权"| R["综合倍率 √(1.20 × 1.25) ≈ 1.225"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class R good
+```
+
 ### S05 零权重护栏
 
 只对显式设置下限的集合 $\mathcal G$ 做第一项检查。S05 的短请求 P90 TTFT 若从 100 ms 降至 80 ms，计分比为 1.25。倘若长请求最大延迟从 10 秒涨至 11 秒，下限比只有 0.909，候选仍被拒绝。
 
+```mermaid
+flowchart TB
+    A["S05 同一候选"] --> P["短请求 P90 从 100 降到 80 ms"]
+    A --> L["长请求最大延迟从 10 升到 11 秒"]
+    P --> S["计分倍率 1.25"]
+    L --> G["零权重仍检查 10/11 = 0.909"]
+    G --> N["低于 0.95，拒绝候选"]
+    S -.->|"不能抵消违规"| N
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class N warn
+```
+
 ### S09 场景权重分配
 
 S09 把六个场景各赋 $1/6$，所以三档的 S02 每档占 $1/18$，单项 S04 占 $1/6$。公布条件几何均值时还应给出通过题数，避免失败题被均值掩盖。
+
+```mermaid
+flowchart TB
+    A["S09 同一实现"] --> V["15 项均检查 0.95 下限"]
+    V --> G["4 项护栏只决定准入"]
+    V --> W["通过后 11 项按 6 个场景计分"]
+    W --> B["S02 总权重 1/6"]
+    W --> C["S04 总权重 1/6"]
+    W --> D["另 4 个场景各 1/6"]
+    B --> E["3 档平分，每档 1/18"]
+    C --> F["单项独占 1/6"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class W keep
+```
 
 ## 性能结论的验证流程
 
@@ -361,49 +648,121 @@ IR 把互相制约的选择放在一起。启用 SP 要说明哪些参数仍复�
 | `autotango/rl/` | RLFSIR、角色放置、版本和阶段显存 |
 | `autotango/cli.py`、`autotango/studio/` | 启动任务和检查实验记录 |
 
+```mermaid
+flowchart LR
+    A["IR 记录变换"] --> B["训练启用 SP"]
+    A --> C["训练改用 TND"]
+    A --> D["采样改变 TP 度数"]
+    B --> X["列出复制参数和梯度归约轴"]
+    C --> Y["保留 Q 和 KV 累计段末"]
+    D --> Z["给出训练到推理的分片区间"]
+    X --> E["缺少对应约束时回查候选"]
+    Y --> E
+    Z --> E
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class E warn
+```
+
 ### V1 代价估算
 
 V1 适合排除明显不可行的方案。
+
+```mermaid
+flowchart TB
+    A["V1 示例 · 单卡预算 60 GiB"] --> B["常驻 50 GiB"]
+    A --> C["同时存活的激活至少 12 GiB"]
+    B --> D["下界已达 62 GiB"]
+    C --> D
+    D --> N["排除该布局"]
+    A --> E["另一布局下界 54 GiB"]
+    E --> Y["进入轨迹回放核实临时峰值"]
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class N warn
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Y good
+```
 
 ### V1.5 张量轨迹回放
 
 V1.5 可进一步检查形状、显存生存期和小规模数值。
 
+```mermaid
+flowchart LR
+    subgraph trace["示例 · 按分配和释放事件回放"]
+        A["申请 X 共 4 MiB"] --> B["创建 X 的视图，不增量"]
+        B --> P["再申请 Y 共 6 MiB"]
+        P --> D["X 与视图都释放后剩 6 MiB"]
+    end
+    P --> T["同时存活峰值为 10 MiB"]
+    B --> V["另查形状与小样本输出"]
+    classDef keep fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class P keep
+```
+
 ### V2 实机配对验证
 
 V2 才能观察真实分配器、网络争用和重复运行的差异。[训练实测](../06-benchmarks/02-pretraining-t01-t06.md)中 T04 首步成功、第二步 OOM，T06 默认环境续训哈希不一致，都是只看单步模拟会漏掉的问题。
+
+```mermaid
+flowchart TB
+    C["V2 固定硬件、输入和环境"] --> A["基线重复运行"]
+    C --> B["候选重复运行"]
+    A --> D["配对比较步时和状态"]
+    B --> D
+    D --> E["连续跨步检查分配器"]
+    D --> R["独立进程恢复检查点"]
+    E --> F["T04 首步成功，第二步 OOM"]
+    R --> G["T06 默认环境续训哈希不一致"]
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class F,G warn
+```
 
 ### HCCL 耗时校准
 
 校准也可能损害决策质量。v4.5 以消息大小留出验证，HCCL 耗时 MAPE 从 72.13% 降至 10.76%。
 
+```mermaid
+flowchart TB
+    A["按消息大小划分实测数据"] --> B["拟合集合 · 校准通信耗时"]
+    A --> H["留出集合 · 保留真实时间"]
+    B --> P["预测未参与拟合的消息耗时"]
+    P --> Q["同一留出集算绝对百分比误差"]
+    H --> Q
+    Q --> Y["MAPE 从 72.13% 降至 10.76%"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Y good
+```
+
 ### 步时误差与排序相关性
 
 22 个训练配置的步时 MAPE 从 17.27% 降至 13.38%，Spearman 排名相关却从 0.9526 降至 0.9198。若用途是从相近的候选里选最快者，还要把前几名放回同一环境复测。
+
+```mermaid
+flowchart TB
+    A["同一批 22 个配置"] --> X["逐项对比预测步时和实测步时"]
+    A --> Y["分别按步时排序"]
+    X --> E["MAPE 从 17.27% 降到 13.38%"]
+    Y --> R["Spearman 从 0.9526 降到 0.9198"]
+    E --> C["整体误差缩小仍可能排错相邻候选"]
+    R --> C
+    C --> D["同环境复测前几名"]
+    classDef good fill:#dcfce7,stroke:#15803d,color:#14532d
+    class E good
+    classDef warn fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    class R warn
+```
 
 ### 分领域阅读入口
 
 下一章从[参数和激活的显存账](../01-pretraining/01-fundamentals-and-memory.md)开始。关心在线请求可直接读[推理服务](../02-serving/01-prefill-decode-and-kv-cache.md)，关心采样与更新的衔接可读[强化学习](../03-rl/01-grpo-ppo-math-and-lifecycle.md)。候选如何生成见[统一 IR](../04-rsi-architecture/01-overview-and-fullstack-ir.md)，运行入口见[使用手册](../05-guides/01-quickstart-and-cli.md)。
 
-## 昇腾框架官方文档索引
-
-### 按状态归属定位框架
-
-**昇腾六大开源框架官方文档总索引**覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Ascend、SGLang、verl 与 MindSpeed-RL。另列 MindSpeed 并行组件和 HCCL 通信库。查一个跨框架问题时，先按状态的所有者选入口。例如训练与生成的专家编号不一致，先查 MindSpeed-RL 的重切分，再查 vLLM-Ascend 的专家映射。只有发送、接收的逻辑区间一致后，通信时延才有可比性。
-
-### 仓库分支与特性文档
-
-| 层次 | 官方仓库主页 | 分支与核对快照 | 入门、特性与设计文档 |
-|---|---|---|---|
-| 并行基础 | [MindSpeed](https://gitcode.com/Ascend/MindSpeed) | `master` · `b2d2e775` | [安装](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/install_guide.md) · [快速开始](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/quickstart.md) · [序列并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/sequence-parallel.md) · [混合上下文并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hybrid-context-parallel.md) |
-| 整模训练 | [MindSpeed-LLM](https://gitcode.com/Ascend/MindSpeed-LLM) | `master` · `c3e07aa1` | [安装](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/install_guide.md) · [预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/quick_start.md) · [FSDP2](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/fsdp2_quick_start.md) · [特性矩阵](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/README.md) |
-| 原生分片训练 | [TorchTitan-NPU](https://gitcode.com/cann/torchtitan-npu) | `master` · `c8990d9a` | [安装](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/installation.md) · [快速开始](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md) · [架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) · [上下文并行](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/context_parallel.md) |
-| 集合通信 | [HCCL](https://gitcode.com/cann/hccl) | `master` · `3d8f1e57` | [快速开始](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/quick_start.md) · [架构](https://gitcode.com/cann/hccl/blob/master/docs/zh/architecture/architecture-brief.md) · [集合算法](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/README.md) · [AllReduce](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclAllReduce.md) |
-| 推理引擎 | [vLLM-Ascend](https://github.com/vllm-project/vllm-ascend) | `main` · `6aa48276` | [安装](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/installation.md) · [快速开始](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/quick_start.md) · [特性矩阵](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/support_matrix/feature_matrix.md) · [EPLB设计](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/model_runner_v2_eplb.md) |
-| 推理与调度 | [SGLang](https://github.com/sgl-project/sglang) | `main` · `32ebd074` | [安装](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/getting-started/installation.mdx) · [快速开始](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/getting-started/quick_start.mdx) · [特性矩阵](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/reference/support_features.mdx) · [调优](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/optimization/parameter_tuning.mdx) |
-| RL 控制与执行 | [verl](https://github.com/volcengine/verl) | `main` · `5b337616` | [NPU入门](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/get_start/quick_start.rst) · [HybridFlow](https://github.com/volcengine/verl/blob/main/docs/hybrid_flow.rst) · [后端矩阵](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/feature_support/ascend_backend_features.md) · [采样校正](https://github.com/volcengine/verl/blob/main/docs/algo/rollout_corr.md) |
-| 昇腾分布式 RL | [MindSpeed-RL](https://gitcode.com/Ascend/MindSpeed-RL) | `master` · `adb494ad` | [安装](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/install_guide.md) · [GRPO](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/algorithms/grpo.md) · [PPO](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/algorithms/ppo.md) · [特性目录](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/README.md) · [权重重切分](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/resharding.md) |
-
-#### 复现实验的版本记录
-
-表中链接指向各仓主分支，版本会随上游推进。复现实验时把提交号与 CANN、torch_npu、推理引擎版本一起记录。算法口径见[在线更新](../03-rl/01-grpo-ppo-math-and-lifecycle.md)，跨进程交接见[分布式架构](../03-rl/02-distributed-rl-architecture.md)，配置和故障定位见[两仓专题导航](../03-rl/03-frameworks-verl-mindspeed-rl.md)。
+```mermaid
+flowchart TB
+    Q{"当前在等什么？"} -->|"显存不足"| A["预训练 · 拆开常驻与激活峰值"]
+    Q -->|"首 token 迟到"| B["推理 · 分离排队和预填充"]
+    Q -->|"采样停顿"| C["强化学习 · 核对权重发布时间"]
+    A --> D["统一 IR · 描述可调整的约束"]
+    B --> D
+    C --> D
+    D --> E["使用手册 · 按相同输入运行对照"]
+```

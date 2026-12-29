@@ -12,166 +12,256 @@
      ------------------------------------------------------------------------ */
   const NAV_TREE = [
     {
-      partId: "home",
-      partTitle: "首页",
-      isHome: true,
-      chapters: [
+      "partId": "home",
+      "partTitle": "首页",
+      "chapters": [
         {
-          code: "HOME",
-          path: "index.md",
-          title: "昇腾全栈性能优化手册"
+          "code": "HOME",
+          "path": "index.md",
+          "title": "昇腾全栈性能优化手册"
+        }
+      ],
+      "isHome": true
+    },
+    {
+      "partId": "part-0",
+      "partTitle": "Part 0 · 硬件与三大场景总览",
+      "chapters": [
+        {
+          "code": "0.1",
+          "path": "00-foundations/01-ascend-hardware-architecture.md",
+          "title": "达芬奇微架构与 Roofline"
+        },
+        {
+          "code": "0.2",
+          "path": "00-foundations/02-llm-infra-landscape.md",
+          "title": "预训练 · 推理 · RL 三大场景全景"
+        },
+        {
+          "code": "0.3",
+          "path": "00-foundations/03-ecosystem-docs-index.md",
+          "title": "八大昇腾上游框架文档总索引"
         }
       ]
     },
     {
-      partId: "part-0",
-      partTitle: "Part 0 · 硬件与基础设施",
-      chapters: [
+      "partId": "part-1",
+      "partTitle": "Part 1 · 大模型预训练",
+      "chapters": [
         {
-          code: "0.1",
-          path: "00-foundations/01-ascend-hardware-architecture.md",
-          title: "达芬奇与 Roofline"
+          "code": "1.1",
+          "path": "01-pretraining/01-fundamentals-and-memory.md",
+          "title": "单层计算、显存峰值与词表投影"
         },
         {
-          code: "0.2",
-          path: "00-foundations/02-llm-infra-landscape.md",
-          title: "大模型基础设施"
+          "code": "1.2",
+          "path": "01-pretraining/02-recompute-offload-and-precision.md",
+          "title": "重算、卸载、优化器与低精度"
+        },
+        {
+          "code": "1.3",
+          "path": "01-pretraining/03-packed-sequence-and-isolation.md",
+          "title": "长序列变长拼包与跨段零泄漏"
+        },
+        {
+          "code": "1.4",
+          "path": "01-pretraining/04-dp-fsdp2-and-tp-mc2.md",
+          "title": "数据并行、FSDP2、TP 与 MC2"
+        },
+        {
+          "code": "1.5",
+          "path": "01-pretraining/05-context-and-pipeline-parallel.md",
+          "title": "上下文并行与流水线调度"
+        },
+        {
+          "code": "1.6",
+          "path": "01-pretraining/06-moe-ep-and-hccl.md",
+          "title": "MoE 专家并行与 HCCL 通信"
+        },
+        {
+          "code": "1.7",
+          "path": "01-pretraining/07-mindspeed-llm-deep-dive.md",
+          "title": "MindSpeed-LLM 深度剖析"
+        },
+        {
+          "code": "1.8",
+          "path": "01-pretraining/08-torchtitan-npu-deep-dive.md",
+          "title": "TorchTitan-NPU 深度剖析"
+        },
+        {
+          "code": "1.9",
+          "path": "01-pretraining/09-pretraining-pitfalls-and-docs.md",
+          "title": "910B2 八大陷阱与官方文档总表"
         }
       ]
     },
     {
-      partId: "part-1",
-      partTitle: "Part 1 · 预训练",
-      chapters: [
+      "partId": "part-2",
+      "partTitle": "Part 2 · 大模型推理 Serving",
+      "chapters": [
         {
-          code: "1.1",
-          path: "01-pretraining/01-fundamentals-and-memory.md",
-          title: "预训练显存与长序列"
+          "code": "2.1",
+          "path": "02-serving/01-prefill-decode-and-kv-cache.md",
+          "title": "Prefill/Decode 物理与整页 KV 池"
         },
         {
-          code: "1.2",
-          path: "01-pretraining/02-parallelism-and-comm.md",
-          title: "5D 并行与 HCCL"
+          "code": "2.2",
+          "path": "02-serving/02-kv-offload-pd-and-slo.md",
+          "title": "KV 多级卸载、PD 分离与 SLO 调度"
         },
         {
-          code: "1.3",
-          path: "01-pretraining/03-frameworks-mindspeed-torchtitan.md",
-          title: "MindSpeed-LLM 与 TorchTitan-NPU"
+          "code": "2.3",
+          "path": "02-serving/03-graph-capture-and-async-sched.md",
+          "title": "图捕获、静态编译与异步重叠"
+        },
+        {
+          "code": "2.4",
+          "path": "02-serving/04-radix-speculative-and-quant.md",
+          "title": "Radix 前缀复用、投机解码与量化"
+        },
+        {
+          "code": "2.5",
+          "path": "02-serving/05-vllm-ascend-and-sglang-arch.md",
+          "title": "vLLM-Ascend 与 SGLang 架构对照"
+        },
+        {
+          "code": "2.6",
+          "path": "02-serving/06-single-and-dual-card-dense.md",
+          "title": "单卡 8B 与双卡 14B Dense 实战"
+        },
+        {
+          "code": "2.7",
+          "path": "02-serving/07-moe-ep-and-eplb-serving.md",
+          "title": "大规模 MoE 专家并行与 EPLB"
+        },
+        {
+          "code": "2.8",
+          "path": "02-serving/08-hybrid-lfm25-and-serving-docs.md",
+          "title": "LFM2.5 混合推理与官方文档总表"
         }
       ]
     },
     {
-      partId: "part-2",
-      partTitle: "Part 2 · 推理服务",
-      chapters: [
+      "partId": "part-3",
+      "partTitle": "Part 3 · 在线强化学习 (RL)",
+      "chapters": [
         {
-          code: "2.1",
-          path: "02-serving/01-prefill-decode-and-kv-cache.md",
-          title: "Prefill、Decode 与 KV Cache"
+          "code": "3.1",
+          "path": "03-rl/01-grpo-ppo-math-and-lifecycle.md",
+          "title": "PPO/GRPO 数学、GAE/KL 与显存潮汐"
         },
         {
-          code: "2.2",
-          path: "02-serving/02-graph-prefix-speculative.md",
-          title: "ACLGraph、前缀复用与投机解码"
+          "code": "3.2",
+          "path": "03-rl/02-online-rl-algorithms-evolution.md",
+          "title": "在线 RL 算法演进：DAPO、IS 与 LoRA"
         },
         {
-          code: "2.3",
-          path: "02-serving/03-frameworks-vllm-sglang-moe.md",
-          title: "vLLM-Ascend 与 SGLang-NPU"
+          "code": "3.3",
+          "path": "03-rl/03-weight-resharding-and-graph-stability.md",
+          "title": "控制器、权重重切分与图地址稳定"
+        },
+        {
+          "code": "3.4",
+          "path": "03-rl/04-placement-offload-and-multi-turn.md",
+          "title": "角色摆位、卸载、续跑与多轮沙箱"
+        },
+        {
+          "code": "3.5",
+          "path": "03-rl/05-verl-ascend-deep-dive.md",
+          "title": "verl-Ascend 深度剖析"
+        },
+        {
+          "code": "3.6",
+          "path": "03-rl/06-mindspeed-rl-deep-dive.md",
+          "title": "MindSpeed-RL 深度剖析"
+        },
+        {
+          "code": "3.7",
+          "path": "03-rl/07-hybrid-lfm25-rl-and-docs.md",
+          "title": "LFM2.5 混合架构 RL 与官方文档总表"
         }
       ]
     },
     {
-      partId: "part-3",
-      partTitle: "Part 3 · 在线强化学习",
-      chapters: [
+      "partId": "part-4",
+      "partTitle": "Part 4 · AutoTango 全栈 RSI",
+      "chapters": [
         {
-          code: "3.1",
-          path: "03-rl/01-grpo-ppo-math-and-lifecycle.md",
-          title: "GRPO、PPO 与显存生命周期"
+          "code": "4.1",
+          "path": "04-rsi-architecture/01-overview-and-fullstack-ir.md",
+          "title": "总体架构与全栈统一 IR"
         },
         {
-          code: "3.2",
-          path: "03-rl/02-distributed-rl-architecture.md",
-          title: "分布式 RL 与权重同步"
+          "code": "4.2",
+          "path": "04-rsi-architecture/02-knowledge-base-and-guards.md",
+          "title": "全栈知识库、Atom 与 7-Slot 护栏"
         },
         {
-          code: "3.3",
-          path: "03-rl/03-frameworks-verl-mindspeed-rl.md",
-          title: "verl-Ascend 与 MindSpeed-RL"
+          "code": "4.3",
+          "path": "04-rsi-architecture/03-tango-hgr-retrieval.md",
+          "title": "Tango-HGR 四通道检索与治理"
+        },
+        {
+          "code": "4.4",
+          "path": "04-rsi-architecture/04-evolution-and-memory.md",
+          "title": "帕累托进化、MAP-Elites 与三层记忆"
+        },
+        {
+          "code": "4.5",
+          "path": "04-rsi-architecture/05-virtual-runtime-and-sim2real.md",
+          "title": "V1/V1.5 虚拟拦截与 Sim2Real 校准"
         }
       ]
     },
     {
-      partId: "part-4",
-      partTitle: "Part 4 · 全栈 RSI",
-      chapters: [
+      "partId": "part-5",
+      "partTitle": "Part 5 · 使用与开发手册",
+      "chapters": [
         {
-          code: "4.1",
-          path: "04-rsi-architecture/01-overview-and-fullstack-ir.md",
-          title: "全栈 IR 与框架映射"
+          "code": "5.1",
+          "path": "05-guides/01-quickstart-and-cli.md",
+          "title": "快速上手、离线 CLI 与 Studio"
         },
         {
-          code: "4.2",
-          path: "04-rsi-architecture/02-knowledge-base-and-tango-hgr.md",
-          title: "知识库与 Tango-HGR"
+          "code": "5.2",
+          "path": "05-guides/02-extending-autotango.md",
+          "title": "开发者扩展：原子、LUT 与适配器"
         },
         {
-          code: "4.3",
-          path: "04-rsi-architecture/03-evolution-and-memory.md",
-          title: "帕累托搜索与 MAP-Elites"
-        },
-        {
-          code: "4.4",
-          path: "04-rsi-architecture/04-virtual-runtime-and-sim2real.md",
-          title: "虚拟执行与 Sim2Real"
+          "code": "5.3",
+          "path": "05-guides/03-troubleshooting-and-multi-agent.md",
+          "title": "13 项排错速查与多 Agent 协同"
         }
       ]
     },
     {
-      partId: "part-5",
-      partTitle: "Part 5 · 使用与扩展",
-      chapters: [
+      "partId": "part-6",
+      "partTitle": "Part 6 · 实证基准与 24 题战报",
+      "chapters": [
         {
-          code: "5.1",
-          path: "05-guides/01-quickstart-and-cli.md",
-          title: "CLI 与 Studio"
+          "code": "6.1",
+          "path": "06-benchmarks/01-operator-rsi-and-910b2-calibration.md",
+          "title": "算子 RSI 与 910B2 V2 校准"
         },
         {
-          code: "5.2",
-          path: "05-guides/02-extending-autotango.md",
-          title: "扩展 AutoTango"
-        }
-      ]
-    },
-    {
-      partId: "part-6",
-      partTitle: "Part 6 · 基准与实测",
-      chapters: [
-        {
-          code: "6.1",
-          path: "06-benchmarks/01-operator-rsi-and-910b2-calibration.md",
-          title: "算子与 910B2 校准"
+          "code": "6.2",
+          "path": "06-benchmarks/02-pretraining-t01-t06.md",
+          "title": "预训练 T01–T06 真机实测"
         },
         {
-          code: "6.2",
-          path: "06-benchmarks/02-pretraining-t01-t06.md",
-          title: "预训练 T01–T06"
+          "code": "6.3",
+          "path": "06-benchmarks/03-rl-r01-r05.md",
+          "title": "强化学习 R01–R05 真机实测"
         },
         {
-          code: "6.3",
-          path: "06-benchmarks/03-rl-r01-r05.md",
-          title: "强化学习 R01–R05"
+          "code": "6.4",
+          "path": "06-benchmarks/04-serving-s01-s13.md",
+          "title": "推理服务 S01–S13 真机实测"
         },
         {
-          code: "6.4",
-          path: "06-benchmarks/04-serving-s01-s13.md",
-          title: "推理服务 S01–S13"
-        },
-        {
-          code: "6.5",
-          path: "06-benchmarks/05-master-24task-report.md",
-          title: "AscendInfraBench 汇总"
+          "code": "6.5",
+          "path": "06-benchmarks/05-master-24task-report.md",
+          "title": "AscendInfraBench 24 题全栈总战报"
         }
       ]
     }
@@ -699,7 +789,7 @@
       return `\n@@MATHBLOCK_${id}@@\n`;
     });
     text = text.replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (match, prefix, expr) => {
-      if (/^\d/.test(expr) && !/[\\^_{}=+\-*/]/.test(expr)) return match;
+      if (/^\d[\d,.]*$/.test(expr.trim())) return match;
       const id = mathBlocks.length;
       mathBlocks.push({ display: false, expr: expr.trim() });
       return `${prefix}@@MATHINLINE_${id}@@`;
@@ -834,9 +924,14 @@
   }
 
   let diagramEpoch = 0;
+  let diagramObserver = null;
   async function renderMermaidDiagrams() {
     const epoch = ++diagramEpoch;
-    const stages = document.querySelectorAll(".mermaid-stage[data-mermaid-src]");
+    if (diagramObserver) {
+      diagramObserver.disconnect();
+      diagramObserver = null;
+    }
+    const stages = Array.from(document.querySelectorAll(".mermaid-stage[data-mermaid-src]"));
     if (!stages.length || !window.mermaid) return;
     const dark = document.documentElement.dataset.theme === "dark";
     const colors = getComputedStyle(document.documentElement);
@@ -866,23 +961,65 @@
       },
       flowchart: { useMaxWidth: true, htmlLabels: true, curve: "basis" }
     });
+
     let counter = 0;
-    for (const stage of stages) {
-      if (epoch !== diagramEpoch || !stage.isConnected) return;
-      const src = decodeURIComponent(stage.dataset.mermaidSrc);
-      const id = `at-diagram-${epoch}-${counter++}`;
-      const button = stage.closest(".mermaid-card").querySelector("[data-zoom-mermaid]");
+    const pending = [];
+    const queued = new Set();
+    let pumping = false;
+
+    const pump = async () => {
+      if (pumping) return;
+      pumping = true;
       try {
-        const result = await window.mermaid.render(id, mermaidSource(src));
-        if (epoch !== diagramEpoch) return;
-        stage.innerHTML = result.svg;
-        button.disabled = false;
-      } catch (_) {
-        document.getElementById(`d${id}`)?.remove();
-        if (epoch !== diagramEpoch) return;
-        stage.innerHTML = `<pre class="mermaid-fallback-pre">${escapeHtml(src)}</pre>`;
-        button.disabled = true;
+        while (pending.length) {
+          if (epoch !== diagramEpoch) return;
+          const stage = pending.shift();
+          if (!stage || !stage.isConnected) continue;
+          const src = decodeURIComponent(stage.dataset.mermaidSrc);
+          const id = `at-diagram-${epoch}-${counter++}`;
+          const button = stage.closest(".mermaid-card")?.querySelector("[data-zoom-mermaid]");
+          try {
+            const result = await window.mermaid.render(id, mermaidSource(src));
+            if (epoch !== diagramEpoch) return;
+            stage.innerHTML = result.svg;
+            if (button) button.disabled = false;
+          } catch (_) {
+            document.getElementById(`d${id}`)?.remove();
+            if (epoch !== diagramEpoch) return;
+            stage.innerHTML = `<pre class="mermaid-fallback-pre">${escapeHtml(src)}</pre>`;
+            if (button) button.disabled = true;
+          }
+        }
+      } finally {
+        pumping = false;
       }
+    };
+
+    const enqueue = (stage) => {
+      if (queued.has(stage)) return;
+      queued.add(stage);
+      pending.push(stage);
+      pump();
+    };
+
+    if ("IntersectionObserver" in window && stages.length > 6) {
+      // Eagerly render top 4 diagrams for instant first paint; lazily render the rest near viewport
+      stages.slice(0, 4).forEach(enqueue);
+      diagramObserver = new IntersectionObserver(
+        (entries) => {
+          if (epoch !== diagramEpoch) return;
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              diagramObserver.unobserve(entry.target);
+              enqueue(entry.target);
+            }
+          }
+        },
+        { rootMargin: "900px 0px" }
+      );
+      stages.slice(4).forEach((s) => diagramObserver.observe(s));
+    } else {
+      stages.forEach(enqueue);
     }
   }
 
@@ -1212,7 +1349,7 @@
     const breadcrumbEl = document.getElementById("doc-breadcrumb");
     const readingBadgeEl = document.getElementById("reading-time-badge");
     const meta = CHAPTER_BY_PATH.get(docPath);
-    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　22 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
+    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　40 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
     if (mdRoot) {
       mdRoot.classList.remove("at-home");
       mdRoot.innerHTML = `<div class="loading-skeleton"><span class="spinner"></span><span>正在加载章节 ${escapeHtml(docPath)} ...</span></div>`;
