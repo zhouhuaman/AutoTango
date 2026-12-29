@@ -1,5 +1,8 @@
 site_name: "AutoTango v5.0 · 昇腾全栈性能优化手册"
 site_description: "从达芬奇微架构到预训练、推理和在线强化学习，结合全栈 RSI 与 24 道基准任务分析优化收益。"
+site_url: "https://zhouhuaman.github.io/AutoTango/"
+repo_url: "https://github.com/zhouhuaman/AutoTango"
+repo_name: "zhouhuaman/AutoTango"
 docs_dir: docs
 site_dir: site
 

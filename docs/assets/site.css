@@ -257,6 +257,7 @@ body.portal {
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-secondary);
+  text-decoration: none;
   cursor: pointer;
   transition: box-shadow 0.15s ease;
 }
