@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" width="1120" height="740" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">证据阶梯与 Sim2Real 校准</title>
+  <desc id="desc">从静态校验、解析仿真和无卡拦截到实机配对与生产复现。LL-TRAIN-004 禁止以虚拟证据替代实测。图表比较通信与全深度训练校准前后的平均绝对百分比误差。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path class="ink" d="M0 0L8 4 0 8 2 4Z"/></marker>
+    <marker id="return" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path class="jade" d="M0 0L8 4 0 8 2 4Z"/></marker>
+    <style>
+      text {font-family:Inter, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;font-size:20px;fill:#1b3037}
+      .paper {fill:#f7f9f8;stroke:#c6d4d1}
+      .box {fill:#fff;stroke:#c6d4d1}
+      .wash {fill:#e4f2ef;stroke:#93bdb4}
+      .tint {fill:#e9eff5;stroke:#aec2d2}
+      .ink {fill:#556f7b}
+      .jade {fill:#08695d}
+      .blue {fill:#325e83}
+      .amber {fill:#91571f}
+      .head {font-size:26px;font-weight:700}
+      .bold {font-weight:650}
+      .small {font-size:17px}
+      .tag {font-size:16px;font-weight:600;letter-spacing:1.4px}
+      .rule {fill:none;stroke:#c6d4d1;stroke-width:1.5}
+      .flow,.back {fill:none;stroke:#556f7b;stroke-width:2;stroke-linejoin:round;marker-end:url(#arrow)}
+      .back {stroke:#08695d;stroke-dasharray:7 5;marker-end:url(#return)}
+      @media (prefers-color-scheme:dark) {
+        text {fill:#e6efee}
+        .paper {fill:#192123;stroke:#425155}
+        .box {fill:#202b2e;stroke:#46585b}
+        .wash {fill:#183732;stroke:#3c796f}
+        .tint {fill:#203343;stroke:#4b6c85}
+        .ink {fill:#b2c5ca}
+        .jade {fill:#83d3c1}
+        .blue {fill:#a0c9ee}
+        .amber {fill:#eab77d}
+        .rule {stroke:#46585b}
+        .flow {stroke:#b2c5ca}
+        .back {stroke:#83d3c1}
+      }
+    </style>
+  </defs>
+  <rect class="paper" x="1" y="1" width="1118" height="738" rx="16"/>
+  <text class="head" x="44" y="50">证据阶梯  /  Sim2Real 校准</text>
+  <text class="small ink" x="1076" y="48" text-anchor="end">箭头表示下一项验证，证据逐级独立采集</text>
+  <path class="rule" d="M44 76H1076"/>
+  <rect class="tint" x="44" y="203" width="172" height="112" rx="9"/>
+  <rect class="tint" x="259" y="179" width="172" height="136" rx="9"/>
+  <rect class="tint" x="474" y="155" width="172" height="160" rx="9"/>
+  <rect class="wash" x="689" y="131" width="172" height="184" rx="9"/>
+  <rect class="wash" x="904" y="107" width="172" height="208" rx="9"/>
+  <g text-anchor="middle">
+    <text class="head blue" x="130" y="240">V0</text>
+    <text class="bold" x="130" y="270">静态检查</text><text class="small ink" x="130" y="298">契约与护栏</text>
+    <text class="head blue" x="345" y="216">V1</text>
+    <text class="bold" x="345" y="251">解析仿真</text><text class="small ink" x="345" y="284">估算候选耗时</text>
+    <text class="head blue" x="560" y="192">V1.5</text>
+    <text class="bold" x="560" y="227">框架拦截</text>
+    <text class="small ink" x="560" y="260">无卡事件回放</text><text class="small ink" x="560" y="287">检查显存峰值</text>
+    <text class="head jade" x="775" y="168">V2</text>
+    <text class="bold" x="775" y="203">实机配对</text>
+    <text class="small ink" x="775" y="236">AB / BA 对照</text><text class="small ink" x="775" y="263">独立测量回执</text>
+    <text class="head jade" x="990" y="144">V3</text>
+    <text class="bold" x="990" y="179">生产复现</text>
+    <text class="small ink" x="990" y="212">跨节点与多窗口</text><text class="small ink" x="990" y="239">重复验证稳定性</text>
+  </g>
+  <path class="flow" d="M220 234h32"/><path class="flow" d="M435 210h32"/>
+  <path class="flow" d="M650 186h32"/><path class="flow" d="M865 162h32"/>
+  <path class="back" d="M775 315V346H560V319"/>
+  <text class="small jade" x="800" y="352">仅回填模型参数</text>
+  <text class="bold amber" x="44" y="393">LL-TRAIN-004</text>
+  <text x="230" y="393">虚拟证据不得跨级晋升。V2 及以上须提供独立的实机回执。</text>
+  <path class="rule" d="M44 420H1076"/>
+  <text class="bold" x="44" y="459">Ascend 910B2  /  86 组实机 LUT 样本</text>
+  <text class="small ink" x="44" y="489">50 组单卡计算 + 36 组 HCCL 通信 · 平均绝对百分比误差（MAPE），越低越好</text>
+  <rect class="ink" x="842" y="444" width="16" height="16" rx="3"/><text class="small ink" x="868" y="459">校准前</text>
+  <rect class="jade" x="967" y="444" width="16" height="16" rx="3"/><text class="small jade" x="993" y="459">校准后</text>
+  <path class="rule" d="M324 518V678M494 518V547M494 585V607M664 518V678M834 518V678M1004 554V678"/>
+  <text class="bold" x="44" y="547">HCCL 通信</text>
+  <text class="small ink" x="44" y="575">按消息大小留出 · 36 组</text>
+  <rect class="ink" x="324" y="527" width="613.105" height="17" rx="3"/>
+  <rect class="jade" x="324" y="556" width="91.46" height="17" rx="3"/>
+  <text class="bold ink" x="948" y="543">72.13%</text>
+  <text class="bold jade" x="428" y="572">10.76%</text>
+  <text class="bold" x="44" y="636">全深度训练</text>
+  <text class="small ink" x="44" y="664">6 题 · 22 个未参与拟合的配置</text>
+  <rect class="ink" x="324" y="616" width="146.795" height="17" rx="3"/>
+  <rect class="jade" x="324" y="645" width="113.73" height="17" rx="3"/>
+  <text class="bold ink" x="483" y="632">17.27%</text>
+  <text class="bold jade" x="450" y="661">13.38%</text>
+  <g text-anchor="middle">
+    <text class="small ink" x="324" y="709">0%</text><text class="small ink" x="494" y="709">20%</text>
+    <text class="small ink" x="664" y="709">40%</text><text class="small ink" x="834" y="709">60%</text>
+    <text class="small ink" x="1004" y="709">80%</text>
+  </g>
+</svg>

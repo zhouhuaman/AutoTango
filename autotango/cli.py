@@ -1002,6 +1002,27 @@ def cmd_big_jump_diag(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_docs_serve(args: argparse.Namespace) -> int:
+    import functools
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    docs_dir = Path(args.dir).resolve() if getattr(args, "dir", "") else (REPO_ROOT / "docs").resolve()
+    if not docs_dir.is_dir():
+        print(f"[AutoTango Docs] docs directory not found: {docs_dir}", file=sys.stderr)
+        return 2
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(docs_dir))
+    server = ThreadingHTTPServer((args.host, args.port), handler)
+    url = f"http://{args.host}:{args.port}/"
+    print(f"[AutoTango v{__version__} Docs Portal] Serving {docs_dir} at {url} (Ctrl+C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[AutoTango Docs] Stopped.")
+    finally:
+        server.server_close()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="autotango",
@@ -1169,6 +1190,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.add_argument("--host", default="127.0.0.1")
     p_st.add_argument("--port", type=int, default=8765)
     p_st.set_defaults(func=cmd_studio)
+
+    p_docs = sub.add_parser("docs-serve", help="Serve the interactive AutoTango v5.0 textbook docs website locally")
+    p_docs.add_argument("--host", default="127.0.0.1")
+    p_docs.add_argument("--port", type=int, default=8080)
+    p_docs.add_argument("--dir", default="", help="Optional custom docs directory (default: <repo>/docs)")
+    p_docs.set_defaults(func=cmd_docs_serve)
 
     p_bj = sub.add_parser(
         "big-jump-diag",

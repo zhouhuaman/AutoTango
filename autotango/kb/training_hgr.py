@@ -257,7 +257,7 @@ class TrainingHGR:
                         self._adj[u].add(v)
                         self._adj[v].add(u)
 
-        # Bind validated LL-TRAIN / LL-GPU2ASCEND / LL-RL / LL-ASCEND-INFRA lessons to atoms
+        # Bind validated LL-TRAIN / LL-GPU2ASCEND / LL-RL / LL-SERVING / LL-ASCEND-INFRA lessons to atoms
         for lesson in self._lessons:
             if lesson.status != "validated":
                 continue
@@ -266,7 +266,9 @@ class TrainingHGR:
                 if aid in lesson.atom_ids or (
                     lesson.guard in atom.guards
                     and lesson.lesson_id.startswith("LL-TRAIN-")
-                    and not aid.startswith(("ATOM-GPU2ASCEND-", "ATOM-ASCEND-INFRA-"))
+                    and not aid.startswith(
+                        ("ATOM-GPU2ASCEND-", "ATOM-ASCEND-INFRA-", "ATOM-SERVING-", "ATOM-RL-")
+                    )
                 ):
                     if lesson not in self._atom_to_lessons[aid]:
                         self._atom_to_lessons[aid].append(lesson)
@@ -301,13 +303,20 @@ class TrainingHGR:
         if any(f"hard:{neg}" in dead_set for neg in atom.negatives):
             return False
 
-        # Framework & profile applicability
+        # Framework & profile applicability: only fall back to ctx.profile.id when
+        # query.framework is unset or matches ctx.profile's declared framework capability,
+        # preventing training-only atoms from polluting explicit Serving/RL framework queries.
         applies = set(atom.applies)
+        caps_set = set(ctx.profile.capabilities)
+        ctx_profile_match = (
+            (not query.framework or f"framework.{query.framework}" in caps_set)
+            and ctx.profile.id in applies
+        )
         if applies and not (
             "all" in applies
             or query.framework in applies
             or query.profile in applies
-            or ctx.profile.id in applies
+            or ctx_profile_match
         ):
             return False
 

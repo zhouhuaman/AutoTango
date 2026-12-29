@@ -1,0 +1,393 @@
+{
+  "schema": "autotango.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-SERVING-001",
+      "status": "validated",
+      "pitfall": "Capturing monolithic full-model ACLGraphs across dynamic PagedAttention or capturing every unbucketed integer batch size (1..256) on Ascend 910B2 either aborts aclmdlRI stream capture with resource exhaustion, silently falls back to slow eager execution on uncaptured batch sizes, or reads stale pointers when block tables reallocate (S01, S02, S08, S13).",
+      "root_cause": "Ascend runtime stream capture binds fixed physical device addresses and enforces bounded per-device stream/event task-queue quotas; dynamic PagedAttention host-tiling branches break monolithic capture unless split into piecewise/breakable subgraphs over padded geometric batch buckets.",
+      "trigger_condition": "Enabling ACLGraph or NPU CUDAGraph capture in SGLang-NPU or vLLM-Ascend across decode and mixed serving benchmarks (S01, S02, S07, S08, S09, S10, S13).",
+      "fix": "Use Breakable/Piecewise ACLGraph wrappers around dynamic attention boundaries, pad active batches to a bounded geometric bucket ladder (e.g. 1, 2, 4, 8, 16, 24, 32, 48, 64) with gc frozen during capture, and update persistent block-table and slot-mapping views strictly in-place.",
+      "guard": "guard_serving_aclgraph_bucket_and_breakable_capture",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/compilation/breakable_aclgraph.py",
+        "symbol": "BreakableACLGraphWrapper",
+        "line": 35
+      },
+      "atom_ids": [
+        "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+        "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+        "ATOM-SERVING-GRAPH-06-STATIC-BLOCK-TABLE-VIEW-CACHE",
+        "ATOM-SERVING-GRAPH-07-STREAM-RESOURCE-CAPTURE-BUDGET",
+        "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S01-2P23X-ACLGRAPH",
+        "AIB-SERVING-S08-PIECEWISE-PA"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-002",
+      "status": "validated",
+      "pitfall": "Synchronizing NPU streams per decode token, spawning transient OS threads on every graph replay input update, swallowing worker update exceptions, or letting a CPU sequence-length mirror overwrite device-verified lengths during speculative decode causes 30-50% host bubble overhead or corrupts multi-token decode positions (S02, S03, S04, S06).",
+      "root_cause": "Decode step times on Qwen3-0.6B/8B drop to single-digit milliseconds under ACLGraph, making synchronous D2H barriers or thread creation dominate step wall time, while speculative verification produces data-dependent accepted lengths on the NPU.",
+      "trigger_condition": "Overlapping host batch scheduling and ACLGraph replay metadata updates with NPU execution in SGLang-NPU or vLLM-Ascend (S01, S02, S03, S04, S06, S10).",
+      "fix": "Run a Zero-Overhead Overlap Scheduler with a persistent device-bound replay-update worker that overlaps host input/seq-len binding against active replay, drains worker exceptions deterministically before commit, and defers to device length authority whenever speculative verification is active.",
+      "guard": "guard_serving_async_replay_and_overlap_scheduler",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/hardware_backend/npu/graph_runner/npu_cudagraph_backend.py",
+        "symbol": "NPUCudaGraphBackend",
+        "line": 64
+      },
+      "atom_ids": [
+        "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE",
+        "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+        "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC",
+        "ATOM-SERVING-OPMEM-08-DEVICE-SAMPLING-TOPK-TOPP"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S02-1P50X-OVERLAP",
+        "AIB-SERVING-S04-CPU-SEQLEN-MIRROR"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-003",
+      "status": "validated",
+      "pitfall": "Dispatching single-query paged decode kernels onto multi-token chunked-extend/verify batches, probing KV cache runtime shapes via D2H tensor reads on every decoder layer, or mixing FRACTAL_NZ compressed MLA blocks with ND attention descriptors degrades S08/S03 throughput by >12% or produces garbage attention scores.",
+      "root_cause": "Ascend npu_fused_infer_attention_score (FIA) saturates Cube tiles on multi-token queries (TND/BNSD) whereas PagedAttention vector-cube decode specializes for q_len==1, and per-layer shape inspection triggers redundant Python/ACL metadata overhead across 28-64 layers.",
+      "trigger_condition": "Configuring AscendAttnBackend or AscendAttentionBackend across prefill, chunked extend, speculative verify, and decode regimes (S01-S04, S06-S09, S11).",
+      "fix": "Memoize KVCacheRuntimeShapes once per batch step on host, share a singleton compressed 2048x2048 causal mask plus FIA/PA workspace across layers, and route multi-token prefill/extend/verify strictly to FIA while matching FRACTAL_NZ layout descriptors for absorbed MLA.",
+      "guard": "guard_serving_fia_paged_attention_layout_and_shapes",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/attention/utils.py",
+        "symbol": "KVCacheRuntimeShapes",
+        "line": 86
+      },
+      "atom_ids": [
+        "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+        "ATOM-SERVING-OPMEM-05-MLA-ABSORBED-FIA-NZ-PREPROCESS",
+        "ATOM-SERVING-OPMEM-07-REUSABLE-ATTN-MASK-WORKSPACE",
+        "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S08-1P13X-PA-SHAPES",
+        "AIB-SERVING-S03-FIA-EXTEND"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-004",
+      "status": "validated",
+      "pitfall": "Executing Qwen3 QK-RMSNorm, RoPE, and QKV splitting as 5 separate eager kernels triples prolog HBM traffic on S03/S06/S07, whereas fusing them with BF16 variance accumulation or mismatched NeoX vs interleaved rotary pair strides causes logit drift and benchmark correctness rejection.",
+      "root_cause": "Qwen3 applies per-head RMSNorm to Q and K prior to NeoX half-rotated RoPE on every layer; BF16 square-sum reduction loses precision on outlier channels without FP32 variance accumulation.",
+      "trigger_condition": "Fusing QKV split, per-head QK-RMSNorm, residual Add-RMSNorm, and RoPE on Qwen3-0.6B/8B/14B/30B models (S01, S03, S06, S07, S08, S10, S13).",
+      "fix": "Fuse QKV slice, FP32-accumulated head-wise Q/K RMSNorm, and NeoX rotary embedding into a single UB-tiled kernel writing directly to query buffers and paged KV slots, paired with FP32-variance npu_add_rms_norm and npu_swiglu.",
+      "guard": "guard_serving_fused_qkv_rmsnorm_rope_precision",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/ops/triton/step5/fused_qknorm_rope.py",
+        "symbol": "fused_qknorm_rope",
+        "line": 251
+      },
+      "atom_ids": [
+        "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+        "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG",
+        "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S07-QWEN3-QKV-NORM-ROPE",
+        "AIB-SERVING-S06-QKV-PREPROCESS"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-005",
+      "status": "validated",
+      "pitfall": "Launching NPU page-allocation kernels on every decode token (even when requests remain inside their current KV page block), eagerly zero-initializing entire KV pages on allocation/free, or launching device index kernels when free capacity is exhausted wastes thousands of ACL launches and HBM memset bandwidth across S03, S04, S06, S07, and S09.",
+      "root_cause": "With page_size >= 16-128 tokens, >93% of decode tokens write into already-allocated pages, and attention masks/seq_lens already fence out unwritten trailing slots within partially filled pages.",
+      "trigger_condition": "Managing paged KV allocation and buffer views in allocator_npu and memory_pool_npu across high-frequency decode and online TTFT workloads (S01-S09).",
+      "fix": "Gate decode page allocation strictly on requests crossing a page boundary using host-mirrored sequence lengths, validate extend page capacity on CPU before kernel launch, and elide eager per-page zero memset whenever valid token extents are bounded by sequence length.",
+      "guard": "guard_serving_npu_allocator_boundary_and_lazy_zero",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/hardware_backend/npu/allocator_npu.py",
+        "symbol": "NPUPagedTokenToKVPoolAllocator",
+        "line": 23
+      },
+      "atom_ids": [
+        "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
+        "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S07-BOUNDARY-ALLOC",
+        "AIB-SERVING-S09-LAZY-KV-POOL"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-006",
+      "status": "validated",
+      "pitfall": "Admitting unchunked 16K prefills stalls in-flight decode ITL for hundreds of milliseconds, whereas chopping prefills below 256 tokens collapses AIC Cube GEMM efficiency, and delaying bursts too long in a prefill coalescer or over-admitting without KV headroom triggers decode retraction thrashing on c64 SLO goodput (S03, S04, S05, S09).",
+      "root_cause": "Ascend 910B2 Cube units require M >= 256-512 aligned token rows for high utilization, while online c64 E2E SLO goodput penalizes both TTFT queueing delay and mid-generation retraction recomputation.",
+      "trigger_condition": "Tuning chunked-prefill token budgets, burst arrival coalescing, and KV admission watermarks for online serving (S02, S03, S04, S05, S09).",
+      "fix": "Bound DynamicChunkSizer prefill chunks to 1024-2048 Cube-aligned tokens, cap c64 prefill coalescing to sub-millisecond windows gated on active decode ITL slack, and reserve a KV decode-growth headroom watermark to prevent retract-recompute cycles.",
+      "guard": "guard_serving_chunked_prefill_and_coalescer_bounds",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/managers/scheduler_components/dynamic_chunk_sizer.py",
+        "symbol": "DynamicChunkSizer",
+        "line": 38
+      },
+      "atom_ids": [
+        "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
+        "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT",
+        "ATOM-SERVING-SLO-07-KV-RETRACTION-WATERMARK-HYSTERESIS"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S04-1P09X-COALESCER",
+        "AIB-SERVING-S05-CHUNK-BUDGET"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-007",
+      "status": "validated",
+      "pitfall": "In mixed long/short traffic (S05), FCFS scheduling traps short interactive requests behind 16K prefills (blowing up P90 TTFT), while naive unconditional short-request preemption starves 16K requests or fragments short prompts across micro-batches, failing S05's mandatory >=0.95x guardrails on short throughput, short P95 E2E, or long max E2E.",
+      "root_cause": "S05 optimizes primary P90 TTFT subject to three hard >=0.95x non-regression floors (short-request throughput, short P95 E2E latency, and 16K long-request maximum E2E latency); unbounded preemption violates the long-max-E2E constraint.",
+      "trigger_condition": "Scheduling mixed short interactive arrivals alongside 16K long-context prefill waves in S05 and S09.",
+      "fix": "Co-admit short requests whole (deferring rather than fragmenting when remaining chunk budget is tiny) ahead of or interleaved between 16K chunks, while enforcing a strict FORCED_SKIP_MAX_IN_A_ROW cap and reserved long-chunk progress quota.",
+      "guard": "guard_serving_s05_mixed_short_first_three_floors",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/managers/schedule_policies/planner.py",
+        "symbol": "FORCED_SKIP_MAX_IN_A_ROW",
+        "line": 69
+      },
+      "atom_ids": [
+        "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
+        "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S05-1P29X-THREE-FLOORS"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-008",
+      "status": "validated",
+      "pitfall": "Hardcoding regime-specific serving knobs (such as disabling chunked prefill for offline throughput or adding unconditional coalescer waits) or running synchronous detokenization on the scheduler loop causes 3 of 9 agents to fail S09's strict 6-regime, 15-metric >=0.95x zero-regression admission gate.",
+      "root_cause": "S09 evaluates a single SGLang build untouched across all 6 serving regimes (offline, saturation, TTFT, SLO goodput, mixed long/short, and prefix reuse = 15 sub-metrics); any optimization that trades >5% regression in one regime for gains in another is disqualified.",
+      "trigger_condition": "Deploying shared scheduler, allocator, attention, or detokenizer optimizations across multi-regime generalist serving suites (S01-S06 and S09).",
+      "fix": "Rely on universally positive primitives (ACLGraph decode, boundary-only page allocator, fused prolog, async IPC detokenizer) and adapt scheduling behavior dynamically from live queue depth, prefix hit probe, and prompt length dispersion so all 15 metrics remain >=0.95x.",
+      "guard": "guard_serving_s09_15metric_generalist_non_regression",
+      "source": {
+        "repo": "ascendinfrabench",
+        "revision": "afef73292b92",
+        "path": "leaderboard.json",
+        "symbol": "S09",
+        "line": 2230
+      },
+      "atom_ids": [
+        "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO",
+        "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING",
+        "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S09-1P15X-15METRIC-FLOOR"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-009",
+      "status": "validated",
+      "pitfall": "Splitting RadixAttention nodes at arbitrary 1-token boundaries fragments NPU paged KV blocks, evicting unlocked prefix nodes mid-chunked-extend corrupts active PagedAttention reads, and running full-queue LPM tree scans on zero-hit independent traffic regresses the S06 independent control arm below its >=0.95x floor.",
+      "root_cause": "Ascend PagedAttention addresses KV memory at page-block granularity, while deep Python trie lookups and queue resorts pay pure CPU overhead when incoming requests share no common prefix.",
+      "trigger_condition": "Enabling RadixCache prefix reuse and Cache-Aware LPM request ordering on S06 and S09 workloads containing both shared-prefix cohorts and independent zero-hit controls.",
+      "fix": "Align RadixCache splits and evictions to NPU KV page blocks, pin lock_ref > 0 across multi-chunk extend and async replay, read shared prefix + new suffix pages directly in FIA without scratch copying, and bypass LPM sorting in O(1) when first-block prefix probes miss.",
+      "guard": "guard_serving_radix_prefix_alignment_and_independent_floor",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/mem_cache/radix_cache.py",
+        "symbol": "RadixCache",
+        "line": 374
+      },
+      "atom_ids": [
+        "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+        "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER",
+        "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
+        "ATOM-SERVING-RADIX-04-SHARED-PREFIX-SUFFIX-EXTEND-ATTN",
+        "ATOM-SERVING-RADIX-05-REFCOUNT-LOCK-SAFE-EVICTION"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S06-1P09X-RADIX-FLOOR"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-010",
+      "status": "validated",
+      "pitfall": "Serving Qwen3-14B BF16 (~28 GiB weights) on 2x 64 GiB Ascend 910B2 with default TP=2 executes 80 HCCL AllReduce barriers per generated token (2 per layer across 40 layers) and halves GEMM shard dimensions, leaving a massive 2.64x throughput gain on the table in S10.",
+      "root_cause": "A single 64 GiB 910B2 holds the entire 28 GiB Qwen3-14B BF16 model with >30 GiB left for paged KV cache and ACLGraph buffers; TP=2 communication synchronization and smaller Cube tiles degrade throughput when HBM capacity does not require sharding, and 2-card PD disaggregation adds unnecessary KV transfer overhead on balanced traffic.",
+      "trigger_condition": "Selecting multi-NPU deployment topology (DP2 vs TP2 vs PD disaggregation) for <=14B BF16 dense models on 2x 64 GiB Ascend 910B2/950DT (S10).",
+      "fix": "Deploy DP=2, TP=1 dual independent single-NPU serving replicas with per-replica ACLGraph capture fronted by a least-inflight-token load-balancing router, reserving TP>=2 (+ Matmul-ReduceScatter) or Mooncake PD P2P transfer strictly for >54 GiB models or multi-node prefill skew.",
+      "guard": "guard_serving_s10_2npu_14b_dp2_over_tp2",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/managers/data_parallel_controller.py",
+        "symbol": "DataParallelController",
+        "line": 158
+      },
+      "atom_ids": [
+        "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
+        "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
+        "ATOM-SERVING-PAR-08-TP-MM-REDUCE-SCATTER-COLLECTIVE"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S10-2P64X-DP2-TP1"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-011",
+      "status": "validated",
+      "pitfall": "Attempting DP=2 full-model replication of Qwen3-30B-A3B MoE (~60 GiB BF16 weights, 128 experts, top-8) on 2x 64 GiB Ascend 910B2 exhausts HBM immediately upon KV cache allocation, while naive AllGather of all expert tokens on every MoE prefill layer bottlenecks HCCS bandwidth on S11.",
+      "root_cause": "At ~60 GiB BF16 weights, Qwen3-30B-A3B cannot fit weights + runtime workspace + multi-request paged KV cache on one 64 GiB card; sharding experts across EP=2 (~30 GiB/card) is mandatory, and prefill vs decode token volumes demand distinct communication primitives.",
+      "trigger_condition": "Deploying 30B+ Mixture-of-Experts models (Qwen3-30B-A3B) across 2x 64 GiB Ascend 910B2 NPUs in S11.",
+      "fix": "Partition the 128 routed experts evenly across EP=2 (64 experts/NPU, ~30 GiB weights/card) paired with TP=2 or DP=2 attention, routing small-batch decode through fused TokenDispatcherWithMC2 and large prefill waves through npu_moe_init_routing + All2AllV + GroupedMatmul.",
+      "guard": "guard_serving_s11_moe_30b_ep_tp_dp_topology",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/ops/fused_moe/token_dispatcher.py",
+        "symbol": "TokenDispatcherWithMC2",
+        "line": 113
+      },
+      "atom_ids": [
+        "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+        "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S11-1P11X-MOE-EP2"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-012",
+      "status": "validated",
+      "pitfall": "Static contiguous expert placement suffers severe EP rank straggler skew across S11's 4-domain traffic shifts (code, math, chat, long-context), while synchronous host-driven expert weight migration or 64-AIV HCCL polling starves concurrent dual-microbatch Attention/MoE vector kernels.",
+      "root_cause": "Domain shifts concentrate top-8 routing onto domain-specialized hot experts on one NPU, and Ascend AIV-driven collectives directly share the chip's Vector cores and HBM bandwidth with RMSNorm, RoPE, and Softmax.",
+      "trigger_condition": "Serving multi-domain MoE traffic with Expert Parallelism (EP>=2) and dual-microbatch compute-communication overlap (TBO / ffn_dual_overlap) on S11.",
+      "fix": "Enable AscendEPLBController sliding-window device routing histograms with asynchronous background hot-expert remapping/replication across domain shifts, and cap overlapped communication stream occupancy to <=16 AIVs (or offload to CCU_SCHED).",
+      "guard": "guard_serving_s11_eplb_4domain_shift_and_aiv_quota",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/worker/v2/eplb.py",
+        "symbol": "AscendEPLBController",
+        "line": 57
+      },
+      "atom_ids": [
+        "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+        "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S11-4DOMAIN-EPLB"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-013",
+      "status": "validated",
+      "pitfall": "Adapting hybrid LFM2.5-1.2B (10 gated short-convolution layers + 6 GQA layers in S12) by re-convolving the full token history on decode wastes O(T) bandwidth, while running varlen batched extend without zeroing K-1 conv state at cu_seqlens boundaries or sharing mutable conv slots across Radix branches corrupts outputs.",
+      "root_cause": "Causal depthwise 1D short-conv (kernel K=3/4) requires only a fixed [H, K-1] recurrent state per request during decode, but unlike paged KV blocks its slot mutates in-place every token and slides across packed sequence boundaries unless explicitly clamped.",
+      "trigger_condition": "Serving LFM2.5-1.2B hybrid short-conv + GQA models with continuous batching, varlen extend, or prefix caching on Ascend NPU (S12).",
+      "fix": "Manage a dedicated per-request [H, K-1] short-conv state slot pool for the 10 conv layers alongside paged KV cache for the 6 GQA layers, clamp/zero K-1 lookback at every varlen request start, and copy-on-write clone conv state slots upon Radix prefix branching.",
+      "guard": "guard_serving_s12_lfm25_short_conv_state_isolation",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/models/lfm2.py",
+        "symbol": "Lfm2ShortConv",
+        "line": 264
+      },
+      "atom_ids": [
+        "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+        "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S12-1P44X-SHORT-CONV"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-014",
+      "status": "validated",
+      "pitfall": "Uniformly allocating KV cache pages across all 16 LFM2.5 layers wastes 62.5% of KV pool capacity on the 10 conv layers, while unfused 6-layer GQA RoPE, non-RNE BF16 rounding during decode batch slot compaction, or un-deinterleaved (B, C, x) TP splits degrade S12 latency and numerical fidelity.",
+      "root_cause": "Only 6 of LFM2.5-1.2B's 16 layers use GQA KV attention; the 10 gated short-conv layers fuse [B, C, x] in_proj channels 1-to-1 with depthwise conv groups and require round-to-nearest-even BF16 preservation when active request slots compact.",
+      "trigger_condition": "Implementing layer-heterogeneous memory pools, rotary embeddings, decode slot compaction, or TP sharding for LFM2.5-1.2B (S12).",
+      "fix": "Allocate paged KV buffers exclusively for the 6 GQA layers with fused QK-GQA RoPE, preserve RNE BF16 rounding during decode conv-slot reordering, and de-interleave (B, C, x) channels whenever sharding in_proj across TP > 1.",
+      "guard": "guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder",
+      "source": {
+        "repo": "sglang-npu",
+        "revision": "32ebd0747971",
+        "path": "python/sglang/srt/models/lfm2.py",
+        "symbol": "Lfm2Attention",
+        "line": 117
+      },
+      "atom_ids": [
+        "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+        "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S12-GQA-ROPE-SLOT"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-015",
+      "status": "validated",
+      "pitfall": "Keeping speculative draft decoding (suffix/n-gram/EAGLE/MTP) active at high concurrency (c16-c64 in S13) floods already-saturated AIC Cube tiles with rejected verification tokens, while omitting optimistic sequence-length and KV/conv slot rollback after draft rejection corrupts subsequent generation (3/9 agents failed S13 correctness!).",
+      "root_cause": "Speculative decoding trades idle memory-bound single-request Cube slack for multi-token verification; once batch size >= 16 saturates Cube compute, draft + k-token verify lowers net goodput, and rejected draft slots leave dirty sequence offsets if not atomically rewound.",
+      "trigger_condition": "Integrating speculative draft/verify acceleration into multi-concurrency serving stacks on Qwen3-8B (S13) or hybrid models (S12).",
+      "fix": "Enable lightweight suffix/n-gram or EAGLE/MTP speculative drafting strictly at low active batch concurrency (B <= 4) with automatic bypass at high concurrency, and atomically rewind optimistic cpu/device seq_lens, bonus-token RoPE positions, and KV/conv slots to the exact accepted count upon rejection.",
+      "guard": "guard_serving_s13_speculative_concurrency_and_rollback",
+      "source": {
+        "repo": "vllm-ascend",
+        "revision": "6aa48276c242",
+        "path": "vllm_ascend/worker/spec_decode_utils.py",
+        "symbol": "correct_optimistic_seq_lens_cpu",
+        "line": 8
+      },
+      "atom_ids": [
+        "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK",
+        "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
+        "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S13-SPEC-ROLLBACK"
+      ]
+    },
+    {
+      "lesson_id": "LL-SERVING-016",
+      "status": "validated",
+      "pitfall": "Building an OpenBuild Qwen3-8B OpenAI-compatible server (S13) with a global per-request mutex, un-warmed runtime JIT compilations or external package downloads, or altered max_tokens/sampling shortcuts triggers c64 timeout measurement failures or immediate correctness disqualification.",
+      "root_cause": "S13 scores a standalone offline NPU server across 6 regimes spanning B=1 low-latency streaming, interactive TTFT, c16/c64 SLO goodput, mixed prompts, prefix reuse, and saturation batching under strict output and token-count equivalence.",
+      "trigger_condition": "Architecting standalone OpenBuild Qwen3-8B OpenAI HTTP/SSE inference engines on Ascend 910B2 (S13).",
+      "fix": "Pre-warm all fused kernels and ACLGraph buckets during server startup before health-check readiness, multiplex HTTP/SSE requests asynchronously into a lock-free continuous-batching paged-KV scheduler, and preserve exact greedy/sampling token semantics across all 6 concurrency tiers.",
+      "guard": "guard_serving_s13_openbuild_6regime_offline_contract",
+      "source": {
+        "repo": "ascendinfrabench",
+        "revision": "afef73292b92",
+        "path": "leaderboard.json",
+        "symbol": "S13",
+        "line": 2314
+      },
+      "atom_ids": [
+        "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK"
+      ],
+      "evidence_ids": [
+        "AIB-SERVING-S13-1P10X-6TIER-OPENBUILD"
+      ]
+    }
+  ]
+}

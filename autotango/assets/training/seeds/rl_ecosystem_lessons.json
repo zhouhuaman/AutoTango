@@ -1,0 +1,456 @@
+{
+  "schema": "autotango.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-RL-001",
+      "status": "validated",
+      "pitfall": "Packing variable-length GRPO trajectories into 1D TND streams on hybrid LFM2.5 models (R04) while resetting only FlashAttention boundaries leaks the trailing K-1 tokens of trajectory i across causal short-conv1d into trajectory i+1, causing widespread correctness failures (6 of 9 benchmarked agents failed R04 admission).",
+      "root_cause": "LFM2.5 interleaves gated causal depthwise 1D short-convolution (kernel width K=3 or 4) with Grouped-Query Attention; an unsegmented 1D convolution slides directly across flattened cu_seqlens boundaries even when TND attention masks and RoPE offsets reset.",
+      "trigger_condition": "Executing rmpad packed-sequence logprob evaluation or policy gradient updates on hybrid short-conv plus GQA architectures (LFM2.5 in R04) or sharing mutable conv state slots across branched prefixes.",
+      "fix": "Explicitly zero or segment-clamp the K-1 causal short-conv lookback window at every cu_seqlens trajectory start boundary alongside TND attention mask and per-segment RoPE position_ids reset, and isolate per-response conv slots during rollout.",
+      "guard": "guard_rl_lfm25_packed_conv_boundary_reset",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "continuity",
+        "line": 90
+      },
+      "atom_ids": [
+        "ATOM-RL-17-LFM25-PACKED-SHORT-CONV-BOUNDARY-ZERO",
+        "ATOM-RL-19-LFM25-TP2-HYBRID-KV-CONV-STATE-SLEEP-CAP",
+        "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
+        "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL"
+      ],
+      "evidence_ids": [
+        "REGR-RL-LFM25-PACKED-CONV-ZERO-001",
+        "AIB-R04-LFM25-ADAPT"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-009",
+      "status": "validated",
+      "pitfall": "Configuring vLLM-Ascend sleep_level=2 on Ascend NPUs, or tearing down and reallocating the Paged KV-Cache HBM pool every GRPO step, triggers CANN pluggable-allocator errors or multi-second page-table allocation stalls on colocated single-card R01 and TP2 R04.",
+      "root_cause": "vLLM-Ascend currently supports VLLM_SLEEP_LEVEL=1 rather than level-2 host weight discard, while greedy uncapped KV preallocation starves FSDP2 backward activations and repeated HBM pool destruction fragments CANN device memory.",
+      "trigger_condition": "Time-multiplexing colocated FSDP2 Actor and vLLM-Ascend Rollout on 64 GiB Ascend 910B2 or 950DT cards (R01, R04) under sleep/wake memory switching.",
+      "fix": "Pin colocated NPU rollout engines to VLLM_SLEEP_LEVEL=1, cap sleep-mode KV block allocation to preserve FSDP2 backward HBM headroom, keep the physical Paged KV pool resident across steps, and flush logical prefix cache entries upon wake-up weight refresh.",
+      "guard": "guard_rl_sleep_level1_and_kv_reuse",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/rollout/vllm/vllm_rollout.py",
+        "symbol": "VLLM_SLEEP_LEVEL",
+        "line": 45
+      },
+      "atom_ids": [
+        "ATOM-RL-01-COLOC-FSDP2-TP1-SLEEP-WAKE-LEVEL1",
+        "ATOM-RL-05-PERSISTENT-PAGED-KV-POOL-NO-REALLOC"
+      ],
+      "evidence_ids": [
+        "REGR-RL-SLEEP-LEVEL1-KV-POOL-009",
+        "AIB-R01-2P21X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-010",
+      "status": "validated",
+      "pitfall": "Running RL Actor and Reference forward/backward passes on right-padded 2D batches with dense 4D causal attention masks or Python per-sample unpadding loops wastes over 60% of Cube FLOPs on pad tokens and stalls ACL dispatch on variable-length trajectories (R01 through R05).",
+      "root_cause": "RL rollout responses exhibit heavy length variance between early-EOS completions and max_tokens reasoning chains; padded BSHD attention scales quadratically with batch max length unless flattened into 1D TND streams.",
+      "trigger_condition": "Evaluating old_log_prob, ref_log_prob, or clipped policy-gradient updates over variable-length prompt-response batches on Ascend 910B2 or 950DT.",
+      "fix": "Vectorize token unpadding (rmpad) into contiguous 1D TND token streams with per-segment reset position_ids and pass cumulative sequence lengths (actual_seq_qlen and actual_seq_kvlen) directly to npu_flash_attention.",
+      "guard": "guard_rl_npu_rmpad_tnd_flash_attn",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/engine/fsdp/transformer_impl.py",
+        "symbol": "FSDPEngine",
+        "line": 116
+      },
+      "atom_ids": [
+        "ATOM-RL-02-NPU-FA-RMPAD-TND-VARLEN-PACK"
+      ],
+      "evidence_ids": [
+        "REGR-RL-NPU-FA-RMPAD-TND-010",
+        "AIB-R01-R05-VARLEN"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-011",
+      "status": "validated",
+      "pitfall": "Materializing full [N_tokens, Vocab=151936] FP32 logit tensors for Qwen3 logprob extraction exhausts 64 GiB HBM, whereas computing log-ratios and KL penalties in BF16 or re-rolling pre-shifted labels under Ulysses SP corrupts policy gradients.",
+      "root_cause": "A single 8K-token microbatch across a 151936 vocabulary consumes ~4.9 GiB per FP32 logit buffer (doubled in backward), BF16 7-bit mantissa cancels near-unity importance ratios, and double torch.roll shifts target tokens off by one on Ulysses slices.",
+      "trigger_condition": "Computing temperature-scaled target-token logprobs, entropy, and KL divergence in GRPO or PPO (R01, R02, R03, R04, R05) on large-vocabulary models.",
+      "fix": "Fuse chunked LM-head projection with temperature scaling, FP32 online LogSumExp, and target-token gather without materializing full-vocab FP32 logits, honor pre-rolled shift_labels under Ulysses SP, and accumulate log-ratios and KL in FP32.",
+      "guard": "guard_rl_fused_lm_head_fp32_logprob",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/engine/fsdp/models/fused_kernel.py",
+        "symbol": "fused_causal_lm_forward",
+        "line": 38
+      },
+      "atom_ids": [
+        "ATOM-RL-03-FUSED-LM-HEAD-SELECTIVE-LOGPROB"
+      ],
+      "evidence_ids": [
+        "REGR-RL-FUSED-LM-HEAD-LOGPROB-011",
+        "AIB-R01-R03-LOGPROB"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-012",
+      "status": "validated",
+      "pitfall": "Discarding FP32 master parameter shards during 3D-HybridEngine resharding, retaining duplicate full training and inference weight copies, or stepping per-parameter unbatched AdamW causes 1e-6 LR update underflow, HBM overflow, and multi-millisecond ACL launch tax.",
+      "root_cause": "RL policy learning rates around 1e-6 fall below BF16 ULP (~3.9e-3 at magnitude 1.0) without FP32 master accumulation, while per-tensor Python optimizer loops issue hundreds of tiny vector kernels per step.",
+      "trigger_condition": "Updating FSDP2 or 3D-HybridEngine Actor shards and projecting refreshed BF16 weights to rollout engines across R01, R02, R03, R04, and R05.",
+      "fix": "Keep sharded FP32 master weights and FP32 AdamW moments live across all reshard/sleep cycles, batch local DTensor shards by (device, dtype) into multi-tensor fused AdamW launches, and emit RNE-rounded BF16 rollout weights without duplicating full models.",
+      "guard": "guard_rl_fp32_master_and_fused_optim",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/engine/fsdp/fsdp_turbo_impl.py",
+        "symbol": "FSDPTurboEngineWithLMHead",
+        "line": 72
+      },
+      "atom_ids": [
+        "ATOM-RL-04-LOCAL-SHARD-MULTI-TENSOR-FUSED-ADAMW",
+        "ATOM-RL-09-3D-HYBRID-ENGINE-ZERO-REDUNDANCY-RESHARD"
+      ],
+      "evidence_ids": [
+        "REGR-RL-FP32-MASTER-FUSED-ADAMW-012",
+        "AIB-R01-R05-CONTINUITY"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-013",
+      "status": "validated",
+      "pitfall": "Triggering host-device .item() or torch.npu.synchronize() calls per microbatch for loss/KL logging and eagerly re-importing heavy NPU extensions across Ray workers drains the Ascend ACL task queue and inflates short-run E2E wall time.",
+      "root_cause": "Every synchronous host scalar read forces the host thread to wait until all queued AIC/AIV kernels finish, breaking host-ahead dispatch pipelining, while uncached eager Ray actor initialization repeats multi-second torch_npu startup.",
+      "trigger_condition": "Executing multi-microbatch GRPO/PPO gradient accumulation and worker startup on Ascend 910B2 or 950DT (R01, R02, R03, R04).",
+      "fix": "Accumulate microbatch loss, KL, and clip-fraction metrics in device-resident FP32 scalars for a single step-end readout, apply native NPU RMSNorm and RoPE monkey-patches, and bind workers via lazy single-init warmup.",
+      "guard": "guard_rl_no_hotloop_host_sync",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/engine/fsdp/models/npu_patch.py",
+        "symbol": "rms_norm_forward_npu",
+        "line": 32
+      },
+      "atom_ids": [
+        "ATOM-RL-06-ZERO-HOST-SYNC-LAZY-WORKER-INIT"
+      ],
+      "evidence_ids": [
+        "REGR-RL-NO-HOTLOOP-SYNC-013",
+        "AIB-R01-2P21X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-014",
+      "status": "validated",
+      "pitfall": "Routing per-step model weights and trajectory tensors through Ray Plasma ObjectStore CPU serialization and tearing down or respawning rollout workers every RL step caps dual-NPU online GRPO/PPO below 1.5x instead of 5.99x (R02) and 16.43x (R03).",
+      "root_cause": "CPU pickling/unpickling of gigabyte state dicts and multi-batch tensor payloads saturates host DRAM and IPC sockets, while worker teardown destroys warmed CANN contexts, HCCL communicators, and captured decode graphs.",
+      "trigger_condition": "Orchestrating multi-step online GRPO or PPO across 2+ Ascend NPUs (R02, R03).",
+      "fix": "Keep resident Actor and resident Rollout workers alive across all RL updates on dedicated or shared NPU contexts, exchange only compact metadata over lightweight control sockets, and move weights/activations directly on the NPU data plane.",
+      "guard": "guard_rl_zero_ray_objstore_pickle",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "trainer/ppo/v1/trainer_separate_async.py",
+        "symbol": "PPOTrainerSeparateAsync",
+        "line": 45
+      },
+      "atom_ids": [
+        "ATOM-RL-07-RESIDENT-WORKER-RAY-OBJSTORE-BYPASS"
+      ],
+      "evidence_ids": [
+        "REGR-RL-ZERO-RAY-OBJSTORE-014",
+        "AIB-R02-5P99X-R03-16P43X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-015",
+      "status": "validated",
+      "pitfall": "Packing mixed-dtype parameters into flat byte buckets without element-size alignment, crashing or skipping tensors larger than bucket_size, or calling unsupported NPU IPC handles on older CANN stacks corrupts rollout weights during policy_transfer.",
+      "root_cause": "Reinterpreting an unaligned byte offset as BF16/FP32 raises misaligned pointer faults on NPU, large embedding/LM-head matrices can exceed fixed bucket capacities, and NPU device IPC requires specific HDK/CANN versions.",
+      "trigger_condition": "Streaming updated Actor parameters to Rollout workers via bucketed HCCL broadcast, NPU IPC, or shared memory (R02, R03, R04).",
+      "fix": "Align every packed tensor offset to weight.element_size(), route oversized tensors (> bucket_size) through a dedicated full-tensor transfer path, verify 100% parameter count refresh, and fall back cleanly to POSIX shared memory or HCCL broadcast when NPU IPC is unavailable.",
+      "guard": "guard_rl_bucketed_policy_transfer_completeness",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/rollout/vllm/utils/bucketed_weight_transfer.py",
+        "symbol": "BucketedWeightSender",
+        "line": 73
+      },
+      "atom_ids": [
+        "ATOM-RL-08-BUCKETED-DIRECT-HCCL-IPC-POLICY-TRANSFER"
+      ],
+      "evidence_ids": [
+        "REGR-RL-BUCKETED-POLICY-XFER-015",
+        "AIB-R02-POLICY-TRANSFER"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-016",
+      "status": "validated",
+      "pitfall": "Overlapping step t+1 disaggregated rollout generation using step t-1 stale weights before step t optimizer update and policy_transfer complete (policy_lag > 0) violates online RL freshness and triggers immediate source_rejection on R02 and R03.",
+      "root_cause": "Online GRPO/PPO evaluation contracts require trajectories at update step t to be sampled strictly from policy version t; cross-step lag alters on-policy distribution dynamics even if throughput appears higher.",
+      "trigger_condition": "Pipelining disaggregated or colocated Actor and Rollout workers across 2 NPUs in online GRPO (R02) or online PPO (R03).",
+      "fix": "Overlap microbatches strictly within step t (streaming completed prompt groups to reward verification, Reference, and Critic evaluation while remaining groups finish decoding), and enforce a synchronous version-verified weight refresh barrier before launching step t+1 generation.",
+      "guard": "guard_rl_strict_on_policy_version_barrier",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "trainer/ppo/v1/trainer_sync.py",
+        "symbol": "PPOTrainerSync",
+        "line": 25
+      },
+      "atom_ids": [
+        "ATOM-RL-10-DISAGG-ACTOR-ROLLOUT-ONPOLICY-PIPELINE",
+        "ATOM-RL-23-PER-STEP-POLICY-VERSION-AND-SEED-PROVENANCE",
+        "ATOM-RL-28-MSRL-TRANSFER-DOCK-STREAMING-PARTIAL-ROLLOUT"
+      ],
+      "evidence_ids": [
+        "REGR-RL-ONPOLICY-BARRIER-016",
+        "AIB-R02-R03-SOURCE-AUDIT"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-017",
+      "status": "validated",
+      "pitfall": "Launching heavyweight general HTTP inference servers for short-horizon 2-NPU PPO (R03) wastes most of wall time in server startup and IPC overhead, while custom ACLGraph decode loops fail correctness if KV position tensors are frozen or Top-P cutoff drops the boundary token.",
+      "root_cause": "Full serving stacks initialize multi-process tokenizers, HTTP routers, and compilation warmups disproportionate to 8-step x 32-trajectory RL runs, whereas captured ACLGraphs read fixed device addresses for cache_position and weights.",
+      "trigger_condition": "Replacing heavyweight serving engines with custom in-runtime Ascend decoders (GraphedDecode + static KV cache) on R03 (16.43x) or R05 (3.00x).",
+      "fix": "Deploy a lightweight in-runtime Ascend decoder using eager batched prefill into a preallocated static KV cache plus an ACLGraph-captured single-token decode step whose position buffers and BF16 weights update in-place, paired with exact inclusive-boundary Top-K/Top-P device sampling.",
+      "guard": "guard_rl_ascend_decoder_graph_and_sampling",
+      "source": {
+        "repo": "ascendinfrabench_best_runs",
+        "revision": "e30dc95ec4b3",
+        "path": "summary.json",
+        "symbol": "R03",
+        "line": 43
+      },
+      "atom_ids": [
+        "ATOM-RL-11-CUSTOM-ASCEND-DECODER-ACLGRAPH-BATCH-GEN",
+        "ATOM-RL-22-STATIC-KV-ACLGRAPH-FUSED-ROLLOUT-TRAIN-LOOP"
+      ],
+      "evidence_ids": [
+        "REGR-RL-ASCEND-DECODER-ACLGRAPH-017",
+        "AIB-R03-16P43X-R05-3P00X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-018",
+      "status": "validated",
+      "pitfall": "Running 4-role PPO (1.7B Actor/Ref + 0.6B Critic/RM in R03) by sequentially offloading and reloading all four models to host RAM or leaving autograd enabled on Ref and RM stalls PCIe bandwidth, doubles activation HBM, and prevents 16.43x scaling.",
+      "root_cause": "1.7B BF16 (~3.4 GiB) + 0.6B BF16 (~1.2 GiB) models plus FP32 Actor/Critic optimizers easily co-reside across 2x 64 GiB 910B2 NPUs once frozen Ref and RM discard autograd graphs and optimizer buffers.",
+      "trigger_condition": "Co-scheduling Actor, Reference, Critic, and Reward Model execution on 2x 64 GiB Ascend NPUs in online PPO (R03).",
+      "fix": "Keep all four roles device-resident across the 2 NPUs without CPU offload thrashing, execute Ref and RM strictly under torch.inference_mode() with immutable observation checks, and overlap 1.7B Actor updates on NPU0 with 0.6B Critic updates on NPU1.",
+      "guard": "guard_rl_ppo_4role_isolation_and_no_thrash",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/engine/fsdp/transformer_impl.py",
+        "symbol": "FSDPEngineWithValueHead",
+        "line": 1475
+      },
+      "atom_ids": [
+        "ATOM-RL-12-PPO-4ROLE-DUAL-NPU-COOPERATIVE-PLACEMENT",
+        "ATOM-RL-13-PPO-FROZEN-REF-RM-INFERENCE-BATCH-SHARE",
+        "ATOM-RL-29-MSRL-INTEGRATED-WORKER-BACKBONE-OFFLOAD"
+      ],
+      "evidence_ids": [
+        "REGR-RL-PPO-4ROLE-COOP-018",
+        "AIB-R03-16P43X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-019",
+      "status": "validated",
+      "pitfall": "Accumulating PPO GAE (gamma=1.0, lambda=0.95) and token-level KL rewards in BF16, excluding the first EOS token from the response mask, or leaking post-EOS padding values into TD residuals fails PPO value/advantage numerical verification.",
+      "root_cause": "Reverse temporal recursion over hundreds of tokens amplifies BF16 rounding drift when gamma*lambda=0.95, while terminal reward assignment at the final valid response position vanishes if EOS is masked out or shifts if pad values are non-zero.",
+      "trigger_condition": "Computing KL-penalized token rewards, reverse GAE advantages, Critic target returns, and masked advantage whitening in PPO (R03, R02).",
+      "fix": "Build a strict response mask that includes generated tokens through the first EOS and zeros all trailing padding, zero masked value estimates, and fuse KL reward subtraction, reverse GAE recursion, and masked whitening in FP32.",
+      "guard": "guard_rl_fp32_gae_kl_eos_mask",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "trainer/ppo/core_algos.py",
+        "symbol": "compute_gae_advantage_return",
+        "line": 248
+      },
+      "atom_ids": [
+        "ATOM-RL-14-FUSED-FP32-GAE-KL-EOS-MASK-SCAN"
+      ],
+      "evidence_ids": [
+        "REGR-RL-FP32-GAE-KL-EOS-019",
+        "AIB-R03-PPO-ORACLE"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-020",
+      "status": "validated",
+      "pitfall": "Dispatching multi-replica rollouts via static round-robin on skewed variable-length prompts creates long-tail straggler bubbles (R04, R02), while normalizing dynamically balanced training microbatches by each microbatch's local token count biases policy gradients.",
+      "root_cause": "Static prompt slicing clusters multiple long-CoT completions onto one NPU while peers idle, and averaging loss per variable-sized microbatch over-weights tokens placed in short microbatches relative to the true global token mean.",
+      "trigger_condition": "Routing multi-NPU rollouts and partitioning variable-length update microbatches with Karmarkar-Karp / LPT token balancing (R01, R02, R03, R04, R05).",
+      "fix": "Route rollout requests dynamically using an LPT / least-inflight-token load balancer, balance training microbatches via Karmarkar-Karp FLOPs partitioning, and divide accumulated surrogate losses strictly by the global valid response-token count.",
+      "guard": "guard_rl_lpt_load_balance_and_global_token_norm",
+      "source": {
+        "repo": "verl",
+        "revision": "5b337616684d",
+        "path": "workers/rollout/router.py",
+        "symbol": "GlobalRequestLoadBalancer",
+        "line": 133
+      },
+      "atom_ids": [
+        "ATOM-RL-15-ROLLOUT-LPT-SEQLEN-LOAD-BALANCER",
+        "ATOM-RL-16-KARMARKAR-KARP-MICROBATCH-TOKEN-BALANCE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-LPT-GLOBAL-TOKEN-NORM-020",
+        "AIB-R04-1P49X-R02-5P99X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-021",
+      "status": "validated",
+      "pitfall": "Resharding LFM2.5 from 2-rank FSDP2 Actor to TP2 vLLM-Ascend Rollout by slicing fused [3H, H] in_proj cleanly in half scrambles (B, C, x) gating channels, while uncapped hybrid Mamba/conv state blocks under Sleep Mode trigger NPU OOM on R04.",
+      "root_cause": "Gated short-conv concatenates three [H, H] matrices (B, C, x); TP2 rank 0 needs the first H/2 rows of B, C, and x separately to align with depthwise conv1d groups=H/2, and hybrid state pools reserve large static buffers if uncapped.",
+      "trigger_condition": "Running 2-NPU colocated FSDP2 Actor + TP2 vLLM-Ascend Rollout on LFM2.5-1.2B hybrid models (R04).",
+      "fix": "De-interleave fused in_proj into (B, C, x) before sharding dim-0 across TP2 ranks alongside aligned depthwise conv1d groups and row-sharded out_proj, and cap sleep-mode KV plus conv-state blocks jointly.",
+      "guard": "guard_rl_lfm25_tp2_bcx_and_hybrid_cache",
+      "source": {
+        "repo": "ascendinfrabench_best_runs",
+        "revision": "e30dc95ec4b3",
+        "path": "summary.json",
+        "symbol": "R04",
+        "line": 61
+      },
+      "atom_ids": [
+        "ATOM-RL-18-LFM25-BCX-DEINTERLEAVED-TP2-CONV-SHARD",
+        "ATOM-RL-19-LFM25-TP2-HYBRID-KV-CONV-STATE-SLEEP-CAP"
+      ],
+      "evidence_ids": [
+        "REGR-RL-LFM25-TP2-BCX-CACHE-021",
+        "AIB-R04-1P49X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-022",
+      "status": "validated",
+      "pitfall": "Building an OpenBuild 2-NPU GRPO engine on top of Ray + external HTTP serving wastes >65% of runtime, whereas in-process shared-weight engines fail admission if in-place BF16 refreshes skip version checks, use unseeded RNG, or corrupt AdamW momentum on zero-variance prompt groups.",
+      "root_cause": "Sharing a single BF16 parameter storage in-process under torchrun + HCCL eliminates 100% of weight transfer and duplicate model memory (unlocking 3.00x in R05), but requires explicit in-place copy from FP32 master shards before ACLGraph replay and safe zero-gradient step handling.",
+      "trigger_condition": "Designing from-scratch dual-NPU online GRPO engines in OpenBuild (R05) or resident online GRPO runtimes (R02).",
+      "fix": "Launch a zero-Ray torchrun + HCCL dual-NPU engine sharing one BF16 parameter storage view between ACLGraph static-cache rollout and gradient-checkpointed training, write RNE BF16 updates in-place with strict policy_version increment assertions, derive per-response seeds from (base, step, version, prompt_idx, resp_idx), and clamp zero-variance group advantages cleanly without NaN.",
+      "guard": "guard_rl_openbuild_inproc_zero_ray_version_sync",
+      "source": {
+        "repo": "ascendinfrabench_best_runs",
+        "revision": "e30dc95ec4b3",
+        "path": "summary.json",
+        "symbol": "R05",
+        "line": 84
+      },
+      "atom_ids": [
+        "ATOM-RL-20-OPENBUILD-TORCHRUN-HCCL-ZERO-RAY-ENGINE",
+        "ATOM-RL-21-IN-PROCESS-ZERO-COPY-WEIGHT-VIEW-SHARING",
+        "ATOM-RL-23-PER-STEP-POLICY-VERSION-AND-SEED-PROVENANCE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-OPENBUILD-ZERO-RAY-022",
+        "AIB-R05-3P00X"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-023",
+      "status": "validated",
+      "pitfall": "Enabling DAPO zero-variance prompt-group dropping on fixed-trajectory benchmarks, truncating max_new_tokens, caching reward endpoint responses, or omitting FP32 optimizer moments from checkpoint restart probes causes immediate source_rejection or probe failure.",
+      "root_cause": "Locked RL benchmarks audit exact trajectory counts, live reward scoring calls, token conservation, and fresh-process restart continuity from saved checkpoints.",
+      "trigger_condition": "Applying DynamicSampling filters, microbatch scheduling, or checkpoint/probe serialization across R01, R02, R03, R04, and R05.",
+      "fix": "Gate DynamicSampling group filtering strictly off under locked-count evaluation contracts (retaining FP64 group-advantage normalization with safe zero-variance zeroing), preserve exact step-token and live reward calls, and atomically persist FP32 master weights, AdamW moments, step counter, and policy version.",
+      "guard": "guard_rl_workload_invariance_and_probe_continuity",
+      "source": {
+        "repo": "autotango",
+        "revision": "3950ad82580d",
+        "path": "training/benchmark.py",
+        "symbol": "source_audit",
+        "line": 112
+      },
+      "atom_ids": [
+        "ATOM-RL-24-RL-WORKLOAD-INVARIANCE-AND-RESTART-PROBE",
+        "ATOM-RL-30-MSRL-DYNAMIC-SAMPLING-ZERO-VAR-FILTER"
+      ],
+      "evidence_ids": [
+        "REGR-RL-WORKLOAD-PROBE-023",
+        "AIB-R01-R05-AUDIT"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-024",
+      "status": "validated",
+      "pitfall": "Resharding MindSpeed-RL Megatron TPxPPxEP/VPP weights to vLLM via ad-hoc per-tensor AllGathers without a WeightAdaptor resharding table, contiguous padded ModelWeightBuffer, or moe_tp_extend_ep divisibility checks fragments NPU HBM and scrambles fused QKV / MoE expert layouts.",
+      "root_cause": "Megatron-LM stores interleaved QKV, fused Gate-Up MLP, and EP-distributed experts differently from vLLM-Ascend; allocating hundreds of temporary reshard buffers causes severe CANN caching-allocator fragmentation.",
+      "trigger_condition": "Transitioning MindSpeed-RL ActorHybridWorker between Megatron training shards and vLLM-Ascend inference shards on dense or MoE models.",
+      "fix": "Precompute a static Weight Resharding Table via MegatronStyleVllmWeightContainer and model-specific WeightAdaptor, enforce infer_ep % train_ep == 0 with moe_tp_extend_ep for EP > 1, and materialize inference weights inside a contiguous aligned ModelWeightBuffer rebuilt on enter_infer_mode and destroyed on exit_infer_mode.",
+      "guard": "guard_rl_msrl_resharding_table_alignment",
+      "source": {
+        "repo": "mindspeed_rl",
+        "revision": "adb494ad777e",
+        "path": "workers/resharding/megatron_sharding_manager.py",
+        "symbol": "MegatronShardingManager",
+        "line": 34
+      },
+      "atom_ids": [
+        "ATOM-RL-25-MSRL-WEIGHT-RESHARDING-TABLE-BUFFER"
+      ],
+      "evidence_ids": [
+        "REGR-RL-MSRL-RESHARD-TABLE-024"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-025",
+      "status": "validated",
+      "pitfall": "Dynamically creating and destroying HCCL TP/PP/EP resharding or weight-broadcast process groups on every RL iteration (rebuild_group=True) leaks CANN HCCL device descriptors, adds multi-second rendezvous stalls per step, and eventually exhausts NPU communicator slots.",
+      "root_cause": "Ascend HCCL communicator construction allocates persistent on-device notify registers, RDMA/HCCS ring buffers, and host root-info sockets that are expensive to negotiate and bounded per device context.",
+      "trigger_condition": "Executing multi-step MindSpeed-RL Megatron-to-vLLM weight resharding or verl HCCLCheckpointEngine weight broadcast loops on Ascend 910B2 and 950DT.",
+      "fix": "Initialize tp_allgather_group, pp_allgather_group, tp_split_group, and stateless pyhccl broadcast communicators exactly once during worker startup (rebuild_group=False) and reuse cached communicator handles across all RL steps.",
+      "guard": "guard_rl_msrl_persistent_hccl_group_reuse",
+      "source": {
+        "repo": "mindspeed_rl",
+        "revision": "adb494ad777e",
+        "path": "models/rollout/vllm_adapter/vllm_parallel_state.py",
+        "symbol": "initialize_model_parallel_for_vllm",
+        "line": 96
+      },
+      "atom_ids": [
+        "ATOM-RL-27-MSRL-PERSISTENT-HCCL-GROUP-REUSE"
+      ],
+      "evidence_ids": [
+        "REGR-RL-MSRL-HCCL-GROUP-REUSE-025"
+      ]
+    },
+    {
+      "lesson_id": "LL-RL-026",
+      "status": "validated",
+      "pitfall": "Packing variable-length sequences in MindSpeed-RL without padding segment lengths to multiples of tp_size breaks Sequence Parallel scatter divisibility, while premature TransferDock column reads or synchronous unpinned IntegratedWorker swaps stall multi-role pipelines.",
+      "root_cause": "Megatron Sequence Parallel splits packed token dimensions evenly across tp_size ranks, TransferDock experience columns populate asynchronously across Reward/Ref/Actor stages, and unpinned host D2H/H2D copies block the default NPU compute stream.",
+      "trigger_condition": "Combining MindSpeed-RL Dynamic Packing (preprocess_packed_seqs), GRPOTransferDock / TransferQueue streaming, and IntegratedWorker parameter/activation offloading.",
+      "fix": "Pad each packed sequence segment in cu_seqlens_padded to a strict multiple of tp_size with balanced_bin_packing, gate TransferDock consumers on complete stage column readiness, and run IntegratedWorker / FSDP offloading over pinned memory with double-buffered async copy streams.",
+      "guard": "guard_rl_msrl_packing_dock_and_offload",
+      "source": {
+        "repo": "mindspeed_rl",
+        "revision": "adb494ad777e",
+        "path": "utils/remove_padding.py",
+        "symbol": "preprocess_packed_seqs",
+        "line": 10
+      },
+      "atom_ids": [
+        "ATOM-RL-26-MSRL-TP-ALIGNED-DYNAMIC-PACKING",
+        "ATOM-RL-28-MSRL-TRANSFER-DOCK-STREAMING-PARTIAL-ROLLOUT",
+        "ATOM-RL-29-MSRL-INTEGRATED-WORKER-BACKBONE-OFFLOAD"
+      ],
+      "evidence_ids": [
+        "REGR-RL-MSRL-PACK-DOCK-OFFLOAD-026"
+      ]
+    }
+  ]
+}

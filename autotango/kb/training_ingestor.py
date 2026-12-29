@@ -143,6 +143,18 @@ def _ascend_infra_top_kb():
     return AscendInfraTopIngestor()
 
 
+def _serving_kb():
+    from .serving_ecosystem_ingestor import SERVING_ECOSYSTEM_GUARDS, ServingEcosystemIngestor
+    TRAINING_GUARD_REGISTRY.update(SERVING_ECOSYSTEM_GUARDS)
+    return ServingEcosystemIngestor()
+
+
+def _rl_kb():
+    from .rl_ecosystem_ingestor import RL_ECOSYSTEM_GUARDS, RLEcosystemIngestor
+    TRAINING_GUARD_REGISTRY.update(RL_ECOSYSTEM_GUARDS)
+    return RLEcosystemIngestor()
+
+
 def load_profile(name: str, seed_path: Optional[Path] = None) -> Profile:
     """Load and validate an immutable training Profile by ID from sanitized seeds."""
     path = Path(seed_path) if seed_path is not None else PROFILES_SEED_PATH
@@ -191,8 +203,18 @@ def load_lessons(seed_path: Optional[Path] = None) -> List[Lesson]:
             raise ValueError(f"validated lesson {lesson.lesson_id} requires regression evidence_ids")
         lessons.append(lesson)
     if seed_path is None:
-        lessons.extend(_gpu_kb().lessons())
-        lessons.extend(_ascend_infra_top_kb().lessons())
+        idx_by_id: Dict[str, int] = {les.lesson_id: i for i, les in enumerate(lessons)}
+        for extra_lesson in (
+            *_gpu_kb().lessons(),
+            *_ascend_infra_top_kb().lessons(),
+            *_serving_kb().lessons(),
+            *_rl_kb().lessons(),
+        ):
+            if extra_lesson.lesson_id in idx_by_id:
+                lessons[idx_by_id[extra_lesson.lesson_id]] = extra_lesson
+            else:
+                idx_by_id[extra_lesson.lesson_id] = len(lessons)
+                lessons.append(extra_lesson)
     return lessons
 
 
@@ -273,6 +295,8 @@ class TrainingIngestor:
     def __init__(self, seed_path: Optional[Path] = None) -> None:
         self.include_gpu = seed_path is None
         self.include_infra_top = seed_path is None
+        self.include_serving = seed_path is None
+        self.include_rl = seed_path is None
         self.seed_path = Path(seed_path) if seed_path is not None else ATOMS_SEED_PATH
 
     def _validate_atom(self, atom: Atom) -> None:
@@ -347,6 +371,38 @@ class TrainingIngestor:
                 self._validate_atom(atom)
                 if atom.atom_id in by_id:
                     raise ValueError("duplicate AscendInfraTop seed")
+                atoms.append(atom)
+                by_id[atom.atom_id] = atom
+
+        if self.include_serving:
+            serving_refs = (
+                refs
+                if refs
+                and (Path(refs) / "vllm-ascend").is_dir()
+                and (Path(refs) / "sglang").is_dir()
+                and (Path(refs) / "ascendinfrabench").is_dir()
+                else None
+            )
+            for atom in _serving_kb().ingest(serving_refs):
+                self._validate_atom(atom)
+                if atom.atom_id in by_id:
+                    raise ValueError("duplicate Serving ecosystem seed")
+                atoms.append(atom)
+                by_id[atom.atom_id] = atom
+
+        if self.include_rl:
+            rl_refs = (
+                refs
+                if refs
+                and (Path(refs) / "verl").is_dir()
+                and (Path(refs) / "MindSpeed-RL").is_dir()
+                and (Path(refs) / "ascendinfrabench").is_dir()
+                else None
+            )
+            for atom in _rl_kb().ingest(rl_refs):
+                self._validate_atom(atom)
+                if atom.atom_id in by_id:
+                    raise ValueError("duplicate RL ecosystem seed")
                 atoms.append(atom)
                 by_id[atom.atom_id] = atom
 

@@ -1,0 +1,134 @@
+site_name: "AutoTango v5.0 · 昇腾全栈性能优化手册"
+site_description: "从达芬奇微架构到预训练、推理和在线强化学习，结合全栈 RSI 与 24 道基准任务分析优化收益。"
+docs_dir: docs
+site_dir: site
+
+# Exclude legacy v4 archive snapshots and duplicate portal README from strict MkDocs build
+exclude_docs: |
+  index.html
+  README.md
+  01_SYSTEM_DESIGN.md
+  02_KEY_TECHNOLOGIES.md
+  03_USER_MANUAL.md
+  04_VERIFICATION_AND_CASES.md
+  two-agent-pilot.md
+  v44_pretrain_t01_t06/**
+  v45_real_910b_v2/**
+  assets/build_index.py
+
+theme:
+  name: material
+  language: zh
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: 切换至深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: 切换至浅色模式
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search:
+      separator: '[\s\-\.::_]+'
+      lang:
+        - zh
+        - en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: at-mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js
+  - https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js
+  - assets/site.js
+
+extra_css:
+  - assets/site.css
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
+
+# Canonical 22-Chapter (+ Home) Navigation Tree — MUST match site.js, build_index.py, docs/index.md
+nav:
+  - "首页 · 昇腾全栈性能优化手册": index.md
+  - "Part 0 · 硬件与基础设施":
+      - "0.1 达芬奇与 Roofline": 00-foundations/01-ascend-hardware-architecture.md
+      - "0.2 大模型基础设施": 00-foundations/02-llm-infra-landscape.md
+  - "Part 1 · 预训练":
+      - "1.1 预训练显存与长序列": 01-pretraining/01-fundamentals-and-memory.md
+      - "1.2 5D 并行与 HCCL": 01-pretraining/02-parallelism-and-comm.md
+      - "1.3 MindSpeed-LLM 与 TorchTitan-NPU": 01-pretraining/03-frameworks-mindspeed-torchtitan.md
+  - "Part 2 · 推理服务":
+      - "2.1 Prefill、Decode 与 KV Cache": 02-serving/01-prefill-decode-and-kv-cache.md
+      - "2.2 ACLGraph、前缀复用与投机解码": 02-serving/02-graph-prefix-speculative.md
+      - "2.3 vLLM-Ascend 与 SGLang-NPU": 02-serving/03-frameworks-vllm-sglang-moe.md
+  - "Part 3 · 在线强化学习":
+      - "3.1 GRPO、PPO 与显存生命周期": 03-rl/01-grpo-ppo-math-and-lifecycle.md
+      - "3.2 分布式 RL 与权重同步": 03-rl/02-distributed-rl-architecture.md
+      - "3.3 verl-Ascend 与 MindSpeed-RL": 03-rl/03-frameworks-verl-mindspeed-rl.md
+  - "Part 4 · 全栈 RSI":
+      - "4.1 全栈 IR 与框架映射": 04-rsi-architecture/01-overview-and-fullstack-ir.md
+      - "4.2 知识库与 Tango-HGR": 04-rsi-architecture/02-knowledge-base-and-tango-hgr.md
+      - "4.3 帕累托搜索与 MAP-Elites": 04-rsi-architecture/03-evolution-and-memory.md
+      - "4.4 虚拟执行与 Sim2Real": 04-rsi-architecture/04-virtual-runtime-and-sim2real.md
+  - "Part 5 · 使用与扩展":
+      - "5.1 CLI 与 Studio": 05-guides/01-quickstart-and-cli.md
+      - "5.2 扩展 AutoTango": 05-guides/02-extending-autotango.md
+  - "Part 6 · 基准与实测":
+      - "6.1 算子与 910B2 校准": 06-benchmarks/01-operator-rsi-and-910b2-calibration.md
+      - "6.2 预训练 T01–T06": 06-benchmarks/02-pretraining-t01-t06.md
+      - "6.3 强化学习 R01–R05": 06-benchmarks/03-rl-r01-r05.md
+      - "6.4 推理服务 S01–S13": 06-benchmarks/04-serving-s01-s13.md
+      - "6.5 AscendInfraBench 汇总": 06-benchmarks/05-master-24task-report.md

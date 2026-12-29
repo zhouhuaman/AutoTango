@@ -136,6 +136,91 @@ def cmd_train_pretrain_rsi(args):
     return _emit(run_pretrain_rsi(args.tasks or TASKS, results=args.results or FROZEN, out_dir=args.out_dir))
 
 
+def cmd_train_serving_rsi(args):
+    from dataclasses import asdict
+    import math
+    from autotango.serving import check_guardrails, evolve_serving, simulate_serving
+    tasks = tuple(args.tasks) if args.tasks else tuple(f"S{i:02d}" for i in range(1, 14))
+    rows = {}
+    scores = []
+    for code in tasks:
+        base = simulate_serving(code, capacity_gib=args.capacity_gib)
+        frontier = evolve_serving(
+            code,
+            generations=args.generations,
+            width=args.width,
+            capacity_gib=args.capacity_gib,
+        )
+        best = frontier[0] if frontier else base
+        rep = check_guardrails(base.spec, base, best)
+        scores.append(rep.score)
+        rows[code] = {
+            "framework": base.spec.framework,
+            "model": base.spec.model,
+            "npus": base.spec.npus,
+            "score": round(rep.score, 4),
+            "guardrails_passed": rep.passed,
+            "violations": list(rep.violations),
+            "min_ratio": round(min(rep.ratios.values()), 4) if rep.ratios else 0.0,
+            "peak_hbm_gib": round(best.peak_hbm_gib, 2),
+            "frontier_size": len(frontier),
+            "winner_plan": asdict(best.plan),
+        }
+    gm = math.exp(sum(math.log(max(1e-9, s)) for s in scores) / len(scores)) if scores else 0.0
+    return _emit({
+        "level": "V1",
+        "verified_npu": False,
+        "arch": "Ascend910B2",
+        "geomean_score": round(gm, 4),
+        "tasks": rows,
+    })
+
+
+def cmd_train_rl_rsi(args):
+    from dataclasses import asdict
+    import math
+    from autotango.rl import check_equivalence, evolve_rl, simulate_rl
+    tasks = tuple(args.tasks) if args.tasks else ("R01", "R02", "R03", "R04", "R05")
+    rows = {}
+    ratios = []
+    for code in tasks:
+        base = simulate_rl(code, capacity_gib=args.capacity_gib)
+        frontier = evolve_rl(
+            code,
+            generations=args.generations,
+            width=args.width,
+            capacity_gib=args.capacity_gib,
+        )
+        best = frontier[0] if frontier else base
+        eq = check_equivalence(best)
+        ratio = best.pooled_response_tok_s / max(1e-9, base.pooled_response_tok_s)
+        ratios.append(ratio)
+        rows[code] = {
+            "framework": base.spec.framework,
+            "algorithm": base.spec.algorithm,
+            "model": base.spec.model,
+            "npus": base.spec.npus,
+            "baseline_tok_s": round(base.pooled_response_tok_s, 2),
+            "best_tok_s": round(best.pooled_response_tok_s, 2),
+            "speedup": round(ratio, 4),
+            "weight_refit_ms": round(best.weight_refit_ms, 2),
+            "straggler_ms": round(best.straggler_ms, 2),
+            "peak_hbm_gib": round(best.peak_hbm_gib, 2),
+            "equivalence_passed": eq.passed,
+            "violations": list(eq.violations),
+            "frontier_size": len(frontier),
+            "winner_plan": asdict(best.plan),
+        }
+    gm = math.exp(sum(math.log(max(1e-9, r)) for r in ratios) / len(ratios)) if ratios else 0.0
+    return _emit({
+        "level": "V1",
+        "verified_npu": False,
+        "arch": "Ascend910B2",
+        "geomean_speedup": round(gm, 4),
+        "tasks": rows,
+    })
+
+
 def cmd_train_upstream_rsi(args):
     from .contracts import canonical
     from .virtual_runtime.upstream_rsi_loop import run_rsi
@@ -247,6 +332,22 @@ def register_training_commands(sub: argparse._SubParsersAction) -> None:
     source = p.add_mutually_exclusive_group()
     source.add_argument("--results", type=Path, help="Read-only directory containing T01..T06")
     source.add_argument("--out-dir", type=Path, help="Run new searches under DIR/results using installed adapters")
+    p = sub.add_parser("train-serving-rsi", help="Run V1 Ascend 910B2 Serving DES + Pareto RSI across S01..S13")
+    p.set_defaults(func=_execute, action=cmd_train_serving_rsi)
+    p.add_argument("--task", dest="tasks", action="append",
+                   choices=tuple(f"S{i:02d}" for i in range(1, 14)),
+                   help="Repeat for a subset. Defaults to all 13 serving tasks S01..S13.")
+    p.add_argument("--generations", type=_positive, default=2)
+    p.add_argument("--width", type=_positive, default=3)
+    p.add_argument("--capacity-gib", type=float, default=64.0)
+    p = sub.add_parser("train-rl-rsi", help="Run V1 Ascend 910B2 RL Simulator + Pareto RSI across R01..R05")
+    p.set_defaults(func=_execute, action=cmd_train_rl_rsi)
+    p.add_argument("--task", dest="tasks", action="append",
+                   choices=("R01", "R02", "R03", "R04", "R05"),
+                   help="Repeat for a subset. Defaults to all 5 RL tasks R01..R05.")
+    p.add_argument("--generations", type=_positive, default=2)
+    p.add_argument("--width", type=_positive, default=3)
+    p.add_argument("--capacity-gib", type=float, default=64.0)
     p = command("upstream-rsi", cmd_train_upstream_rsi, "Profile upstream Qwen3 training (virtual V1.5)")
     p.add_argument("--framework", choices=("mindspeed-llm", "torchtitan-npu", "both"), default="both")
     p.add_argument("--generations", type=_positive, default=3)

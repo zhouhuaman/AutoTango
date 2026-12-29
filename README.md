@@ -1,92 +1,75 @@
-# AutoTango v4.5 · 昇腾全栈亲和 RSI 自动优化平台（LLM 训练 · 推理预埋 · 底层算子 · 910B2 真机校准）
+# AutoTango v5.0 · 昇腾全栈亲和 RSI 自动优化平台（算子 · 预训练 · 推理 Serving · 在线 RL）
 
-> **核心理念**：*框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一的五层全栈昇腾亲和 IR（`Tango-FSIR` / `Tango-KIR`）、跨生态形式化知识蒸馏、以及「V1 解析粗筛 → V1.5 无卡全真框架算子拦截 → V2 昇腾真机成对校准」三层验证闭环，才是可复用的核心演进底座。*
+> **核心理念**：框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一全栈昇腾亲和 IR（`Tango-KIR` / `FSIR` / `ServingFSIR` / `RLFSIR`）、跨生态形式化知识蒸馏与「V1 解析/事件仿真 → V1.5 无卡全真框架算子拦截 → V2 昇腾真机成对校准」三层验证闭环，才是可复用的演进底座。
 
----
-
-## 文档中心（强烈推荐从这里开始）
-
-- **[docs/README.md](docs/README.md)** — 全栈全景架构图、版本演进路线图与文档导航
-- **[docs/01_SYSTEM_DESIGN.md](docs/01_SYSTEM_DESIGN.md)** — 系统总体设计（5 层 `Tango-FSIR`、四大子系统协作、双运行态边界与防作弊安全护栏，含 6 张架构/类/时序图）
-- **[docs/02_KEY_TECHNOLOGIES.md](docs/02_KEY_TECHNOLOGIES.md)** — 核心关键技术详解（6 大跨层 Structural Lowering、GPU 6 生态蒸馏与 `TrainingHGR` 检索、**V1.5 全真算子/通信拦截运行时**、`EvoTrain` 帕累托进化、AscendInfraBench 24 题对齐，含 6 张原理/时序/状态机图）
-- **[docs/03_USER_MANUAL.md](docs/03_USER_MANUAL.md)** — 完整使用手册（3 种运行模式、30+ CLI 命令速查、本地无卡跑通真实 `MindSpeed-LLM`/`TorchTitan-NPU` 调优、Perfetto Trace 分析、真机 8 卡 `framework_patch.zip` 部署与 LUT 校准、排障 FAQ）
-- **[docs/04_VERIFICATION_AND_CASES.md](docs/04_VERIFICATION_AND_CASES.md)** — 全量验证案例与实验实录（AscendInfraBench 6 题影子榜、V1.5 负例拦截、**真实 36 层 4.02B Qwen3 在 MindSpeed-LLM 与 TorchTitan-NPU 上的 3 代 RSI 进化与全量消融**、双进程分布式校验与安全审计）
-- **[docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md](docs/v44_pretrain_t01_t06/MASTER_PRETRAIN_T01_T06_REPORT.md)** — **v4.4：`AscendInfraBench` 预训练 6 题（`T01–T06`）全深度优化总报告与 6 份逐题报告**（V1.5 冻结标尺 6 题几何均值 `1.9543×` / 相对强对照 `+19.95%`）
-- **[docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md](docs/v44_pretrain_t01_t06/RSI_SELF_IMPROVEMENT_AUDIT.md)** — **v4.4：做题反哺 RSI 自进化审计报告**（21 项 P0/P1/P2 系统短板诊断 + 15 项已落地改造与回归证明）
-- **[docs/v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md](docs/v45_real_910b_v2/V45_REAL_910B2_CALIBRATION_AND_BENCH_REPORT.md)** — **v4.5 新增：真实昇腾 `910B2` 全量 Sim2Real 校准（HCCL 误差 `72.13%→10.76%`、22 组训练 MAPE `17.27%→13.38%`）+ `T01–T06` 36L/16L 真机部署实测报告** + 官网 6 题 8 项真机技术知识蒸馏（离线训练库扩充至 83 原子 / 36 教训 / 36 护栏）
+![AutoTango v5.0 全栈 RSI 闭环架构](docs/assets/svg/fullstack-rsi-panorama.svg)
 
 ---
 
-## 全栈闭环一眼看懂
+## 教科书级交互式文档网站（推荐阅读入口）
 
-```mermaid
-flowchart LR
-    KB["全栈知识库 (TrainingHGR)\n昇腾 16 算子库 + MindSpeed/TorchTitan\n+ GPU 6 生态 52 原子 & 20 教训"]
-    EVO["多目标进化引擎 (EvoTrain / UpstreamRSI)\n5 层 Tango-FSIR + 6 大跨层结构变换\nPareto MAP-Elites + 瓶颈反哺"]
-    V1["V1 · 毫秒级解析仿真\n扩展 HCCL-VM + Uni3Sim 时间线"]
-    V15["V1.5 · 无卡全真算子拦截沙箱\nVirtualNPUShim + FakeTensor + FakeHCCL\nNPUCachingAllocator + Chrome Trace + Tiny 门禁"]
-    V2["V2 · 昇腾 910B / 950DT 真机校准\nframework_patch.zip -> torchrun + msprof\n回填校准 HardwareOpLUT"]
+AutoTango v5.0 将全栈文档重构为 **7 篇 23 章开源工程教科书**，涵盖昇腾达芬奇硬件微架构、大模型预训练、推理 Serving、在线强化学习（GRPO/PPO）、AutoTango RSI 核心架构、CLI/开发手册与 24 题 910B2 真机战报：
 
-    KB --> EVO
-    EVO --> V1 -->|"Top-K 晋级"| V15
-    V15 -->|"热点/暴露通信/同步回退反哺"| EVO
-    V15 -->|"胜出补丁包"| V2
-    V2 -->|"Sim2Real & LUT 校准"| V15 & V1
-```
-
----
-
-## 核心能力亮点（v4.3）
-
-1. **真实上游框架直连与全深度虚拟部署（V1.5，无 NPU 零 OOM）**：
-   - 真实实例化上游 `mindspeed_llm.fsdp2.models.qwen3.qwen3.Qwen3ForCausalLM` 与 `torchtitan.models.qwen3.model.Qwen3Model`（结合 `torchtitan_npu.override.common` 昇腾融合覆盖），在无物理 NPU 的单机 CPU 环境下跑通 **36 层 4.02B 参数**完整前反向与优化器步，导出 2 万+ 事件的 **Chrome Trace JSON** 及独立真机补丁包 `framework_patch.zip`。
-   - **严格冻结底层虚拟标尺**：优化对象始终是 `MindSpeed-LLM` / `TorchTitan-NPU` 框架本身，底层虚拟运行时作为冻结标尺（`ruler.sha256` 校验）客观评估并反馈热点、暴露通信、隐式同步（`.item()`）与融合回退告警。
-   - **诚实证据分级（`V1 / V1.5 / V2` 严格隔离）**：所有离线与拦截结果明确标注为 `V1` / `V1.5` 虚拟回放（`V2 = 0`），真机加速倍数必须由昇腾 910B/950DT 物理实测与只读配对回执确认。
-2. **GPU 六大主流生态 + 昇腾全栈知识蒸馏与 `TrainingHGR` 图谱检索**：
-   - 蒸馏覆盖 Megatron-Core/TE、DeepSeek-V3/V4、TorchTitan、DeepSpeed ZeRO++、verl/OpenRLHF、SGLang/vLLM 共 **52 条知识原子 + 20 条昇腾迁移教训**（离线训练库合计 **75 原子 / 28 教训**，源码模式 **129 原子**），AscendInfraBench **24/24 题号全部通过 Top-1 检索**。
-3. **AscendInfraBench 24 题官方对齐影子套件 + `Studio v4` 驾驶舱**：
-   - 精确复现官网 24 题（`T01–T06` / `R01–R05` / `S01–S13`）加权几何平均计分；`Studio v4`（`/v4` 与 `/api/autotango/v4/training`）一站式展示 5 层 FSIR、知识库、24 题双轨榜、V1.5 拦截卡片与上游 RSI 轨迹，同时 100% 向后兼容 v3 算子 3D 星图驾驶舱。
-4. **v3.0 单算子 RSI 与异构多 Agent Swarm 底座完整保留**：
-   - 保留 16 大昇腾开源算子库 350+ `Tango-KIR` 原子、`TileLang / Triton-Ascend / AscendNPU-IR` 三后端投影、上板前 UB 248KB 静态门禁、`msprof` 8-CSV 解析与 `Swarm` 协作护栏。
+- **本地一键启动交互式网站**（内置明暗双主题、`Cmd/Ctrl+K` 全文搜索、Mermaid/SVG 点击缩放、KaTeX 公式、910B2/950DT 硬件速查抽屉，零构建零外部依赖）：
+  ```bash
+  python3 -B -m autotango docs-serve
+  # 浏览器访问 http://127.0.0.1:8080/
+  ```
+- **或使用标准 MkDocs Material / GitHub Pages**：仓库已内置 [mkdocs.yml](mkdocs.yml)、[docs/.nojekyll](docs/.nojekyll) 与 [.github/workflows/deploy-docs.yml](.github/workflows/deploy-docs.yml)，推送至 GitHub 并开启 Pages（Source 选择 `GitHub Actions` 或 `main /docs`）即可公网访问。
+- **仓内原生 Markdown 直读目录**：
+  - [docs/index.md](docs/index.md) — 门户首页、4 条角色阅读路线与 22 章课程地图
+  - **Part 0 昇腾硬件与全景导论**：[0.1 达芬奇架构与 Roofline](docs/00-foundations/01-ascend-hardware-architecture.md) · [0.2 LLM 基础设施生态映射](docs/00-foundations/02-llm-infra-landscape.md)
+  - **Part 1 预训练原理与优化**：[1.1 数学与显存解剖](docs/01-pretraining/01-fundamentals-and-memory.md) · [1.2 5D 并行与 HCCL](docs/01-pretraining/02-parallelism-and-comm.md) · [1.3 MindSpeed 与 TorchTitan-NPU](docs/01-pretraining/03-frameworks-mindspeed-torchtitan.md)
+  - **Part 2 推理 Serving 原理与优化**：[2.1 Prefill/Decode 与 KV 护栏](docs/02-serving/01-prefill-decode-and-kv-cache.md) · [2.2 ACLGraph/Radix/投机解码](docs/02-serving/02-graph-prefix-speculative.md) · [2.3 vLLM-Ascend/SGLang 与 MoE](docs/02-serving/03-frameworks-vllm-sglang-moe.md)
+  - **Part 3 在线 RL 原理与优化**：[3.1 GRPO/PPO 数学与 HBM 潮汐](docs/03-rl/01-grpo-ppo-math-and-lifecycle.md) · [3.2 分布式 RL 与常驻引擎](docs/03-rl/02-distributed-rl-architecture.md) · [3.3 verl-Ascend 与 MindSpeed-RL](docs/03-rl/03-frameworks-verl-mindspeed-rl.md)
+  - **Part 4 AutoTango 全栈 RSI 设计**：[4.1 全栈 IR 与框架双向映射](docs/04-rsi-architecture/01-overview-and-fullstack-ir.md) · [4.2 知识库与 Tango-HGR](docs/04-rsi-architecture/02-knowledge-base-and-tango-hgr.md) · [4.3 帕累托进化与分层记忆](docs/04-rsi-architecture/03-evolution-and-memory.md) · [4.4 V1/V1.5 虚拟闭环与 Sim2Real](docs/04-rsi-architecture/04-virtual-runtime-and-sim2real.md)
+  - **Part 5 使用与开发手册**：[5.1 快速上手与 CLI 手册](docs/05-guides/01-quickstart-and-cli.md) · [5.2 开发者扩展指南](docs/05-guides/02-extending-autotango.md)
+  - **Part 6 实证基准与 24 题总战报**：[6.1 算子 RSI 与 910B2 校准](docs/06-benchmarks/01-operator-rsi-and-910b2-calibration.md) · [6.2 预训练 T01–T06](docs/06-benchmarks/02-pretraining-t01-t06.md) · [6.3 RL R01–R05](docs/06-benchmarks/03-rl-r01-r05.md) · [6.4 Serving S01–S13](docs/06-benchmarks/04-serving-s01-s13.md) · [6.5 24 题全栈总战报](docs/06-benchmarks/05-master-24task-report.md)
 
 ---
 
-## 快速开始
+## v5.0 核心能力与实证摘要
+
+1. **统一全栈知识库与跨框架无污染检索（`TrainingHGR` + `Tango-KIR`）**
+   - 离线全栈训练/Serving/RL 知识库包含 **155 条形式化原子**（开启上游源码 AST 校验共 **209 条**）、**70 条 7-Slot 经验教训**与 **70 条可执行 FSIR 安全护栏**，外加底层 **627 条 `Tango-KIR` 算子原子**。
+   - 覆盖 `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL` 与主流 GPU 生态，严格执行 `LL-TRAIN-004` 虚拟证据成熟度封顶（`V0/V1 <= L1_PATTERN`）与按 `ctx.profile.capabilities` 的跨框架检索隔离。
+2. **三域短闭环虚拟验证 + Ascend 910B2 真实硬件校准**
+   - **Pre-Training V1.5**：`VirtualNPUShim` + `FakeTensorMode` + `FakeHCCLContext` + `NPUCachingAllocatorReplay` + `TinyNumericalGate`，在无 NPU 环境下以全 36 层深度拦截追踪上游真实框架。
+   - **Serving V1 DES (`autotango/serving/`)**：事件驱动连续合批、Chunked Prefill、RadixTree、MoE 4-Domain 漂移与 `S09` 15 维 `0.95×` 帕累托护栏硬否决。
+   - **RL V1 仿真 (`autotango/rl/`)**：五阶段生命周期与 HBM 潮汐、LPT 变长均衡与 GRPO/PPO GAE/KL/版本链/LFM2.5 短卷积重置数值门禁。
+   - **910B2 V2 LUT 校准**：86 组真机实测将 HCCL 留出 MAPE 从 `72.13%` 降至 `10.76%`（Spearman `0.9974`），22 组全深训练 MAPE 从 `17.27%` 降至 `13.38%`。
+3. **Ascend 910B2 真机 24 题全覆实证（22/24 通过严格门禁 · 2/24 诚实留证）**
+   - **预训练 `T01–T06`（6/6 通过）**：覆盖单卡/双卡/四卡 36L 4B/8B 与 16L LFM2.5，`T04` 根治 Step-2 碎片 OOM（`51.34 GiB`），`T03` 跨文档泄漏 `0.0`，`T06` 独立进程 Step 30→31 SHA-256 一致。
+   - **强化学习 `R01–R05`（5/5 通过）**：主试验 5/5 击败强基线 `S`（`1.093×–2.052×`），二轮常驻 6 桶再提 `R02 1.801× (854.79 tok/s)` 与 `R03 1.745× (646.07 tok/s)`，72 份回执全过 FP64 GAE/KL 门禁。
+   - **推理服务 `S01–S13`（11/13 通过）**：`S09` 同进程 **15/15 护栏全过 (`1.9857×`)**，真实 `vLLM-Ascend 0.30` `S08 2.5258×`、真实 `SGLang 0.5.12` `S07 1.7317×`、`S12 3.7947×`、`S13 1.3698×`；`S10`/`S11` 因跨拓扑首 token 分歧按门禁拒收并留存完整诊断回执。
+   - *口径声明：所有真机成绩均为本地 Ascend 910B2 配对实测，不宣称官方线上榜单排名。*
+
+---
+
+## 快速上手
 
 ```bash
-git clone https://gitcode.com/zhou_huaman/AutoTango.git
-cd AutoTango
-
-# 1. 纯 Python 标准库运行全量离线回归（系统 Python 3.9+ 零外部依赖）
+# 1. 运行全栈单元测试（离线零 NPU 即可执行）
 python3 -B -m unittest discover -s autotango/tests -t .
 
-# 2. 构建离线训练知识库并检索昇腾/GPU 生态优化原子
-python3 -m autotango train-ingest --offline
-python3 -m autotango train-query --query "T03 packed thd overlap" --top-k 5
+# 2. 一键运行三域离线 RSI CLI
+python3 -B -m autotango train-pretrain-rsi
+python3 -B -m autotango train-serving-rsi --generations 2 --width 3
+python3 -B -m autotango train-rl-rsi --generations 2 --width 3
 
-# 3. 运行 AscendInfraBench 训练 6 题 V1 影子基准与结构补丁导出
-python3 -m autotango train-shadow-bench --stage training --seed 42
-
-# 4. （需 PyTorch）无卡运行 V1.5 算子拦截 Profiling 并导出 Chrome Trace JSON
-pip install ".[v15]"
-python3 -m autotango train-v15-profile --framework mindspeed --task T03 --export-trace traces/T03.json
-
-# 5. （挂载上游仓）在真实上游 MindSpeed-LLM / TorchTitan-NPU 模型上运行 3 代 Profiling 驱动 RSI
-# 详见 docs/03_USER_MANUAL.md §1.3
-python3 -m autotango train-upstream-rsi --framework both --generations 3 --out-dir ./rsi_out
-
-# 6. （v4.4 新增）统一运行或审计 AscendInfraBench 预训练 6 题（T01–T06）RSI 套件
-python3 -m autotango train-pretrain-rsi --help
-
-# 7. 启动 AutoTango Studio v4 统一驾驶舱 (浏览器访问 http://127.0.0.1:8765/v4)
-python3 -m autotango studio --host 127.0.0.1 --port 8765
+# 3. 本地启动教科书文档网站 & Studio 驾驶舱
+python3 -B -m autotango docs-serve --port 8080
+python3 -B -m autotango studio --host 127.0.0.1 --port 8765
 ```
 
 ---
 
-## 验证与安全基线
+## 版本演进标签
 
-- **系统 Python 3.9（无上游依赖）**：`256` 项测试 — **`237 PASS` / `19 SKIP`（上游专项） / `0 FAIL`**
-- **Python 3.12（挂载真实 MindSpeed-LLM + TorchTitan-NPU）**：v4.3 + v4.4 专项 **`60/60 PASS`**
-- **Zero-Secret / Zero-PII 扫描**：**`0` 命中**；上游连续源码片段扫描：**`0` 匹配**
-- **历史里程碑标签**：`v3.0.0-op-rsi`（单算子 RSI 冻结里程碑）、`v4.3.0-upstream-rsi`（真实上游框架 RSI + 完整文档）、`v4.4.0-pretrain-rsi`（预训练 6 题 `T01–T06` 全深度优化 + 15 项 RSI 底座自进化升级）
+| Tag | 里程碑 |
+|---|---|
+| `v3.0.0-op-rsi` | 60 算子 TileLang/Triton/BiShengIR 三层算子 RSI 与 627 原子 `Tango-KIR` 底座 |
+| `v4.3.0-upstream-rsi` | V1.5 执行拦截虚拟运行时与上游真实 `MindSpeed-LLM` / `TorchTitan-NPU` 36L RSI |
+| `v4.4.0-pretrain-rsi` | `AscendInfraBench` 预训练 `T01–T06` V1.5 闭环优化与 15 项引擎自进化 |
+| `v4.5.0-910b-v2-calibrated` | 真实 Ascend 910B2 86 样本 LUT 校准与 `T01–T06` 真机成对实测 |
+| **`v5.0.0-fullstack-rsi`** | **推理 Serving + 在线 RL 全栈扩展、155/209 原子知识库、24 题 910B2 实测与 23 章交互式教科书网站** |
