@@ -1,0 +1,3297 @@
+{
+  "schema": "autotango.openpangu.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "A3_SuperPod",
+        "openPangu_2.1_Pro_505B",
+        "PD_disaggregation",
+        "2P8-1D8",
+        "4P8-1D8",
+        "PD_mix_TP16_DP1",
+        "prefill_SP_CP_EP",
+        "decode_attention_DP_MoE_EP",
+        "MTP7",
+        "8_physical_cards_16_logical_ranks",
+        "sequential_pull",
+        "parallel_push",
+        "LLMDataDistConnector",
+        "Mooncake",
+        "MultiConnector",
+        "128K_8K_BS24_1920_tok_s_per_NPU",
+        "1326_to_1920_1.45x",
+        "Work_4QPS_46K_TTFT_2504ms_to_460ms_5.4x",
+        "block_rejection",
+        "probabilistic_draft",
+        "TPOT_18.1ms_to_12.5ms",
+        "Work_TPOT_21ms_to_8.4ms"
+      ],
+      "edits": [
+        {
+          "field": "parallel.disagg_mode",
+          "before": "colocated",
+          "after": "pd_mooncake"
+        },
+        {
+          "field": "graph.draft_tokens",
+          "before": 0,
+          "after": 7
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_pd_pool_lifetime"
+      ],
+      "negatives": [
+        "count_logical_ranks_as_physical_cards",
+        "multiply_per_card_TPS_by_prefill_ranks",
+        "mix_1K_single_concurrency_with_8K_decode_BS24",
+        "treat_store_put_as_PD_pull_done",
+        "mismatch_producer_consumer_policy",
+        "enable_aligned_decode_in_latency_baseline"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+          "dst": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "kind": "binds",
+          "rule": "separate_pool_save_and_pd_transfer_completion"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+          "dst": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+          "kind": "binds",
+          "rule": "admit_with_role_specific_queue_and_token_budgets"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+          "dst": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "kind": "binds",
+          "rule": "target_and_MTP_decode_buckets"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "PD 分离部署",
+          "line": 27
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "2P8-1D8",
+          "line": 50
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "4P8-1D8",
+          "line": 65
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "README.md",
+          "symbol": "openPangu-2.1-Pro",
+          "line": 5
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "num_speculative_tokens",
+          "line": 31
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "ascend_rt_visible_devices",
+          "line": 361
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/xiaoyiclaw_505B_DSA_A3_INT4_4P8_1D8_fusion_pool_mtp7/xiaoyiclaw_505B_DSA_A3_INT4_4P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "omni_proxy_pd_policy",
+          "line": 29
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505b_DSA_A3_INT4_hybrid_serve.yml",
+          "symbol": "TP_SIZE",
+          "line": 60
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/deploy/_fusion_pool_runtime.sh.j2",
+          "symbol": "LLMDataDistPushConnector",
+          "line": 147
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/connector/llmdatadist_connector_v1.py",
+          "symbol": "_pull_kv",
+          "line": 121
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/connector/llmdatadist_push_connector_v1.py",
+          "symbol": "LLMDataDistPushConnector",
+          "line": 26
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "rejection-sample-method",
+          "line": 313
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "draft-sample-method",
+          "line": 314
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "1326",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "2504",
+          "line": 66
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_benchmark/README.md",
+          "symbol": "one-shot",
+          "line": 72
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+      "layer": "comm",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "FusionPool",
+        "Pangu-Fusion",
+        "FusionComm",
+        "global_Host_DDR_pool",
+        "MooncakeStore",
+        "NPUMooncakeStoreConnector",
+        "prefix_affinity_placement",
+        "prefer_alloc_in_same_node",
+        "epoch_scoped_StoreLedger",
+        "TP_source_release_fence",
+        "MLA_replicated_KV",
+        "H2D_1_over_N",
+        "HCCS_AllGatherV",
+        "variable_segment_counts",
+        "D2D_scatter",
+        "PANGU_FUSION_COMM_TE_ENABLE",
+        "prefix_hit_84pct_to_94pct",
+        "pooled_TTFT_minus_440ms",
+        "whole_batch_fallback",
+        "AG_threshold_48_blocks",
+        "32MiB_staging",
+        "pool_transfer_check",
+        "padded_AllGather"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "cpu_offload"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_pd_pool_lifetime"
+      ],
+      "negatives": [
+        "free_source_before_all_TP_receipts",
+        "skip_no_op_rank_ack",
+        "duplicate_completion_as_new_rank",
+        "publish_before_MTP_store_ready",
+        "asymmetric_collective_batch",
+        "per_key_fallback_during_AllGatherV",
+        "reuse_destination_with_DMA_in_flight",
+        "confuse_TP_descriptor_split_with_replica_owner_AllGatherV",
+        "count_unsupported_replica_as_fast_path",
+        "use_receipt_as_content_check"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "dst": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+          "kind": "binds",
+          "rule": "publish_hbm_local_and_remote_prefix_residency"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "dst": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "kind": "binds",
+          "rule": "offload_reusable_attention_pages_only"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "dst": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+          "kind": "shares",
+          "rule": "independent_store_and_transfer_ownership"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "Mooncake Scheduler",
+          "line": 76
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "440 ms",
+          "line": 78
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "1/N",
+          "line": 108
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "AllGatherV",
+          "line": 110
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/npu_mooncake_store_worker.py",
+          "symbol": "_rebuild_store_with_global_te",
+          "line": 294
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/npu_mooncake_store_worker.py",
+          "symbol": "_wrap_store_with_trans_engine",
+          "line": 481
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/npu_mooncake_store_scheduler.py",
+          "symbol": "NPUMooncakeStoreScheduler",
+          "line": 47
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/store_lifetime.py",
+          "symbol": "StoreLedger",
+          "line": 25
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/store_lifetime_worker.py",
+          "symbol": "handle_store_fences",
+          "line": 377
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/store_lifetime_worker.py",
+          "symbol": "wait_for_save",
+          "line": 434
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/pangu_trans_engine/store.py",
+          "symbol": "_fast_get",
+          "line": 190
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/pangu_trans_engine/src/planner/trans_planner.cpp",
+          "symbol": "AppendRound",
+          "line": 668
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/pangu_trans_engine/src/executor/allgather_executor.cpp",
+          "symbol": "HcclAllGatherV",
+          "line": 55
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/pangu_trans_engine/store.py",
+          "symbol": "_replica_tuples",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/pangu_trans_engine/src/planner/trans_planner.cpp",
+          "symbol": "TransPlanner::Plan",
+          "line": 401
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/trans_engine/engine.py",
+          "symbol": "can_split",
+          "line": 203
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/trans_engine/engine.py",
+          "symbol": "d2h",
+          "line": 163
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionComm/trans_engine/transfer.py",
+          "symbol": "h2d_tp_split_transfer",
+          "line": 93
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/pool_transfer_check/kv.py",
+          "symbol": "TransferStore",
+          "line": 149
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-03-STORE_KV_CACHE",
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "Omni-Proxy",
+        "APC",
+        "cache_affinity_routing",
+        "work_aware",
+        "prefix_match_depth",
+        "HBM_local_DDR_remote_DDR",
+        "pool_token_credit",
+        "100_90_80",
+        "remaining_compute_tokens",
+        "backlog",
+        "service_floor_4096",
+        "running",
+        "short_threshold_98304",
+        "one_block_tie_break",
+        "health_aware",
+        "tokenizer_skip",
+        "newline_safe_BPE",
+        "ordered_segment_merge",
+        "chunked_prefill_49152",
+        "P_max_num_seqs_4",
+        "PD_load_balance"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "sched.max_sequences",
+          "before": 64,
+          "after": 4
+        },
+        {
+          "field": "sched.batch_tokens",
+          "before": 8192,
+          "after": 49152
+        },
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 49152
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_prefix_replay"
+      ],
+      "negatives": [
+        "route_by_deepest_hit_only",
+        "double_count_HBM_and_pool_prefix",
+        "run_unhealthy_prefill_rank",
+        "double_insert_BOS",
+        "split_arbitrary_UTF8_byte",
+        "report_joint_pool_gain_as_proxy_only",
+        "treat_chunk_size_as_per_request_reservation"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+          "dst": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "kind": "binds",
+          "rule": "count_only_resident_prefix_beyond_HBM"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+          "dst": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "kind": "binds",
+          "rule": "distinguish_routing_credit_from_actual_replay_work"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+          "dst": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "kind": "binds",
+          "rule": "bucket_residual_tokens_after_cache_lookup"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "score",
+          "line": 120
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "BPE",
+          "line": 417
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "omni_proxy_schedule_algo",
+          "line": 54
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "max-num-seqs",
+          "line": 168
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_work_aware_policy.c",
+          "symbol": "omni_pool_token_credit",
+          "line": 88
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_work_aware_policy.c",
+          "symbol": "omni_work_aware_work",
+          "line": 26
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_work_aware_policy.c",
+          "symbol": "omni_work_aware_select",
+          "line": 36
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_scheduler.c",
+          "symbol": "omni_scheduler_estimate_prefill_compute",
+          "line": 862
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_scheduler.c",
+          "symbol": "work_aware_build_candidates",
+          "line": 905
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_tokenizer.py",
+          "symbol": "_chunk_batch_ids",
+          "line": 1161
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/modules/omni_tokenizer.py",
+          "symbol": "_raw_segments",
+          "line": 1217
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/omni_proxy/tools/tokenizers_chunk_ext/src/lib.rs",
+          "symbol": "encode_batch_interleaved_with_stats",
+          "line": 172
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "chunk_size",
+          "line": 29
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "enable-chunked-prefill",
+          "line": 169
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/omni-proxy/st_gate/cases/run_lb_perf_cases.py",
+          "symbol": "_balance_ok",
+          "line": 119
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "MoME_replay",
+        "recompute_eviction",
+        "OMNI_ENABLE_MOME_REPLAY",
+        "hybrid_KV",
+        "APC_DSA_SWA_only",
+        "kernel3_history2",
+        "50_layers_200_tokens",
+        "256_token_rollback",
+        "one_HBM_state_block_per_layer",
+        "SWA_extra_history_256",
+        "replay_write_mask",
+        "chunk_continuation",
+        "MTP_rejection",
+        "PD_tail_state",
+        "HBM_nearly_30pct_saved",
+        "DDR_offload_minus_50pct"
+      ],
+      "edits": [
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_prefix_replay"
+      ],
+      "negatives": [
+        "evict_all_attention_history",
+        "overwrite_replayed_DSA_or_SWA_KV",
+        "persist_MoME_per_APC_block",
+        "enlarge_logical_SWA_window",
+        "reset_state_at_every_chunk",
+        "resume_D_without_MoME",
+        "set_chunk_tokens_to_replay_length"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "dst": "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM",
+          "kind": "binds",
+          "rule": "exclude_transient_MoME_pages_from_persistent_pool"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "dst": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "kind": "binds",
+          "rule": "shield_replay_and_padding_rows_from_persistent_writes"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "dst": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "kind": "shares",
+          "rule": "C8_block_size_and_replay_window_have_distinct_semantics"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "200 token",
+          "line": 144
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "256 token",
+          "line": 150
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "50%",
+          "line": 162
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/mome/mome_replay.py",
+          "symbol": "REPLAY_TOKENS",
+          "line": 21
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/mome/mome_replay.py",
+          "symbol": "replay_checkpoint",
+          "line": 520
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/mome/mome_replay.py",
+          "symbol": "prepare_replay_metadata",
+          "line": 600
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/mome/mome_replay.py",
+          "symbol": "replay_scatter_update",
+          "line": 339
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_single_type_kv_cache_manager.py",
+          "symbol": "_keep_one_replay_block",
+          "line": 88
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_hybrid_kv_cache_coordinator.py",
+          "symbol": "find_longest_cache_hit",
+          "line": 169
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_hybrid_kv_cache_coordinator.py",
+          "symbol": "get_decode_resume_blocks",
+          "line": 152
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_scheduler_spec_decode_pad.py",
+          "symbol": "_waiting_replay_hit",
+          "line": 131
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-17-STATE_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "FelixCP",
+        "embedding_SP",
+        "token_ReduceScatter",
+        "DSA_CP",
+        "zigzag_query_pairing",
+        "local_TopK",
+        "Indexer_Key_AllGather",
+        "SWA_SP",
+        "continuous_sequence_layout",
+        "MoME_conv_halo",
+        "K_minus_1_boundary",
+        "AllToAllV",
+        "inverse_permutation",
+        "causal_visible_lengths",
+        "prefill_context_parallelism",
+        "ZigzagQueryLayout",
+        "clipped_cumulative_lengths"
+      ],
+      "edits": [
+        {
+          "field": "parallel.cp_mode",
+          "before": "none",
+          "after": "pcp_zigzag"
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_prefill_partition"
+      ],
+      "negatives": [
+        "leak_zigzag_order_into_SWA_or_MoE",
+        "drop_inverse_permutation",
+        "cross_request_conv_halo",
+        "pad_rows_as_real_queries",
+        "graph_width_not_divisible_by_2TP",
+        "replicate_query_work_on_all_ranks"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+          "dst": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+          "kind": "binds",
+          "rule": "restore_contiguous_SP_before_expert_dispatch"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+          "dst": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "kind": "binds",
+          "rule": "capture_mirrored_fragments_with_valid_lengths"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+          "dst": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "kind": "shares",
+          "rule": "same_request_only_convolution_history"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "ReduceScatter",
+          "line": 172
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "AllGather",
+          "line": 196
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "全局位置",
+          "line": 204
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "K-1",
+          "line": 226
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/model_config/configs/low_latency/openpangu_v2/pangu_v2_moe_bf16_a3_505B_xp1d_p_kv_offload.json",
+          "symbol": "ena_context_parallel",
+          "line": 4
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/vocab_parallel_embedding.py",
+          "symbol": "forward",
+          "line": 256
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/dsa_local_query.py",
+          "symbol": "ZigzagQueryLayout",
+          "line": 8
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/utils.py",
+          "symbol": "sp_to_cp",
+          "line": 843
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/utils.py",
+          "symbol": "cp_to_sp",
+          "line": 870
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_forward_prefill_cp",
+          "line": 2705
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/utils.py",
+          "symbol": "_conv_sp_plan_convs",
+          "line": 1686
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_prepare_sp_kv",
+          "line": 3020
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/mome.py",
+          "symbol": "_build_for_sp",
+          "line": 598
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/dsa_local_query.py",
+          "symbol": "metadata",
+          "line": 26
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/dsa_local_query.py",
+          "symbol": "restore_rank_major",
+          "line": 41
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-093-SPARSE_FLASH_ATTENTION_OPTIM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "FlexMoE",
+        "two_batch_overlap",
+        "moe_tbo_threshold",
+        "long_prefill",
+        "EP",
+        "D2H_Host_800us",
+        "batch_over_8k_tokens",
+        "configured_threshold_16384",
+        "gather1",
+        "FFN_part1",
+        "fixed_shape_avg",
+        "gather2",
+        "FFN_part2",
+        "dynamic_rest",
+        "combine_part1",
+        "combine_part2",
+        "quantized_AllToAll",
+        "shared_expert_side_stream",
+        "MegaMoE",
+        "EPLB",
+        "HIXL",
+        "physical_expert_slots"
+      ],
+      "edits": [
+        {
+          "field": "parallel.topology",
+          "before": "tp2",
+          "after": "ep2"
+        },
+        {
+          "field": "parallel.moe_dual_path_threshold",
+          "before": 0,
+          "after": 16384
+        },
+        {
+          "field": "parallel.balance_experts",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_prefill_partition"
+      ],
+      "negatives": [
+        "wait_for_host_before_fixed_wave",
+        "use_800us_as_token_threshold",
+        "hardcode_8k_for_all_TP_layouts",
+        "index_negative_rest",
+        "skip_collective_when_local_rest_empty",
+        "count_padding_as_expert_load",
+        "combine_before_recv_and_scale_ready"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+          "dst": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+          "kind": "binds",
+          "rule": "compare_SP_rows_times_TP_with_configured_threshold"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+          "dst": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "kind": "binds",
+          "rule": "keep_scales_and_physical_expert_mapping_aligned"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+          "dst": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "kind": "shares",
+          "rule": "event_order_for_shared_and_routed_experts"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "MegaMoe",
+          "line": 246
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "800 μs",
+          "line": 258
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "combine_part1",
+          "line": 262
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "HIXL",
+          "line": 425
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/model_config/configs/low_latency/openpangu_v2/pangu_v2_moe_bf16_a3_505B_xp1d_p_kv_offload.json",
+          "symbol": "moe_tbo_threshold",
+          "line": 12
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "forward",
+          "line": 584
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "_forward_tbo",
+          "line": 2103
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "_tbo_phase1",
+          "line": 2166
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "_tbo_phase1_stat_cpu",
+          "line": 2064
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "_tbo_rest_wave",
+          "line": 1974
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "_tbo_phase2_all_to_all",
+          "line": 2075
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/utils.py",
+          "symbol": "make_stat",
+          "line": 119
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/distributed/eplb_communicate.py",
+          "symbol": "HixlEplbCommunicator",
+          "line": 141
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM",
+        "KIR-ECO-DI-06-EPLB_SCHEDULE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+      "layer": "graph",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "Prefill_FULL",
+        "ACLGraph",
+        "host_bound",
+        "residual_under_1024",
+        "capture_sizes_128_256_384_512_640_768",
+        "AICPU_FA_tiling",
+        "PAD_SLOT_ID",
+        "PAD_request",
+        "persistent_query_start_loc",
+        "MTP_SP_shard",
+        "stable_addresses",
+        "eager_over_768",
+        "TTFT_536ms_to_460ms",
+        "static_kernel_cache",
+        "npugraph_cache",
+        "pre_PWAL"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "graph.jit_warmup",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.draft_tokens",
+          "before": 0,
+          "after": 7
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_graph_state"
+      ],
+      "negatives": [
+        "reinterpret_1024_as_capture_width",
+        "pad_last_real_conv_state",
+        "freeze_host_length_list",
+        "stale_block_idx_for_PAD",
+        "capture_prefill_with_decode_rows",
+        "reuse_first_width_MTP_shard",
+        "partial_static_kernel_cache_hit"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "dst": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "kind": "binds",
+          "rule": "respect_MoME_history_write_mask_and_PAD_slot"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "dst": "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+          "kind": "shares",
+          "rule": "SP_shard_width_follows_current_capture"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "dst": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "kind": "shares",
+          "rule": "check_compiler_identity_and_graph_shape_on_warm_start"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "dst": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "kind": "binds",
+          "rule": "compare_matching_step_widths_and_acceptance"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "1024",
+          "line": 282
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "PAD",
+          "line": 296
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "536 ms",
+          "line": 304
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "cudagraph_capture_sizes",
+          "line": 171
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/model_config/config_loader/features.py",
+          "symbol": "apply_prefill_cudagraph",
+          "line": 84
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/utils.py",
+          "symbol": "graph_prefill_width",
+          "line": 113
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/mome.py",
+          "symbol": "_graph_prefill_query_start_loc",
+          "line": 348
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/mome.py",
+          "symbol": "_pin_pad_request_slot",
+          "line": 371
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe_mtp.py",
+          "symbol": "_pin_sp_shard",
+          "line": 260
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/compilation/acl_graph.py",
+          "symbol": "_capture_aclgraph",
+          "line": 373
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/static_kernel_cache/static_kernel_cache_store.py",
+          "symbol": "bounded_pull",
+          "line": 474
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/npugraph_cache/npugraph_cache_store.py",
+          "symbol": "fetch",
+          "line": 713
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "components/Pangu-Fusion/Pangu-FusionPool/weight_loader/pool_weight_loader.py",
+          "symbol": "_maybe_freeze_pre_pwal",
+          "line": 1246
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-038-P143_ATTENTION_HOST_LAUNCH_M"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+      "layer": "kir",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "W4A8C8",
+        "flex-awq-ssz",
+        "INT4_routed_experts",
+        "W8A8_layers_42_43",
+        "top8_of_384_FP32_gate",
+        "BF16_shared_expert",
+        "static_per_output_channel",
+        "dynamic_per_token",
+        "INT8_NoPE_4x128",
+        "FP32_scales",
+        "BF16_RoPE_key",
+        "FP16_index_scale",
+        "int8_ds_mla",
+        "SWA_656B_plus_placeholder",
+        "DSA_786B",
+        "517GB_to_270GB",
+        "128K_1K_TPOT_9.55ms_to_4.80ms",
+        "PD_pull_minus_44.8pct",
+        "512K_decode_capacity_3.23_contexts",
+        "W8A8C16_baseline",
+        "single_request_1.99x",
+        "INT4_2P8-1D8_BS24_1920_TPS_1.45x",
+        "Optiquant",
+        "quant_ssz",
+        "pack_4bit",
+        "compressed_tensors",
+        "longest_layer_override",
+        "symmetric_ENK_GMM"
+      ],
+      "edits": [
+        {
+          "field": "kir.quant_mode",
+          "before": "bf16",
+          "after": "w4a8"
+        },
+        {
+          "field": "kv.kv_quant",
+          "before": "none",
+          "after": "int8_dsa"
+        },
+        {
+          "field": "kv.non_contiguous_kv",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_mixed_precision"
+      ],
+      "negatives": [
+        "blanket_INT4_gate_or_shared_or_MTP",
+        "INT8_RoPE_roundoff",
+        "scale_absorbed_K_projection_on_wrong_axis",
+        "forget_indexer_scale",
+        "budget_656B_for_whole_DSA",
+        "allocate_SWA_without_placeholder",
+        "infer_950_support_from_A3_INT8",
+        "charge_full_system_speedup_to_quantization",
+        "trust_generic_W4_default_for_42_43_and_MTP",
+        "reinterpret_INT4_scale_bits_as_numeric_INT64",
+        "apply_zero_point_sign_twice",
+        "infer_runtime_C8_layout_from_faquant"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "dst": "ATOM-PANGU-SERVE-04-MOME-REPLAY-256",
+          "kind": "shares",
+          "rule": "hybrid_page_padding_uses_largest_component"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "dst": "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB",
+          "kind": "binds",
+          "rule": "W4A8_FFN_keeps_token_scales_through_rerouting"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "dst": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "kind": "fuses",
+          "rule": "quantize_on_write_and_dequantize_at_sparse_read"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "dst": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "kind": "binds",
+          "rule": "measure_logit_and_expert_parity"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "4.80",
+          "line": 41
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "9.55",
+          "line": 42
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "flex-awq-ssz",
+          "line": 320
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "517 GB",
+          "line": 367
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "786 B/token",
+          "line": 375
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "int8_ds_mla",
+          "line": 173
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "select_pangu_v2_attn_cls",
+          "line": 2207
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/quantization/compressed_tensors/compressed_tensors_moe.py",
+          "symbol": "NPUCompressedTensorsW4A8Int4MoEMethod",
+          "line": 1050
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_init_swa_int8",
+          "line": 1516
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_calculate_page_size_padded",
+          "line": 1646
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/attention/backends/dsa.py",
+          "symbol": "_reshape_kv_cache_noncontiguous",
+          "line": 117
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_kv_cache_interface.py",
+          "symbol": "real_page_size_bytes",
+          "line": 46
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/models/pangu_v2_base/patch_kv_cache_interface.py",
+          "symbol": "real_page_size_bytes",
+          "line": 140
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/python/optiquant/int4.py",
+          "symbol": "get_scale_offset",
+          "line": 145
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/jointfix/docs/quantize_openpangu_w8a8.md",
+          "symbol": "JointFix W8A8",
+          "line": 5
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "1920",
+          "line": 50
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "1326",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "+0.187",
+          "line": 353
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/README.md",
+          "symbol": "--clip-ratio",
+          "line": 226
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/quant_pangu_v2.py",
+          "symbol": "build_quantization_config",
+          "line": 43
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/quant_pangu_v2.py",
+          "symbol": "init_pangu_pro_disable_names",
+          "line": 184
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/python/optiquant/int4.py",
+          "symbol": "quant_ssz",
+          "line": 208
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/python/optiquant/int4.py",
+          "symbol": "pack_4bit",
+          "line": 326
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/python/optiquant/int4.py",
+          "symbol": "weight_is_w4",
+          "line": 390
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/quantization/compressed_tensors/compressed_tensors.py",
+          "symbol": "_get_weight_num_bits",
+          "line": 160
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/layers/quantization/compressed_tensors/compressed_tensors_moe.py",
+          "symbol": "process_weights_after_loading",
+          "line": 1190
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/quant/python/optiquant/faquant.py",
+          "symbol": "cal_scale",
+          "line": 21
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-044-A8_QUANT_PRECISION",
+        "KIR-ECO-DI-02-KV_QUANT",
+        "KIR-CB-103-GROUPED_MATMUL_SWIGLU_QUANT"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+      "layer": "graph",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "Omni-Infer",
+        "Omni-Inference",
+        "MRv2",
+        "async_scheduling",
+        "OMNI_NPU_V2_UVA",
+        "pinned_host_token_ids",
+        "input_ids",
+        "per_slot_H2D_event",
+        "multistream",
+        "side_stream",
+        "QLI",
+        "quant_lightning_indexer",
+        "SFA",
+        "sparse_flash_attention",
+        "Mega_mHC",
+        "NpuGraphEx",
+        "super_kernel_scope",
+        "dispatch_combine",
+        "shared_expert_overlap",
+        "TPOT_minus_2ms",
+        "QLI_2.6x",
+        "SFA_2x",
+        "mHC_share_7pct_to_2pct",
+        "AIV_parameter_ring"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "graph.npugraph_ex",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.non_contiguous_kv",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_graph_state",
+        "guard_pangu_serve_mixed_precision"
+      ],
+      "negatives": [
+        "host_rewrites_device_next_ids",
+        "early_pinned_slot_reuse",
+        "lose_indexer_ready_event",
+        "false_alias_serializes_cache_updates",
+        "fuse_mhc_at_unsupported_tail",
+        "assume_A5_native_ops_shipped_with_A3",
+        "enable_sampler_side_stream_despite_capture_race",
+        "compose_single_IR_PD_with_unchecked_npugraph_ex"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "dst": "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+          "kind": "binds",
+          "rule": "match_packed_KV_and_indexer_scale_ABI"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "dst": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "kind": "shares",
+          "rule": "capture_only_stable_device_visible_inputs"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "dst": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "kind": "binds",
+          "rule": "measure_host_gaps_and_separate_kernel_attribution"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "Mega mHC",
+          "line": 19
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "MRv2",
+          "line": 393
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "all_token_ids",
+          "line": 399
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/deploy/ansible/low_latency/low_latency_505B_DSA_A3_INT4_2P8_1D8_fusion_pool_mtp7_server.yml",
+          "symbol": "npugraph_ex_config",
+          "line": 305
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/model_config/configs/low_latency/openpangu_v2/pangu_v2_moe_bf16_a3_505B_xp1d_d_claw.json",
+          "symbol": "enable_multi_stream",
+          "line": 17
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/worker/npu/mode.py",
+          "symbol": "resolve_mode",
+          "line": 53
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/worker/npu/buffer_utils.py",
+          "symbol": "NPUUvaBuffer",
+          "line": 37
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/worker/npu/buffer_utils.py",
+          "symbol": "copy_to_uva_with_slot_event",
+          "line": 82
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_mla_prolog_dsa_multistream",
+          "line": 4091
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_apply_lightning_indexer_quant",
+          "line": 389
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/layers/attention/npu_pangu.py",
+          "symbol": "_apply_kv_int8_attention",
+          "line": 4540
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+          "symbol": "mhc_sandwich_norm_post_pre",
+          "line": 2573
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "ops/_loader.py",
+          "symbol": "load_custom_ops",
+          "line": 17
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "ops/README.md",
+          "symbol": "A5 kernels",
+          "line": 4
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/ops/cce/launch/doc.md",
+          "symbol": "ops_launch",
+          "line": 92
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-093-SPARSE_FLASH_ATTENTION_OPTIM",
+        "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "Omni-Trace",
+        "OMNI_TRACE_OUTPUT_DIRECTORY",
+        "OMNI_PD_ROLE",
+        "ProfilerDynamicPatch",
+        "omnilogger_namelist",
+        "RequestID",
+        "normalization",
+        "first_action_timestamp",
+        "time_analysis",
+        "engine_step",
+        "paired_valid_rows",
+        "KV_pull_queue",
+        "TTFT",
+        "TPOT",
+        "MTP_acceptance",
+        "msprobe_diag",
+        "first_divergence",
+        "pairwise_mean_diff",
+        "parse_logs",
+        "process_time_analysis",
+        "request_status_trace",
+        "pure_real",
+        "accuracy_alignment",
+        "disable_encode"
+      ],
+      "edits": [
+        {
+          "field": "kir.msprobe_diag",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_graph_state"
+      ],
+      "negatives": [
+        "treat_msprobe_as_trace_switch",
+        "mix_clocks_or_request_generations",
+        "subtract_unpaired_means",
+        "include_queue_in_pull_ms",
+        "drop_missing_actions_as_zero",
+        "confuse_SSE_yield_with_client_TTFT",
+        "claim_trace_on_speedup",
+        "profile_debug_eager_as_production_graph"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "dst": "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+          "kind": "binds",
+          "rule": "attribute_prefill_wait_pd_pull_and_first_decode_separately"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "dst": "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+          "kind": "binds",
+          "rule": "group_by_capture_width_and_eager_fallback"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-10-OMNI-TRACE",
+          "dst": "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+          "kind": "binds",
+          "rule": "isolate_device_overlap_from_instrumentation_cost"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/README.md",
+          "symbol": "OMNI_TRACE_OUTPUT_DIRECTORY",
+          "line": 13
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/common/patch_trace.py",
+          "symbol": "ProfilerDynamicPatch",
+          "line": 39
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/vllm_patches/patches/common/patch_trace.py",
+          "symbol": "RequestStatusPatch",
+          "line": 222
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/prof_wrapper.py",
+          "symbol": "timer_prof_wrapper",
+          "line": 126
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/parse_logs.py",
+          "symbol": "_normalize_request_id",
+          "line": 25
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/parse_logs.py",
+          "symbol": "_get_step_line",
+          "line": 240
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/parse_logs.py",
+          "symbol": "parse_trace_logs",
+          "line": 37
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/time_analysis_rules.yaml",
+          "symbol": "Start pull kv",
+          "line": 151
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/process_time_analysis.py",
+          "symbol": "pairwise_mean_diff",
+          "line": 105
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/diagnostics/msprobe.py",
+          "symbol": "resolve_dump_config_path",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "docs/openPangu 基于昇腾A3超节点的高性能推理实践.md",
+          "symbol": "44.8%",
+          "line": 375
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "omni/diagnostics/accuracy_alignment/README.md",
+          "symbol": "pure_real",
+          "line": 52
+        },
+        {
+          "repo": "openpangu_inference",
+          "revision": "8db52c20c540",
+          "path": "tools/omni_trace/process_time_analysis.py",
+          "symbol": "process_time_analysis",
+          "line": 137
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "Ascend_950",
+        "openPangu-1B-Rec",
+        "GenRec",
+        "GR-Engine",
+        "SID",
+        "Beam_Search",
+        "request_merge",
+        "constrained_topk",
+        "prefix1_offsets",
+        "prefix2_value_offsets",
+        "logits_vocab_stride",
+        "SIDLMHead_8192",
+        "cumulative_logprob",
+        "dynamic_beam_widths",
+        "128_64_32",
+        "width_cap_256",
+        "async_beam_search",
+        "NPU_topk",
+        "result_width",
+        "terminal_selection",
+        "beam128_950_1K_403ms_to_27ms",
+        "950_10K_1709ms_to_114ms",
+        "PanguEmbeddedForCausalLM",
+        "Dense_Pangu",
+        "128_256_512_report_only"
+      ],
+      "edits": [
+        {
+          "field": "sched.max_sequences",
+          "before": 64,
+          "after": 256
+        },
+        {
+          "field": "sched.continuous",
+          "before": true,
+          "after": false
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_beam_lineage"
+      ],
+      "negatives": [
+        "mix_width_schedules_in_one_batch",
+        "reuse_cached_or_partial_dynamic_prefill",
+        "stage_width_512_in_current_runner",
+        "tokenizer_length_as_pair_stride",
+        "topk_before_valid_SID_filter",
+        "promote_nonfinite_or_padding_scores",
+        "count_slot_capacity_as_beam_width",
+        "claim_10K_meets_100ms",
+        "assume_Generic_MoE_support_for_dense_GenRec"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "dst": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "kind": "binds",
+          "rule": "request_local_parents_must_reorder_private_history"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "dst": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+          "kind": "binds",
+          "rule": "keep_sequence_scores_and_ids_on_device_until_terminal_step"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "dst": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "kind": "binds",
+          "rule": "capture_active_input_width_and_generation"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "dst": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "kind": "excludes",
+          "rule": "dynamic_beam_not_supported_by_synchronous_user_store_demo"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "向量化",
+          "line": 86
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "序列长度维度",
+          "line": 100
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "受限生成",
+          "line": 102
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "动态Beam",
+          "line": 104
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "27/114ms",
+          "line": 426
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "README.md",
+          "symbol": "MAX_NUM_SEQS",
+          "line": 211
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "README.md",
+          "symbol": "1–256",
+          "line": 240
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "model_zoo/openpangu/openpangu_vllm_inference.py",
+          "symbol": "build_constraint_tables_from_tokenizer",
+          "line": 121
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "model_zoo/openpangu/openpangu_vllm_inference.py",
+          "symbol": "generate_items_beam_search",
+          "line": 733
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/entrypoints/llm.py",
+          "symbol": "async_beam_search",
+          "line": 1201
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/dynamic_beam.py",
+          "symbol": "normalize_dynamic_beam_widths",
+          "line": 37
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/dynamic_beam.py",
+          "symbol": "validate_dynamic_beam_runtime",
+          "line": 69
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/dynamic_beam.py",
+          "symbol": "unpack_dynamic_beam_result",
+          "line": 83
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "_validate_dynamic_beam_dispatch",
+          "line": 629
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/context.py",
+          "symbol": "constrained_topk_from_logits",
+          "line": 456
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/dynamic_beam.py",
+          "symbol": "select_dynamic_candidates",
+          "line": 35
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/sid_lm_head.py",
+          "symbol": "_validate_tables",
+          "line": 171
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/sid_lm_head.py",
+          "symbol": "topk",
+          "line": 253
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/ops/xllm_ops.py",
+          "symbol": "openpangu_final_beam_select",
+          "line": 174
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_sid_constraints.py",
+          "symbol": "test_binary_search_finds_every_pair_from_unsorted_json",
+          "line": 239
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/model_executor/models/registry.py",
+          "symbol": "_VLLM_MODELS",
+          "line": 39
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/model_executor/models/openpangu.py",
+          "symbol": "OpenPanguDecoderLayer",
+          "line": 404
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/model_executor/models/openpangu.py",
+          "symbol": "PanguEmbeddedForCausalLM",
+          "line": 849
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-065-DEVICE_SIDE_GATHER"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+      "layer": "kir",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "GenRec",
+        "LiteAttention",
+        "shared_prompt_paged_KV",
+        "private_suffix_KV",
+        "cache_unshared_kv",
+        "x_attention",
+        "actual_shared_kvlen",
+        "online_softmax",
+        "segmented_LSE_merge",
+        "virtual_block",
+        "decode_step",
+        "beam_search_group",
+        "select_unshared_kv",
+        "request_local_parent_offsets",
+        "duplicate_parent_fanout",
+        "contiguous_dynamic_width_banks",
+        "shared_KV_single_copy",
+        "final_step_skip_reorder"
+      ],
+      "edits": [
+        {
+          "field": "kv.non_contiguous_kv",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_beam_lineage"
+      ],
+      "negatives": [
+        "duplicate_prompt_per_beam",
+        "average_normalized_attention_outputs",
+        "include_invalid_suffix_positions",
+        "overwrite_alias_before_all_children_read",
+        "treat_global_parent_as_local",
+        "slice_noncontiguous_bank_as_dense",
+        "confuse_shared_prompt_with_cross_request_APC",
+        "reorder_terminal_KV"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "dst": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "kind": "binds",
+          "rule": "propagate_the_same_parent_map_to_scores_tokens_and_all_layers"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "dst": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "kind": "shares",
+          "rule": "bind_stable_KV_banks_and_step_buffers_per_active_width"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "dst": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "kind": "binds",
+          "rule": "only_persist_the_shared_prompt_in_user_store"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "paged KV cache",
+          "line": 92
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "online softmax",
+          "line": 94
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/engine.py",
+          "symbol": "decode_step",
+          "line": 167
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/context.py",
+          "symbol": "BeamSearchBufferPool",
+          "line": 33
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/context.py",
+          "symbol": "ensure_dynamic_banks",
+          "line": 141
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/context.py",
+          "symbol": "decode_select",
+          "line": 543
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/context.py",
+          "symbol": "_decode_select_dynamic",
+          "line": 679
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/beam_search/dynamic_beam.py",
+          "symbol": "reorder_dynamic_kv",
+          "line": 84
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/attention/attention_v1.py",
+          "symbol": "_forward_beam_search_decode",
+          "line": 611
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/ops/xllm_ops.py",
+          "symbol": "x_attention",
+          "line": 30
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/ops/xllm_ops.py",
+          "symbol": "cache_unshared_kv",
+          "line": 73
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/ops/xllm_ops.py",
+          "symbol": "select_unshared_kv",
+          "line": 92
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "allocate_new_blocks",
+          "line": 593
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_npu_dynamic_beam_contract.py",
+          "symbol": "test_selection_matches_python_oracle_and_request_local_kv",
+          "line": 172
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_npu_dynamic_beam_contract.py",
+          "symbol": "test_terminal_selection_does_not_allocate_or_copy_kv",
+          "line": 247
+        }
+      ],
+      "kir_ids": [
+        "KIR-HIST-LONG-02-EXACT_SEGMENTED_SOFTMAX_MERGE",
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "GenRec",
+        "GR-Scheduler",
+        "multi_stream_parallelism",
+        "Cube_Vector_core_limits",
+        "100M_Cube10_Vector20",
+        "single_layer_460us_to_470us",
+        "async_scheduling",
+        "async_beam_search",
+        "independent_output_copy_stream",
+        "NPU_resident_SID_logprob_sequence",
+        "LiteScheduler",
+        "VLLM11_SCHEDULE_SIMPLIFIED",
+        "PANGU_GR_BEAM_OUTPUT_ONLY",
+        "decode_preprocessing_5.5ms_to_2.5ms",
+        "MultiStreamMetadata",
+        "compute_split_seq_index",
+        "per_layer_microbatch_event",
+        "tail_latency",
+        "A2_1K_async_73ms_to_51ms",
+        "A2_10K_async_307ms_to_282ms"
+      ],
+      "edits": [
+        {
+          "field": "sched.batch_tokens",
+          "before": 8192,
+          "after": 16384
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_stream_capacity"
+      ],
+      "negatives": [
+        "treat_microbatch_DBO_as_core_partition_proof",
+        "overpartition_1B_at_5_Cube_10_Vector",
+        "split_one_request_across_unrelated_metadata",
+        "reuse_busy_stream_workspace",
+        "omit_required_prompt_logprobs",
+        "carry_stale_slot_token_counts",
+        "sync_each_candidate_to_host"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+          "dst": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "kind": "shares",
+          "rule": "one_async_generate_preserves_device_side_beam_state"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+          "dst": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "kind": "binds",
+          "rule": "fit_packed_prefill_and_expanded_decode_into_token_budget"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+          "dst": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "kind": "excludes",
+          "rule": "synchronous_openpangu_store_does_not_accept_async_beam"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "限核多流",
+          "line": 132
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "470μs",
+          "line": 138
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "llm.generate",
+          "line": 152
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "5.5ms",
+          "line": 168
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "README.md",
+          "symbol": "MAX_NUM_BATCHED_TOKENS",
+          "line": 210
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "model_zoo/openpangu/run_inference.sh",
+          "symbol": "VLLM11_SCHEDULE_SIMPLIFIED",
+          "line": 32
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/entrypoints/llm.py",
+          "symbol": "async_beam_search",
+          "line": 1201
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/beam_search_output_policy.py",
+          "symbol": "qualifies",
+          "line": 48
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "AsyncNPUModelRunnerOutput",
+          "line": 198
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "_update_states_SIMPLIFIED",
+          "line": 863
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "_prepare_inputs_SIMPLIFIED",
+          "line": 1567
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "deal_metadata",
+          "line": 2664
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "_check_dbo_is_valid",
+          "line": 1193
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/multistream/ms_split.py",
+          "symbol": "compute_split_seq_index",
+          "line": 12
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/multistream/ms_split.py",
+          "symbol": "model_input_split_v1_mla_attn",
+          "line": 59
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/multistream/metadata.py",
+          "symbol": "MultiStreamConfig",
+          "line": 50
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/multistream/metadata.py",
+          "symbol": "split_micro_batch",
+          "line": 114
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/multistream/layers.py",
+          "symbol": "MultiStreamPostTransformerLayer",
+          "line": 38
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "异步调度性能测试结果",
+          "line": 158
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+      "layer": "graph",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "GenRec",
+        "Jagged_bucket",
+        "packed_TND",
+        "query_start_loc",
+        "tail_padding",
+        "ACLGraph",
+        "FULL",
+        "dynamic_beam_signature",
+        "batch_active_width_generation",
+        "persistent_buffer_pool",
+        "graph_registry_key",
+        "graph_task_update",
+        "eager_fallback",
+        "TorchAir",
+        "torch_compile_fullgraph",
+        "graph_batch_sizes",
+        "warmup_large_first",
+        "DP_consistency",
+        "torchair_ops_patch",
+        "SwiGLU",
+        "RMSNorm",
+        "rotary_embedding",
+        "SP_padding"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "graph.jit_warmup",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_stream_capacity"
+      ],
+      "negatives": [
+        "pad_each_user_instead_of_batch",
+        "ignore_per_user_cumulative_lengths",
+        "collide_equal_tokens_different_beam_shapes",
+        "replay_after_pool_reallocation",
+        "capture_terminal_only_width",
+        "assume_TorchAir_equals_ACLGraph",
+        "assume_Jagged_in_every_backend",
+        "mistake_TP_alignment_for_Jagged_capture"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "dst": "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+          "kind": "binds",
+          "rule": "active_width_is_previous_stage_survivors"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "dst": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "kind": "binds",
+          "rule": "update_actual_shared_lengths_step_and_bank_addresses"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "dst": "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+          "kind": "shares",
+          "rule": "size_each_capture_within_scheduler_budget"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "dst": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "kind": "excludes",
+          "rule": "openpangu_sync_demo_requires_eager"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "dst": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+          "kind": "binds",
+          "rule": "fullgraph_layerwise_requires_verified_external_event_bridge"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "整图回放",
+          "line": 114
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "Jagged",
+          "line": 120
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "ACL Graph",
+          "line": 146
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "model_zoo/openpangu/openpangu_vllm_inference.py",
+          "symbol": "__init__",
+          "line": 487
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+          "symbol": "beam_graph_signature",
+          "line": 32
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+          "symbol": "beam_graph_batch_descriptor",
+          "line": 43
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+          "symbol": "beam_graph_registry_key",
+          "line": 55
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+          "symbol": "ACLGraphWrapper",
+          "line": 75
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+          "symbol": "update_beam_search_attn_params",
+          "line": 341
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "_ensure_beam_search_buffer_pool",
+          "line": 733
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/worker/model_runner_v1.py",
+          "symbol": "execute_model",
+          "line": 2802
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/ascend_config.py",
+          "symbol": "TorchairGraphConfig",
+          "line": 133
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/torchair_model_runner.py",
+          "symbol": "_compile_torchair_graph",
+          "line": 240
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/torchair_model_runner.py",
+          "symbol": "_use_aclgraph",
+          "line": 295
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/torchair_model_runner.py",
+          "symbol": "_check_batch_sizes_consistency",
+          "line": 300
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/torchair_model_runner.py",
+          "symbol": "_get_torchair_lazy_compiled_model",
+          "line": 388
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/torchair_model_runner.py",
+          "symbol": "select_torchair_padded_batch_size",
+          "line": 469
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_dynamic_beam_graph_contract.py",
+          "symbol": "test_batch_width_generation_are_isolated",
+          "line": 88
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_dynamic_beam_graph_contract.py",
+          "symbol": "test_dynamic_raw_prefill_update_uses_current_cumulative_lengths",
+          "line": 389
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/utils.py",
+          "symbol": "torchair_ops_patch",
+          "line": 176
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/ops/sequence_parallel.py",
+          "symbol": "init_metadata_for_sp",
+          "line": 85
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/ops/torchair_activation.py",
+          "symbol": "torchair_silu_and_mul_forward_oot",
+          "line": 21
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/torchair/ops/shared_weight_layer.py",
+          "symbol": "register_layer_to_shared_weight_series",
+          "line": 169
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+      "layer": "sched",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "GenRec",
+        "GR-Cache",
+        "temporal_PD_disaggregation",
+        "nearline_prefill",
+        "offline_precompute",
+        "User_Wise_KVCache_Manager",
+        "LiteCache",
+        "EKPool",
+        "EmbAdaptStore",
+        "KVAdaptStore",
+        "Coordinator",
+        "UID_whole_history",
+        "one_key_N_blocks",
+        "partial_tail_page",
+        "HBM_LRU",
+        "Mooncake_DRAM",
+        "pending_beam_restore",
+        "openpangu_sync",
+        "Ascend_Direct",
+        "fixed_beam_three_SIDs",
+        "forced_readback",
+        "LRU_max_100_users",
+        "EKPool_E2E_30_to_40pct",
+        "protect_inflight_users"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "cpu_offload"
+        },
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 100
+        },
+        {
+          "field": "sched.max_sequences",
+          "before": 64,
+          "after": 1
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_user_kv_fence"
+      ],
+      "negatives": [
+        "hash_empty_prompt_as_user_identity",
+        "evict_part_of_one_user",
+        "lose_partial_last_block",
+        "ignore_snapshot_prefix_or_model_mismatch",
+        "recycle_active_or_pending_beam_pages",
+        "treat_negative_one_as_valid_length",
+        "publish_failed_PUT",
+        "mix_sync_store_with_async_or_graph",
+        "ignore_exit_SIGSEGV"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "dst": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "kind": "shares",
+          "rule": "persist_prompt_only_and_protect_inflight_beam_users"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "dst": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "kind": "excludes",
+          "rule": "public_sync_mooncake_profile_requires_eager"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "dst": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+          "kind": "excludes",
+          "rule": "openpangu_sync_rejects_layerwise_and_async_load"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "时域分离",
+          "line": 44
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "离线计算",
+          "line": 56
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "尾部截断",
+          "line": 180
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "一次淘汰",
+          "line": 270
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "LRU",
+          "line": 274
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "EKPool",
+          "line": 282
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "README.md",
+          "symbol": "SIGSEGV",
+          "line": 480
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "model_zoo/openpangu/openpangu_vllm_inference.py",
+          "symbol": "main",
+          "line": 1051
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "KVCacheCoordinatorForGR",
+          "line": 467
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "reserve_beam_restore",
+          "line": 663
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "finish_beam_restores",
+          "line": 676
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "find_user_cache_hit",
+          "line": 750
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "_protected_user_ids",
+          "line": 806
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/kv_cache_coordinator.py",
+          "symbol": "_evict_lru_users",
+          "line": 832
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm/vllm/v1/core/user_kv_lru_manager.py",
+          "symbol": "record_access",
+          "line": 41
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/user_config_data.py",
+          "symbol": "MooncakeUserKey",
+          "line": 52
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_store_connector.py",
+          "symbol": "get_num_new_matched_tokens",
+          "line": 325
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_store_connector.py",
+          "symbol": "complete_openpangu_step",
+          "line": 505
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "_transfer_openpangu",
+          "line": 197
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_user_kv_protection.py",
+          "symbol": "test_nested_search_holders_and_pending_restore_are_protected",
+          "line": 127
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_openpangu_mooncake_contract.py",
+          "symbol": "test_one_write_one_read_and_hbm_reuse_with_partial_tail_page",
+          "line": 228
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-03-STORE_KV_CACHE",
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+      "layer": "comm",
+      "applies": [
+        "openpangu_infer",
+        "vllm_ascend",
+        "serving"
+      ],
+      "triggers": [
+        "GenRec",
+        "LiteTransfer",
+        "report_design_only",
+        "Fullgraph_Layerwise_Pipeline",
+        "Mooncake",
+        "batch_get_into_multi_buffers",
+        "per_layer_paged_KV_aggregation",
+        "8K_16_layers_1024_calls_51.2ms",
+        "H2D_copy_stream",
+        "attention_compute_stream",
+        "ExternalEvent_wait_reset_record",
+        "host_future_completion",
+        "device_visible_readiness",
+        "layer_i_plus_1_prefetch",
+        "exact_byte_count",
+        "eager_sync_fallback",
+        "H2D_aggregation_gain_12_to_57pct",
+        "load_thread",
+        "short_GET_failure"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "cpu_offload"
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        }
+      ],
+      "guards": [
+        "guard_pangu_serve_user_kv_fence"
+      ],
+      "negatives": [
+        "enable_layerwise_in_openpangu_sync",
+        "assume_thread_event_is_device_ExternalEvent",
+        "put_future_get_inside_captured_graph",
+        "record_before_all_valid_bytes_arrive",
+        "ignore_timeout_or_short_transfer",
+        "reuse_event_from_previous_replay",
+        "dispatch_one_DMA_per_page",
+        "claim_aggregate_bandwidth_as_E2E_speedup"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+          "dst": "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR",
+          "kind": "requires",
+          "rule": "layer_and_replay_scoped_device_events_before_full_graph"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+          "dst": "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+          "kind": "excludes",
+          "rule": "use_synchronous_store_profile_when_event_bridge_is_unverified"
+        },
+        {
+          "src": "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE",
+          "dst": "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION",
+          "kind": "binds",
+          "rule": "consumer_waits_for_all_shared_KV_pages_of_its_layer"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "逐层流水线",
+          "line": 108
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "整图",
+          "line": 114
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "51.2ms",
+          "line": 288
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "LiteTransfer",
+          "line": 294
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "带宽提升",
+          "line": 300
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "future.get()",
+          "line": 416
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "docs/openPangu-GenRec-Infer昇腾950亲和的生成式推荐推理系统.md",
+          "symbol": "ExternalEvent.record()",
+          "line": 422
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "README.md",
+          "symbol": "同步 Eager",
+          "line": 480
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "__init__",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "prepare_value",
+          "line": 348
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "prepare_value_layer",
+          "line": 362
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "retrieve_layer",
+          "line": 500
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_engine.py",
+          "symbol": "wait_layer_transfer_finish",
+          "line": 618
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/user_kv_transfer.py",
+          "symbol": "KVCacheStoreLayerSendingThread",
+          "line": 235
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/user_kv_transfer.py",
+          "symbol": "KVCacheStoreLayerRecvingThread",
+          "line": 277
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_store.py",
+          "symbol": "get_batch",
+          "line": 95
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_store.py",
+          "symbol": "put_batch",
+          "line": 113
+        },
+        {
+          "repo": "openpangu_genrec",
+          "revision": "80cf94165cf2",
+          "path": "tests/test_openpangu_mooncake_contract.py",
+          "symbol": "test_failed_get_prevents_attention_and_reclaims_pages_once",
+          "line": 161
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    }
+  ]
+}

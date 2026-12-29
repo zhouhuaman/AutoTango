@@ -699,10 +699,24 @@ def evaluate_serving_guards(
             continue
         seen.add(gid)
         fn = SERVING_ECOSYSTEM_GUARDS.get(gid)
-        if fn is not None:
-            if not fn(plan, spec):
+        if fn is None:
+            if gid.startswith("guard_pangu_") and gid not in TRAINING_GUARD_REGISTRY:
+                from autotango.kb.training_ingestor import _openpangu_kb
+
+                _openpangu_kb()
+            if gid in TRAINING_GUARD_REGISTRY:
+                if gid.startswith("guard_pangu_"):
+                    fn = TRAINING_GUARD_REGISTRY[gid]
+                else:
+                    continue
+            else:
                 failed.append(gid)
-        elif gid not in TRAINING_GUARD_REGISTRY:
+                continue
+        try:
+            ok = bool(fn(plan, spec))
+        except TypeError:
+            ok = bool(fn(plan))
+        if not ok:
             failed.append(gid)
     return (len(failed) == 0, tuple(failed))
 

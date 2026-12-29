@@ -1,0 +1,923 @@
+{
+  "schema_version": "autotango.tango_kir.v2",
+  "schema": "autotango.openpangu.kir_atoms.v1",
+  "total_atoms": 8,
+  "provenance_breakdown": {
+    "openpangu_op": 8
+  },
+  "atoms": [
+    {
+      "atom_id": "KIR-PANGU-OP-001",
+      "title": "4-Query Top-2048 Bitmask Deduplication, Gray-Ordered Coarse-128/Fine-16 NZ Gather & L0A-Transposed PV",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/attention/pangu_grouped_sfa_shared_topk",
+        "target_ops": [
+          "PanguSparseFlashAttentionPioneer",
+          "AiInfraSparseFlashAttentionPioneer",
+          "SparseFlashAttention"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+        "family": "sparse_attention_cv_pipeline"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "gather_scatter",
+          "matmul"
+        ],
+        "shape_predicates": [
+          "dtype == bfloat16",
+          "1 <= q_heads <= 64",
+          "kv_heads == 1",
+          "d_k == 576 && d_v == 512",
+          "top_k == 2048 && sparse_block_size == 1",
+          "query_tokens > 96 && batch_invariant == false"
+        ],
+        "platforms": [
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aic_mac_ratio < 0.40 && mte2_ratio > 0.50",
+          "adjacent_query_topk_overlap >= 0.50"
+        ],
+        "microscope_bottlenecks": [
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL",
+          "CUBE_OFFLOAD_CANDIDATE"
+        ]
+      },
+      "canonical_transforms": [
+        "FourQueryTopKBitmaskDedup(15Fine16_3Coarse128_Gray)",
+        "TwoGroupAheadRoutePrefetch(4Slots_8PanelCredits)",
+        "SinglePassUniqueKVToNZWorkspaceGather",
+        "SpeculativeThresholdOnlineSoftmax(DeltaLe6_SumLe384)",
+        "L0ABandwidthAffinityTransposePV(OT=VT_PT)"
+      ],
+      "falsification_boundary": [
+        "Falsified when adjacent queries share negligible Top-K overlap (<25% deduplication) or total query rows T <= 96.",
+        "Falsified if rotating cross-AIV GM route buffers are read by scalar logic without DataCacheCleanAndInvalid.",
+        "Falsified if speculative skip-rescale is left enabled when return_softmax_lse=True requires exact global max/sum correction."
+      ],
+      "principle_summary": "Group 4 adjacent queries in DSA Sparse Flash Attention, merge their Top-2048 token indices on AIV into unique KV rows tagged with a 4-bit membership mask m_j in {1..15} (15 fine buckets aligned to 16 rows, 3 pair-affinity coarse buckets aligned to 128 rows in Gray order), gather each unique 576-dim MLA KV row from paged HBM once into FRACTAL_NZ GM workspace (eliminating 65%-70% redundant KV transfers out of 7.08 TB at 1M context), keep 4-query Q resident in Cube L1 across three 128x288 K buffers, overwrite consumed scores in-place with threshold-gated online softmax BF16 weights, and evaluate O^T = V^T P^T so larger 512-dim Value tiles stream through the 256 B/cycle L0A MTE1 port (2.04x-3.02x on Atlas A3, MAC utilization ~30% -> ~70%).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "FourQueryTopKBitmaskDedup(15Fine16_3Coarse128_Gray)",
+            "SinglePassUniqueKVToNZWorkspaceGather",
+            "L0ABandwidthAffinityTransposePV(OT=VT_PT)"
+          ],
+          "code_snippet": "with T.Kernel(aic_blocks, is_npu=True) as (cid, sub_vid):\n    # AIV: 4-way merge idx[4, 2048] -> unique_idx + 4-bit mask m_j in 3 coarse (128-aligned) NZ buckets\n    # AIC: keep Q_grp[4*H, 576] in L1; stream unique K_nz -> masked QK^T; stream V^T via L0A for O^T = V^T @ P^T",
+          "compiler_flags": [
+            "TL-only",
+            "--mix-aic-aiv=1:2",
+            "--enable-l0a-stream-transpose"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "FourQueryTopKBitmaskDedup(15Fine16_3Coarse128_Gray)",
+            "SpeculativeThresholdOnlineSoftmax(DeltaLe6_SumLe384)"
+          ],
+          "code_snippet": "# Pre-merged 4-query unique KV indices u_idx[U] and 4-bit mask m_bits[U]\nkv_tile = tl.load(kv_ptr + u_offs[:, None] * 576 + d_offs[None, :])\ns = tl.where((m_bits[None, :] & (1 << q_slot)) != 0, tl.dot(q_tile, tl.trans(kv_tile)) * scale, -float('inf'))",
+          "compiler_flags": [
+            "num_warps=1",
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "FourQueryTopKBitmaskDedup(15Fine16_3Coarse128_Gray)",
+            "TwoGroupAheadRoutePrefetch(4Slots_8PanelCredits)",
+            "L0ABandwidthAffinityTransposePV(OT=VT_PT)"
+          ],
+          "code_snippet": "func.func @pangu_grouped_sfa_share_topk(%q: memref<?x64x576xbf16>, %kv: memref<?x?x1x576xbf16>, %idx: memref<?x1x2048xi32>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<MIX_AIC_1_2>}",
+          "compiler_flags": [
+            "--hivm-core-type=MIX_AIC_1_2",
+            "--enable-dcache-clean-route=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 10.0,
+        "beta": 1.0,
+        "wins": 9,
+        "trials": 9,
+        "win_rate": 0.9091,
+        "expected_gain_range_pct": [
+          50.98,
+          66.89
+        ],
+        "evidence_ops": [
+          "PanguSparseFlashAttentionPioneer",
+          "AiInfraSparseFlashAttentionPioneer"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-002",
+      "title": "Two-Stage Block-Diagonal Cube-Fills-Vector Indexer Offload with asc_copy_l0c2l1 In-Cube ReLU & L0A Affinity",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/attention/pangu_lightning_indexer_cube_offload",
+        "target_ops": [
+          "PanguLightningIndexer",
+          "AiInfraQuantLightningIndexer",
+          "LightningIndexerEnhance"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+        "family": "engine_offload"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "attention",
+          "matmul",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "head_dim == 128",
+          "16 <= q_heads <= 64 && kv_heads == 1",
+          "cube_to_vector_ratio >= 16",
+          "seq_len_k >= 2048"
+        ],
+        "platforms": [
+          "a2",
+          "a3"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "aiv_vec_ratio > 0.65 && cube_to_vector_ratio >= 16",
+          "cv_gm_traffic_bytes >= 1073741824"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "EngineOffload(AIV_WeightedSum->AIC_BlockDiagGEMM)",
+        "L0ABandwidthAffinityTranspose(StreamLeft_StaticRight)",
+        "InCubeL0CToL1InlineReLU(asc_copy_l0c2l1)",
+        "ShrinkCVWorkspaceByHeadFactor(1_Over_HI)"
+      ],
+      "falsification_boundary": [
+        "Falsified on Ascend 950 (8:1 Cube:Vector ratio with hardware Vector Histograms/TopK), where keeping weighted sum on Vector with Dynamic Pruning Top-K is faster.",
+        "Falsified if streaming Key/R^T tiles are routed through 128 B/cycle L0B instead of 256 B/cycle L0A, creating an MTE1 bottleneck.",
+        "Falsified in INT8 quantized QLI if W * Scale_Q overflows FP16 range or dequant scales are negative."
+      ],
+      "principle_summary": "Exploit Atlas A3's 16:1 Cube:Vector ratio by reformulating DSA Lightning Indexer's per-query H^I-head weighted ReLU reduction I_{t,s} = sum_j w_{t,j} ReLU(q_{t,j} . k_s) as a two-stage block-diagonal Cube GEMM: Stage 1 computes K^I (Q_stack^I)^T (streaming K^I via 256 B/cycle L0A against static Q^T in 128 B/cycle L0B), retains the FP32 correlation matrix R inside Cube via asc_copy_l0c2l1 with inline ReLU into a 512B-aligned 464 KiB static L1 ring, and Stage 2 multiplies R_stack^T (via L0A) by block-diagonal W_blk^T (resident in L0B), shrinking Cube-to-Vector GM traffic by 1/H^I (64 TB -> 2 TB at 1M tokens, H^I=32), cutting Vector time to 37%, reaching 96% Cube MAC utilization, and achieving 2.1x-2.6x speedup.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "EngineOffload(AIV_WeightedSum->AIC_BlockDiagGEMM)",
+            "L0ABandwidthAffinityTranspose(StreamLeft_StaticRight)",
+            "InCubeL0CToL1InlineReLU(asc_copy_l0c2l1)"
+          ],
+          "code_snippet": "with T.Kernel(aic_grid, is_npu=True) as (cid, _):\n    # Load static Q_stack^T and block-diag W_blk^T into L0B; stream K_tile[T, 128] via L0A\n    T.gemm(K_l0a, Q_l0b, R_l0c); T.l0c_to_l1_relu(R_l0c, R_l1)  # asc_copy_l0c2l1 FP32 + ReLU\n    T.gemm(R_l1_l0a, W_diag_l0b, I_l0c); T.copy(I_l0c, score_ring_gm)",
+          "compiler_flags": [
+            "TL-only",
+            "--mix-aic-aiv=1:2",
+            "--arch=ascend910_93"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "EngineOffload(AIV_WeightedSum->AIC_BlockDiagGEMM)",
+            "ShrinkCVWorkspaceByHeadFactor(1_Over_HI)"
+          ],
+          "code_snippet": "# Block-diagonal fusion over B_q queries x H_I heads -> [T_k, B_q] reduced scores\nr_t = tl.maximum(tl.dot(k_tile, q_stack_t), 0.0)\ni_blk = tl.dot(r_t, w_blk_diag_t)\ntl.store(score_ring_ptr + offs, i_blk)",
+          "compiler_flags": [
+            "num_warps=1",
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "InCubeL0CToL1InlineReLU(asc_copy_l0c2l1)",
+            "L0ABandwidthAffinityTranspose(StreamLeft_StaticRight)"
+          ],
+          "code_snippet": "hivm.hir.mmad %k_l0a, %qt_l0b -> %r_l0c : f32\nhivm.hir.copy_l0c_to_l1_relu %r_l0c -> %r_l1 : memref<130x32xf32, #hivm.address_space<L1>>\nhivm.hir.mmad %r_l1, %wt_diag_l0b -> %i_l0c : f32",
+          "compiler_flags": [
+            "--hivm-core-type=MIX_AIC_1_2",
+            "--npu-arch=2201"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 9.5,
+        "beta": 1.0,
+        "wins": 8,
+        "trials": 8,
+        "win_rate": 0.9048,
+        "expected_gain_range_pct": [
+          52.38,
+          61.54
+        ],
+        "evidence_ops": [
+          "PanguLightningIndexer",
+          "AiInfraQuantLightningIndexer"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-003",
+      "title": "Monotonic Threshold-Gated Dynamic Pruning Top-K with Sort32 & 4-Way MrgSort Early Suspension",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/attention/pangu_indexer_dynamic_pruning_topk",
+        "target_ops": [
+          "PanguLightningIndexer",
+          "AiInfraQuantLightningIndexer",
+          "AiInfraEsaSelectTopk"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+        "family": "vector_radix_topk"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "reduction",
+          "attention",
+          "sort_topk"
+        ],
+        "shape_predicates": [
+          "1 <= top_k <= 8192",
+          "seq_len_k > 2 * top_k",
+          "ub_footprint_bytes <= 196608",
+          "scores_finite_no_nan == true"
+        ],
+        "platforms": [
+          "a2",
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "seq_len_k >= 8192 && aiv_vec_ratio > 0.45",
+          "topk_sort_candidates > 4 * top_k"
+        ],
+        "microscope_bottlenecks": [
+          "UB_SPILL_OR_SYNC_STALL",
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "MonotonicKthThresholdFilter(tau_running_min)",
+        "BatchedCandidateBufferFlush(Sort32_4WayMrgSort_32_128_512_2048)",
+        "ExhaustedSuspensionTopKMerge(ifExhaustedSuspension=true)",
+        "StaticUB192KiBPartitionGuard"
+      ],
+      "falsification_boundary": [
+        "Falsified when input candidate count S_k <= k (no candidate can be pruned below threshold tau).",
+        "Falsified if candidate scores contain NaN values (hardware Sort32/MrgSort Top-K ordering is undefined on NaN).",
+        "Falsified on Ascend 950 if precomputed (2048,) int32 core-balancing metadata tensor is omitted."
+      ],
+      "principle_summary": "Initialize running threshold tau as the k-th score of the first sorted k valid Key candidates, immediately discard incoming Key candidates scoring below tau during long-context scanning, append surviving candidates (>= tau) into a bounded 192 KiB static UB buffer, and flush only full candidate batches via vectorized Sort32 + 3-level 4-way MrgSort (32 -> 128 -> 512 -> 2048 with ifExhaustedSuspension=true), monotonically raising tau and delivering 1.3x-1.5x standalone speedup on Ascend 950 and 2.1x-2.6x combined speedup on Atlas A3.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "MonotonicKthThresholdFilter(tau_running_min)",
+            "BatchedCandidateBufferFlush(Sort32_4WayMrgSort_32_128_512_2048)"
+          ],
+          "code_snippet": "# Maintain sorted topk_ub[K] and monotonically non-decreasing tau = topk_ub[K - 1]\n# Filter block scores >= tau into cand_ub; when count >= B_flush, Sort32 + 4-way MrgSort and update tau",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF",
+            "--ub-cap-kb=192"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "MonotonicKthThresholdFilter(tau_running_min)"
+          ],
+          "code_snippet": "keep_mask = block_scores >= tau\nif tl.sum(keep_mask.to(tl.int32), 0) > 0:\n    # compact surviving (score, idx) pairs into candidate buffer; merge-sort & tighten tau when full",
+          "compiler_flags": [
+            "num_warps=1"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "MonotonicKthThresholdFilter(tau_running_min)",
+            "ExhaustedSuspensionTopKMerge(ifExhaustedSuspension=true)",
+            "StaticUB192KiBPartitionGuard"
+          ],
+          "code_snippet": "hivm.hir.vcmp_ge %scores_ub, %tau_scalar -> %keep_mask\nhivm.hir.vsort32 %cand_vals, %cand_idx -> %sorted32\nhivm.hir.vmrgsort4 %topk_prev, %cand_sorted {exhausted_suspension = true} -> %topk_next",
+          "compiler_flags": [
+            "--hivm-core-type=AIV",
+            "--max-ub-bytes=196608"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 9.0,
+        "beta": 1.0,
+        "wins": 8,
+        "trials": 8,
+        "win_rate": 0.9,
+        "expected_gain_range_pct": [
+          23.08,
+          61.54
+        ],
+        "evidence_ops": [
+          "PanguLightningIndexer",
+          "AiInfraQuantLightningIndexer",
+          "AiInfraEsaSelectTopk"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-004",
+      "title": "3-BF16 Residual-Cascade FP32 Projection, Cube Gram inv_rms & 4-Token Block-Concatenated mHC Post GEMM",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/mhc/pangu_mhc_3bf16_cascade_and_cube_post",
+        "target_ops": [
+          "PanguMhcPre",
+          "PanguMegaMhc",
+          "AiInfraManifoldConstrainedHyperConnectionPost",
+          "AiInfraMhcPostGrad"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+        "family": "precision_cascade_cube_offload"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul",
+          "norm_quant",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "n_streams in (4, 6, 8)",
+          "hidden_dim % 16 == 0",
+          "x_dtype == bfloat16 && phi_dtype in (float32, bfloat16_packed3)"
+        ],
+        "platforms": [
+          "a2",
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "fp32_cube_to_bf16_cube_ratio <= 0.25 && aiv_vec_ratio > 0.65",
+          "bf16_x_fp32_mixed_matmul_emulated_via_vec_cast == true"
+        ],
+        "microscope_bottlenecks": [
+          "CUBE_OFFLOAD_CANDIDATE",
+          "HBM_BW_OR_TAIL_SPLIT",
+          "MULTI_KERNEL_CHAIN"
+        ]
+      },
+      "canonical_transforms": [
+        "ResidualCascade3BF16MatMul(Y=Sum_{i=0..2}_2^{-8i}_BF16MM(X,Wi))",
+        "EngineOffload(AIV_InvRMS->AIC_BlockGramBF16)",
+        "BlockDiagColConcatPostGEMM(4Tok_16x20_With_16Tok_H0_Reuse)",
+        "ElideVectorFP32UpcastRoundTrip(8TnD->2TnD)"
+      ],
+      "falsification_boundary": [
+        "Falsified if offline 3-BF16 weights are stacked as [3*Q, K] or pre-multiplied by 2^{-8i} instead of unscaled [3, Q, K] (high, mid, low) RNE residuals.",
+        "Falsified when caller requires bit-identical floating-point rounding across inner_precise=0 (FP32), 1 (HF32), and 2 (3BF16).",
+        "Falsified for Cube Gram inv_rms if BF16@Cube to FP32@Vector throughput ratio is below 16:1 (since Gram expansion raises arithmetic operations 16x)."
+      ],
+      "principle_summary": "Decompose FP32 projection weights Phi into 3 unscaled RNE BF16 mantissa slices (high, mid = (r1 * 2^8), low = (r2 * 2^16)) to evaluate Y = sum_{i=0}^2 2^{-8i} MatMul_{BF16->FP32}(X, W_i^T) on BF16 Cube units (4x faster than FP32 Cube on A3, 16x on Ascend 950) while cutting X movement 4x from 8TnD to 2TnD bytes; offload mHC Pre inv_rms from Vector to Cube BF16 Gram accumulation (trading 16x FLOPs for 64:1 A3 BF16@Cube:FP32@Vector throughput); and pack 4 tokens of mHC Post (h_res^T * residual + h_post (x) h0) into one [16, 20] x [20, D] block-diagonal + column-concatenated Cube GEMM reusing 16-token h0 tiles in L1.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "ResidualCascade3BF16MatMul(Y=Sum_{i=0..2}_2^{-8i}_BF16MM(X,Wi))",
+            "BlockDiagColConcatPostGEMM(4Tok_16x20_With_16Tok_H0_Reuse)"
+          ],
+          "code_snippet": "# 3-BF16 cascade: W0=rne_bf16(W), W1=rne_bf16((W-W0)*256), W2=rne_bf16((W-W0-W1/256)*65536)\nT.gemm(X_bf16, W0_T, acc0); T.gemm(X_bf16, W1_T, acc1); T.gemm(X_bf16, W2_T, acc2)\n# Y_fp32 = acc0 + acc1 * (1/256) + acc2 * (1/65536); Post: [Diag4(h_res) | Col4(h_post)] @ [res; h0]",
+          "compiler_flags": [
+            "TL-only",
+            "--mix-aic-aiv=1:2"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "ResidualCascade3BF16MatMul(Y=Sum_{i=0..2}_2^{-8i}_BF16MM(X,Wi))"
+          ],
+          "code_snippet": "y = tl.dot(x_bf16, w0_bf16, out_dtype=tl.float32)\ny += tl.dot(x_bf16, w1_bf16, out_dtype=tl.float32) * (1.0 / 256.0)\ny += tl.dot(x_bf16, w2_bf16, out_dtype=tl.float32) * (1.0 / 65536.0)",
+          "compiler_flags": [
+            "num_warps=1",
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "ResidualCascade3BF16MatMul(Y=Sum_{i=0..2}_2^{-8i}_BF16MM(X,Wi))",
+            "EngineOffload(AIV_InvRMS->AIC_BlockGramBF16)",
+            "BlockDiagColConcatPostGEMM(4Tok_16x20_With_16Tok_H0_Reuse)"
+          ],
+          "code_snippet": "func.func @pangu_mhc_3bf16_post_pre(%x: memref<?x4x?xbf16>, %phi3: memref<3x24x?xbf16>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<MIX_AIC_1_2>}",
+          "compiler_flags": [
+            "--hivm-core-type=MIX_AIC_1_2",
+            "--enable-3bf16-residual-cascade=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 10.0,
+        "beta": 1.0,
+        "wins": 9,
+        "trials": 9,
+        "win_rate": 0.9091,
+        "expected_gain_range_pct": [
+          61.98,
+          71.67
+        ],
+        "evidence_ops": [
+          "PanguMhcPre",
+          "PanguMegaMhc",
+          "AiInfraMhcPostGrad"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-005",
+      "title": "Cross-Layer 5-Stage Mega mHC Single-Pass Fusion & Multi-Stream Sinkhorn Cube Overlap",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/mhc/pangu_mega_mhc_cross_layer_fusion",
+        "target_ops": [
+          "PanguMegaMhc",
+          "AiInfraMegaMhc",
+          "AiInfraMhcSandwichNormPostPreonly",
+          "AiInfraMhcPreSplitPostRes"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION",
+        "family": "cross_layer_megakernel"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant",
+          "matmul",
+          "elementwise"
+        ],
+        "shape_predicates": [
+          "n_streams == 4 && Q == 24",
+          "hidden_dim in (2560, 3584, 5120, 6144, 7168) || (arch == 950 && hidden_dim % 16 == 0)",
+          "requires_grad == false"
+        ],
+        "platforms": [
+          "a2",
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "nk >= 4 && mte2_ratio > 0.50 && mte3_ratio > 0.45",
+          "mhc_e2e_time_share >= 0.05"
+        ],
+        "microscope_bottlenecks": [
+          "MULTI_KERNEL_CHAIN",
+          "HBM_BW_OR_TAIL_SPLIT",
+          "LAUNCH_TAX_BOUND"
+        ]
+      },
+      "canonical_transforms": [
+        "CrossLayer5StageMegaFusion(RMSNorm0->MHCPost->RMSNormMid->MHCPre->RMSNorm1)",
+        "AsyncCVPersistentFramePipeline(1AIC_2AIV)",
+        "ElideIntermediateGM(3Stage_FP32_HF32_RoundTrip)",
+        "MultiStreamSinkhornOverlapBehindCube(Attn_MoE)"
+      ],
+      "falsification_boundary": [
+        "Falsified if invoked directly on autograd-tracked requires_grad=True inputs without binding explicit backward operators (npu_pangu_mhc_pre_backward / npu_pangu_mhc_post_backward).",
+        "Falsified on Atlas A2/A3 if num_sinkhorn_iters != 0 or shifted_prev_mix != None (inline 20-iter Sinkhorn inside Mega mHC is Ascend 950 arch35-only).",
+        "Falsified if pure-Vector Sinkhorn is serialized on the primary stream instead of overlapped on a side NPU stream behind Attention/MoE Cube kernels."
+      ],
+      "principle_summary": "Fuse Sandwich and Block-Post normalization boundaries across adjacent Transformer layers into a single 4-op or 5-op Mega Kernel ([RMSNorm_0] -> MHC_Post -> [RMSNorm_mid] -> MHC_Pre -> RMSNorm_1) with fine-grained 1-AIC:2-AIV persistent frame pipelining and L2 residency, while hiding pure-Vector Sinkhorn doubly-stochastic normalization on a parallel NPU stream behind Attention/MoE Cube execution, achieving 3.53x/3.51x speedup over 3-stage FP32/HF32 mHC on Atlas A3 and 3.34x/2.63x on Ascend 950 (cutting mHC end-to-end wall-time share from 7% to 2%).",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "CrossLayer5StageMegaFusion(RMSNorm0->MHCPost->RMSNormMid->MHCPre->RMSNorm1)",
+            "AsyncCVPersistentFramePipeline(1AIC_2AIV)",
+            "ElideIntermediateGM(3Stage_FP32_HF32_RoundTrip)"
+          ],
+          "code_snippet": "with T.Kernel(cores, is_npu=True) as (cid, sub_vid):\n    # Fuse optional RMSNorm_0 -> Cube MHC_Post -> optional RMSNorm_mid -> 3-BF16 Cube MHC_Pre -> AIV RMSNorm_1\n    # Emit (new_residual, new_post_mix, new_comb_res_mix, y) in one launch with zero intermediate HBM dumps",
+          "compiler_flags": [
+            "TL-only",
+            "--mix-aic-aiv=1:2",
+            "--enable-l2-cache-hint"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "CrossLayer5StageMegaFusion(RMSNorm0->MHCPost->RMSNormMid->MHCPre->RMSNorm1)",
+            "ElideIntermediateGM(3Stage_FP32_HF32_RoundTrip)"
+          ],
+          "code_snippet": "# Persistent token-frame loop fusing Post residual mix, optional mid RMSNorm(4*D), Pre 24-way projection & RMSNorm_1\nx_norm0 = x * tl.rsqrt(tl.sum(x * x, -1, keep_dims=True) / D + eps) * w0\nnew_res = tl.dot(comb_res_mix_t, residual) + post_mix * x_norm0",
+          "compiler_flags": [
+            "num_warps=1",
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "CrossLayer5StageMegaFusion(RMSNorm0->MHCPost->RMSNormMid->MHCPre->RMSNorm1)",
+            "AsyncCVPersistentFramePipeline(1AIC_2AIV)"
+          ],
+          "code_snippet": "func.func @pangu_mega_mhc(%x: memref<?x?xbf16>, %res: memref<?x4x?xbf16>, %post_mix: memref<?x4x1xf32>, %fn: memref<3x24x?xbf16>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<MIX_AIC_1_2>}",
+          "compiler_flags": [
+            "--hivm-core-type=MIX_AIC_1_2",
+            "--enable-persistent-frame=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 11.0,
+        "beta": 1.0,
+        "wins": 10,
+        "trials": 10,
+        "win_rate": 0.9167,
+        "expected_gain_range_pct": [
+          61.98,
+          71.67
+        ],
+        "evidence_ops": [
+          "PanguMegaMhc",
+          "AiInfraMegaMhc",
+          "AiInfraMhcSandwichNormPostPreonly"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-006",
+      "title": "Ascend 950 Dual-Axis 32x32 Dynamic Block MX Quantization & Fused SwiGLU Backward Ragged-Group Quant",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/quant/pangu_a950_dual_axis_block_mx_quant",
+        "target_ops": [
+          "PanguDynamicBlockMxQuant",
+          "PanguSwigluBackwardGroupQuantWithDualAxis"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+        "family": "microscaling_quant_fusion"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "norm_quant",
+          "elementwise",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "arch == 950",
+          "x_dtype in (float16, bfloat16)",
+          "inner_dim % 64 == 0 || (dst_type in (296, 297) && inner_dim % 2 == 0)"
+        ],
+        "platforms": [
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "nk >= 2 && mte2_ratio > 0.50 && mte3_ratio > 0.50",
+          "mxfp8_dual_transpose_quant_passes == 2"
+        ],
+        "microscope_bottlenecks": [
+          "MULTI_KERNEL_CHAIN",
+          "HBM_BW_OR_TAIL_SPLIT"
+        ]
+      },
+      "canonical_transforms": [
+        "DualAxis32x32BlockMXQuant(RowCol_UE8M0_SharedExp)",
+        "FusedSwiGLUBackwardDualAxisMXQuant(Clamp_TokenWeight_RaggedCumsum)",
+        "ElideTransposeRequantizePass"
+      ],
+      "falsification_boundary": [
+        "Falsified on Atlas A2/A3 (native FLOAT8_E8M0 dual-axis 32x32 microscaling quantization requires Ascend 950 arch35 ISA).",
+        "Falsified if ACLNN enum 36 is passed directly to PTA npu_pangu_dynamic_block_mx_quant (which expects PTA dst_type=24 for E4M3FN) or if non-rint rounding is selected for FP8.",
+        "Falsified in grouped SwiGLU backward if group_index cumsum is non-monotonic, group_index[-1] != T, or (weight, y_origin) are not passed strictly as a pair."
+      ],
+      "principle_summary": "Quantize BF16/FP16 activations or fused SwiGLU backward gradients over 32x32 microscaling tiles in a single AIV pass on Ascend 950, simultaneously emitting row-wise ([..., M, ceil(N/64), 2]) and column-wise ([..., ceil(M/64), N, 2] or ragged MoE group [floor(T/64)+G, 2H, 2]) FLOAT8_E8M0 (UE8M0) shared-exponent scales alongside FP8_E4M3FN/FP8_E5M2 or packed FP4_E2M1 payloads so both forward/dgrad and transposed wgrad MX Cube GEMMs consume quantized tensors without a second HBM transpose-and-quantize kernel.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "DualAxis32x32BlockMXQuant(RowCol_UE8M0_SharedExp)",
+            "FusedSwiGLUBackwardDualAxisMXQuant(Clamp_TokenWeight_RaggedCumsum)"
+          ],
+          "code_snippet": "with T.Kernel(aiv_grid, is_npu=True) as (cid, _):\n    # Load 32x64 tile (or compute SwiGLU dX in FP32 UB), reduce row-32 & col-32 amax -> UE8M0 exp scales\n    # Emit y_row_fp8, scale1_e8m0[..., M, N//64, 2] and y_col_fp8, scale2_e8m0[..., M//64, N, 2] in one pass",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF",
+            "--arch=ascend950"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "DualAxis32x32BlockMXQuant(RowCol_UE8M0_SharedExp)"
+          ],
+          "code_snippet": "# 32x32 tile shared exponent: shared_exp = floor(log2(amax)) - emax; scale = exp2(shared_exp)\nrow_exp = tl.floor(tl.log2(tl.max(tl.abs(tile_32x32), axis=1))) - emax\ncol_exp = tl.floor(tl.log2(tl.max(tl.abs(tile_32x32), axis=0))) - emax",
+          "compiler_flags": [
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "DualAxis32x32BlockMXQuant(RowCol_UE8M0_SharedExp)",
+            "FusedSwiGLUBackwardDualAxisMXQuant(Clamp_TokenWeight_RaggedCumsum)"
+          ],
+          "code_snippet": "func.func @pangu_swiglu_bwd_dual_mx_quant(%dy: memref<?x?xbf16>, %x: memref<?x?xbf16>) -> (memref<?x?xf8E4M3FN>, memref<?x?x2xi8>, memref<?x?xf8E4M3FN>, memref<?x?x2xi8>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<AIV>}",
+          "compiler_flags": [
+            "--hivm-core-type=AIV",
+            "--npu-arch=310"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 8.5,
+        "beta": 1.0,
+        "wins": 7,
+        "trials": 7,
+        "win_rate": 0.8947,
+        "expected_gain_range_pct": [
+          28.0,
+          54.0
+        ],
+        "evidence_ops": [
+          "PanguDynamicBlockMxQuant",
+          "PanguSwigluBackwardGroupQuantWithDualAxis"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-007",
+      "title": "PyPTO Single-Kernel CV-Pipelined Engram Gated Memory & Zero-Cache Recompute Branchless LSQ+ QAT",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/pypto/engram_cv_pipeline_and_recompute_qat",
+        "target_ops": [
+          "AiInfraEngramProjGate",
+          "AiInfraEngramProjGateGrad",
+          "AiInfraQatAsymmetricPerGroup",
+          "AiInfraQatSymmetricPerChannel",
+          "AiInfraQatSymmetricPerTensor"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+        "family": "pypto_cv_and_recompute_fusion"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "matmul",
+          "norm_quant",
+          "elementwise",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "dtype == bfloat16",
+          "engram_h % 64 == 0 && engram_de % 128 == 0",
+          "qat_m % group_size == 0 && group_size in (64, 128, 256)"
+        ],
+        "platforms": [
+          "a2",
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "nk >= 5 && mte2_ratio > 0.45",
+          "saved_backward_mask_or_gate_hbm_traffic > 0"
+        ],
+        "microscope_bottlenecks": [
+          "MULTI_KERNEL_CHAIN",
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "PyPTOConcurrentCVPingPong(K_READY01_ACK01_Backpressure)",
+        "FixpipeF32ToBF16RelayWithCastNoneWiden",
+        "AbsorbedRMSNormDotDenominator(sum_KQ_gamma_over_rmsk_rmsq_sqrtH)",
+        "CompileTimeInferenceCacheElision(CacheMode=0)",
+        "ZeroCacheBackwardRecomputeBranchlessMask(1-clip(abs(x-clip(x))*1e15,0,1))"
+      ],
+      "falsification_boundary": [
+        "Falsified in PyPTO-Pro arch35 Engram if K_READY{0,1} cross-core events are reused across M_h > 2 heads without waiting on ACK{0,1} backpressure.",
+        "Falsified if Engram inputs are non-contiguous, Hh is outside [256, 16384] or not 64-aligned, or De is not 128-aligned.",
+        "Falsified in QAT if scale <= 0 without eps floor protection or if symmetric min_v/max_v bounds are non-integer floats."
+      ],
+      "principle_summary": "Co-schedule Cube projections (shared W_v + per-head W_k with N_GROUP=4 L0C accumulators and inline Fixpipe F32->BF16 RNE store) and Vector absorbed-RMSNorm dot-product + sign-sqrt sigmoid gating inside one PyPTO/PyPTO-Pro kernel via K_READY{0,1}/ACK{0,1} ping-pong events (eliding 4 backward cache writes under CacheMode=0 inference); and fuse 2/3/4-bit LSQ+ / per-channel / per-tensor QAT backward with zero saved forward masks by recomputing normalized/clamped states in FP32 UB and synthesizing STE masks branchlessly from float differences.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "PyPTOConcurrentCVPingPong(K_READY01_ACK01_Backpressure)",
+            "AbsorbedRMSNormDotDenominator(sum_KQ_gamma_over_rmsk_rmsq_sqrtH)",
+            "ZeroCacheBackwardRecomputeBranchlessMask(1-clip(abs(x-clip(x))*1e15,0,1))"
+          ],
+          "code_snippet": "with T.Kernel(blocks, is_npu=True) as (cid, sub_vid):\n    # Cube: V = E @ Wv; for mh in heads: K_mh = E @ Wk[mh] -> BF16 relay; signal K_READY[mh%2] with ACK[mh%2]\n    # Vec: widen BF16->FP32, s = dot(K*gk, Q*gq)/(rms_k*rms_q*sqrt(H)), g = sigmoid(sign(s)*sqrt(max(|s|,c)))",
+          "compiler_flags": [
+            "TL-only",
+            "T.SimdVF",
+            "--mix-aic-aiv=1:2"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "AbsorbedRMSNormDotDenominator(sum_KQ_gamma_over_rmsk_rmsq_sqrtH)",
+            "ZeroCacheBackwardRecomputeBranchlessMask(1-clip(abs(x-clip(x))*1e15,0,1))"
+          ],
+          "code_snippet": "# Branchless QAT STE clamp mask without saved forward tensor\nw_clipped = tl.minimum(tl.maximum(w_norm, -clip_val), clip_val)\nste_mask = 1.0 - tl.minimum(tl.abs(w_norm - w_clipped) * 1e15, 1.0)",
+          "compiler_flags": [
+            "num_warps=1",
+            "multibuffer=True"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "PyPTOConcurrentCVPingPong(K_READY01_ACK01_Backpressure)",
+            "FixpipeF32ToBF16RelayWithCastNoneWiden",
+            "CompileTimeInferenceCacheElision(CacheMode=0)"
+          ],
+          "code_snippet": "func.func @ai_infra_engram_proj_gate_kernel(%q: memref<?x?x?xbf16>, %emb: memref<?x?xbf16>, %wk: memref<?x?x?xbf16>, %wv: memref<?x?xbf16>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<MIX_AIC_1_2>}",
+          "compiler_flags": [
+            "--hivm-core-type=MIX_AIC_1_2",
+            "--tiling-key=EngramTilingKey(CMode,CacheMode,DeMode,NMode,HMode)"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 8.5,
+        "beta": 1.0,
+        "wins": 7,
+        "trials": 7,
+        "win_rate": 0.8947,
+        "expected_gain_range_pct": [
+          26.0,
+          52.0
+        ],
+        "evidence_ops": [
+          "AiInfraEngramProjGate",
+          "AiInfraEngramProjGateGrad",
+          "AiInfraQatAsymmetricPerGroup"
+        ]
+      }
+    },
+    {
+      "atom_id": "KIR-PANGU-OP-008",
+      "title": "MoonEP Plan-Driven Zero-DCCI Symmetric-Window / URMA One-Sided MoE Dispatch, Prefetch & Poison-Gated Pull GradReduce",
+      "kind": "optimization",
+      "provenance": {
+        "source_family": "openpangu_op",
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "category_path": "openpangu_op/mc2/pangu_moonep_urma_zero_dcci_one_sided",
+        "target_ops": [
+          "PanguMoonepPlan",
+          "AiInfraMoonEpDispatch",
+          "AiInfraMoonEpCombine",
+          "PanguMoonEpPrefetchWeight",
+          "PanguMoonEpReduceGrad"
+        ],
+        "bridged_v4_atom_id": "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE",
+        "family": "mc2_one_sided_comm"
+      },
+      "semantic_signature": {
+        "compute_archetypes": [
+          "comm_fusion",
+          "gather_scatter",
+          "reduction"
+        ],
+        "shape_predicates": [
+          "2 <= ep_world_size <= 128",
+          "routed_slots == num_tokens * top_k",
+          "ccl_buffer_size >= required_window_footprint_bytes"
+        ],
+        "platforms": [
+          "a3",
+          "950"
+        ]
+      },
+      "bottleneck_trigger": {
+        "cost_model_predicates": [
+          "ep_world_size >= 2 && comm_exposed_ratio > 0.20",
+          "alltoallv_host_sync_or_push_window_blowup == true"
+        ],
+        "microscope_bottlenecks": [
+          "MULTI_KERNEL_CHAIN",
+          "HBM_BW_OR_TAIL_SPLIT",
+          "UB_SPILL_OR_SYNC_STALL"
+        ]
+      },
+      "canonical_transforms": [
+        "DeterministicVirtualExpert2EPlan(vtopk_experts_to_copy)",
+        "SingleOwnerPerPeerURMAChannel(peer_mod_aivNum_NoFault507035)",
+        "HomeDirectPushWithTailNotify(WriteWithNotifyNbi_0x7E570000)",
+        "ChunkFirst1MiBPullWithNaNPoisonGate(0x7FC0DEAD_WholeReduceMax_NoDrain)",
+        "ZeroDCCIMTEOnlyDataPlaneWithTwoTokenReadRendezvous"
+      ],
+      "falsification_boundary": [
+        "Falsified on Ascend 950 if two AIV cores concurrently post WQEs to the same peer URMA channel (triggers hardware SQ/CQ race fault 507035).",
+        "Falsified if URMA ReadNbi completion relies on CQE Drain instead of full-chunk 0x7FC0DEAD sentinel poisoning + per-tile WholeReduceMax check, or omits the second-token read-rendezvous epilogue barrier.",
+        "Falsified if ccl_buffer_size passed to tail-anchored reduce_grad exceeds the actual registered window size or fails AlignUp512 capacity check."
+      ],
+      "principle_summary": "Replace host-synchronized MoE collectives with plan-driven one-sided symmetric-window MTE stores (Atlas A3) and single-owner-per-channel URMA transfers (Ascend 950): exchange TPE histograms to compute a bit-exact 2E virtual-expert plan (vtopk, experts_to_copy), push home expert weights + MXFP8 E8M0 scales in one launch via WriteNbi + terminal WriteWithNotifyNbi, and execute 1 MiB chunk-first pull ReadNbi gradient reduction (86-92 GB/s up to 224 MiB windows, cutting window memory R-fold vs push) using zero-DCCI MTE2/MTE3 loads, 0x7FC0DEAD NaN-sentinel landing-ring poisoning + per-tile WholeReduceMax completion gating, and a two-token epilogue read-rendezvous barrier.",
+      "projections": {
+        "tilelang": {
+          "backend": "tilelang",
+          "primitives": [
+            "SingleOwnerPerPeerURMAChannel(peer_mod_aivNum_NoFault507035)",
+            "ChunkFirst1MiBPullWithNaNPoisonGate(0x7FC0DEAD_WholeReduceMax_NoDrain)",
+            "ZeroDCCIMTEOnlyDataPlaneWithTwoTokenReadRendezvous"
+          ],
+          "code_snippet": "with T.Kernel(aiv_num, is_npu=True) as (cid, _):\n    # MTE3 publish replica dW -> token1 barrier; for chunk in 1MiB chunks: poison 4-slot landing ring 0x7FC0DEAD\n    # Owner cid == peer % aiv_num issues ReadNbi; all cores verify WholeReduceMax < 0x7FC0DEAD, FP32 accum -> token2",
+          "compiler_flags": [
+            "TL-only",
+            "--hivm-core-type=AIV",
+            "--comm-protocol=UBC_CTP"
+          ]
+        },
+        "triton": {
+          "backend": "triton",
+          "primitives": [
+            "DeterministicVirtualExpert2EPlan(vtopk_experts_to_copy)",
+            "ZeroDCCIMTEOnlyDataPlaneWithTwoTokenReadRendezvous"
+          ],
+          "code_snippet": "# Deterministic ascending-rank FP32 pull accumulation skipping home rank's own pre-seeded slot\nacc_fp32 = tl.load(home_grad_ptr + offs).to(tl.float32)\nfor src_rank in range(ep_world_size):\n    if src_rank != my_rank and slot_for_rank >= 0:\n        acc_fp32 += tl.load(landing_ring_ptr + offs).to(tl.float32)",
+          "compiler_flags": [
+            "num_warps=1"
+          ]
+        },
+        "ascend_npu_ir": {
+          "backend": "ascend_npu_ir",
+          "primitives": [
+            "SingleOwnerPerPeerURMAChannel(peer_mod_aivNum_NoFault507035)",
+            "HomeDirectPushWithTailNotify(WriteWithNotifyNbi_0x7E570000)",
+            "ChunkFirst1MiBPullWithNaNPoisonGate(0x7FC0DEAD_WholeReduceMax_NoDrain)"
+          ],
+          "code_snippet": "func.func @pangu_moon_ep_reduce_grad(%ctx: memref<?xi32>, %plan: memref<?x?xi32>, %grads: memref<?x?xbf16>, %red: memref<?x?xbf16>) attributes {hacc.entry, hivm.func_core_type = #hivm.func_core_type<AIV>}",
+          "compiler_flags": [
+            "--hivm-core-type=AIV",
+            "--npu-arch=310",
+            "--urma-single-owner-channel=true"
+          ]
+        }
+      },
+      "posterior": {
+        "alpha": 9.5,
+        "beta": 1.0,
+        "wins": 8,
+        "trials": 8,
+        "win_rate": 0.9048,
+        "expected_gain_range_pct": [
+          25.0,
+          55.0
+        ],
+        "evidence_ops": [
+          "PanguMoonepPlan",
+          "AiInfraMoonEpDispatch",
+          "AiInfraMoonEpCombine",
+          "PanguMoonEpPrefetchWeight",
+          "PanguMoonEpReduceGrad"
+        ]
+      }
+    }
+  ]
+}

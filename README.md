@@ -1,14 +1,14 @@
-# AutoTango v5.0 · 昇腾全栈亲和 RSI 自动优化平台（算子 · 预训练 · 推理 Serving · 在线 RL）
+# AutoTango v5.2 · 昇腾全栈亲和 RSI 自动优化平台（算子 · 预训练 · 推理 Serving · 在线 RL · openPangu 超节点）
 
-> **核心理念**：框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL`、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一全栈昇腾亲和 IR（`Tango-KIR` / `FSIR` / `ServingFSIR` / `RLFSIR`）、跨生态形式化知识蒸馏与「V1 解析/事件仿真 → V1.5 无卡全真框架算子拦截 → V2 昇腾真机成对校准」三层验证闭环，才是可复用的演进底座。
+> **核心理念**：框架配置、补丁与 DSL（`MindSpeed-LLM`、`TorchTitan-NPU`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL`、`openPangu-Infra` 六大超节点系统、`TileLang`、`Triton-Ascend`、`AscendNPU-IR`）只是表层投影；统一全栈昇腾亲和 IR（`Tango-KIR` / `FSIR` / `ServingFSIR` / `RLFSIR`）、跨生态形式化知识蒸馏与「V1 解析/事件仿真 → V1.5 无卡全真框架算子拦截 → V2 昇腾真机成对校准」三层验证闭环，才是可复用的演进底座。
 
-![AutoTango v5.0 全栈 RSI 闭环架构](docs/assets/svg/fullstack-rsi-panorama.svg)
+![AutoTango v5.2 全栈 RSI 闭环架构](docs/assets/svg/fullstack-rsi-panorama.svg)
 
 ---
 
 ## 教科书级交互式文档网站（推荐阅读入口）
 
-AutoTango v5.0 将全栈文档重构为 **7 大篇 40 章开源工程教科书（564 个独立技术小节、100% 配备 631 张原理示意图、2,111 个 3 层目录锚点、487 条上游官方文档直链）**，在线公网地址：**https://zhouhuaman.github.io/AutoTango/**
+AutoTango v5.2 将全栈文档扩展为 **8 大篇 44 章开源工程教科书（连同首页共 45 篇标准文档，100% 技术小节配备原理示意图，贯通八大基础框架与六大 `openPangu-Infra` 超节点仓库官方文档直链）**，在线公网地址：**https://zhouhuaman.github.io/AutoTango/**
 
 - **本地一键启动交互式网站**（内置双侧 3 层折叠目录、明暗双主题、`Cmd/Ctrl+K` 全文搜索、Mermaid 懒渲染与点击缩放、KaTeX 公式、910B2/950DT 硬件速查抽屉，零构建零外部依赖）：
   ```bash
@@ -16,8 +16,8 @@ AutoTango v5.0 将全栈文档重构为 **7 大篇 40 章开源工程教科书�
   # 浏览器访问 http://127.0.0.1:8080/
   ```
 - **或使用标准 MkDocs Material / GitHub Pages**：仓库已内置 [mkdocs.yml](mkdocs.yml)、[docs/.nojekyll](docs/.nojekyll) 与 [.github/workflows/deploy-docs.yml](.github/workflows/deploy-docs.yml)，推送至 GitHub 并开启 Pages 即可公网访问。
-- **仓内原生 Markdown 40 章直读导航**：
-  - [docs/index.md](docs/index.md) — 门户首页、三大场景总览、角色阅读路线与 40 章完整课程表
+- **仓内原生 Markdown 44 章直读导航**：
+  - [docs/index.md](docs/index.md) — 门户首页、三大场景总览、角色阅读路线与 44 章完整课程表
   - **Part 0 硬件与三大场景总览（3 章）**：[0.1 达芬奇微架构与 Roofline](docs/00-foundations/01-ascend-hardware-architecture.md) · [0.2 三大场景全景](docs/00-foundations/02-llm-infra-landscape.md) · [0.3 八大上游框架文档总索引](docs/00-foundations/03-ecosystem-docs-index.md)
   - **Part 1 大模型预训练（9 章）**：[1.1 计算与显存](docs/01-pretraining/01-fundamentals-and-memory.md) · [1.2 重算/卸载/低精度](docs/01-pretraining/02-recompute-offload-and-precision.md) · [1.3 长序列拼包](docs/01-pretraining/03-packed-sequence-and-isolation.md) · [1.4 DP/FSDP2/TP/MC2](docs/01-pretraining/04-dp-fsdp2-and-tp-mc2.md) · [1.5 CP 与流水线](docs/01-pretraining/05-context-and-pipeline-parallel.md) · [1.6 MoE 与 HCCL](docs/01-pretraining/06-moe-ep-and-hccl.md) · [1.7 MindSpeed-LLM](docs/01-pretraining/07-mindspeed-llm-deep-dive.md) · [1.8 TorchTitan-NPU](docs/01-pretraining/08-torchtitan-npu-deep-dive.md) · [1.9 910B2 八大陷阱与文档表](docs/01-pretraining/09-pretraining-pitfalls-and-docs.md)
   - **Part 2 大模型推理 Serving（8 章）**：[2.1 物理与 KV 池](docs/02-serving/01-prefill-decode-and-kv-cache.md) · [2.2 KV 卸载/PD/SLO](docs/02-serving/02-kv-offload-pd-and-slo.md) · [2.3 图捕获与异步重叠](docs/02-serving/03-graph-capture-and-async-sched.md) · [2.4 Radix/投机/量化](docs/02-serving/04-radix-speculative-and-quant.md) · [2.5 vLLM-Ascend 与 SGLang 架构](docs/02-serving/05-vllm-ascend-and-sglang-arch.md) · [2.6 单双卡 Dense 实战](docs/02-serving/06-single-and-dual-card-dense.md) · [2.7 MoE EP 与 EPLB](docs/02-serving/07-moe-ep-and-eplb-serving.md) · [2.8 LFM2.5 与文档表](docs/02-serving/08-hybrid-lfm25-and-serving-docs.md)
@@ -25,14 +25,15 @@ AutoTango v5.0 将全栈文档重构为 **7 大篇 40 章开源工程教科书�
   - **Part 4 AutoTango 全栈 RSI（5 章）**：[4.1 全栈 IR](docs/04-rsi-architecture/01-overview-and-fullstack-ir.md) · [4.2 知识库与护栏](docs/04-rsi-architecture/02-knowledge-base-and-guards.md) · [4.3 Tango-HGR 检索](docs/04-rsi-architecture/03-tango-hgr-retrieval.md) · [4.4 进化与记忆](docs/04-rsi-architecture/04-evolution-and-memory.md) · [4.5 虚拟拦截与校准](docs/04-rsi-architecture/05-virtual-runtime-and-sim2real.md)
   - **Part 5 使用与开发手册（3 章）**：[5.1 CLI 与 Studio](docs/05-guides/01-quickstart-and-cli.md) · [5.2 开发者扩展](docs/05-guides/02-extending-autotango.md) · [5.3 排错与多 Agent 协同](docs/05-guides/03-troubleshooting-and-multi-agent.md)
   - **Part 6 实证基准与 24 题战报（5 章）**：[6.1 算子与 910B2 校准](docs/06-benchmarks/01-operator-rsi-and-910b2-calibration.md) · [6.2 预训练 T01–T06](docs/06-benchmarks/02-pretraining-t01-t06.md) · [6.3 RL R01–R05](docs/06-benchmarks/03-rl-r01-r05.md) · [6.4 Serving S01–S13](docs/06-benchmarks/04-serving-s01-s13.md) · [6.5 24 题全栈总战报](docs/06-benchmarks/05-master-24task-report.md)
+  - **Part 7 · openPangu 昇腾超节点全栈实践（4 章）**：[7.1 505B 预训练与 950 超节点低精训练](docs/07-openpangu/01-openpangu-training-system.md) · [7.2 Agentic RL 与十万级异构沙箱平台](docs/07-openpangu/02-openpangu-rl-and-sandbox.md) · [7.3 A3 超节点推理与 GenRec-Infer](docs/07-openpangu/03-openpangu-inference-system.md) · [7.4 openPangu-op 核心算子重写与 KIR 映射](docs/07-openpangu/04-openpangu-ascend-ops.md)
 
 ---
 
-## v5.0 核心能力与实证摘要
+## v5.2 核心能力与实证摘要
 
 1. **统一全栈知识库与跨框架无污染检索（`TrainingHGR` + `Tango-KIR`）**
-   - 离线全栈训练/Serving/RL 知识库包含 **231 条形式化原子**（开启上游源码 AST 校验共 **285 条**）、**103 条 7-Slot 经验教训**、**102 条双目标可执行安全护栏**与 **7 组硬件画像（含 4 组 910B2 原生 Serving/RL Profile）**，外加底层 **627 条 `Tango-KIR` 算子原子**。
-   - 覆盖 `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL` 与主流 GPU 生态，三域进化引擎（`EvoTrain` / `evolve_serving` / `evolve_rl`）均已闭环接入 `TrainingHGR` 检索、可执行 `xxIR` Edit 映射、双目标护栏硬否决与严格遵循 `LL-TRAIN-004` 的 V1 后验回写。
+   - 离线全栈训练/Serving/RL/openPangu 知识库包含 **289 条形式化原子**（`48` 基础训练 + `52` GPU2Ascend + `8` Ascend Infra + `70` Serving + `53` RL + `58` **`openPangu-Infra`**；开启 `refs_v4` 上游源码校验与提取共 **343 条**）、**133 条已验证 7-Slot 经验教训**（`103` + `30` `LL-PANGU-*`）、**171 条双目标可执行安全护栏**（`102` + `69` `guard_pangu_*`）与 **7 组硬件画像**，外加底层 **635 条默认 `Tango-KIR` 算子原子**（`624` 库文件 + `3` Ascend Infra + `8` **`openPangu-op`** `KIR-PANGU-OP-001..008`）。
+   - 覆盖 `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL`、六大 `openPangu-Infra` 超节点仓库（`openPangu-training-system`、`openPangu-RL-system`、`openPangu-sandbox-system`、`openPangu-inference-system`、`openPangu-genrec-Infer`、`openPangu-op`）与主流 GPU 生态，三域进化引擎（`EvoTrain` / `evolve_serving` / `evolve_rl`）均已闭环接入 `TrainingHGR` 检索、可执行 `xxIR` Edit 映射、双目标护栏硬否决与严格遵循 `LL-TRAIN-004` 的 V1 后验回写。
 2. **三域短闭环虚拟验证 + Ascend 910B2 真实硬件校准**
    - **Pre-Training V1.5**：`VirtualNPUShim` + `FakeTensorMode` + `FakeHCCLContext` + `NPUCachingAllocatorReplay` + `TinyNumericalGate`，在无 NPU 环境下以全 36 层深度拦截追踪上游真实框架。
    - **Serving V1 DES (`autotango/serving/`)**：事件驱动连续合批、Chunked Prefill、RadixTree、MoE 4-Domain 漂移与 `S09` 15 维 `0.95×` 帕累托护栏硬否决。
@@ -73,4 +74,5 @@ python3 -B -m autotango studio --host 127.0.0.1 --port 8765
 | `v4.4.0-pretrain-rsi` | `AscendInfraBench` 预训练 `T01–T06` V1.5 闭环优化与 15 项引擎自进化 |
 | `v4.5.0-910b-v2-calibrated` | 真实 Ascend 910B2 86 样本 LUT 校准与 `T01–T06` 真机成对实测 |
 | `v5.0.0-fullstack-rsi` | 推理 Serving + 在线 RL 全栈扩展、155/209 原子知识库、24 题 910B2 实测与 40 章交互式教科书网站 |
-| **`v5.1.0-fullstack-kb-closedloop`** | **三域 xxIR（FSIR/ServingFSIR/RLFSIR）全量补齐至 231/285 原子与 102 双目标护栏、TrainingHGR 阶段隔离与 7 Profile、`EvoTrain`/`evolve_serving`/`evolve_rl` 全闭环 KB 检索与后验回写** |
+| `v5.1.0-fullstack-kb-closedloop` | 三域 xxIR（FSIR/ServingFSIR/RLFSIR）全量补齐至 231/285 原子与 102 双目标护栏、TrainingHGR 阶段隔离与 7 Profile、`EvoTrain`/`evolve_serving`/`evolve_rl` 全闭环 KB 检索与后验回写 |
+| **`v5.2.0-openpangu-infra`** | **接入六大 `openPangu-Infra` 超节点仓库（505B/950 低精训练、Agentic RL 与十万级异构沙箱、A3 超节点推理与 950 GenRec-Infer、`openPangu-op` 核心算子重写），知识库升级至 289/343 系统原子 + 635 `Tango-KIR` + 133 教训 + 171 双目标护栏，教科书扩展至 8 大篇 44 章（含 `Part 7 · openPangu 昇腾超节点全栈实践`）** |

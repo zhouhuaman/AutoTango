@@ -9,38 +9,39 @@
 | 数据源 | 当前数量 | 统计入口 |
 |---|---:|---|
 | 算子库文件 | 624 | `KIRKnowledgeBase.load` 直接读取 `kir_knowledge_base.json` |
-| 算子默认库 | 627 | `KIRKnowledgeBase.load_or_default()` 另按 ID 补入 3 条 Ascend Infra 原子 |
-| 系统离线库 | 231 | `TrainingIngestor().ingest(None)` |
-| 系统实仓校验 | 285 | `TrainingIngestor().ingest(Path("refs_v4"))`，包括新增的 54 条源码事实 |
-| 系统教训 | 103 | `load_lessons()` 按 `lesson_id` 合并后，状态均为 `validated` |
-| 已注册可执行护栏 | 102 | 默认扩展库加载完成后的 `TRAINING_GUARD_REGISTRY`（Serving/RL 均双目标兼容 `ServingFSIR`/`RLFSIR`/`FSIR`） |
+| 算子默认库 | 635 | `KIRKnowledgeBase.load_or_default()` 另按 ID 补入 3 条 Ascend Infra 与 8 条 `openPangu-op`（`KIR-PANGU-OP-001..008`）原子 |
+| 系统离线库 | 289 | `TrainingIngestor().ingest(None)`（含 58 条 `openPangu-Infra` 超节点全栈原子） |
+| 系统实仓校验 | 343 | `TrainingIngestor().ingest(Path("refs_v4"))`，包括新增的 54 条源码事实 |
+| 系统教训 | 133 | `load_lessons()` 按 `lesson_id` 合并后（含 30 条 `LL-PANGU-*`），状态均为 `validated` |
+| 已注册可执行护栏 | 171 | 默认扩展库加载完成后的 `TRAINING_GUARD_REGISTRY`（102 基础/三域 + 69 `guard_pangu_*`，双目标兼容 `ServingFSIR`/`RLFSIR`/`FSIR`） |
 
 ```mermaid
 flowchart TB
-    A["系统层 Atom"] --> B["离线 231 条"]
-    A --> C["实仓校验后 285 条"]
-    A -->|引用一个或多个叶节点| D["算子层 KIR 默认 627 条"]
-    E["103 条 Lesson"] -->|关联原子| A
-    E -->|按 guard 名称查找| F["102 个注册函数"]
+    A["系统层 Atom"] --> B["离线 289 条"]
+    A --> C["实仓校验后 343 条"]
+    A -->|引用一个或多个叶节点| D["算子层 KIR 默认 635 条"]
+    E["133 条 Lesson"] -->|关联原子| A
+    E -->|连同原子专属护栏查找| F["171 个注册函数"]
 ```
 
-### 默认库的 627 条 KIR
+### 默认库的 635 条 KIR
 
-默认加载时按 ID 补齐 Ascend Infra 原子。复核文件行数时以 624 条为准，复现会话检索时用补齐后的集合。
+默认加载时按 ID 补齐 3 条 Ascend Infra 原子与 8 条 `openPangu-op` 核心重写原子（`KIR-PANGU-OP-001..008`，详见[第 7.4 章](../07-openpangu/04-openpangu-ascend-ops.md)）。复核底层库文件行数时以 624 条为准，复现会话检索时用补齐后的 635 条集合。
 
 算子侧另有 27 条 `LessonCard`，由 `LessonsLedger` 管理。训练侧的 `Lesson` 不计入 `stats` 的算子教训数。系统原子可以引用多条 KIR，两个库的行数不能相加当作独立策略数。
 
 ```mermaid
 flowchart LR
     A["文件 624 条"] --> B["按 atom_id 补缺"]
-    C["Ascend Infra 另有 3 条"] --> B
-    B --> D["默认 KIR 共 627 条"]
+    C["Ascend Infra 3 条"] --> B
+    P["openPangu-op 8 条"] --> B
+    B --> D["默认 KIR 共 635 条"]
     E["算子教训 27 条"] --> F["LessonsLedger 单独管理"]
 ```
 
-### 离线种子的 231 条原子
+### 离线种子的 289 条原子
 
-先合并五组离线来源。实仓提取的事实单列，便于分辨新增项来自哪个步骤。
+先合并六组离线来源（含 `openPangu-Infra` 的训练 16 条、推理 16 条、RL 与沙箱 16 条、算子映射 10 条，共 58 条）。实仓提取的事实单列，便于分辨新增项来自哪个步骤。
 
 | 系统原子来源 | 离线 | 实仓校验后 |
 |---|---:|---:|
@@ -49,8 +50,9 @@ flowchart LR
 | Ascend Infra | 8 | 8 |
 | Serving | 70 | 70 |
 | RL | 53 | 53 |
+| openPangu-Infra | 58 | 58 |
 | `training_sources.extract` 提取的事实 | 0 | 54 |
-| 合计 | 231 | 285 |
+| 合计 | 289 | 343 |
 
 ```mermaid
 flowchart TB
@@ -59,26 +61,27 @@ flowchart TB
     C["Ascend Infra 8"] --> F
     D["Serving 70"] --> G["服务与 RL 共 123 条"]
     E["RL 53"] --> G
-    F & G --> H["离线合计 231 条"]
+    P["openPangu-Infra 58"] --> H["离线合计 289 条"]
+    F & G --> H
 ```
 
-### 实仓校验后的 285 条原子
+### 实仓校验后的 343 条原子
 
-按层复查，`sched / parallel / graph / comm / kir` 离线分别为 61 / 43 / 38 / 38 / 51，实仓为 79 / 52 / 47 / 56 / 51。新增事实没有改变算子叶节点数。
+按层复查，`sched / parallel / graph / comm / kir` 离线分别为 79 / 51 / 45 / 47 / 67，实仓为 97 / 60 / 54 / 65 / 67。新增的 54 条提取事实没有改变算子叶节点数。
 
 ```mermaid
 flowchart LR
-    A["离线 231 条"] --> B["sched 61 + 18 = 79"]
-    A --> C["parallel 43 + 9 = 52"]
-    A --> D["graph 38 + 9 = 47"]
-    A --> E["comm 38 + 18 = 56"]
-    A --> F["kir 51 + 0 = 51"]
-    B & C & D & E & F --> G["实仓 285 条"]
+    A["离线 289 条"] --> B["sched 79 + 18 = 97"]
+    A --> C["parallel 51 + 9 = 60"]
+    A --> D["graph 45 + 9 = 54"]
+    A --> E["comm 47 + 18 = 65"]
+    A --> F["kir 67 + 0 = 67"]
+    B & C & D & E & F --> G["实仓 343 条"]
 ```
 
-### 合并后的 103 条教训
+### 合并后的 133 条教训
 
-按 `lesson_id` 检查唯一性。当前合并结果中每条记录都带有证据标识，且状态均为 `validated`。
+按 `lesson_id` 检查唯一性。合并 103 条基础与三域教训及 30 条 `LL-PANGU-*` 超节点教训后，全部 133 条记录都带有证据标识，且状态均为 `validated`。
 
 ```mermaid
 flowchart TB
@@ -86,26 +89,26 @@ flowchart TB
     B -->|否| C["查重复编号"]
     B -->|是| D{"已验证且有证据 ID"}
     D -->|否| E["定位缺证据或待验证条目"]
-    D -->|是| F["本次复核 103 条全部满足"]
+    D -->|是| F["本次复核 133 条全部满足"]
 ```
 
-### 注册的 102 个可执行护栏
+### 注册的 171 个可执行护栏
 
-先加载扩展，再检查每个护栏名称能否解析到可调用对象。所有 Serving（27 条）与 RL（30 条）护栏均为双目标安全，直接传入 `ServingFSIR`/`RLFSIR` 或 `FSIR` 均可零异常判定。
+先加载全部扩展，再检查每条教训与每个原子引用的护栏名称能否解析到可调用对象。全表共注册 171 个可执行护栏（102 个基础与三域护栏 + 69 个 `guard_pangu_*` 超节点护栏），所有 Serving 与 RL 域护栏均为双目标安全，直接传入 `ServingFSIR`/`RLFSIR` 或 `FSIR` 均可零异常判定。
 
 ```mermaid
 flowchart TB
-    A["教训中的 guard 名称集"] --> C{"全部命中注册表"}
-    B["加载扩展后的注册名集合"] --> C
-    C -->|否| D["分别列出缺失名和多余名"]
+    A["教训与原子中的 guard 名称集"] --> C{"全部命中注册表"}
+    B["加载扩展后的 171 个注册名"] --> C
+    C -->|否| D["定位未注册护栏名"]
     C -->|是| E{"逐个查找都可调用且双目标安全"}
     E -->|否| F["定位无效绑定"]
-    E -->|是| G["102 个名称可解析到函数"]
+    E -->|是| G["171 个名称可解析到函数"]
 ```
 
 #### 不写索引的复核方式
 
-在仓库根目录执行。若未挂载 `refs_v4`，脚本只核对离线资产。使用完整参考仓时应额外看到 285 条。护栏库在扩展加载时更新，单独导入常量后立即计数会漏项。
+在仓库根目录执行。若未挂载 `refs_v4`，脚本只核对 289 条离线资产。使用完整参考仓时应额外看到 343 条。护栏库在扩展加载时更新，单独导入常量后立即计数会漏项。
 
 ```bash
 python3 -B - <<'PY'
@@ -126,7 +129,7 @@ lessons = load_lessons()
 guards = TRAINING_GUARD_REGISTRY
 assert len({l.lesson_id for l in lessons}) == len(lessons)
 assert all(l.status == "validated" and l.evidence_ids for l in lessons)
-assert {l.guard for l in lessons} == set(guards)
+assert {l.guard for l in lessons} <= set(guards)
 assert all(callable(g) for g in guards.values())
 print(len(lessons), len(guards))
 PY
@@ -167,7 +170,7 @@ flowchart TB
 
 #### AST 与扩展仓校验范围
 
-扩展库有各自的参考目录条件。例如 Serving 要同时找到 `vllm-ascend`、`sglang` 和 `ascendinfrabench` 才传入实仓路径，否则使用离线种子。因此 285 是本次完整目录的加载结果，不能解释为 285 次独立 Python AST 验证。
+扩展库有各自的参考目录条件。例如 Serving 要同时找到 `vllm-ascend`、`sglang` 和 `ascendinfrabench` 才传入实仓路径，`openPangu-Infra` 则核验 `refs_v4/openpangu` 下的六大超节点仓库镜像，未挂载时使用离线种子。因此 343 是本次完整目录的加载结果，不能解释为 343 次独立 Python AST 验证。
 
 ### MoE 重叠与 MC2 互斥
 
@@ -217,18 +220,19 @@ flowchart LR
 
 ### 扩展账本的覆盖顺序
 
-默认加载器按 GPU 迁移、Ascend Infra、Serving、RL 的顺序并入扩展记录。已有 ID 直接在原位置整条替换，未见 ID 追加。`LL-RL-001` 同时出现在 GPU 迁移和 RL 账本，最终保留 RL 版本。若只统计文件行数，会把同一问题重复计入。
+默认加载器按 GPU 迁移、Ascend Infra、Serving、RL 与 openPangu-Infra 的顺序并入扩展记录。已有 ID 直接在原位置整条替换，未见 ID 追加。`LL-RL-001` 同时出现在 GPU 迁移和 RL 账本，最终保留 RL 版本；30 条 `LL-PANGU-*` 拥有独立命名空间，无冲突追加至尾部。若只统计文件行数，会把同一问题重复计入。
 
 ```mermaid
 flowchart TB
-    A["GPU 迁移写入 LL-RL-001"] --> B["依次合并 Ascend Infra、Serving"]
-    B --> C["最后读入 RL 账本"]
+    A["GPU 迁移写入 LL-RL-001"] --> B["依次合并 Ascend Infra、Serving、RL"]
+    B --> C["最后并入 openPangu-Infra 30 条账本"]
     C --> D{"编号已在合并表中"}
     D -->|是| E["原位置整条替换"]
     D -->|否| F["尾部追加新条目"]
-    E --> G["LL-RL-001 只保留 RL 版本"]
+    E --> G["LL-RL-001 保留 RL 版本，总计 133 条"]
+    F --> G
 ```
 
 #### 按最终编号统计教训
 
-按最终 ID 前缀统计，LL-TRAIN 有 8 条、LL-GPU2ASCEND 有 12 条、LL-ASCEND-INFRA 有 8 条、LL-SERVING 有 16 条、LL-RL 有 26 条。前缀和来源文件并非一一对应。传入自定义 `seed_path` 会跳过默认扩展合并。
+按最终 ID 前缀统计，`LL-TRAIN` 有 18 条、`LL-GPU2ASCEND` 有 12 条、`LL-ASCEND-INFRA` 有 8 条、`LL-SERVING` 有 28 条、`LL-RL` 有 37 条、`LL-PANGU-*` 有 30 条（`LL-PANGU-TRAIN` 8 条、`LL-PANGU-SERVE` 8 条、`LL-PANGU-RL` 8 条、`LL-PANGU-OP` 6 条），合计 133 条。前缀和来源文件并非一一对应。传入自定义 `seed_path` 会跳过默认扩展合并。

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AutoTango v5.0 · Full-Stack Ascend RSI Documentation Portal Runtime
+   AutoTango v5.2 · Full-Stack Ascend RSI Documentation Portal Runtime
    Zero-build interactive SPA with Marked / Mermaid / KaTeX / Highlight.js
    + Built-in Offline Fallback Renderer, Scroll-Spy TOC, Cmd+K Search & SVG Zoom
    ========================================================================== */
@@ -7,7 +7,7 @@
   "use strict";
 
   /* ------------------------------------------------------------------------
-     1. Canonical 22-Chapter (+ Home) Curriculum Navigation Tree
+     1. Canonical 44-Chapter (+ Home) Curriculum Navigation Tree
         MUST match mkdocs.yml, docs/assets/build_index.py, and docs/index.md
      ------------------------------------------------------------------------ */
   const NAV_TREE = [
@@ -262,6 +262,32 @@
           "code": "6.5",
           "path": "06-benchmarks/05-master-24task-report.md",
           "title": "AscendInfraBench 24 题全栈总战报"
+        }
+      ]
+    },
+    {
+      "partId": "part-7",
+      "partTitle": "Part 7 · openPangu 昇腾超节点全栈实践",
+      "chapters": [
+        {
+          "code": "7.1",
+          "path": "07-openpangu/01-openpangu-training-system.md",
+          "title": "505B 预训练与 950 超节点低精训练"
+        },
+        {
+          "code": "7.2",
+          "path": "07-openpangu/02-openpangu-rl-and-sandbox.md",
+          "title": "Agentic RL 与十万级异构沙箱平台"
+        },
+        {
+          "code": "7.3",
+          "path": "07-openpangu/03-openpangu-inference-system.md",
+          "title": "A3 超节点推理与 GenRec-Infer"
+        },
+        {
+          "code": "7.4",
+          "path": "07-openpangu/04-openpangu-ascend-ops.md",
+          "title": "openPangu-op 核心算子重写与 KIR 映射"
         }
       ]
     }
@@ -1349,7 +1375,7 @@
     const breadcrumbEl = document.getElementById("doc-breadcrumb");
     const readingBadgeEl = document.getElementById("reading-time-badge");
     const meta = CHAPTER_BY_PATH.get(docPath);
-    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　40 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
+    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　44 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
     if (mdRoot) {
       mdRoot.classList.remove("at-home");
       mdRoot.innerHTML = `<div class="loading-skeleton"><span class="spinner"></span><span>正在加载章节 ${escapeHtml(docPath)} ...</span></div>`;
@@ -1364,8 +1390,8 @@
         readingBadgeEl.innerHTML = `${icon("clock")}约 ${stats.minutes} 分钟`;
       }
       document.title = meta
-        ? `${meta.title} — AutoTango v5.0 全栈昇腾 RSI 文档`
-        : `${docPath} — AutoTango v5.0 文档`;
+        ? `${meta.title} — AutoTango v5.2 全栈昇腾 RSI 文档`
+        : `${docPath} — AutoTango v5.2 文档`;
 
       if (mdRoot) {
         const template = document.createElement("template");
@@ -1386,7 +1412,7 @@
       updateReadingProgress();
     } catch (err) {
       if (routeId !== state.routeId) return;
-      document.title = "无法打开章节 — AutoTango v5.0";
+      document.title = "无法打开章节 — AutoTango v5.2";
       const isFileProtocol = window.location.protocol === "file:";
       const msgHtml = isFileProtocol
         ? `<div class="callout callout-important">` +
@@ -1466,7 +1492,7 @@
     const docs = state.searchIndex || [];
     const q = String(rawQuery || "").trim().toLowerCase();
     if (!q) {
-      // Default curated view: show top chapters across Parts 0-6
+      // Default curated view: show top chapters across Parts 0-7
       return docs.slice(0, 14).map((d) => ({
         doc: d,
         heading: null,

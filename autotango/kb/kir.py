@@ -38,6 +38,7 @@ VALID_PROVENANCE_FAMILIES = (
     "ascend_history_fa",
     "ascend_950dt_field_kb",
     "ascend_infra_top",
+    "openpangu_op",
 )
 
 # Mapping from v1.0 schedule primitives to formal Tango-KIR algebraic transforms
@@ -491,8 +492,9 @@ class KIRKnowledgeBase:
             kb = cls.load(kb_path)
             if assets_dir == ASSETS_DIR:
                 from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
+                from autotango.kb.openpangu_infra_ingestor import build_openpangu_kir_atoms
 
-                for atom in build_ascend_infra_kir_atoms():
+                for atom in (*build_ascend_infra_kir_atoms(), *build_openpangu_kir_atoms()):
                     if atom.atom_id not in kb._atoms:
                         kb.register(atom)
             return kb
@@ -518,8 +520,9 @@ class KIRKnowledgeBase:
                     kb.register(KnowledgeAtomIR.from_dict(item))
         if assets_dir == ASSETS_DIR:
             from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
+            from autotango.kb.openpangu_infra_ingestor import build_openpangu_kir_atoms
 
-            for atom in build_ascend_infra_kir_atoms():
+            for atom in (*build_ascend_infra_kir_atoms(), *build_openpangu_kir_atoms()):
                 if atom.atom_id not in kb._atoms:
                     kb.register(atom)
         return kb

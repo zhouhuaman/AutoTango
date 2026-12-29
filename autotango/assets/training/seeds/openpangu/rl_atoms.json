@@ -1,0 +1,3018 @@
+{
+  "schema": "autotango.openpangu.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "heterogeneous_pd",
+        "bulk",
+        "high_throughput_pool",
+        "tail",
+        "low_latency_pool",
+        "fast_lane",
+        "pd_domain_groups",
+        "prefill_decode_ratio",
+        "per_domain_concurrency",
+        "session_affinity",
+        "decode_max_num_seqs",
+        "route_capacity",
+        "bulk_576_tail_64",
+        "512die_coder",
+        "505b_mixed_coder_plus_53.1pct",
+        "skills_plus_49.5pct",
+        "office_plus_29.5pct",
+        "multi_pd",
+        "pd_separate",
+        "bulk_pool",
+        "tail_pool",
+        "skill_tool",
+        "coder_harbor",
+        "cluster_throughput"
+      ],
+      "edits": [
+        {
+          "field": "rollout.multi_pd",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "rollout.prefix_cache",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_tail_credit_and_turn_boundary"
+      ],
+      "negatives": [
+        "homogeneous_pd_fifo_tool_tail",
+        "same_decode_batch_for_both_pools",
+        "oversubscribed_tail_credits",
+        "undeclared_route_class",
+        "pd_worker_sum_differs_from_world_size",
+        "prefix_reuse_after_policy_change",
+        "multi_pd_on_single_rollout_rank",
+        "multi_pd_on_standalone_ascend_decoder"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "dst": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "kind": "binds",
+          "rule": "reserve_tail_capacity_for_slow_trajectories"
+        },
+        {
+          "src": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "bind_each_route_class_to_a_live_proxy"
+        },
+        {
+          "src": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "dst": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "kind": "shares",
+          "rule": "distinguish_pd_classes_from_train_rollout_role_switch"
+        },
+        {
+          "src": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "excludes",
+          "rule": "two_rank_example_leaves_only_one_rollout_rank_for_multi_pd"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "低时延池",
+          "line": 90
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "505B",
+          "line": 134
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "49.5%",
+          "line": 140
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "29.5%",
+          "line": 141
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "53.1%",
+          "line": 142
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "tests/system_tests/e2e/pangu_505b/coder_harbor_bf16/config_harbor_async_512die_hetero.yaml",
+          "symbol": "pd_domain_groups",
+          "line": 489
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "tests/system_tests/e2e/pangu_505b/coder_harbor_bf16/config_harbor_async_512die_hetero.yaml",
+          "symbol": "route_capacity",
+          "line": 548
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/verl_adapt/pd_separate/pd_domain_groups.py",
+          "symbol": "build_pd_layout",
+          "line": 276
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/engines/infer/infer_engine_manager.py",
+          "symbol": "_build_pd_sep_specs",
+          "line": 501
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/engines/infer/omni_infer_proxy.py",
+          "symbol": "_start_group_proxies",
+          "line": 447
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/prefill_balancer.py",
+          "symbol": "AsyncEndpointRouter",
+          "line": 133
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/timely_data_flow/pool_config.py",
+          "symbol": "_resolve_route_capacity",
+          "line": 310
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "long_tail_priority",
+        "historical_cost",
+        "prompt_key",
+        "selected_harness",
+        "median_elapsed_s",
+        "decode_time_s",
+        "infer_stats_file",
+        "lpt_within_route",
+        "offline_tail_scheduling",
+        "cpu_predictor",
+        "cold_start_llm_judge",
+        "recall_at_10pct",
+        "dynamic_migration",
+        "earlier_batch_first",
+        "R6",
+        "next_llm_turn",
+        "route_intent",
+        "move_billing",
+        "later_step_shared_slots",
+        "policy_staleness",
+        "lpt",
+        "prompt_order",
+        "slow_trajectory",
+        "long_tail",
+        "tail_recall",
+        "step_progress"
+      ],
+      "edits": [
+        {
+          "field": "rollout.lpt",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "rollout.multi_pd",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_tail_credit_and_turn_boundary"
+      ],
+      "negatives": [
+        "prompt_length_only_cost",
+        "constant_prompt_key_silent_fifo",
+        "elapsed_age_over_batch_progress",
+        "move_with_no_free_tail_credit",
+        "failed_intent_without_credit_rollback",
+        "replay_already_emitted_tokens",
+        "multi_pd_on_single_rollout_rank",
+        "multi_pd_on_standalone_ascend_decoder"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "dst": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "kind": "requires",
+          "rule": "move_only_into_a_declared_tail_route_with_credit"
+        },
+        {
+          "src": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "read_live_intent_before_rules_on_next_model_call"
+        },
+        {
+          "src": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "excludes",
+          "rule": "two_rank_example_leaves_only_one_rollout_rank_for_multi_pd"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "较早批次",
+          "line": 98
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "R6",
+          "line": 104
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "25.6%",
+          "line": 106
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "中位数",
+          "line": 112
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "LLM Judge",
+          "line": 116
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "11.5%",
+          "line": 124
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "tests/system_tests/e2e/pangu_505b/coder_harbor_bf16/config_harbor_async_512die_hetero.yaml",
+          "symbol": "dynamic_migration",
+          "line": 551
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "scripts/mine_infer_stats.py",
+          "symbol": "mine_stats",
+          "line": 233
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/common/infer_stats_table.py",
+          "symbol": "load_infer_stats",
+          "line": 132
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/common/infer_stats_table.py",
+          "symbol": "load_prompt_order",
+          "line": 157
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/common/lpt_selector.py",
+          "symbol": "lpt_within_route",
+          "line": 191
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/timely_data_flow/local_dataflow.py",
+          "symbol": "move_billing",
+          "line": 182
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/timely_data_flow/local_dataflow.py",
+          "symbol": "_maybe_migrate",
+          "line": 1146
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/harness_gateway.py",
+          "symbol": "_resolve_session_route",
+          "line": 507
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/workers/rollout/agent_rollout_worker.py",
+          "symbol": "_apply_route_intent",
+          "line": 196
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+      "layer": "kir",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "train_inference_consistency",
+        "batch_invariant_matmul",
+        "batch_invariant_attention",
+        "aligned_tiling",
+        "hccl_deterministic_strict",
+        "policy_lag",
+        "score_centering",
+        "tis_sc",
+        "dppo_kl",
+        "top_k_32",
+        "proposal_head",
+        "residual_tail_mass",
+        "sparse_vocab_log_probs",
+        "masked_token_alignment",
+        "92b_reward_peak_plus_10.7pct",
+        "ScoreCentering",
+        "grpo",
+        "proposal_topk",
+        "npu_deterministic"
+      ],
+      "edits": [
+        {
+          "field": "train.npu_deterministic",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.rollout_is_corr",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_unique_response_and_score_alignment"
+      ],
+      "negatives": [
+        "execution_drift_misdiagnosed_as_policy_lag",
+        "renormalized_topk_hides_tail",
+        "sampled_token_logq_missing",
+        "sis_or_external_is_stacked_on_tis_sc",
+        "truncated_sampler_top_p",
+        "persisted_thd_pack_loses_head_alignment"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+          "dst": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "kind": "binds",
+          "rule": "center_only_unique_loss_bearing_response_tokens"
+        },
+        {
+          "src": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "requires",
+          "rule": "return_proposal_ids_logprobs_and_lengths_per_generated_token"
+        },
+        {
+          "src": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "binds",
+          "rule": "measure_sampler_version_separately_from_numeric_drift"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "batch-invariant",
+          "line": 18
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "Top-K",
+          "line": 20
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "10.7%",
+          "line": 24
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/patches/verl/workers/initialize_megatron.py",
+          "symbol": "_inject_precision_consistency_flags",
+          "line": 90
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/engines/infer/omni_infer_engine.py",
+          "symbol": "_build_engine_runtime_envs",
+          "line": 1667
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/config/algorithm.py",
+          "symbol": "SCConfig",
+          "line": 47
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/utils/sis_utils.py",
+          "symbol": "read_proposal_topk_config",
+          "line": 61
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/launcher.py",
+          "symbol": "_derive_gateway_config",
+          "line": 415
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/utils/score_centering.py",
+          "symbol": "sparse_vocab_log_probs",
+          "line": 85
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/utils/score_centering.py",
+          "symbol": "tis_token_loss",
+          "line": 103
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/patches/verl/trainer/ppo/core_algos.py",
+          "symbol": "compute_policy_loss_bypass_mode",
+          "line": 354
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/patches/verl/workers/actor/megatron_actor.py",
+          "symbol": "_logits_processor",
+          "line": 2559
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+      "layer": "comm",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "async_multi_turn_gateway",
+        "anthropic",
+        "openai_chat",
+        "openai_responses",
+        "InferenceRequest",
+        "GenerationEvent",
+        "RawTokenChunk",
+        "ray_actor_pool",
+        "sse_parse",
+        "least_inflight",
+        "abort_resume",
+        "remaining_token_budget",
+        "session_affinity",
+        "duplicate_fingerprint",
+        "retry_claim",
+        "MultiTurn",
+        "HarnessGateway",
+        "vllm_http_backend_pool",
+        "openai_responses_api",
+        "resume_token_budget"
+      ],
+      "edits": [
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "rollout.prefix_cache",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_terminal_reward_and_timeout_budget"
+      ],
+      "negatives": [
+        "gateway_event_loop_sse_starvation",
+        "least_load_breaks_session_affinity",
+        "full_budget_after_partial_abort",
+        "stale_attempt_overwrites_leaf",
+        "leaked_prefill_endpoint_claim"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "dst": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "kind": "binds",
+          "rule": "commit_the_winning_retry_once_to_the_session_tree"
+        },
+        {
+          "src": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "dst": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "kind": "binds",
+          "rule": "honor_live_route_at_request_boundary"
+        },
+        {
+          "src": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "dst": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+          "kind": "shares",
+          "rule": "keep_session_ownership_separate_from_bridge_registration"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "InferenceRequest",
+          "line": 38
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "SSE",
+          "line": 39
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/data_struct.py",
+          "symbol": "RawTokenChunk",
+          "line": 146
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/data_struct.py",
+          "symbol": "InferenceRequest",
+          "line": 202
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/data_struct.py",
+          "symbol": "GenerationEvent",
+          "line": 266
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/protocol/base_adapter.py",
+          "symbol": "BaseProtocolAdapter",
+          "line": 52
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/inference_router.py",
+          "symbol": "_pick_gateway",
+          "line": 741
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/backends.py",
+          "symbol": "VllmStreamWorker",
+          "line": 207
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/backends.py",
+          "symbol": "VllmHttpBackendPool",
+          "line": 337
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/duplicate_tracker.py",
+          "symbol": "claim",
+          "line": 214
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/gateway/inference_core.py",
+          "symbol": "_traj_tree_finalize",
+          "line": 763
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/config/gateway/gateway.yaml",
+          "symbol": "backend_pool_workers",
+          "line": 86
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+      "layer": "graph",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "trajectory_tree",
+        "tito",
+        "frozen_token_chunks",
+        "message_fork",
+        "tool_fork",
+        "sub_agent",
+        "history_rewrite",
+        "cross_leaf_dedup",
+        "loss_mask",
+        "rollout_id",
+        "grpo_rollout_dedup",
+        "seq-mean-token-mean",
+        "single_minibatch_update",
+        "per_session_weight",
+        "response_trained",
+        "TrajectoryTree",
+        "grpo",
+        "session_loss",
+        "single_vote_per_rollout",
+        "tito_tool_use"
+      ],
+      "edits": [
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_unique_response_and_score_alignment"
+      ],
+      "negatives": [
+        "retokenized_prefix_drift",
+        "shared_assistant_trained_on_each_leaf",
+        "tool_output_policy_loss",
+        "fork_count_bias_in_group_baseline",
+        "microbatch_local_session_denominator",
+        "assume_stitched_pool_recorded_tree"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "requires",
+          "rule": "freeze_assistant_ids_and_route_only_context_on_commit"
+        },
+        {
+          "src": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "dst": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+          "kind": "shares",
+          "rule": "share_effective_mask_with_topk_rows"
+        },
+        {
+          "src": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "dst": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "kind": "binds",
+          "rule": "retain_rollout_identity_through_reward_expansion"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "generated",
+          "line": 40
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "loss_mask=0",
+          "line": 42
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "rollout_id",
+          "line": 43
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/trajectory_manager/trajectory_tree.py",
+          "symbol": "MessageNode",
+          "line": 282
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/trajectory_manager/trajectory_tree.py",
+          "symbol": "append_turn",
+          "line": 409
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/trajectory_manager/trajectory_tree.py",
+          "symbol": "get_trajectory",
+          "line": 874
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/trajectory_manager/trajectory_tree.py",
+          "symbol": "_split_chain_into_builders",
+          "line": 1556
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/controller/utils.py",
+          "symbol": "derive_tree_adv_estimator",
+          "line": 269
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/verl_adapt/adv_algos.py",
+          "symbol": "compute_grpo_rollout_dedup_advantage",
+          "line": 185
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/controller/timely_data_flow_trainer.py",
+          "symbol": "_build_tree_loss_weights",
+          "line": 4437
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/controller/timely_data_flow_trainer.py",
+          "symbol": "_scale_tree_loss_weights_to_sessions",
+          "line": 4470
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "tests/system_tests/e2e/pangu_505b/coder_harbor_bf16/config_harbor_async_512die_hetero.yaml",
+          "symbol": "single_minibatch_update",
+          "line": 584
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "adaptive_trajectory_timeout",
+        "codeqa",
+        "webui",
+        "timeout_ratio",
+        "percentile_95",
+        "ratio_increment",
+        "skip_training_update",
+        "oversampling",
+        "k_of_m",
+        "surplus_cancel",
+        "dapo_window",
+        "terminal_settlement",
+        "16_to_20",
+        "codeqa_22.7pct_sampling_time_saved",
+        "CodeQA_timeout",
+        "WebUI_reward",
+        "timeout_budget",
+        "excess_inflight_cancel"
+      ],
+      "edits": [
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_terminal_reward_and_timeout_budget"
+      ],
+      "negatives": [
+        "fixed_deadline_truncation_bias",
+        "unbounded_timeout_growth",
+        "count_cancel_ack_as_terminal",
+        "train_on_surplus_responses",
+        "deferred_multi_reward_with_oversampling",
+        "ppo_k_of_m_selection"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "coordinate_per_turn_retries_with_episode_deadline"
+        },
+        {
+          "src": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "dst": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "kind": "binds",
+          "rule": "select_distinct_valid_terminals_before_reward_publication"
+        },
+        {
+          "src": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "dst": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "kind": "binds",
+          "rule": "return_one_credit_to_final_billing_route_on_settlement"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "超时率",
+          "line": 49
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "10900 s",
+          "line": 61
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "22.7%",
+          "line": 63
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/config/agentic/agents/coder_black_box_wrapper.yaml",
+          "symbol": "adaptive_trajectory_timeout",
+          "line": 15
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/controller/timely_data_flow_trainer.py",
+          "symbol": "_update_adaptive_trajectory_timeout",
+          "line": 2151
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/timely_data_flow/pool_config.py",
+          "symbol": "_resolve_sampling",
+          "line": 398
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/timely_data_flow/pool_policies/oversampling.py",
+          "symbol": "OversamplingPolicy",
+          "line": 15
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/data_pool/pool.py",
+          "symbol": "freeze_group",
+          "line": 669
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/data_pool/pool.py",
+          "symbol": "complete_sample",
+          "line": 609
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "tests/system_tests/e2e/pangu_505b/coder_harbor_bf16/config_harbor_async_512die_hetero.yaml",
+          "symbol": "oversampling",
+          "line": 544
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "asyncflow",
+        "fully_disaggregated_rl",
+        "rollout_train_placement",
+        "actor_forward",
+        "reference_forward",
+        "reward_advantage",
+        "actor_train",
+        "transfer_queue",
+        "transferqueue",
+        "flow_control_queue",
+        "flowcontrolqueue",
+        "staleness",
+        "model_version",
+        "complete_prompt_groups",
+        "backpressure",
+        "92b_910c",
+        "96_64_16_16",
+        "AsyncFlow_trainer",
+        "TransferQueue_shard",
+        "train_rollout_disaggregation",
+        "grpo",
+        "ppo",
+        "consumable_inventory"
+      ],
+      "edits": [
+        {
+          "field": "placement.actor",
+          "before": [
+            0,
+            1
+          ],
+          "after": [
+            0
+          ]
+        },
+        {
+          "field": "placement.rollout",
+          "before": [
+            0,
+            1
+          ],
+          "after": [
+            1
+          ]
+        },
+        {
+          "field": "placement.ref",
+          "before": [
+            0,
+            1
+          ],
+          "after": [
+            1
+          ]
+        },
+        {
+          "field": "refit.transport",
+          "before": "ray",
+          "after": "hccl"
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_versioned_refit_and_pool_ownership"
+      ],
+      "negatives": [
+        "locked_rank_map_override",
+        "stale_experience_relabelled_current",
+        "incomplete_grpo_group",
+        "queue_capacity_confused_with_oversampling_budget",
+        "bypass_without_rollout_logprobs",
+        "missing_critic_for_gae",
+        "multi_pd_after_single_rank_rollout_split",
+        "single_npu_workload",
+        "incomplete_rollout_tp_group"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "dst": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+          "kind": "requires",
+          "rule": "separate_sample_columns_from_weight_publication"
+        },
+        {
+          "src": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "dst": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "kind": "binds",
+          "rule": "count_only_train_usable_groups_for_role_switch"
+        },
+        {
+          "src": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "dst": "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+          "kind": "binds",
+          "rule": "compare_model_versions_before_loss_correction"
+        },
+        {
+          "src": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "dst": "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+          "kind": "excludes",
+          "rule": "two_rank_example_leaves_only_one_rollout_rank_for_multi_pd"
+        },
+        {
+          "src": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "dst": "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION",
+          "kind": "excludes",
+          "rule": "two_rank_example_leaves_only_one_rollout_rank_for_multi_pd"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "Actor Train",
+          "line": 152
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "FlowControlQueue",
+          "line": 162
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "1.8",
+          "line": 170
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "31%",
+          "line": 171
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/config.py",
+          "symbol": "apply_role_enablement",
+          "line": 77
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/config.py",
+          "symbol": "AsyncFlowGRPOConfig",
+          "line": 190
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/async_flow_trainer.py",
+          "symbol": "_init_flow_control_queue",
+          "line": 155
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/async_timely_data_flow_trainer.py",
+          "symbol": "_stamp_model_version",
+          "line": 1571
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/agent_loop/agent_loop.py",
+          "symbol": "_resolve_chunk_version",
+          "line": 543
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/transfer_queue/tq_data.py",
+          "symbol": "TransferQueueShard",
+          "line": 26
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/transfer_queue/tq_mgr.py",
+          "symbol": "_filter_by_version",
+          "line": 882
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/transfer_queue/tq_mgr.py",
+          "symbol": "_filter_complete_sample_groups",
+          "line": 1463
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/workers/actor_train_worker.py",
+          "symbol": "on_process_end",
+          "line": 334
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+      "layer": "comm",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "weight_sync",
+        "checkpoint_engine",
+        "flexfetch",
+        "hccl_broadcast",
+        "double_buffer",
+        "host_cache",
+        "multi_version_cache",
+        "mooncake",
+        "transfer_engine",
+        "replica_local_pull",
+        "group_local_broadcast",
+        "actor_fwd",
+        "pending_version",
+        "kv_cache_clear",
+        "first_sync",
+        "staleness_2",
+        "dapo_math_17k",
+        "FlexFetch_engine",
+        "CheckpointEngine",
+        "policy_transfer",
+        "HCCL",
+        "host_weight_cache",
+        "KV_invalidation"
+      ],
+      "edits": [
+        {
+          "field": "refit.transport",
+          "before": "ray",
+          "after": "hccl"
+        },
+        {
+          "field": "refit.bucket_count",
+          "before": 1,
+          "after": 2
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_versioned_refit_and_pool_ownership"
+      ],
+      "negatives": [
+        "global_load_barrier_for_every_replica",
+        "read_evicted_checkpoint",
+        "partial_weight_resume",
+        "stale_kv_after_policy_change",
+        "lazy_first_fwd_group_race",
+        "tensor_larger_than_hccl_bucket"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "binds",
+          "rule": "publish_version_only_after_local_weights_and_cache_are_ready"
+        },
+        {
+          "src": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+          "dst": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "kind": "binds",
+          "rule": "load_waking_pool_before_adding_routes"
+        },
+        {
+          "src": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "close_new_admission_during_weight_sync"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "Host Cache",
+          "line": 180
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "Mooncake TransferEngine",
+          "line": 181
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "perf/throughput",
+          "line": 189
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/config/rollout.py",
+          "symbol": "CheckpointEngineConfig",
+          "line": 712
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/workers/actor_train_worker.py",
+          "symbol": "init_ckpt_engine",
+          "line": 206
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/hccl_checkpoint_engine.py",
+          "symbol": "HCCLCheckpointEngine",
+          "line": 103
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/async_flow_checkpoint_engine_hccl.py",
+          "symbol": "update_weights_rollout_fwd",
+          "line": 167
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/flexfetch_checkpoint_engine.py",
+          "symbol": "FlexFetchCheckpointEngine",
+          "line": 59
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/flexfetch_checkpoint_engine.py",
+          "symbol": "send_weights",
+          "line": 350
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/flexfetch_checkpoint_engine.py",
+          "symbol": "get_versioned_sub_buffer",
+          "line": 487
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/flexfetch_checkpoint_engine.py",
+          "symbol": "receive_weights",
+          "line": 528
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/async_flow_flexfetch_checkpoint_engine.py",
+          "symbol": "update_weights_rollout_fwd",
+          "line": 81
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/workers/actor_fwd_worker.py",
+          "symbol": "on_process_begin",
+          "line": 153
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/vllm_rollout/async_flow_infer_manager.py",
+          "symbol": "pause_generation",
+          "line": 84
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "flex_pool",
+        "flexpool",
+        "elastic_resource_pool",
+        "shared_npu_separate_processes",
+        "train_usable_inventory",
+        "dual_threshold_hysteresis",
+        "permanent_rollout_pool",
+        "proxy_rebinding",
+        "drain_abort_reprefill",
+        "optimizer_offload",
+        "sleep_wake",
+        "codeqa_27.7pct_time_reduction",
+        "harborqa_30.4pct_time_reduction",
+        "FlexPool_role_switch",
+        "CodeQA_timeout",
+        "HarborQA",
+        "trainer_idle",
+        "occupancy_hysteresis",
+        "elastic_npu"
+      ],
+      "edits": [
+        {
+          "field": "memory.optimizer_offload",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_versioned_refit_and_pool_ownership"
+      ],
+      "negatives": [
+        "inventory_from_unfiltered_queue",
+        "oscillating_single_threshold",
+        "expose_unloaded_worker",
+        "offload_before_cutting_new_routes",
+        "drop_interrupted_trajectory",
+        "omit_reprefill_cost",
+        "simultaneous_train_rollout_on_elastic_npu"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "requires",
+          "rule": "switch_on_consumable_inventory_after_refit"
+        },
+        {
+          "src": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "dst": "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+          "kind": "requires",
+          "rule": "restore_weights_before_rollout_admission"
+        },
+        {
+          "src": "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "reroute_new_calls_before_draining_elastic_workers"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "Flex-Pool",
+          "line": 193
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "分进程",
+          "line": 201
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "有效样本数",
+          "line": 202
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "在途请求数",
+          "line": 209
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "重新预填充",
+          "line": 211
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+          "symbol": "27.7%",
+          "line": 213
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/transfer_queue/tq_mgr.py",
+          "symbol": "get_data_usable_set",
+          "line": 1505
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/base.py",
+          "symbol": "add_replicas",
+          "line": 351
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/async_flow/utils/checkpoint_engine/base.py",
+          "symbol": "remove_replicas",
+          "line": 359
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/workers/rollout/colocated.py",
+          "symbol": "wake_up",
+          "line": 49
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/workers/rollout/colocated.py",
+          "symbol": "sleep",
+          "line": 61
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/engines/train/optimizer_state.py",
+          "symbol": "offload_megatron_optimizer_states",
+          "line": 59
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+      "layer": "graph",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "multi_reward",
+        "reward_pipeline",
+        "tag_to_reward",
+        "reward_components",
+        "weighted_sum",
+        "blackbox_reward",
+        "sandbox_runtime",
+        "pipeline_group",
+        "multi_harness",
+        "task_pack",
+        "judge_output",
+        "OPD",
+        "opd_rl_mixed_gspo",
+        "teacher_map",
+        "teacher_log_probs",
+        "heterogeneous_teacher_pools",
+        "prune_opd_topk",
+        "MultiReward",
+        "PipelineRunner",
+        "heterogeneous_reward",
+        "local_scorer",
+        "teacher_pool"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_terminal_reward_and_timeout_budget"
+      ],
+      "negatives": [
+        "multiple_nonnull_reward_tags",
+        "judge_failure_used_as_zero_quality",
+        "teacher_logp_added_to_scalar_rl_reward",
+        "shape_mismatch_after_dp_unpadding",
+        "incompatible_teachers_in_one_megatron_worker",
+        "reconfigure_pipeline_singleton_after_first_run"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "dst": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "kind": "binds",
+          "rule": "verify_reward_availability_before_k_of_m_selection"
+        },
+        {
+          "src": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "requires",
+          "rule": "close_sandbox_on_failure_and_cancellation"
+        },
+        {
+          "src": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "dst": "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS",
+          "kind": "binds",
+          "rule": "scatter_by_original_row_then_mask_response_tokens"
+        },
+        {
+          "src": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "dst": "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+          "kind": "binds",
+          "rule": "size_teacher_workers_independently_of_actor_placement"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "docs/zh-CN/dataset.md",
+          "symbol": "meta.tags",
+          "line": 23
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/rewarder/reward_computer.py",
+          "symbol": "_schedule_reward_for_agent",
+          "line": 165
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/rewarder/reward_computer.py",
+          "symbol": "_build_reward_task",
+          "line": 320
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/rewarder/aggregation.py",
+          "symbol": "aggregate_scores",
+          "line": 40
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/reward/aggregator/weighted_sum.py",
+          "symbol": "WeightedSumRewardAggregator",
+          "line": 16
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "third_party/omni_rl_pipelines/omni_rl_pipelines/api.py",
+          "symbol": "PipelineRunner",
+          "line": 32
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "third_party/omni_rl_pipelines/omni_rl_pipelines/base_pipeline.py",
+          "symbol": "run",
+          "line": 243
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "third_party/omni_rl_pipelines/omni_rl_pipelines/pipeline/common/task_pipeline.py",
+          "symbol": "get_custom_steps",
+          "line": 44
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/config/multi_reward/505b/mix_teachers/multi_reward.yaml",
+          "symbol": "resource_pools",
+          "line": 20
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/verl_adapt/multi_reward/utils.py",
+          "symbol": "validate_mixed_rl_config",
+          "line": 253
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/verl_adapt/multi_reward/utils.py",
+          "symbol": "validate_heterogeneous_pools",
+          "line": 461
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/timely_agent/controller/timely_data_flow_trainer.py",
+          "symbol": "_compute_multi_reward",
+          "line": 4713
+        },
+        {
+          "repo": "openpangu_rl",
+          "revision": "ae04a9914ff7",
+          "path": "omni_rl/rl/verl_adapt/policy_algos.py",
+          "symbol": "compute_policy_loss_opd_rl_mixed_gspo",
+          "line": 625
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+      "layer": "graph",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "agentic_rl",
+        "tool_environment",
+        "100k_concurrent_sandboxes",
+        "five_class_sandbox",
+        "env_sdk",
+        "create_exec_file_close",
+        "harmonyos_emulator",
+        "kvm",
+        "hdc_dual_probe",
+        "hap",
+        "arm64_native",
+        "arm_cpu_borrow",
+        "npu_operator_verification",
+        "windows_qemu_guest_agent",
+        "microvm",
+        "agentenv",
+        "firecracker",
+        "guest_envd",
+        "sandbox_id",
+        "target_ref",
+        "wait_until_ready",
+        "lease_renewal",
+        "HarmonyOS",
+        "OpenHarmony",
+        "MicroVM_envd",
+        "AgentENV_provider",
+        "ARM64",
+        "runtime_ready"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_runtime_readiness_and_npu_release"
+      ],
+      "negatives": [
+        "pod_running_as_application_ready",
+        "hdc_target_without_echo",
+        "x86_agent_in_arm64_image",
+        "windows_guest_health_unverified",
+        "destroy_preexisting_boot_pvc",
+        "agentenv_without_microvm_and_provider_label",
+        "provisioning_count_as_concurrency",
+        "charge_tool_output_as_policy_tokens"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "dst": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+          "kind": "binds",
+          "rule": "admit_device_validation_only_after_runtime_readiness"
+        },
+        {
+          "src": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "dst": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "kind": "binds",
+          "rule": "place_by_capabilities_and_charge_before_distributing_instances"
+        },
+        {
+          "src": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "dst": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "kind": "binds",
+          "rule": "return_only_a_live_instance_route_to_the_worker"
+        },
+        {
+          "src": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "shares",
+          "rule": "associate_tool_results_and_session_ids_with_each_llm_turn"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "接近 10 万",
+          "line": 5
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "MicroVM",
+          "line": 21
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "Env SDK",
+          "line": 33
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "HDC",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "ARM64",
+          "line": 85
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "Go Agent",
+          "line": 97
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "AgentENV Scheduler",
+          "line": 109
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/controlplane.py",
+          "symbol": "create_sandbox",
+          "line": 477
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/controlplane.py",
+          "symbol": "close_sandbox",
+          "line": 576
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/examples/harmony-emulator/openharmony.py",
+          "symbol": "hdc_dual_probe_ok",
+          "line": 355
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/domain/placement.py",
+          "symbol": "_workload_class",
+          "line": 299
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/sandbox_agent/windows_guest.py",
+          "symbol": "refresh_ready",
+          "line": 117
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/integrations/agentenv_provider.py",
+          "symbol": "_create_request_body",
+          "line": 471
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime.py",
+          "symbol": "async_probe_dataplane_ready",
+          "line": 1613
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "tests/unit/controlplane/test_placement_and_clusters.py",
+          "symbol": "test_placement_can_borrow_arm_npu_after_arm_cpu_high_watermark",
+          "line": 1252
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "npu_shared_oversubscription",
+        "decoupled_card_binding",
+        "codeagent",
+        "compile_on_cpu",
+        "resident_workspace",
+        "operator_verification",
+        "select_free_card_on_demand",
+        "release_after_verification",
+        "zero_requests_zero_limits",
+        "ascend_resource_key",
+        "arm64_npu_image",
+        "exclusive_device_plugin",
+        "dedicated_pool",
+        "hostpath",
+        "hbm_headroom",
+        "950dt_104_sandboxes_8_cards",
+        "online_over_10x",
+        "utilization_over_8x",
+        "npu_sandbox",
+        "CodeAgent_workspace",
+        "dynamic_card_binding",
+        "operator_validation",
+        "cpu_compile",
+        "shared_card_pool"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_runtime_readiness_and_npu_release"
+      ],
+      "negatives": [
+        "pin_one_card_during_edit_compile",
+        "assume_zero_implies_no_accelerator_filter",
+        "omit_key_and_default_to_one_card",
+        "count_13x_residency_as_13x_compute",
+        "select_by_visibility_alone",
+        "shared_host_devices_for_untrusted_tenants",
+        "cohost_exclusive_jobs",
+        "release_before_device_work_settles",
+        "leak_device_on_cancel"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "requires",
+          "rule": "require_a_ready_trusted_arm64_npu_workspace"
+        },
+        {
+          "src": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+          "dst": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "kind": "binds",
+          "rule": "budget_cpu_ram_pod_slots_apart_from_live_device_use"
+        },
+        {
+          "src": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+          "dst": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "kind": "binds",
+          "rule": "reconcile_cancelled_verification_before_reusing_its_card"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "CodeAgent",
+          "line": 59
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "Device Plugin",
+          "line": 65
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "requests",
+          "line": 67
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "CodeAgent",
+          "line": 69
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "8 倍以上",
+          "line": 71
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "104",
+          "line": 75
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reference/sdk/npu-sandbox-shared-card-guide.md",
+          "symbol": "huawei.com/ascend-1980",
+          "line": 144
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reference/sdk/npu-sandbox-shared-card-guide.md",
+          "symbol": "huawei.com/ascend-1980",
+          "line": 149
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reference/sdk/npu-sandbox-shared-card-guide.md",
+          "symbol": "外部协调",
+          "line": 357
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reference/sdk/npu-sandbox-shared-card-guide.md",
+          "symbol": "专用节点池",
+          "line": 359
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/sandbox/workload_factory.py",
+          "symbol": "infer_required_accelerator",
+          "line": 287
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/sandbox/workload_factory.py",
+          "symbol": "infer_required_accelerator_resource",
+          "line": 320
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/sandbox/workload_factory.py",
+          "symbol": "with_default_accelerator_resources",
+          "line": 336
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/domain/placement.py",
+          "symbol": "_accelerator_issue",
+          "line": 619
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/services/auth_quota.py",
+          "symbol": "normalize_requested_resources",
+          "line": 918
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "multi_cluster_admission",
+        "pod_aware_placement",
+        "request_fit_count",
+        "cluster_headroom",
+        "cluster_token_bucket",
+        "per_process_rate_limit",
+        "shared_list_watch",
+        "http_410_relist",
+        "shard_owner_epoch",
+        "postgres_replica_budget",
+        "project_quota",
+        "bounded_close_drain",
+        "warm_pool_deployment",
+        "resource_version_cas",
+        "pool_empty_demand",
+        "startup_p95",
+        "plane_id_canary",
+        "200k_mock_records",
+        "LIST_WATCH",
+        "control_plane",
+        "lifecycle",
+        "warm_claim",
+        "quota_admission",
+        "owner_epoch"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_shard_epoch_and_claim_ownership"
+      ],
+      "negatives": [
+        "count_mock_records_as_production",
+        "stale_snapshot_as_reservation",
+        "create_held_until_guest_ready",
+        "ignore_replica_rate_multiplier",
+        "watch_per_sandbox",
+        "claim_dirty_or_stale_pod",
+        "double_bind_on_conflict",
+        "count_success_without_empty_demand",
+        "quota_usage_as_live_occupancy",
+        "refund_before_target_cleanup",
+        "remap_existing_sandboxes_on_upgrade",
+        "assume_dry_run_autoscaler_changes_inventory"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "requires",
+          "rule": "check_runtime_architecture_storage_and_device_before_scoring"
+        },
+        {
+          "src": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "dst": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "kind": "binds",
+          "rule": "gate_data_access_on_live_target_ip_and_route"
+        },
+        {
+          "src": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "dst": "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR",
+          "kind": "shares",
+          "rule": "select_idle_ready_pods_only_after_image_delivery"
+        },
+        {
+          "src": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "dst": "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+          "kind": "shares",
+          "rule": "bound_cleanup_after_a_rollout_cancellation_wave"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "预计可调度实例数",
+          "line": 125
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "令牌桶",
+          "line": 145
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "10 万",
+          "line": 161
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "模拟集群",
+          "line": 163
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "条件更新",
+          "line": 250
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "项目事务",
+          "line": 306
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "10%",
+          "line": 320
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/domain/placement.py",
+          "symbol": "_request_fit_count",
+          "line": 712
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/domain/placement.py",
+          "symbol": "_score_snapshot",
+          "line": 882
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/app/config_loader.py",
+          "symbol": "HttpCreateQueueConfig",
+          "line": 453
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/sandbox/sandbox_creation.py",
+          "symbol": "ClusterCreateRateLimiter",
+          "line": 226
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/integrations/launcher_ready_observer.py",
+          "symbol": "_should_relist_after_watch_error",
+          "line": 1108
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/services/replica_routing.py",
+          "symbol": "_reconcile_partition",
+          "line": 173
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/storage/postgres_cluster_repositories.py",
+          "symbol": "claim_replica_budget",
+          "line": 1279
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/integrations/launcher_runtime_pool.py",
+          "symbol": "_runtime_pool_claim_patch",
+          "line": 832
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/runtime_pool_autoscaler.py",
+          "symbol": "_demand_rates_and_lead_time",
+          "line": 396
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/app/runtime_cleanup_drain.py",
+          "symbol": "_release_window",
+          "line": 89
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/sandbox/sandbox_closing.py",
+          "symbol": "finalize_closed_record",
+          "line": 235
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reports/testing/sandbox-quota-test-report.md",
+          "symbol": "sandbox.count",
+          "line": 371
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/reports/performance/controlplane-create-close-concurrency-analysis.md",
+          "symbol": "317",
+          "line": 14511
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "deploy/helm/controlplane/values.yaml",
+          "symbol": "dryRun",
+          "line": 84
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "deploy/helm/openresty-gateway/files/lua/access.lua",
+          "symbol": "should_gray_route_create",
+          "line": 413
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/controlplane.py",
+          "symbol": "PLANE_ID_HEADER",
+          "line": 94
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+      "layer": "comm",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "env_sdk",
+        "signed_route",
+        "route_generation",
+        "cluster_ingress",
+        "direct_data_plane",
+        "per_sandbox_singleflight",
+        "proactive_refresh",
+        "exponential_backoff",
+        "http_keepalive",
+        "websocket_exec",
+        "nf_conntrack_max",
+        "syn_sent",
+        "time_wait",
+        "nat_tracking_table",
+        "connect_timeout",
+        "retry_jitter",
+        "independent_egress",
+        "sdk_client",
+        "client_conntrack",
+        "conntrack_capacity",
+        "http_connection_pool",
+        "route_refresh_storm"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_route_lifetime_and_conntrack_budget"
+      ],
+      "negatives": [
+        "proxy_every_exec_via_control_plane",
+        "expired_or_superseded_route",
+        "assume_mock_grace_in_production",
+        "cached_http_as_websocket_reuse",
+        "count_only_open_sockets",
+        "multiply_shared_nat_capacity_by_process",
+        "unbounded_connect_retries",
+        "treat_connect_failure_as_low_reward"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "requires",
+          "rule": "obtain_the_bound_target_and_lease_before_direct_exec"
+        },
+        {
+          "src": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "dst": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "kind": "binds",
+          "rule": "preserve_plane_id_when_refreshing_the_route"
+        },
+        {
+          "src": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "dst": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+          "kind": "shares",
+          "rule": "count_each_tunnel_and_outbound_reconnect_against_the_correct_table"
+        },
+        {
+          "src": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "dst": "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+          "kind": "binds",
+          "rule": "budget_agent_tool_transport_separately_from_generation"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "工作集群",
+          "line": 171
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "Cluster Ingress",
+          "line": 181
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "deploy/helm/cluster-ingress/files/access.lua",
+          "symbol": "expires_at",
+          "line": 397
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "deploy/helm/cluster-ingress/files/access.lua",
+          "symbol": "signed_route_superseded",
+          "line": 410
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "deploy/helm/cluster-ingress/files/nginx.conf",
+          "symbol": "keepalive_timeout",
+          "line": 18
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime.py",
+          "symbol": "DEFAULT_ASYNC_HTTP_MAX_KEEPALIVE_CONNECTIONS",
+          "line": 101
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime.py",
+          "symbol": "DEFAULT_ASYNC_HTTP_KEEPALIVE_EXPIRY_SECONDS",
+          "line": 102
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime_routes.py",
+          "symbol": "_should_proactively_refresh_route",
+          "line": 40
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime_routes.py",
+          "symbol": "_begin_route_refresh_singleflight",
+          "line": 78
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime_routes.py",
+          "symbol": "_route_refresh_backoff_delay_seconds",
+          "line": 99
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/runtime_websocket.py",
+          "symbol": "_async_collect_websocket_exec_attempt",
+          "line": 743
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/docs/client-conntrack-capacity.md",
+          "symbol": "/ws/exec",
+          "line": 7
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/docs/client-conntrack-capacity.md",
+          "symbol": "1092",
+          "line": 24
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/docs/client-conntrack-capacity.md",
+          "symbol": "131072",
+          "line": 53
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/docs/client-conntrack-capacity.md",
+          "symbol": "1000 箱",
+          "line": 61
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "sdk/docs/client-conntrack-capacity.md",
+          "symbol": "83.5%",
+          "line": 62
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR",
+      "layer": "sched",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "coder_image_build",
+        "buildkit_20000_planned_slots",
+        "p2c",
+        "effective_build_limit",
+        "gateway_reservation",
+        "final_from",
+        "cache_affinity",
+        "largest_layer_digest",
+        "waiting_push",
+        "hysteresis",
+        "independent_push_slots",
+        "local_harbor",
+        "registry",
+        "ceph_rgw",
+        "s3",
+        "prefer_same_node",
+        "digest_prewarm",
+        "imagepulljob",
+        "BuildKit",
+        "buildctl",
+        "push_backpressure",
+        "Ceph",
+        "RGW",
+        "OCI",
+        "Harbor",
+        "image_delivery"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_push_backpressure_and_image_readiness"
+      ],
+      "negatives": [
+        "build_slot_as_delivered_image",
+        "stale_load_wins_p2c",
+        "count_pending_twice",
+        "assume_p2c_and_affinity_stack",
+        "unbounded_push_backlog",
+        "cancel_running_builds",
+        "resume_at_high_threshold",
+        "tag_only_cache_hit",
+        "assume_single_replica_redundancy",
+        "blind_upgrade_during_recovery"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR",
+          "dst": "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM",
+          "kind": "binds",
+          "rule": "warm_only_published_digests_before_claiming_ready_pods"
+        },
+        {
+          "src": "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "binds",
+          "rule": "match_the_final_stage_platform_to_the_runtime_architecture"
+        },
+        {
+          "src": "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR",
+          "dst": "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING",
+          "kind": "shares",
+          "rule": "deliver_a_compatible_toolchain_before_requesting_a_card"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "2 万个构建槽位",
+          "line": 199
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "P2C",
+          "line": 205
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "digest",
+          "line": 207
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "待推送数量",
+          "line": 215
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "74.2 Gbps",
+          "line": 227
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/buildkit-gateway.yaml",
+          "symbol": "gateway_load_submit",
+          "line": 306
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/buildkit-gateway.yaml",
+          "symbol": "candidate_average",
+          "line": 671
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/buildkit-gateway.yaml",
+          "symbol": "layer_digest",
+          "line": 1549
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/gateway_load_scheduler.lua",
+          "symbol": "score",
+          "line": 562
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/gateway_load_scheduler.lua",
+          "symbol": "select",
+          "line": 682
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/buildkit-worker-statefulset.yaml",
+          "symbol": "PUSH_CONCURRENCY",
+          "line": 142
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/yaml/isolated/buildkit-worker-statefulset.yaml",
+          "symbol": "BUILD_CONCURRENCY",
+          "line": 154
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/buildkit_api/app/services/push_backpressure_service.py",
+          "symbol": "PushBackpressureService",
+          "line": 14
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "buildkit/buildkit_api/app/services/push_backpressure_service.py",
+          "symbol": "update",
+          "line": 37
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "tests/buildkit/test_gateway_execution_control.py",
+          "symbol": "test_waiting_push_must_drain_to_zero_before_full_build_concurrency_resumes",
+          "line": 28
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/design/sandbox/harbor特性设计说明书.md",
+          "symbol": "68.765 Gbps",
+          "line": 244
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "harbor/harbor-final-live/templates/resources.yaml",
+          "symbol": "PreferSameNode",
+          "line": 1580
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "harbor/rook-ceph-snode-live/templates/resources.yaml",
+          "symbol": "PreferSameNode",
+          "line": 2415
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "harbor/install.sh",
+          "symbol": "sha256sum",
+          "line": 500
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "harbor/harbor_recovery.py",
+          "symbol": "verify_pod_mounts_and_redis_auth",
+          "line": 817
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/controlplane/services/image_prewarm.py",
+          "symbol": "ImagePrewarmService",
+          "line": 84
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+      "layer": "comm",
+      "applies": [
+        "openpangu_rl",
+        "rl",
+        "verl",
+        "mindspeed_rl",
+        "verl_910b2_rl",
+        "mindspeed_rl_910b2"
+      ],
+      "triggers": [
+        "briged-service",
+        "bridge_service",
+        "frpc_outbound",
+        "frps_remote_port",
+        "bridge_manager",
+        "litellm",
+        "inference_registration",
+        "port_online_check",
+        "model_ttl",
+        "passthrough_metadata",
+        "rollback_on_failure",
+        "sdk_tcp_tunnel",
+        "signed_websocket",
+        "loopback_only",
+        "reserved_ports",
+        "half_close",
+        "drain_timeout",
+        "BridgeService",
+        "LiteLLM_model",
+        "briged_service"
+      ],
+      "edits": [
+        {
+          "field": "train.sandbox_fusion",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "train.multi_turn_mask",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_rl_route_lifetime_and_conntrack_budget"
+      ],
+      "negatives": [
+        "port_selection_as_exclusive_lease",
+        "publish_before_listener_online",
+        "confuse_model_bridge_and_sdk_tunnel",
+        "leave_partial_litellm_registration",
+        "sweep_unmanaged_models",
+        "leak_passthrough_metadata",
+        "single_ttl_for_all_connections",
+        "close_both_directions_on_request_eof",
+        "expose_runtime_admin_port"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+          "dst": "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+          "kind": "requires",
+          "rule": "require_a_valid_signed_route_for_each_sdk_tunnel"
+        },
+        {
+          "src": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+          "dst": "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+          "kind": "binds",
+          "rule": "close_local_listeners_when_the_tool_session_ends"
+        },
+        {
+          "src": "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN",
+          "dst": "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS",
+          "kind": "shares",
+          "rule": "verify_model_endpoint_liveness_before_accepting_a_remote_score"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "Bridge Service",
+          "line": 268
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "frpc",
+          "line": 280
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "LiteLLM",
+          "line": 282
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "/ws/tcp",
+          "line": 294
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "docs/openPangu_sandbox_platform.md",
+          "symbol": "半关闭",
+          "line": 296
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/bridge-manager/app.py",
+          "symbol": "allocate_port",
+          "line": 536
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/bridge-manager/app.py",
+          "symbol": "check_port",
+          "line": 567
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/client/start_briged.sh",
+          "symbol": "frps_instance",
+          "line": 196
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/bridge-manager/app.py",
+          "symbol": "sweep_expired_bridge_models_once",
+          "line": 817
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/bridge-manager/app.py",
+          "symbol": "sweep_expired_passthrough_endpoints_once",
+          "line": 859
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/bridge-manager/app.py",
+          "symbol": "_save_registered_passthrough",
+          "line": 1176
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "briged-service/chart/briged-service/values.yaml",
+          "symbol": "modelTtlSeconds",
+          "line": 94
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/tcp_tunnel.py",
+          "symbol": "try_acquire_connection",
+          "line": 141
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/env_sdk/transport/tcp_tunnel.py",
+          "symbol": "_run_tcp_connection_relay",
+          "line": 410
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/sandbox_agent/tcp_tunnel_policy.py",
+          "symbol": "resolve_reserved_tcp_tunnel_ports",
+          "line": 82
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/runtime_agents/go/internal/linuxagent/tunnel.go",
+          "symbol": "relayTunnelDirections",
+          "line": 249
+        },
+        {
+          "repo": "openpangu_sandbox",
+          "revision": "95ff7d486f4d",
+          "path": "src/runtime_agents/go/internal/linuxagent/tunnel_test.go",
+          "symbol": "TestTunnelHalfCloseDrainsResponse",
+          "line": 192
+        }
+      ],
+      "kir_ids": []
+    }
+  ]
+}

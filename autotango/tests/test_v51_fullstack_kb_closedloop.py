@@ -62,9 +62,9 @@ class TestV51FullStackKBAndClosedLoop(unittest.TestCase):
     def test_unified_kb_counts_and_seven_profiles(self) -> None:
         offline_atoms = TrainingIngestor().ingest(None)
         lessons = load_lessons()
-        self.assertEqual(len(offline_atoms), 231)
-        self.assertEqual(len(lessons), 103)
-        self.assertEqual(len(TRAINING_GUARD_REGISTRY), 102)
+        self.assertEqual(len(offline_atoms), 289)
+        self.assertEqual(len(lessons), 133)
+        self.assertEqual(len(TRAINING_GUARD_REGISTRY), 171)
         for pid in (
             "ms_v3_moe",
             "tt_v4_graph",

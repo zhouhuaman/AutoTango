@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build search-index.json and validate relative Markdown links for AutoTango v5.0 docs.
+"""Build search-index.json and validate relative Markdown links for AutoTango v5.2 docs.
 
 Pure Python 3.9+ standard library script:
-  - Scans `docs/` according to the canonical 21-chapter (+ Home) curriculum manifest.
+  - Scans `docs/` according to the canonical 44-chapter (+ Home) curriculum manifest.
   - Extracts titles, ATX headings (with deterministic slugs), plain-text excerpts,
     and estimated reading time.
   - Emits `docs/assets/search-index.json` consumed by the `Cmd/Ctrl+K` instant search modal.
@@ -62,6 +62,10 @@ CANONICAL_MANIFEST: Tuple[Tuple[str, str, str, str], ...] = (
     ('6.3', 'Part 6 · 实证基准与 24 题战报', '06-benchmarks/03-rl-r01-r05.md', '强化学习 R01–R05 真机实测'),
     ('6.4', 'Part 6 · 实证基准与 24 题战报', '06-benchmarks/04-serving-s01-s13.md', '推理服务 S01–S13 真机实测'),
     ('6.5', 'Part 6 · 实证基准与 24 题战报', '06-benchmarks/05-master-24task-report.md', 'AscendInfraBench 24 题全栈总战报'),
+    ('7.1', 'Part 7 · openPangu 昇腾超节点全栈实践', '07-openpangu/01-openpangu-training-system.md', '505B 预训练与 950 超节点低精训练'),
+    ('7.2', 'Part 7 · openPangu 昇腾超节点全栈实践', '07-openpangu/02-openpangu-rl-and-sandbox.md', 'Agentic RL 与十万级异构沙箱平台'),
+    ('7.3', 'Part 7 · openPangu 昇腾超节点全栈实践', '07-openpangu/03-openpangu-inference-system.md', 'A3 超节点推理与 GenRec-Infer'),
+    ('7.4', 'Part 7 · openPangu 昇腾超节点全栈实践', '07-openpangu/04-openpangu-ascend-ops.md', 'openPangu-op 核心算子重写与 KIR 映射'),
 )
 
 CURRICULUM_DIRS = frozenset(
@@ -73,6 +77,7 @@ CURRICULUM_DIRS = frozenset(
         "04-rsi-architecture",
         "05-guides",
         "06-benchmarks",
+        "07-openpangu",
     }
 )
 
@@ -179,7 +184,7 @@ def validate_relative_markdown_links(
 
 
 def collect_curriculum_files(docs_root: Path) -> List[Path]:
-    """Collect all textbook Markdown files under docs/ (index.md, README.md, Parts 0-6)."""
+    """Collect all textbook Markdown files under docs/ (index.md, README.md, Parts 0-7)."""
     found: List[Path] = []
     for top_name in ("index.md", "README.md"):
         p = docs_root / top_name
@@ -297,7 +302,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     script_dir = Path(__file__).resolve().parent
     default_docs = script_dir.parent
     parser = argparse.ArgumentParser(
-        description="Build AutoTango v5.0 search-index.json and check relative Markdown links."
+        description="Build AutoTango v5.2 search-index.json and check relative Markdown links."
     )
     parser.add_argument(
         "--docs-dir",

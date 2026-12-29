@@ -1,5 +1,5 @@
-site_name: "AutoTango v5.0 · 昇腾全栈性能优化手册"
-site_description: "从达芬奇微架构到预训练、推理和在线强化学习，结合全栈 RSI 与 24 道基准任务分析优化收益。"
+site_name: "AutoTango v5.2 · 昇腾全栈性能优化手册"
+site_description: "从达芬奇微架构到预训练、推理、在线强化学习与 openPangu 超节点全栈实践，结合全栈 RSI 与 24 道基准任务分析优化收益。"
 site_url: "https://zhouhuaman.github.io/AutoTango/"
 repo_url: "https://github.com/zhouhuaman/AutoTango"
 repo_name: "zhouhuaman/AutoTango"
@@ -103,7 +103,7 @@ extra_css:
   - assets/site.css
   - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
 
-# Canonical 22-Chapter (+ Home) Navigation Tree — MUST match site.js, build_index.py, docs/index.md
+# Canonical 44-Chapter (+ Home) Navigation Tree — MUST match site.js, build_index.py, docs/index.md
 nav:
   - 首页: index.md
   - "Part 0 · 硬件与三大场景总览":
@@ -153,3 +153,8 @@ nav:
       - "6.3 强化学习 R01–R05 真机实测": 06-benchmarks/03-rl-r01-r05.md
       - "6.4 推理服务 S01–S13 真机实测": 06-benchmarks/04-serving-s01-s13.md
       - "6.5 AscendInfraBench 24 题全栈总战报": 06-benchmarks/05-master-24task-report.md
+  - "Part 7 · openPangu 昇腾超节点全栈实践":
+      - "7.1 505B 预训练与 950 超节点低精训练": 07-openpangu/01-openpangu-training-system.md
+      - "7.2 Agentic RL 与十万级异构沙箱平台": 07-openpangu/02-openpangu-rl-and-sandbox.md
+      - "7.3 A3 超节点推理与 GenRec-Infer": 07-openpangu/03-openpangu-inference-system.md
+      - "7.4 openPangu-op 核心算子重写与 KIR 映射": 07-openpangu/04-openpangu-ascend-ops.md

@@ -26,9 +26,9 @@ from autotango.training.contracts import (
 )
 from autotango.training.ports import RunContext
 
-_SERVING_FRAMEWORKS: Set[str] = {"vllm_ascend", "sglang", "serving"}
-_RL_FRAMEWORKS: Set[str] = {"verl", "mindspeed_rl", "rl"}
-_TRAIN_FRAMEWORKS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl"}
+_SERVING_FRAMEWORKS: Set[str] = {"vllm_ascend", "sglang", "serving", "openpangu_infer", "openpangu_serving"}
+_RL_FRAMEWORKS: Set[str] = {"verl", "mindspeed_rl", "rl", "openpangu_rl"}
+_TRAIN_FRAMEWORKS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl", "openpangu_train"}
 _STRICT_STACK_REV_REPOS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl"}
 
 _TRAIN_PROFILES: Set[str] = {"ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph"}
@@ -100,26 +100,58 @@ _TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "sdc": ("silent", "data", "corruption", "checksum", "nan", "msprobe"),
     "affinity": ("numa", "cpu", "bind", "kunpeng", "core", "pcie"),
     "yarn": ("rope", "rotary", "context", "scaling", "extrapolation", "mscale"),
+    # openPangu full-stack terms (Training / Serving / GenRec / RL / Sandbox / Op)
+    "lego": ("schedulebridge", "hetero", "bridge", "encoder", "lcm", "swap", "omni"),
+    "lego_hetero_parallel": ("lego", "schedulebridge", "hetero", "bridge", "lcm"),
+    "schedulebridge": ("lego", "hetero", "forward", "backward", "bridge", "lcm"),
+    "hyper_fsdp": ("hyperparallel", "hsdp", "fsdp2", "raggedshard", "prefetch", "shard"),
+    "hyperparallel": ("hyper", "fsdp", "hsdp", "raggedshard", "dcp", "prefetch"),
+    "fusionpool": ("fusioncomm", "mooncake", "storeledger", "allgatherv", "ddr", "pool", "kv"),
+    "fusionpool_kv": ("fusionpool", "fusioncomm", "mooncake", "storeledger", "allgatherv"),
+    "omni_proxy": ("proxy", "apc", "work", "aware", "credit", "prefix", "bpe"),
+    "flexmoe": ("tbo", "felixcp", "alltoall", "quantized", "gather1", "gather2", "part1", "part2", "16384", "800us", "hixl"),
+    "flexmoe_two_wave": ("flexmoe", "tbo", "felixcp", "alltoall", "quantized", "gather1", "gather2", "part1", "part2", "16384", "hixl"),
+    "w4a8c8": ("mixed", "precision", "int8", "dsa", "w4a8", "optiquant", "swa"),
+    "genrec": ("sid", "beam", "search", "liteattention", "litescheduler", "litecache", "litetransfer", "jagged"),
+    "genrec_beam_search": ("genrec", "sid", "beam", "liteattention"),
+    "bulk_tail": ("heterogeneous", "pd", "bulk", "tail", "fast", "lane", "route", "lpt"),
+    "bulk_tail_pool": ("bulk", "tail", "heterogeneous", "pd", "pools", "fast", "lane"),
+    "asyncflow": ("staleness", "tq", "flexfetch", "placement", "version", "async"),
+    "flexfetch": ("multiversion", "checkpoint", "asyncflow", "refit", "hccl", "version"),
+    "oversubscription": ("sandbox", "shared", "binding", "codeagent", "npu", "card", "trusted"),
+    "npu_sandbox_oversubscription": ("oversubscription", "sandbox", "shared", "binding", "codeagent"),
+    "grouped_sfa": ("pangu", "sparse", "flash", "attention", "pioneer", "dedup", "nz", "gather", "shared", "topk"),
+    "indexer": ("lightning", "pangu", "cube", "offload", "l0c2l1", "pruning", "topk", "dsa"),
+    "pangu_indexer": ("lightning", "indexer", "cube", "offload", "l0c2l1", "pruning", "topk"),
+    "mhc": ("mega", "3bf16", "cascade", "sinkhorn", "manifold", "hyper", "connection", "dsv4"),
+    "pangu_mhc": ("mhc", "mega", "3bf16", "cascade", "sinkhorn", "dsv4"),
+    "megamoe": ("hmc", "fused", "routed", "megakernel", "moe", "mxfp8"),
+    "engram": ("pypto", "d1shard", "gated", "memory", "proj", "gate", "owner"),
+    "pangu": ("openpangu", "a3", "superpod", "ascend950", "dsa", "mhc", "mome"),
+    "urma": ("moonep", "poison", "dcci", "one", "sided", "prefetch", "reduce"),
 }
 
 _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
     ("clos", "cross", "plane", "hierarchical", "netlayer", "fullmesh", "ring", "hd"),
     ("aiv", "ccu", "sched", "contention", "vector", "stall", "offload", "foreach", "rope", "gc"),
     ("hbm", "oom", "recompute", "fsdp", "fsdp2", "swap", "virtual", "replication", "inplace", "zstd"),
-    ("ep", "alltoall", "alltoallv", "incast", "skew", "deepep", "moonep", "routing", "buffer"),
-    ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch", "ascendc", "tilelang", "vocab"),
-    ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro", "bucketing"),
+    ("ep", "alltoall", "alltoallv", "incast", "skew", "deepep", "moonep", "routing", "buffer", "urma"),
+    ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch", "ascendc", "tilelang", "vocab", "megamoe"),
+    ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro", "bucketing", "lego", "schedulebridge"),
     (
         "aclgraph", "piecewise", "npugraph", "radix", "hicache", "lmcache", "hisparse",
-        "kvpp", "w8a8", "w4a8", "w8a16", "mooncake", "epd", "speculative", "lora", "pcp", "dcp",
+        "kvpp", "w8a8", "w4a8", "w8a16", "w4a8c8", "mooncake", "epd", "speculative", "lora", "pcp", "dcp",
+        "fusionpool", "omni_proxy", "flexmoe", "genrec",
     ),
     (
         "verl", "mindspeed_rl", "grpo", "ppo", "dapo", "rloo", "refit", "resident",
         "zero2", "rollout", "sleep", "wake", "sandbox", "eplb", "multi_turn", "is_corr",
+        "bulk_tail", "asyncflow", "flexfetch", "oversubscription",
     ),
     (
         "torchft", "sdc", "deterministic", "aiqos", "gloo", "ulysses", "kvallgather",
-        "muon", "anticipatory", "affinity", "msprobe",
+        "muon", "anticipatory", "affinity", "msprobe", "hyper_fsdp", "grouped_sfa",
+        "indexer", "mhc", "engram", "pangu",
     ),
 )
 
@@ -229,6 +261,15 @@ class TrainingHGR:
                 from autotango.kb.ascend_infra_top_ingestor import build_ascend_infra_kir_atoms
 
                 for k_atom in build_ascend_infra_kir_atoms():
+                    self._kir.register(k_atom)
+            if any(
+                kid.startswith("KIR-PANGU-OP-")
+                for a in self._atoms.values()
+                for kid in a.kir_ids
+            ):
+                from autotango.kb.openpangu_infra_ingestor import build_openpangu_kir_atoms
+
+                for k_atom in build_openpangu_kir_atoms():
                     self._kir.register(k_atom)
         self._kir_retriever = TangoHGRRetriever(self._kir)
         # Keyed by (atom_id, scope_id, level) to keep virtual V1 and NPU V2/V3 strictly isolated
@@ -344,7 +385,7 @@ class TrainingHGR:
                     lesson.guard in atom.guards
                     and lesson.lesson_id.startswith("LL-TRAIN-")
                     and not aid.startswith(
-                        ("ATOM-GPU2ASCEND-", "ATOM-ASCEND-INFRA-", "ATOM-SERVING-", "ATOM-RL-")
+                        ("ATOM-GPU2ASCEND-", "ATOM-ASCEND-INFRA-", "ATOM-SERVING-", "ATOM-RL-", "ATOM-PANGU-")
                     )
                 ):
                     if lesson not in self._atom_to_lessons[aid]:
@@ -395,12 +436,13 @@ class TrainingHGR:
         applies = set(atom.applies)
         caps_set = set(ctx.profile.capabilities)
         bare_codes = self._bare_catalogue_codes(query)
+        train_task_codes = {
+            t.upper() for t in query.terms if re.fullmatch(r"[Tt]0[1-6]", t)
+        }
         is_catalogue_lookup = (
-            bool(bare_codes)
-            and query.framework == "mindspeed"
-            and atom.atom_id.startswith("ATOM-GPU2ASCEND-")
-            and bool(bare_codes & applies)
-        )
+            (bool(bare_codes) and query.framework == "mindspeed" and bool(bare_codes & applies))
+            or (query.framework in _TRAIN_FRAMEWORKS and bool(train_task_codes & applies))
+        ) and atom.atom_id.startswith("ATOM-GPU2ASCEND-")
         is_direct_id_lookup = (
             len(query.terms) == 1
             and query.terms[0] == atom.atom_id
@@ -415,6 +457,8 @@ class TrainingHGR:
                     "ATOM-RL-",
                     "ATOM-GPU2ASCEND-SERVE-",
                     "ATOM-GPU2ASCEND-RL-",
+                    "ATOM-PANGU-SERVE-",
+                    "ATOM-PANGU-RL-",
                 )):
                     return False
             elif query.framework in _SERVING_FRAMEWORKS:
@@ -433,6 +477,8 @@ class TrainingHGR:
                     "ATOM-GPU2ASCEND-ZEROPP-",
                     "FSIR-SRC-",
                     "FSIR-RSI-",
+                    "ATOM-PANGU-TRAIN-",
+                    "ATOM-PANGU-RL-",
                 )):
                     return False
             elif query.framework in _RL_FRAMEWORKS:
@@ -450,6 +496,8 @@ class TrainingHGR:
                     "ATOM-GPU2ASCEND-ZEROPP-",
                     "FSIR-SRC-",
                     "FSIR-RSI-",
+                    "ATOM-PANGU-TRAIN-",
+                    "ATOM-PANGU-SERVE-",
                 )):
                     return False
 
@@ -463,9 +511,11 @@ class TrainingHGR:
         )
         fw_aliases: Set[str] = {query.framework} if query.framework else set(profile_fws)
         if query.framework == "serving":
-            fw_aliases |= {"vllm_ascend", "sglang"}
+            fw_aliases |= {"vllm_ascend", "sglang", "openpangu_infer", "openpangu_serving"}
+        elif query.framework in ("openpangu_infer", "openpangu_serving"):
+            fw_aliases |= {"openpangu_infer", "openpangu_serving"}
         elif query.framework == "rl":
-            fw_aliases |= {"verl", "mindspeed_rl"}
+            fw_aliases |= {"verl", "mindspeed_rl", "openpangu_rl"}
 
         foreign_profiles: Set[str] = set()
         if query.framework in _SERVING_FRAMEWORKS:
@@ -512,7 +562,7 @@ class TrainingHGR:
             or not profile_fws
             or f"framework.{query.framework}" in caps_set
         )
-        if caps_set and owns_framework:
+        if caps_set and owns_framework and not atom.atom_id.startswith("ATOM-PANGU-OP-"):
             for ed in atom.edits:
                 if ed.field.startswith("options.") and ed.after is True:
                     opt_name = ed.field.split(".", 1)[1]
@@ -593,15 +643,34 @@ class TrainingHGR:
 
         def _guard_allowed(guard_id: str, from_pool_atom: bool = False) -> bool:
             if query.framework in _TRAIN_FRAMEWORKS and not is_special_catalogue:
-                return not guard_id.startswith(("guard_serving_", "guard_rl_"))
+                return not guard_id.startswith((
+                    "guard_serving_",
+                    "guard_rl_",
+                    "guard_pangu_serve_",
+                    "guard_pangu_rl_",
+                ))
             if query.framework in _SERVING_FRAMEWORKS:
-                if guard_id.startswith(("guard_ms_", "guard_tt_", "guard_infra_")):
+                if guard_id.startswith((
+                    "guard_ms_",
+                    "guard_tt_",
+                    "guard_infra_",
+                    "guard_pangu_train_",
+                    "guard_pangu_rl_",
+                )):
                     return False
-                if guard_id.startswith("guard_rl_") and not from_pool_atom:
+                if guard_id.startswith(("guard_rl_", "guard_pangu_op_")) and not from_pool_atom:
                     return False
                 return True
             if query.framework in _RL_FRAMEWORKS:
-                return not guard_id.startswith(("guard_serving_", "guard_ms_", "guard_tt_", "guard_infra_"))
+                return not guard_id.startswith((
+                    "guard_serving_",
+                    "guard_ms_",
+                    "guard_tt_",
+                    "guard_infra_",
+                    "guard_pangu_train_",
+                    "guard_pangu_serve_",
+                    "guard_pangu_op_",
+                ))
             return True
 
         mandatory_guards: Set[str] = set()
@@ -616,9 +685,9 @@ class TrainingHGR:
         for lesson in self._lessons:
             if lesson.status != "validated":
                 continue
-            if not _guard_allowed(lesson.guard, from_pool_atom=False):
-                continue
             intersects_pool = any(aid in pool_ids for aid in lesson.atom_ids)
+            if not _guard_allowed(lesson.guard, from_pool_atom=intersects_pool):
+                continue
             l_toks = set(
                 tokenize_ascend(
                     f"{lesson.pitfall} {lesson.trigger_condition} {lesson.guard} {lesson.source.repo}",
@@ -627,19 +696,36 @@ class TrainingHGR:
             )
             term_overlap = not q_term_set or bool(l_toks & q_term_set)
             if query.framework in _TRAIN_FRAMEWORKS and not is_special_catalogue:
-                if lesson.lesson_id.startswith(("LL-TRAIN-", "LL-GPU2ASCEND-", "LL-ASCEND-INFRA-")) and (
+                if lesson.lesson_id.startswith((
+                    "LL-TRAIN-",
+                    "LL-GPU2ASCEND-",
+                    "LL-ASCEND-INFRA-",
+                    "LL-PANGU-TRAIN-",
+                    "LL-PANGU-OP-",
+                )) and (
                     intersects_pool
                     or (
-                        lesson.source.repo in (query.framework, "hccl", "autotango", "ascendinfrabench")
+                        lesson.source.repo in (
+                            query.framework,
+                            "hccl",
+                            "autotango",
+                            "ascendinfrabench",
+                            "openpangu_training",
+                            "openpangu_op",
+                        )
                         and term_overlap
                     )
                 ):
                     mandatory_guards.add(lesson.guard)
             elif query.framework in _SERVING_FRAMEWORKS:
-                if intersects_pool or (lesson.lesson_id.startswith("LL-SERVING-") and term_overlap):
+                if intersects_pool or (
+                    lesson.lesson_id.startswith(("LL-SERVING-", "LL-PANGU-SERVE-")) and term_overlap
+                ):
                     mandatory_guards.add(lesson.guard)
             elif query.framework in _RL_FRAMEWORKS:
-                if intersects_pool or (lesson.lesson_id.startswith("LL-RL-") and term_overlap):
+                if intersects_pool or (
+                    lesson.lesson_id.startswith(("LL-RL-", "LL-PANGU-RL-")) and term_overlap
+                ):
                     mandatory_guards.add(lesson.guard)
             else:
                 if intersects_pool or (lesson.source.repo == query.framework and term_overlap):
@@ -800,8 +886,21 @@ class TrainingHGR:
             # Retain a directly named intervention (including its warnings)
             # even when its score is discounted by a soft negative.
             named = explicit and explicit.issubset(self._doc_fields[aid]["triggers"])
+            native_named = bool(
+                named
+                and query.framework
+                and any(s.repo == query.framework for s in atom.sources)
+            )
             title = explicit and explicit.issubset(tokenize_ascend(aid, expand_synonyms=False))
-            return (not exact, not catalogue_anchor, not title, not named, -score_map[aid], aid)
+            return (
+                not exact,
+                not catalogue_anchor,
+                not title,
+                not native_named,
+                not named,
+                -score_map[aid],
+                aid,
+            )
         remaining = sorted(pool, key=sort_key)
         selected: List[Atom] = []
         while remaining and len(selected) < query.top_k:
@@ -812,7 +911,22 @@ class TrainingHGR:
             best_mmr = -1e18
             for idx, cand in enumerate(remaining):
                 max_jac = max(_edit_jaccard(cand, prev) for prev in selected)
-                mmr = round(0.72 * score_map[cand.atom_id] - 0.28 * max_jac, 9)
+                exact_code = bool(codes.intersection(self._doc_fields[cand.atom_id]["triggers"]))
+                exact_match = bool(
+                    explicit
+                    and not bare_catalogue_code
+                    and (
+                        explicit.issubset(self._doc_fields[cand.atom_id]["triggers"])
+                        or explicit.issubset(tokenize_ascend(cand.atom_id, expand_synonyms=False))
+                    )
+                )
+                div_weight = 0.08 if exact_match else 0.28
+                mmr = round(
+                    0.72 * score_map[cand.atom_id]
+                    - div_weight * max_jac
+                    + (0.25 if exact_code else 0.0),
+                    9,
+                )
                 if mmr > best_mmr or (mmr == best_mmr and cand.atom_id < remaining[best_idx].atom_id):
                     best_mmr = mmr
                     best_idx = idx

@@ -1,0 +1,3274 @@
+{
+  "schema": "autotango.openpangu.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "LEGO",
+        "hetero_schedule",
+        "ScheduleBridge",
+        "omni",
+        "hetero_visual_mbs",
+        "hetero_audio_mbs",
+        "micro_batch_size",
+        "lcm",
+        "local_gbs",
+        "encoder_forward_only",
+        "decoder_1f1b",
+        "reverse_encoder_backward",
+        "swap_encoder_feature",
+        "pinned_memory",
+        "gradient_slices",
+        "long_context",
+        "production_505B_32K",
+        "secondary_17GB_per_card",
+        "secondary_33pct_after_retune",
+        "encoder_dp",
+        "distributed_insert",
+        "visual_ulysses_cp_size",
+        "forward_bridge",
+        "backward_bridge",
+        "VPP",
+        "audio_merge_size"
+      ],
+      "edits": [
+        {
+          "field": "sched.micro_tokens",
+          "before": 65536,
+          "after": 32768
+        },
+        {
+          "field": "sched.async_save_on_cpu",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_lego_lcm_and_grad_slices",
+        "guard_pangu_train_feature_swap_fences",
+        "guard_pangu_train_lego_encoder_lengths_and_source_rank"
+      ],
+      "negatives": [
+        "encoder_mbs_not_multiple_of_text",
+        "local_batch_not_lcm_aligned",
+        "missing_embedding_text_lens",
+        "shared_storage_released_before_copy",
+        "hetero_language_without_encoder",
+        "host_pinned_budget_exceeded",
+        "cp_size_exceeds_visual_heads",
+        "stale_builder_rank_after_resume",
+        "unequal_per_dp_builder_counts",
+        "decoder_activation_offload_as_encoder_feature_swap"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
+          "dst": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "kind": "binds",
+          "rule": "local_batch_order_and_lengths"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
+          "dst": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "kind": "shares",
+          "rule": "iteration_cache_and_prefetch_fences"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/hetero_parallel/schedules.py",
+          "symbol": "hetero_mbs_forward_backward_pipelining",
+          "line": 23
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/hetero_manager.py",
+          "symbol": "_fetch_lcm_data",
+          "line": 418
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/bridge.py",
+          "symbol": "ScheduleBridge",
+          "line": 13
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/bridge.py",
+          "symbol": "forward_bridge",
+          "line": 108
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/bridge.py",
+          "symbol": "backward_bridge",
+          "line": 145
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/bridge.py",
+          "symbol": "_post_acc_hook",
+          "line": 262
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/swap_manager.py",
+          "symbol": "EncoderGradientSwapGroup",
+          "line": 130
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/pipeline_parallel/combined_1f1b.py",
+          "symbol": "prefetch_encoder_swap_grads",
+          "line": 60
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/parallel/异构并行（LEGO）特性设计说明书.md",
+          "symbol": "ScheduleBridge",
+          "line": 33
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/memory/LEGO架构下编码器特征swap特性说明书.md",
+          "symbol": "EncoderGradientSwapGroup",
+          "line": 39
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/multimodal/distributed_insert.py",
+          "symbol": "build_distributed_insert_route_entries",
+          "line": 71
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/multimodal/distributed_insert.py",
+          "symbol": "all2all_distributed_insert_by_entries",
+          "line": 152
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_validate_encoder_dp_cp_args",
+          "line": 4235
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/dataloader_global_vars.py",
+          "symbol": "get_dataloader_rank_for_iteration",
+          "line": 97
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/multimodal/speech/whisper.py",
+          "symbol": "get_output_length",
+          "line": 54
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/multimodal/speech/audio_language_processor.py",
+          "symbol": "get_output_length_huanyu",
+          "line": 72
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/pipeline_parallel/p2p_shape.py",
+          "symbol": "P2PShapeBuilder",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/pipeline_parallel/schedules.py",
+          "symbol": "get_forward_backward_func",
+          "line": 210
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/system_architecture_design.md",
+          "symbol": "ScheduleBridge",
+          "line": 496
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "HyperParallel",
+        "Hyper_FSDP",
+        "fsdp2",
+        "hsdp",
+        "zero_stage_3",
+        "pp1",
+        "pipeline_bubble",
+        "dense_shard16",
+        "expert_shard2",
+        "ep64",
+        "dp_cp",
+        "RaggedShard",
+        "prefetch_allgather",
+        "per_parameter_zero_copy",
+        "reduce_scatter_wait_depth",
+        "separate_rs_group",
+        "drain_before_step",
+        "505B",
+        "512K",
+        "secondary_14K_to_9K_dies",
+        "secondary_36pct_fewer_dies",
+        "secondary_120pct_throughput",
+        "secondary_2.2x",
+        "init_model_with_meta_device",
+        "materialize_meta_module",
+        "reshard_after_forward",
+        "GradBucket",
+        "zero1_exception",
+        "replica_allreduce"
+      ],
+      "edits": [
+        {
+          "field": "parallel.pp",
+          "before": 2,
+          "after": 1
+        },
+        {
+          "field": "parallel.fsdp",
+          "before": "fsdp2",
+          "after": "hsdp"
+        },
+        {
+          "field": "parallel.dp_shard",
+          "before": 512,
+          "after": 16
+        },
+        {
+          "field": "parallel.mesh",
+          "before": "tt_expert",
+          "after": "explicit"
+        },
+        {
+          "field": "options.expert_shard",
+          "before": null,
+          "after": 2
+        },
+        {
+          "field": "options.expert_replicate",
+          "before": null,
+          "after": 8
+        },
+        {
+          "field": "comm.overlap_grad_reduce",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "comm.overlap_param_gather",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_hsdp_dual_mesh_and_drain",
+        "guard_pangu_train_hsdp_1024_ep64_profile"
+      ],
+      "negatives": [
+        "world_ne_1024_for_this_edit",
+        "tp_cp_etp_ne_1_for_this_edit",
+        "ep_ne_64_for_this_edit",
+        "zero3_with_pp_gt_1",
+        "mcore_distributed_optimizer",
+        "overlap_1f1b",
+        "fp16",
+        "comm_fusion_on_ragged",
+        "pending_rs_or_replica_ar",
+        "grad_accumulation_fusion_on_zero3",
+        "read_meta_parameter_before_init_states",
+        "read_async_shard_before_wait"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "dst": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "kind": "binds",
+          "rule": "matrix_owner_uses_the_correct_mesh"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "dst": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "kind": "shares",
+          "rule": "allgather_before_consumer"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "preserve_ragged_layout_at_save"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_init_rank_generators",
+          "line": 233
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "create_configured_auxiliary_groups",
+          "line": 1344
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/data_parallel/fully_sharded_data_parallel.py",
+          "symbol": "_create_device_mesh",
+          "line": 286
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_module.py",
+          "symbol": "_fsdp_prefetch_plan",
+          "line": 485
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/fully_shard/hsdp_state.py",
+          "symbol": "unshard",
+          "line": 122
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/platform/torch/fully_shard/state.py",
+          "symbol": "post_backward",
+          "line": 237
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/platform/torch/fully_shard/scheduler.py",
+          "symbol": "_root_backward_hook",
+          "line": 179
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_fsdp2",
+          "line": 4044
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K_device_C_accelerate.yaml",
+          "symbol": "num_to_forward_prefetch",
+          "line": 66
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/parallel/Hyper Parallel版本FSDP特性设计说明书.md",
+          "symbol": "sharding_size",
+          "line": 532
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/parallel_state.py",
+          "symbol": "RankGenerator",
+          "line": 404
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/platform/torch/fully_shard/state.py",
+          "symbol": "delay_apply_reduce_grads",
+          "line": 484
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/platform/torch/fully_shard/scheduler.py",
+          "symbol": "_drain_pending_reduce_scatter_groups",
+          "line": 236
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_validate_fsdp2_edp_sharding",
+          "line": 3909
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_module.py",
+          "symbol": "materialize_meta_module",
+          "line": 56
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/collectives.py",
+          "symbol": "collective_input",
+          "line": 41
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/collectives.py",
+          "symbol": "all_gather_into_tensor",
+          "line": 83
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_1f1b",
+          "line": 2464
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+      "layer": "kir",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "Atlas950",
+        "Ascend910_95",
+        "FP8",
+        "MXFP8",
+        "E4M3FN",
+        "E8M0",
+        "dynamic_mx_quant",
+        "block32",
+        "scale_alg_1",
+        "ceil_exponent",
+        "448",
+        "bf16_layers_list",
+        "module_names_in_fp8",
+        "QuantMeta",
+        "policy_governed",
+        "linear_qkv",
+        "routed_expert",
+        "loss_spike",
+        "underflow_rate",
+        "MSE",
+        "NRMSE",
+        "sample_iteration",
+        "15B_A2B",
+        "1T_tokens",
+        "Ascend950",
+        "mixed_precision",
+        "BF16_baseline",
+        "group_quant_dual_axis",
+        "dynamic_scaling",
+        "loss_relative_error",
+        "HiF8_report_context"
+      ],
+      "edits": [
+        {
+          "field": "options.quant_recipe",
+          "before": null,
+          "after": "mxfp8"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_mxfp8_scope_and_scale",
+        "guard_pangu_train_mxfp8_monitor_weight_step"
+      ],
+      "negatives": [
+        "device_lacks_mx",
+        "sentinel_all_expands_scope",
+        "unsupported_control_name",
+        "whole_network_fp8_sum",
+        "unscaled_e4m3",
+        "floor_exponent_saturates",
+        "equal_weight_rank_ratios",
+        "stale_sample_after_resume"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "dst": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "kind": "binds",
+          "rule": "preserve_scale_and_direction"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "dst": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+          "kind": "shares",
+          "rule": "keep_router_scores_high_precision"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "restore_quantization_policy"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_low_precision",
+          "line": 4474
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/utils.py",
+          "symbol": "get_quant_context",
+          "line": 99
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/layer_policy.py",
+          "symbol": "_get_control_name",
+          "line": 37
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/layer_policy.py",
+          "symbol": "is_module_quant_enabled",
+          "line": 93
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/metadata.py",
+          "symbol": "initialize_metadata",
+          "line": 49
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_transformer_layer.py",
+          "symbol": "_set_module_info_for_quant",
+          "line": 420
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/recipe.py",
+          "symbol": "MXFP8Scaling",
+          "line": 36
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "_quantize_ungrouped",
+          "line": 74
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "quantize",
+          "line": 86
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/low_precision_monitor.py",
+          "symbol": "_count_underflow",
+          "line": 99
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/low_precision_monitor.py",
+          "symbol": "_calculate_quantization_error",
+          "line": 106
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/low_precision_monitor_callback.py",
+          "symbol": "on_optimizer_step_end",
+          "line": 184
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/low_precision_monitor/reduce.py",
+          "symbol": "_accumulate_rank_metrics",
+          "line": 414
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K_device_C_accelerate.yaml",
+          "symbol": "fp8_recipe",
+          "line": 77
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/low_precision_monitor_callback.py",
+          "symbol": "_is_param_collection_iteration",
+          "line": 455
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/low_precision_monitor_callback.py",
+          "symbol": "on_train_begin",
+          "line": 101
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "README.md",
+          "symbol": "openPangu-training-system",
+          "line": 7
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+      "layer": "comm",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "mxfp8",
+        "fp8_param_gather",
+        "master_weight",
+        "HBM",
+        "resident_weight",
+        "dual_axis",
+        "1x32",
+        "32x1",
+        "scale_pair",
+        "reshard_after_forward",
+        "recompute",
+        "FSDP2",
+        "HyperParallel",
+        "allgather",
+        "X_col",
+        "dY_row",
+        "dgrad",
+        "wgrad",
+        "group_list",
+        "TP_SP",
+        "QuantColumnSeqParallelLinear",
+        "QuantRowSeqParallelLinear",
+        "fp8_data_with_e8m0_scale",
+        "bf16_logical_dtype"
+      ],
+      "edits": [
+        {
+          "field": "comm.overlap_param_gather",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_mxfp8_axes_and_recompute",
+        "guard_pangu_train_mxfp8_eligible_ag_data_scale_only",
+        "guard_pangu_train_mxfp8_wait_before_wgrad"
+      ],
+      "negatives": [
+        "blanket_dtype_cast_of_mixed_allgather_roles",
+        "dp_sum_in_fp8",
+        "missing_scale",
+        "local_rows_not_multiple_of_64",
+        "unequal_expert_shards",
+        "axis_inverted_for_grouped_weight",
+        "single_axis_with_backward_replay",
+        "ddp_bf16_staging",
+        "mistaken_scale_free_byte_count"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "dst": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "kind": "requires",
+          "rule": "enabled_mxfp8_policy"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "shares",
+          "rule": "prefetch_consumer_fence"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "logical_dtype_and_physical_components"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "get_storage_shapes",
+          "line": 62
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "quantize_and_update",
+          "line": 151
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/fsdp_adapter.py",
+          "symbol": "get_mxfp8_fsdp_shard_support",
+          "line": 29
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/fsdp_adapter.py",
+          "symbol": "_validate_pair",
+          "line": 74
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/fsdp_adapter.py",
+          "symbol": "select_mxfp8_all_gather_inputs",
+          "line": 91
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/fsdp_adapter.py",
+          "symbol": "rebuild_mxfp8_after_all_gather",
+          "line": 129
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/recompute/recompute_api.py",
+          "symbol": "_backward_may_recompute_forward",
+          "line": 11
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/tensor/hs_mxfp8_tensor.py",
+          "symbol": "fsdp_pre_all_gather",
+          "line": 126
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/functions/linear_function.py",
+          "symbol": "QuantColumnSeqParallelLinearFunction",
+          "line": 39
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/functions/linear_function.py",
+          "symbol": "QuantRowSeqParallelLinearFunction",
+          "line": 144
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/low_precision_distributed.py",
+          "symbol": "_all_gather_mxfp8",
+          "line": 15
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/data_parallel/pangu_param_and_grad_buffer.py",
+          "symbol": "_quantize_params_after_ag",
+          "line": 757
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+      "layer": "kir",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "moe_mxfp4_qat",
+        "QAT",
+        "MXFP4",
+        "E2M1x2",
+        "scale_alg_0",
+        "rint",
+        "block32",
+        "mx_to_block_mx_quant",
+        "E4M3FN",
+        "routed_expert",
+        "expert_up",
+        "expert_down",
+        "GroupGemmExperts",
+        "mxfp8_weight_override",
+        "weights_only",
+        "same_checkpoint",
+        "continuation",
+        "moe_latent_size",
+        "dsa_kv_quantizer",
+        "kv_cache_qat",
+        "quantization_config",
+        "STE"
+      ],
+      "edits": [
+        {
+          "field": "options.quant_recipe",
+          "before": "mxfp8",
+          "after": "moe_mxfp4_qat"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_mxfp4_routed_standard_gmm",
+        "guard_pangu_train_mxfp4_axes64_and_base_recipe"
+      ],
+      "negatives": [
+        "missing_bf16_mxfp8_base",
+        "frozen_llm",
+        "unaligned_latent_or_ffn",
+        "shared_expert_override",
+        "moonep",
+        "megamoe",
+        "ep_mc2",
+        "expert_placement",
+        "no_routed_expert",
+        "dsa_kv_ste_is_separate",
+        "unrelated_intx_workflow",
+        "applying_mxfp4_to_dsa_kv_instead_of_routed_weights",
+        "up_projection_after_wrong_hidden_axis"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "dst": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "kind": "requires",
+          "rule": "keep_mxfp8_compute_and_activation_policy"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "dst": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "kind": "excludes",
+          "rule": "routed_weight_override_needs_standard_gmm"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "matched_starting_checkpoint"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_moe_mxfp4_qat",
+          "line": 4508
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "MXFP4QATQuantizer",
+          "line": 178
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/recipe/quantizer.py",
+          "symbol": "_quantize_ungrouped",
+          "line": 184
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/experts.py",
+          "symbol": "GroupGemmExperts",
+          "line": 418
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/experts.py",
+          "symbol": "__init__",
+          "line": 419
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/kv_cache_qat.py",
+          "symbol": "_MXFP4FakeQuantSTE",
+          "line": 10
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/qat/prepare.py",
+          "symbol": "prepare_qat_",
+          "line": 274
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_quantization",
+          "line": 4535
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/experts.py",
+          "symbol": "prepare_routed_input",
+          "line": 401
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/experts.py",
+          "symbol": "complete_routed_output",
+          "line": 408
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+      "layer": "graph",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "AscendC",
+        "AutoFuse",
+        "TorchDynamo",
+        "torch_compile",
+        "router_forward",
+        "host_bound",
+        "noaux_tc",
+        "fp32_gating",
+        "sigmoid",
+        "topk",
+        "group_limited_topk",
+        "expert_bias",
+        "normalized_sgd",
+        "z_loss",
+        "aux_loss",
+        "micro_dp",
+        "tp_dp_cp",
+        "RouterReplay",
+        "max_vio",
+        "load_balance",
+        "kernel_launch",
+        "enable_expert_placement",
+        "expert_placement_freq",
+        "EDP",
+        "EMA",
+        "greedy",
+        "coefficient_of_variation",
+        "inverse_router_mapping",
+        "MoeTokenTracker",
+        "overlap_1f1b",
+        "moe_recompute_swap_coeff",
+        "pangu_dropless"
+      ],
+      "edits": [
+        {
+          "field": "graph.mode",
+          "before": "eager",
+          "after": "compile"
+        },
+        {
+          "field": "graph.backend",
+          "before": "none",
+          "after": "inductor"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_router_unbiased_sigmoid_weights",
+        "guard_pangu_train_router_fp32_counts_and_domains",
+        "guard_pangu_train_router_compile_site_equivalence",
+        "guard_pangu_train_router_placement_moves_state"
+      ],
+      "negatives": [
+        "bias_leaks_into_sigmoid_combine_weight",
+        "fp16_bias_drift",
+        "local_counts_only",
+        "nondivisible_micro_dp_ep_domains",
+        "partial_group_skips_sequence_shards",
+        "double_count_recomputed_tokens",
+        "replay_with_group_limiting",
+        "missing_decorated_callsite",
+        "stale_optimizer_slots_after_expert_migration",
+        "routing_cache_uses_pre_migration_expert_id",
+        "dynamic_swap_without_fp32_router",
+        "dynamic_swap_without_1f1b_overlap"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+          "dst": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "kind": "shares",
+          "rule": "sensitive_scores_outside_mx_gemm"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+          "dst": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "kind": "binds",
+          "rule": "pass_unbiased_probabilities_once"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+          "dst": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "kind": "shares",
+          "rule": "restore_expert_bias_and_clear_step_counts"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/router.py",
+          "symbol": "gating",
+          "line": 111
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/router.py",
+          "symbol": "routing",
+          "line": 293
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/router.py",
+          "symbol": "_maintain_float32_expert_bias",
+          "line": 569
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/moe_utils.py",
+          "symbol": "topk_routing_with_score_function",
+          "line": 809
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/moe_utils.py",
+          "symbol": "switch_load_balancing_loss_func",
+          "line": 342
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/moe_utils.py",
+          "symbol": "z_loss_func",
+          "line": 406
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/data_parallel/pangu_finalize_model_grads.py",
+          "symbol": "get_updated_expert_bias",
+          "line": 324
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_micro_dp_aux_loss",
+          "line": 3299
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_create_micro_dp_groups",
+          "line": 894
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/pipeline_parallel/fb_overlap/schedule_plan/transformer_layer_moe_dropless.py",
+          "symbol": "router_forward",
+          "line": 1802
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/compile_utils.py",
+          "symbol": "compile_when_enabled",
+          "line": 143
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K.yaml",
+          "symbol": "normalized_sgd",
+          "line": 67
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/moe_layer_with_placement.py",
+          "symbol": "predict_expert_load",
+          "line": 44
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/planner.py",
+          "symbol": "gather_expert_load_data_parallel",
+          "line": 28
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/planner.py",
+          "symbol": "expert_placement_greedy",
+          "line": 113
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/executor.py",
+          "symbol": "expert_weight_and_optimizer_state_placement",
+          "line": 93
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/executor.py",
+          "symbol": "initialize_expert_placement_dispatcher",
+          "line": 110
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/executor.py",
+          "symbol": "router_weight_placement",
+          "line": 236
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/executor.py",
+          "symbol": "expert_bias_and_local_token_count_placement",
+          "line": 243
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/expert_placement/executor.py",
+          "symbol": "relocate_expert_optimization_states",
+          "line": 262
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/moe_token_num.py",
+          "symbol": "compute_recompute_swap_threshold",
+          "line": 38
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/moe_token_num.py",
+          "symbol": "should_recompute_swap",
+          "line": 58
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_moe",
+          "line": 3374
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "FsdpMuon",
+        "muon",
+        "Newton_Schulz",
+        "orthogonalization",
+        "momentum",
+        "Nesterov",
+        "all_gather",
+        "RaggedShard",
+        "batch_owner",
+        "replicate_group",
+        "fused_broadcast",
+        "FP32_master",
+        "BF16_ns_input",
+        "optimizer_latency",
+        "Muon_deduplication",
+        "NS_flops",
+        "MFU",
+        "optimizer_flops",
+        "model_only_mfu"
+      ],
+      "edits": [
+        {
+          "field": "sched.optimizer",
+          "before": "adamw",
+          "after": "muon"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_muon_whole_matrix_owner"
+      ],
+      "negatives": [
+        "independent_row_shard_ns",
+        "per_rank_owner_disagreement",
+        "duplicate_ns_on_all_replicas",
+        "one_dimensional_norm_or_bias",
+        "missing_adjusted_lr_broadcast",
+        "no_optimizer_migration",
+        "mixed_mfu_numerators"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "binds",
+          "rule": "shard_and_replicate_ownership"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "dst": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "kind": "shares",
+          "rule": "preserve_independent_recovery_copies"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "owner_materialized_for_checkpoint"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "zeropower_via_newtonschulz5",
+          "line": 65
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "FsdpMuon",
+          "line": 657
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "_assign_params_by_size",
+          "line": 834
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "_update_muon_momentum",
+          "line": 1126
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "_launch_muon_batched_allgather_ns_update",
+          "line": 1524
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "_broad_cast_batch_updates",
+          "line": 1787
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/model_algorithm/structure/Muon特性设计说明书.md",
+          "symbol": "HSDP",
+          "line": 607
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K_train.yaml",
+          "symbol": "muon_fsdp_comm_strategy",
+          "line": 65
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/muon.py",
+          "symbol": "_newtonschulz_training_flops",
+          "line": 47
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/metrics/metric_configs.py",
+          "symbol": "PretrainMetricConfig",
+          "line": 29
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+      "layer": "comm",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "MegaMoE",
+        "HyperMulticore",
+        "HMC",
+        "EP64",
+        "dispatch",
+        "pull",
+        "combine",
+        "grouped_gemm",
+        "SwiGLU",
+        "dual_axis",
+        "mxfp8",
+        "bf16",
+        "routed_expert",
+        "share_execution_resources",
+        "queue_ready_lookahead",
+        "internal_profile",
+        "whole_layer_recompute",
+        "kernel_pipeline"
+      ],
+      "edits": [
+        {
+          "field": "comm.dispatcher",
+          "before": "alltoall",
+          "after": "hmc"
+        },
+        {
+          "field": "graph.ep_overlap",
+          "before": "auto",
+          "after": "off"
+        },
+        {
+          "field": "graph.passes",
+          "before": [
+            "moe_metadata_pass",
+            "npu_moe_auto_overlap_pass"
+          ],
+          "after": []
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_megamoe_bf16_hmc_graph",
+        "guard_pangu_train_megamoe_native_mxfp8_contract",
+        "guard_pangu_train_megamoe_routed_semantics"
+      ],
+      "negatives": [
+        "tt_hmc_not_bf16",
+        "tt_tp_cp_pp_not_one",
+        "ep_not_divisor",
+        "local_recompute_or_swap",
+        "overlap_1f1b",
+        "ep_outer_not_one",
+        "latent_moe",
+        "dynamic_placement",
+        "mx_clip_or_pre_fc2_probs",
+        "mx_native_low_precision_monitor",
+        "mx_missing_dual_axis",
+        "QAT_override"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "dst": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "kind": "excludes",
+          "rule": "fused_routed_weights_have_no_qat_override"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "dst": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
+          "kind": "binds",
+          "rule": "router_probabilities_and_indices"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "dst": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
+          "kind": "shares",
+          "rule": "ep_inner_domain"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/megamoe_experts.py",
+          "symbol": "validate_megamoe_config",
+          "line": 17
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/megamoe_experts.py",
+          "symbol": "MegaMoeGroupGemmExperts",
+          "line": 44
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/megamoe_experts.py",
+          "symbol": "_initialize_executor",
+          "line": 53
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/megamoe_experts.py",
+          "symbol": "forward",
+          "line": 92
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/megamoe_experts.py",
+          "symbol": "initialize_megamoe_execution_resources",
+          "line": 121
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/rank_local_load_monitor.py",
+          "symbol": "observe_ep_load_from_router",
+          "line": 123
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/megamoe_profiling_callback.py",
+          "symbol": "make_callback",
+          "line": 253
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/parallel/MegaMoE特性说明书.md",
+          "symbol": "use_megamoe",
+          "line": 119
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/parallel/MegaMoE特性说明书.md",
+          "symbol": "swiglu_limit",
+          "line": 148
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K_device_C_accelerate.yaml",
+          "symbol": "use_megamoe",
+          "line": 41
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "Engram",
+        "d1shard",
+        "ngram_hash",
+        "multi_head_embedding",
+        "conditional_memory",
+        "one_sided_lookup",
+        "MemFabric",
+        "HBM",
+        "DRAM",
+        "Hyper_FSDP",
+        "FsdpMuon",
+        "owner_pull",
+        "ReadyEpoch",
+        "world_rank",
+        "pool_slot",
+        "gradient_log",
+        "fp32_main_grad",
+        "standard_schedule",
+        "single_microbatch",
+        "fp32_reduce_dtype"
+      ],
+      "edits": [
+        {
+          "field": "sched.accum",
+          "before": 8,
+          "after": 1
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_engram_one_backward_per_table",
+        "guard_pangu_train_engram_world_owner_epoch",
+        "guard_pangu_train_engram_no_checkpoint_backend",
+        "guard_pangu_train_engram_fp32_main_grad_and_reduce"
+      ],
+      "negatives": [
+        "non_bf16_table",
+        "tp_cp_pp_not_one",
+        "fsdp2_comm_fusion",
+        "hetero_schedule",
+        "overlap_1f1b",
+        "missing_shard_owner",
+        "slot_count_mismatch",
+        "second_main_grad_write",
+        "checkpoint_load_or_save",
+        "per_microbatch_memory_overflow",
+        "bf16_reduction_of_table_gradients"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+          "dst": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "kind": "requires",
+          "rule": "pool_targets_follow_master_owners"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "excludes",
+          "rule": "d1shard_rejects_checkpoint_flags"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+          "dst": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
+          "kind": "excludes",
+          "rule": "d1shard_requires_standard_schedule"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/ngram_hash_npu.py",
+          "symbol": "engram_ngram_hash_device",
+          "line": 140
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/multi_head_embedding.py",
+          "symbol": "forward",
+          "line": 194
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_wiring.py",
+          "symbol": "_pool_owner_ranks",
+          "line": 38
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_wiring.py",
+          "symbol": "wire_d1_shard_runtime",
+          "line": 49
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_embedding.py",
+          "symbol": "shard_gather_read",
+          "line": 15
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_embedding.py",
+          "symbol": "shard_owner_pull",
+          "line": 77
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_embedding.py",
+          "symbol": "D1PoolStep",
+          "line": 116
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/engram/d1_shard_embedding.py",
+          "symbol": "EngramD1ShardLookup",
+          "line": 245
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/platform/torch/fully_shard/pool_storage.py",
+          "symbol": "peer_view",
+          "line": 260
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_pooled_checkpoint",
+          "line": 3929
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_engram",
+          "line": 3957
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "mHC",
+        "manifold",
+        "residual_streams",
+        "MhcPre",
+        "SinkhornKnopps",
+        "MhcPost",
+        "ascendc",
+        "HF32",
+        "FP32",
+        "four_streams",
+        "CV_overlap",
+        "RegBase",
+        "VF",
+        "L0C_UB",
+        "UB_L1",
+        "diagonal_blocks",
+        "selective_recompute"
+      ],
+      "edits": [
+        {
+          "field": "sched.recompute",
+          "before": "none",
+          "after": "selective"
+        },
+        {
+          "field": "sched.recompute_policy",
+          "before": "uniform",
+          "after": "dsv4_mhc"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_mhc_branch_join_and_saved_state",
+        "guard_pangu_train_mhc_replay_exclusivity"
+      ],
+      "negatives": [
+        "missing_mhc_block",
+        "pre_consumes_unmaterialized_phi",
+        "sinkhorn_without_join",
+        "mixing_off_diagonal_tokens",
+        "multimodal_expansion_not_repeat",
+        "simultaneous_local_and_cross_layer_recompute",
+        "missing_p2p_overlap_for_cross_layer"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
+          "dst": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "kind": "shares",
+          "rule": "sensitive_branch_casts"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
+          "dst": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "kind": "binds",
+          "rule": "replay_weight_axes_depend_on_consumers"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "MhcPreCustomOp",
+          "line": 33
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "MhcPostCustomOp",
+          "line": 70
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "SinkhornCustomop",
+          "line": 100
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "forward",
+          "line": 210
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "forward",
+          "line": 335
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "sinkhorn_knopps",
+          "line": 464
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/pangu_mhc.py",
+          "symbol": "hc_split_sinkhorn_torch",
+          "line": 476
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_mhc",
+          "line": 4405
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/llm/moe_505B_A18B/model_moe_505B_A18B_seq_4K.yaml",
+          "symbol": "mhc_num_stream",
+          "line": 75
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/computation/MHC融合算子说明书.md",
+          "symbol": "MhcPreCustomOp",
+          "line": 35
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/ops/ops_device.py",
+          "symbol": "mhc_pre_forward",
+          "line": 217
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+      "layer": "kir",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "DSA",
+        "Lightning_Indexer",
+        "TND",
+        "MLA",
+        "SparseFlashAttention",
+        "right_down_causal",
+        "topk2048",
+        "dynamic_threshold",
+        "Compare_Select",
+        "Q_L0A",
+        "K_double_buffer",
+        "L0C_UB",
+        "KL_loss",
+        "dense_warmup",
+        "IndexCache",
+        "shared_indexer",
+        "cross_layer_pool",
+        "SLIG",
+        "KV_CP",
+        "SFA",
+        "SFIA",
+        "sparse_mode",
+        "OSS_sink",
+        "swap_topk_indices",
+        "cross_layer_replay",
+        "dsa_dense_warm_up"
+      ],
+      "edits": [
+        {
+          "field": "workload.varlen_layout",
+          "before": "bsh",
+          "after": "tnd"
+        },
+        {
+          "field": "comm.overlap_grad_reduce",
+          "before": true,
+          "after": false
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_dsa_causal_topk_and_cache",
+        "guard_pangu_train_dsa_kl_and_replica_sync",
+        "guard_pangu_train_dsa_pure_kv_cp"
+      ],
+      "negatives": [
+        "missing_actual_seq_lengths",
+        "first_indexer_shared",
+        "topk_pruning_discards_ties",
+        "stale_cross_microbatch_indices",
+        "hybrid_cp",
+        "token_kvcp_balance",
+        "indexcache_with_use_balance_kv",
+        "overlap_1f1b",
+        "swa_and_dsa_same_layer",
+        "kv_only_recompute",
+        "stale_softmax_statistics",
+        "attention_swap_with_full_recompute",
+        "inconsistent_kl_token_denominator"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+          "kind": "binds",
+          "rule": "cp_gt_one_uses_pure_kv_gather"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "kind": "shares",
+          "rule": "separate_kv_fake_quant_from_expert_qat"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "source_layer_owns_shared_indexer"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/self_attention/pangu_dsa_self_attention.py",
+          "symbol": "DSAIndexer",
+          "line": 57
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/self_attention/pangu_dsa_self_attention.py",
+          "symbol": "_get_dsa_indexcache_policy",
+          "line": 609
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dsa_core_attention.py",
+          "symbol": "_get_topk_indices",
+          "line": 194
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dsa_core_attention.py",
+          "symbol": "SparseLightningIndexerKLLossTrainFunction",
+          "line": 364
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dsa_torch.py",
+          "symbol": "TensorParallelLightningIndexer",
+          "line": 524
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dsa_torch.py",
+          "symbol": "forward",
+          "line": 535
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/pangu_dsa_indexcache.py",
+          "symbol": "parse_dsa_indexer_types",
+          "line": 98
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/pangu_dsa_indexcache.py",
+          "symbol": "get_dsa_indexer_info",
+          "line": 158
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/data_parallel/pangu_finalize_model_grads.py",
+          "symbol": "_allreduce_dsa_indexer_grads",
+          "line": 462
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/dsa_indexer_sync_callback.py",
+          "symbol": "DSAIndexerSyncCallback",
+          "line": 9
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_dsa_dense_warmup",
+          "line": 4838
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/model_algorithm/attention/DSA算法设计说明书.md",
+          "symbol": "index_topk",
+          "line": 300
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/ops/ops_device.py",
+          "symbol": "npu_lightning_indexer",
+          "line": 1051
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dsa_torch.py",
+          "symbol": "_get_dsa_chunk_k_windows",
+          "line": 160
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/ops/attention/operator.py",
+          "symbol": "execute_attention",
+          "line": 670
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/ops/attention/operator.py",
+          "symbol": "execute_sparse_attention_grad",
+          "line": 746
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/attention_swap.py",
+          "symbol": "should_swap",
+          "line": 59
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_recomp",
+          "line": 3615
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
+      "layer": "comm",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "Ascend950",
+        "SuperPoD",
+        "HCCL",
+        "CCU_SCHED",
+        "CCU_MS",
+        "AI_CPU",
+        "hccl_op_expansion_mode",
+        "ep64",
+        "tp4",
+        "alltoallv",
+        "allgather",
+        "reduce_scatter",
+        "communicator_signature",
+        "dummy_run",
+        "mesh",
+        "nhr",
+        "resource_fallback",
+        "hierarchical_ep",
+        "ep_inner",
+        "ep_outer",
+        "tp_ep",
+        "AGMM",
+        "MC2",
+        "sequence_parallel"
+      ],
+      "edits": [
+        {
+          "field": "comm.ep.engine",
+          "before": "AI_CPU",
+          "after": "CCU_SCHED"
+        },
+        {
+          "field": "comm.tp.engine",
+          "before": "AI_CPU",
+          "after": "CCU_MS"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_ccu_domain_budget",
+        "guard_pangu_train_ccu_follow_actual_ep_and_tp_groups"
+      ],
+      "negatives": [
+        "missing_tp_or_ep_group",
+        "all_domains_on_ccu",
+        "assumed_warmup_from_comm_name",
+        "changing_rank_order",
+        "no_layer0_for_ccu_gather",
+        "duplicate_rs_communicator_reuse",
+        "ccu_applied_to_unused_parent_group",
+        "ep_inner_size_does_not_divide_etp_ep",
+        "mc2_without_sequence_parallel"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
+          "dst": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "kind": "shares",
+          "rule": "ep_collective_ownership"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "shares",
+          "rule": "shard_rs_group_isolation"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/parallel_state.py",
+          "symbol": "get_comm_mode",
+          "line": 231
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/parallel_state.py",
+          "symbol": "get_nccl_options",
+          "line": 246
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_plan_groups",
+          "line": 348
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "get_group_comm_mode",
+          "line": 1609
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/utils.py",
+          "symbol": "_preload_single_ccl_group",
+          "line": 184
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "config/hccl_sample.yaml",
+          "symbol": "hccl_op_expansion_mode",
+          "line": 7
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_validate_expert_inner_size",
+          "line": 293
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_generate_expert_subgroup_ranks",
+          "line": 306
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_create_moe_derived_groups",
+          "line": 853
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/dropless_token_dispatcher.py",
+          "symbol": "token_permutation",
+          "line": 153
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/moe/dropless_token_dispatcher.py",
+          "symbol": "token_unpermutation",
+          "line": 259
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/tensor_parallel/linear_function.py",
+          "symbol": "auto_all_gather_base_mm",
+          "line": 43
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_check_is_valid_tp",
+          "line": 3016
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "Context_Parallel",
+        "long_context",
+        "512K",
+        "Ulysses",
+        "Hybrid_CP",
+        "GQA",
+        "KV_CP",
+        "kvallgather",
+        "kv_cp_comm_mode",
+        "use_balance_kv",
+        "head_tail",
+        "Q_half",
+        "AllToAllv",
+        "zero_split",
+        "use_token_kvcp_balance",
+        "causal_chunk_work",
+        "piecewise_minimax",
+        "FA_q_align",
+        "short_to_long",
+        "PackedSeqParams",
+        "SWA_P2P",
+        "actual_seq_len",
+        "FA_rescale",
+        "param_sink",
+        "mask_compress",
+        "cp_load_monitor",
+        "MTP_prefix"
+      ],
+      "edits": [
+        {
+          "field": "parallel.cp",
+          "before": 1,
+          "after": 4
+        },
+        {
+          "field": "parallel.cp_algo",
+          "before": "ring",
+          "after": "kvallgather"
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_kvcp_document_scoped_splits",
+        "guard_pangu_train_kvcp_group_factorization",
+        "guard_pangu_train_kvcp_q_permutation_kv_accumulation",
+        "guard_pangu_train_kvcp_sink_and_future_boundaries"
+      ],
+      "negatives": [
+        "seq_not_divisible_by_cp",
+        "invalid_tp_ulysses_heads",
+        "mqa_with_ulysses",
+        "unpaired_rank_skips_collective",
+        "cross_document_pair",
+        "unsorted_lengths_for_precompute",
+        "odd_half_swap",
+        "both_balance_modes",
+        "token_balance_with_dsa",
+        "fused_sink_with_kv_cp",
+        "missing_inverse_output",
+        "mtp_teacher_skips_cp_prefix",
+        "core_attention_recompute_with_kvcp",
+        "padding_billed_as_active_tokens"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+          "dst": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "kind": "binds",
+          "rule": "dsa_pure_kv_and_indexcache_limits"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+          "dst": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "kind": "shares",
+          "rule": "preserve_packed_document_boundaries"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "shares",
+          "rule": "rebuild_dp_cp_domains_after_resize"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_parallel",
+          "line": 2571
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments_mindspeed.py",
+          "symbol": "_add_cp_args",
+          "line": 105
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/cp_manager.py",
+          "symbol": "cp_communicate",
+          "line": 84
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/ulysses_context_parallel.py",
+          "symbol": "qkv_alltoall",
+          "line": 41
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/kv_allgather_context_parallel.py",
+          "symbol": "kvcp_len_and_sliceindex_generate",
+          "line": 20
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/kv_allgather_context_parallel.py",
+          "symbol": "kv_communicate",
+          "line": 360
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/kv_allgather_context_parallel.py",
+          "symbol": "swa_communicate",
+          "line": 516
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/kv_allgather_context_parallel.py",
+          "symbol": "kv_cp_balanced_attention",
+          "line": 687
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/packed_seq_params_batch_collator.py",
+          "symbol": "_build_balanced_pair_ranks",
+          "line": 470
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/token_kvcp_balance.py",
+          "symbol": "piecewise_doc_time",
+          "line": 28
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/token_kvcp_balance.py",
+          "symbol": "assign_token_kvcp_q_ranges",
+          "line": 266
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/token_kvcp_balance.py",
+          "symbol": "build_token_alltoall_plan",
+          "line": 335
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/context_parallel/token_kvcp_balance.py",
+          "symbol": "backward",
+          "line": 492
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/cp_load_balance_repack.py",
+          "symbol": "cp_load_balance_repack",
+          "line": 57
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/parallel/KV-CP负载均衡特性说明书.md",
+          "symbol": "is_kv_cp_balanced",
+          "line": 308
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_attention",
+          "line": 3073
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/transformer/attention/core_attention/pangu_dot_product_attention.py",
+          "symbol": "rescale_attention_output",
+          "line": 25
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/packed_seq_params_batch_collator.py",
+          "symbol": "get_actual_seq_len_from_reset_ids",
+          "line": 49
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/mtp/mtp_cp_boundary_utils.py",
+          "symbol": "align_mtp_head_inputs",
+          "line": 51
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/monitor/rank_local_load_monitor.py",
+          "symbol": "observe_cp_load",
+          "line": 94
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/flops.py",
+          "symbol": "_billing_segments",
+          "line": 47
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "mindspeed",
+        "ms_v3_moe",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "dp_data_balanced_rearrange",
+        "fastvit_dp_balanced_rearrange",
+        "data_rearrange_map",
+        "sync_loss_at_last_micro_batch",
+        "EOD",
+        "simple_blend",
+        "inter",
+        "intra",
+        "LPT",
+        "min_heap",
+        "image_grid_thw",
+        "ConvFFN",
+        "snake_order",
+        "encoder_buckets",
+        "visual_ulysses_cp_size",
+        "randperm",
+        "inverse_permutation",
+        "seed",
+        "epochs1",
+        "GBS",
+        "MBS1",
+        "OfflineMultipleEpochSampler",
+        "mbs_balance",
+        "subsample_repack_critical",
+        "hetero_dp",
+        "bounded_best_fit",
+        "offline_packing_lookahead_window",
+        "Training_Lance",
+        "enable_loss_global_normalization",
+        "masked_replacement",
+        "chunked_CE",
+        "valid_tokens",
+        "dataloader_per_dp"
+      ],
+      "edits": [
+        {
+          "field": "sched.micro_tokens",
+          "before": 8192,
+          "after": 4096
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_dp_sampler_bijection_and_layout",
+        "guard_pangu_train_dp_text_strided_mbs1_4k",
+        "guard_pangu_train_fastvit_first_epoch_inverse_map",
+        "guard_pangu_train_raw_repack_capacity_and_critical_work",
+        "guard_pangu_train_dp_effective_tokens_and_head_denominators"
+      ],
+      "negatives": [
+        "stale_map_after_gbs_dp_or_blend_change",
+        "missing_tail_keys",
+        "text_unequal_shard_lengths",
+        "text_contiguous_mbs_gt_one",
+        "silent_double_shuffle",
+        "unspecified_visual_recompute",
+        "mismatch_visual_mbs",
+        "wrong_visual_cp_bucket_count",
+        "second_epoch_reuse",
+        "partial_ready_publication",
+        "invalid_grid_shape",
+        "cross_gbs_move",
+        "repacked_unequal_counts_averaged_per_microbatch",
+        "unmasked_substitute_record",
+        "candidate_coverage_before_small_pack_filter"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "dst": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
+          "kind": "binds",
+          "rule": "visual_mbs_and_sampler_stride"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "dst": "ATOM-PANGU-TRAIN-13-LONG-CONTEXT-KVCP-Q-BALANCE",
+          "kind": "shares",
+          "rule": "packed_lengths_and_eod_boundaries"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "binds",
+          "rule": "restore_same_consumed_sample_coordinate"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/dp_data_balanced_rearrange/generate_index_map.py",
+          "symbol": "minimize_max_group_sum",
+          "line": 12
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/dp_data_balanced_rearrange/generate_index_map.py",
+          "symbol": "get_time_cost",
+          "line": 52
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/dp_data_balanced_rearrange/generate_index_map.py",
+          "symbol": "main",
+          "line": 70
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/dp_data_balanced_rearrange/gather_index_map.py",
+          "symbol": "main",
+          "line": 7
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/dp_data_balanced_rearrange/run_with_multi_workers_cloud.py",
+          "symbol": "main",
+          "line": 12
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/data_samplers.py",
+          "symbol": "MegatronPretrainingSamplerRearrange",
+          "line": 200
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/data_samplers.py",
+          "symbol": "OfflineMultipleEpochSampler",
+          "line": 88
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "balanced_bucket_allocation",
+          "line": 175
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "_sample_load",
+          "line": 261
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "balance_batch",
+          "line": 284
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "_flatten_balanced_batch",
+          "line": 339
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "_merge_balance_pairs",
+          "line": 1226
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/fastvit_dp_balanced_rearrange/fastvit_offline_rearrange.py",
+          "symbol": "_effective_attention_layers",
+          "line": 1720
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/balance/manager.py",
+          "symbol": "_calc_sample_work",
+          "line": 381
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/datamanager/balance/assigner.py",
+          "symbol": "_rebalance_subsample_groups",
+          "line": 271
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/hetero_dp.py",
+          "symbol": "transform_args_for_hetero_dp",
+          "line": 13
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/loss_normalization.py",
+          "symbol": "build_loss_normalization_metadata",
+          "line": 44
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_data_planner",
+          "line": 2370
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/omni/dataset.py",
+          "symbol": "_get_bounded_best_fit_buffer",
+          "line": 669
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/data_pipeline/omni/dataset.py",
+          "symbol": "mask_replacement_sample",
+          "line": 1460
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/loss_normalization.py",
+          "symbol": "globalize_loss_normalization_metadata",
+          "line": 180
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/loss_utils.py",
+          "symbol": "loss_func",
+          "line": 85
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/loss/chunked_ce_loss.py",
+          "symbol": "should_use_chunked_ce_early_backward",
+          "line": 362
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+      "layer": "parallel",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "MindIO",
+        "TTP",
+        "step_recovery",
+        "high_availability",
+        "HBM_UCE",
+        "in_process_retry",
+        "elastic_training",
+        "DP_scale_in",
+        "DP_scale_out",
+        "ARF",
+        "Hyper_FSDP",
+        "muon_replicate_count",
+        "muon_ep_recovery",
+        "inter_replica_ranks",
+        "optimizer_commit_barrier",
+        "TftBackup",
+        "shared_memory",
+        "RNG",
+        "consumed_train_samples",
+        "fault_step_only",
+        "TFTUpdateManager",
+        "deterministic_level",
+        "swap_restore",
+        "UCE_HIGH_LEVEL",
+        "PRE_STOP_DEVICE",
+        "POST_DEVICE_RESTART",
+        "sub_minute_single_card_UCE",
+        "StartupTrace",
+        "attempt_id",
+        "startup.first_valid_step",
+        "startup.first_log",
+        "interval_pre_check"
+      ],
+      "edits": [
+        {
+          "field": "parallel.dp_shard",
+          "before": 16,
+          "after": 8
+        },
+        {
+          "field": "options.npu_deterministic",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_ha_replica_and_commit_boundary",
+        "guard_pangu_train_ha_1024_ep64_muon_domain",
+        "guard_pangu_train_ha_clean_replay_iteration"
+      ],
+      "negatives": [
+        "post_optimizer_replay",
+        "instance_count_lt_two",
+        "no_healthy_same_shard",
+        "muon_count_not_divisor",
+        "mismatched_encoder_dp",
+        "fp32_optimizer",
+        "reuse_fp32_param",
+        "stale_prefetch",
+        "untracked_host_rng",
+        "non_dp_scale_change",
+        "insufficient_hbm_after_reshard",
+        "replay_before_swap_restore",
+        "assumed_arbitrary_multi_rank_repair",
+        "first_log_used_as_first_successful_update",
+        "counting_replay_or_dummy_as_training"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "binds",
+          "rule": "recalculate_replicas_after_mesh_change"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "dst": "ATOM-PANGU-TRAIN-07-FSDP-MUON-NS-OWNER",
+          "kind": "binds",
+          "rule": "recovery_group_orthogonal_to_deduplication"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-15-MINDIO-STEP-RECOVERY-MIRRORS",
+          "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "kind": "requires",
+          "rule": "durable_fallback_for_unrepairable_steps"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_mindio",
+          "line": 4436
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/__init__.py",
+          "symbol": "_get_distributed_optimizer_replica_count",
+          "line": 316
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/distributed/process_group_collection.py",
+          "symbol": "_create_muon_replicate_recovery_groups",
+          "line": 1186
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/common_plugin/step_recover_callback.py",
+          "symbol": "on_step_begin",
+          "line": 26
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_train_initialize.py",
+          "symbol": "build_mindio_optimizer_replica_info",
+          "line": 36
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_update_manager.py",
+          "symbol": "tft_update",
+          "line": 25
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/optimizer/optimizer.py",
+          "symbol": "step_with_ready_grads",
+          "line": 1957
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_stop_clean.py",
+          "symbol": "stop_callback",
+          "line": 22
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_clean_handlers.py",
+          "symbol": "register_uce_clean_handlers",
+          "line": 46
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_optimizer_data_repair.py",
+          "symbol": "build_repair_plan",
+          "line": 80
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_optimizer_data_repair.py",
+          "symbol": "load_ckpt_repair",
+          "line": 328
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/tft_rollback.py",
+          "symbol": "rollback_callback",
+          "line": 79
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/global_state.py",
+          "symbol": "backup",
+          "line": 192
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/elastic_training_common.py",
+          "symbol": "check_scale_out_params",
+          "line": 82
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/elastic_training/elastic_training_common.py",
+          "symbol": "check_scale_in_params",
+          "line": 91
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/availability/step级快速恢复特性说明书.md",
+          "symbol": "TFTUpdateManager",
+          "line": 22
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/ops/ops_device.py",
+          "symbol": "get_deterministic_runtime_policy",
+          "line": 78
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/initialize.py",
+          "symbol": "initialize_deterministic_runtime",
+          "line": 139
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/memory/swap_engine.py",
+          "symbol": "restore_offloaded_tensors",
+          "line": 257
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/startup_trace.py",
+          "symbol": "begin_step",
+          "line": 445
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/startup_trace.py",
+          "symbol": "complete_step",
+          "line": 466
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/startup_trace.py",
+          "symbol": "end_cycle",
+          "line": 477
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/system_architecture_design.md",
+          "symbol": "MindIO",
+          "line": 348
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+      "layer": "sched",
+      "applies": [
+        "openpangu_train",
+        "torchtitan_npu",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "Hyper_DCP",
+        "distributed_checkpoint",
+        "dcp_async_save",
+        "asynchronous_checkpoint",
+        "CPU_staging",
+        "AsyncSaveResponse",
+        "persist_completion",
+        "latest_checkpointed_iteration",
+        "DTensor",
+        "StridedShard",
+        "safetensors",
+        "metadata",
+        "split_GLU",
+        "gate_up",
+        "FQN_remap",
+        "MTP_head_copy",
+        "MXFP8",
+        "FP32_master",
+        "owner_broadcast",
+        "reshard",
+        "resume_unique_ids",
+        "preemption",
+        "save_bf16_model",
+        "interval_pre_check",
+        "save_interval_time"
+      ],
+      "edits": [
+        {
+          "field": "options.torchft_preemption",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "options.torchft_last_words",
+          "before": false,
+          "after": true
+        }
+      ],
+      "guards": [
+        "guard_pangu_train_dcp_publish_after_persist",
+        "guard_pangu_train_dcp_resume_compatible_layout",
+        "guard_pangu_train_dcp_master_and_forward_scale",
+        "guard_pangu_train_dcp_preemption_requires_data_quorum"
+      ],
+      "negatives": [
+        "async_without_hyper_dcp",
+        "unshared_storage",
+        "saturated_host_snapshot",
+        "unfinished_commit",
+        "second_save_in_flight",
+        "async_final_iteration",
+        "legacy_fused_tp_ep_change",
+        "incompatible_optimizer_mesh",
+        "incomplete_split_aliases",
+        "missing_data_state",
+        "precompiled_capture",
+        "world_lt_two",
+        "treating_torchft_as_dcp",
+        "non_hyper_fp8_gather_save_without_bf16",
+        "merged_weights_used_as_committed_optimizer_state"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "dst": "ATOM-PANGU-TRAIN-02-HYPER-FSDP-HYBRID-PREFETCH",
+          "kind": "binds",
+          "rule": "rebuild_dtensor_chunks_across_mesh_changes"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "dst": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "kind": "binds",
+          "rule": "save_fp32_master_and_one_direction_fp8_pair_on_fsdp"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "dst": "ATOM-PANGU-TRAIN-14-DP-PACKED-LPT-FASTVIT-REORDER",
+          "kind": "binds",
+          "rule": "checkpoint_data_epoch_must_match_published_step"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
+          "dst": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+          "kind": "excludes",
+          "rule": "d1shard_pool_lacks_dcp_recovery"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/checkpointing.py",
+          "symbol": "dcp_save",
+          "line": 699
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/checkpointing.py",
+          "symbol": "generate_dcp_state_dict",
+          "line": 661
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/checkpointing.py",
+          "symbol": "create_async_save_callback",
+          "line": 782
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/checkpointing.py",
+          "symbol": "_validate_dcp_optimizer_load",
+          "line": 131
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/checkpointing.py",
+          "symbol": "_build_dcp_load_decision",
+          "line": 1638
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/dist_checkpointing/param_check.py",
+          "symbol": "check_model_param_consistency",
+          "line": 289
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/distributed_checkpoint/api.py",
+          "symbol": "async_save",
+          "line": 236
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/distributed_checkpoint/async_persist.py",
+          "symbol": "build_staged_state_dict",
+          "line": 220
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/distributed_checkpoint/async_persist.py",
+          "symbol": "resolve_async_persist_result",
+          "line": 406
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/distributed_checkpoint/standard_planner.py",
+          "symbol": "create_read_items_for_chunk_list",
+          "line": 401
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/hyper_parallel/core/distributed_checkpoint/standard_planner.py",
+          "symbol": "_saved_rank",
+          "line": 546
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/vlm_plugin/checkpoint_save_callback.py",
+          "symbol": "_maybe_wait_for_async_save",
+          "line": 103
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/checkpoint_adapter.py",
+          "symbol": "export_checkpoint_tensor",
+          "line": 80
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/checkpoint_adapter.py",
+          "symbol": "requantize_loaded_weights_to_params",
+          "line": 238
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/low_precision/storage_codec.py",
+          "symbol": "mxfp8_scale_chunk_layout",
+          "line": 12
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/models/mtp_checkpoint.py",
+          "symbol": "resolve_mtp_head_change",
+          "line": 53
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/high_availability/resume_from_unique_ids.py",
+          "symbol": "resume_mapping_from_record",
+          "line": 34
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "docs/zh/design/availability/Hyper_DCP权重保存加载特性说明书.md",
+          "symbol": "MXFP8",
+          "line": 527
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/utils/arguments/arguments.py",
+          "symbol": "_valid_args_low_precision",
+          "line": 4474
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/vlm_plugin/interval_time_estimator.py",
+          "symbol": "try_update",
+          "line": 63
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "PanGu/training/callback/vlm_plugin/interval_action_callback.py",
+          "symbol": "on_step_begin",
+          "line": 68
+        },
+        {
+          "repo": "openpangu_training",
+          "revision": "dda5cba74d68",
+          "path": "tools/merge_ckpt/merger.py",
+          "symbol": "merge_single_rank",
+          "line": 91
+        }
+      ],
+      "kir_ids": []
+    }
+  ]
+}

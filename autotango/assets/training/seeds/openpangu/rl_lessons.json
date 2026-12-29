@@ -1,0 +1,214 @@
+{
+  "schema": "autotango.openpangu.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-PANGU-RL-001",
+      "status": "validated",
+      "pitfall": "A late multi-turn job holds up the whole batch even when aggregate decode throughput looks high. Giving all sessions the same concurrency limit also queues the very jobs that need short turns.",
+      "root_cause": "Input length misses future tool calls. Combining harness histories erases timing differences, and promoting the oldest individual session can strand an earlier batch. A route change without a matching credit leaves the fast lane overbooked.",
+      "trigger_condition": "A mixed 505B rollout has high batch drain time, sparse history joins or several overlapping source steps. Bulk still carries R6 when a Tail credit becomes available.",
+      "fix": "For a Multi-PD-capable rollout with at least two ranks, size Bulk for throughput and Tail for small decode batches. Rank by median prompt-and-harness cost. Track misses and recall, then select the earliest live source batch and its costliest eligible job. Move its credit with the session override, undo both on intent failure and resolve the new route on the next LLM call. Preserve emitted tokens on an abort-capable worker. The combined scheme versus same-size homogeneous PD plus FIFO yielded Coder mixed +53.1%, Skills +49.5% and Office +29.5%.",
+      "guard": "guard_pangu_rl_tail_credit_and_turn_boundary",
+      "source": {
+        "repo": "openpangu_rl",
+        "revision": "ae04a9914ff7",
+        "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+        "symbol": "R6",
+        "line": 104
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS",
+        "ATOM-PANGU-RL-02-HISTORICAL-COST-LPT-R6-DYNAMIC-MIGRATION"
+      ],
+      "evidence_ids": [
+        "RL-FIG-3-2",
+        "RL-TAB-3-1",
+        "RL-TAIL-CREDITS"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-002",
+      "status": "validated",
+      "pitfall": "A forked agent can move the GRPO group baseline and magnify a shared assistant reply. Even with identical weights, different batch shapes can perturb log probabilities. Clipped off-policy weights can then leave a nonzero mean score.",
+      "root_cause": "Tree leaves share generated ancestors and a rollout identity. Counting rows gives a fork several votes. Normalizing just the returned Top-K discards probability mass, while applying corrections to replayed context duplicates gradients.",
+      "trigger_condition": "A tool retries, rewrites history or starts a subagent. Multiple leaves share a rollout_id, or an asynchronous rollout supplies a sampler head for a newer actor.",
+      "fix": "Align tiling, batch-invariant operators and deterministic collectives first. Freeze node tokens, mask tool and replay spans, count each rollout once within its prompt, and weight each segment by its valid-token share of that session. For TIS-SC keep the sampled log probability separately, match the unnormalized head and residual tail to active tokens, and disable competing corrections. Reject missing head rows. In the reported 92B case DPPO-KL collapsed at epoch 3 and Score Centering reached epoch 7 with about 10.7% higher peak training reward.",
+      "guard": "guard_pangu_rl_unique_response_and_score_alignment",
+      "source": {
+        "repo": "openpangu_rl",
+        "revision": "ae04a9914ff7",
+        "path": "docs/zh-CN/agentic-rl-ascend-supernode-practice.md",
+        "symbol": "rollout_id",
+        "line": 43
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-03-STRONG-CONSISTENCY-TOPK-SCORE-CENTERING",
+        "ATOM-PANGU-RL-05-TRAJECTORY-TREE-ROLLOUT-DEDUP-SESSION-LOSS"
+      ],
+      "evidence_ids": [
+        "RL-SC-92B",
+        "RL-TREE-SESSION"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-003",
+      "status": "validated",
+      "pitfall": "Resumed generations can exceed their token budget and cancelled surplus attempts can look like completed rollouts. A fixed wall clock then favors short jobs and a missing judge result can look like an ordinary low score.",
+      "root_cause": "Gateway retries, sandbox steps, live episodes and training groups have different completion events. Cancellation acknowledgement can precede the terminal result. Timely tag routing, a pipeline scalar and a teacher response tensor have distinct contracts.",
+      "trigger_condition": "An SSE attempt aborts after emitting tokens, an adaptive batch exceeds its timeout threshold, or a K-of-M group reaches its target while sandbox jobs are still running.",
+      "fix": "Keep session ownership and deduct emitted tokens on resume. Extend the next deadline only above the feedback threshold, cap it and independently skip unsafe updates. Freeze K distinct eligible terminals, stop surplus work and release each credit once on settlement. Require one non-null tag for a local scorer, check pipeline success separately from the score, and route OPD by teacher with index and mask checks. Reject deferred multi-reward with oversampling.",
+      "guard": "guard_pangu_rl_terminal_reward_and_timeout_budget",
+      "source": {
+        "repo": "openpangu_rl",
+        "revision": "ae04a9914ff7",
+        "path": "omni_rl/rl/timely_agent/data_pool/pool.py",
+        "symbol": "freeze_group",
+        "line": 669
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-04-ASYNC-MULTI-TURN-GATEWAY-SSE-RESUME",
+        "ATOM-PANGU-RL-06-ADAPTIVE-TIMEOUT-OVERSAMPLING-CANCEL",
+        "ATOM-PANGU-RL-10-MULTI-REWARD-PIPELINE-OPD-TEACHER-POOLS"
+      ],
+      "evidence_ids": [
+        "RL-GATEWAY-RESUME",
+        "RL-TAB-2-1",
+        "RL-K-OF-M",
+        "RL-REWARD-ROUTES"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-004",
+      "status": "validated",
+      "pitfall": "Counting every queued row as usable can leave training starved. Resuming generation as soon as the trainer sends weights can mix old KV state, partial parameters and a new version label.",
+      "root_cause": "Sample readiness, trainer publication and replica installation advance independently. A prompt group can still lack fields, fall outside the staleness window or outlive a cached checkpoint. The shared pool also needs time to release its previous role.",
+      "trigger_condition": "Actor Train consumes asynchronously while a lagging replica or Forward group refreshes, or low ready inventory triggers a Flex-Pool transition.",
+      "fix": "Intersect ready columns, unconsumed complete groups and the allowed version window. Limit in-flight seats separately. Close replica admission, load a resident complete version, finalize, invalidate KV and publish locally before resuming. Serialize first Forward initialization. Route new calls to the permanent pool before reclaiming elastic workers and account for retried prefill. Reject the local two-rank split on a locked placement or with Multi-PD. Preserve a zero-lag barrier where the workload requires it.",
+      "guard": "guard_pangu_rl_versioned_refit_and_pool_ownership",
+      "source": {
+        "repo": "openpangu_rl",
+        "revision": "ae04a9914ff7",
+        "path": "omni_rl/rl/async_flow/utils/async_flow_flexfetch_checkpoint_engine.py",
+        "symbol": "update_weights_rollout_fwd",
+        "line": 81
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-07-ASYNCFLOW-TQ-STALENESS-ROLE-PLACEMENT",
+        "ATOM-PANGU-RL-08-FLEXFETCH-MULTIVERSION-CHECKPOINT-ENGINE",
+        "ATOM-PANGU-RL-09-FLEX-POOL-INVENTORY-ELASTIC-SWITCH"
+      ],
+      "evidence_ids": [
+        "RL-TAB-4-1",
+        "RL-FIG-4-2",
+        "RL-FLEX-POOL"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-005",
+      "status": "validated",
+      "pitfall": "A coding agent ties up a physical NPU through editing and compilation, or assumes every visible device in a shared sandbox is free. A healthy outer container can still hide an unusable emulator or guest.",
+      "root_cause": "Workspace lifetime, runtime readiness and card occupancy have separate owners. An explicit zero Ascend resource key retains capability matching while Kubernetes and project quotas have no positive card charge. Host device access provides no per-job exclusion.",
+      "trigger_condition": "A multi-turn tool calls HarmonyOS, ARM, NPU, Windows or MicroVM through one SDK. Validation is intermittent and several resident agents can reach the same trusted NPU node.",
+      "fix": "Verify the real execution endpoint first. Keep the ARM64 workspace alive for CPU work with matching zero Ascend requests and limits on a dedicated trusted pool. Coordinate a free card with enough memory just before verification, release immediately after completion, and reconcile failed or cancelled work before reuse. Use exclusive allocation for sustained or isolated use. CodeAgent reports >10x online sandbox oversubscription and >8x NPU utilization improvement. The 104-to-8 example measures residency only.",
+      "guard": "guard_pangu_rl_runtime_readiness_and_npu_release",
+      "source": {
+        "repo": "openpangu_sandbox",
+        "revision": "95ff7d486f4d",
+        "path": "docs/openPangu_sandbox_platform.md",
+        "symbol": "CodeAgent",
+        "line": 69
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-11-100K-FIVE-CLASS-HETEROGENEOUS-SANDBOX",
+        "ATOM-PANGU-RL-12-NPU-SHARED-OVERSUBSCRIPTION-ON-DEMAND-BINDING"
+      ],
+      "evidence_ids": [
+        "SB-FIVE-RUNTIMES",
+        "SB-FIG-3-3",
+        "SB-FIG-3-4",
+        "SB-ZERO-CARD",
+        "SB-CARD-COORDINATION"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-006",
+      "status": "validated",
+      "pitfall": "A burst of tool calls can exhaust Kubernetes write capacity, let two owners race for one idle Pod, or return project budget before the old runtime has disappeared.",
+      "root_cause": "Per-process rate limits multiply with replicas. Capability snapshots and asynchronously flushed usage can lag. A shard update changes the lifecycle owner, while the original target and service plane remain live.",
+      "trigger_condition": "A create wave coincides with a relist, an owner change, warm pool misses, a canary shift or a mass close. The quota test reports a fourth admission with sandbox.count set to three.",
+      "fix": "Apply hard capability filters first and score effective fit. Budget the total API rate, share LIST/WATCH and relist after 410. Validate ownership, plane and version on claim. Scale on claims plus misses. Check active replica grants in the project transaction and test that a fourth live claim is rejected at a limit of three. Bound cleanup concurrency and return quota only when target cleanup completes. Keep existing instances on their original plane.",
+      "guard": "guard_pangu_rl_shard_epoch_and_claim_ownership",
+      "source": {
+        "repo": "openpangu_sandbox",
+        "revision": "95ff7d486f4d",
+        "path": "docs/reports/testing/sandbox-quota-test-report.md",
+        "symbol": "sandbox.count",
+        "line": 371
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-13-SHARDED-CONTROL-PLANE-QUOTA-WATCH-WARM-CLAIM"
+      ],
+      "evidence_ids": [
+        "SB-FIG-4-1",
+        "SB-FIG-4-4",
+        "SB-QUOTA-3-PLUS-1",
+        "SB-CLAIM-CAS",
+        "SB-DRAIN-204800",
+        "SB-FIG-9-1"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-007",
+      "status": "validated",
+      "pitfall": "New tool connections time out while an existing session still works. Retrying every request can intensify the outage. A registered model can also outlive its relay, and closing both halves on request EOF can truncate a result.",
+      "root_cause": "Connection tracking retains short flows after close. HTTP reuse does not extend to fresh exec WebSockets. Sandbox routes, FRP listeners, LiteLLM models and passthrough endpoints have independent lifetimes.",
+      "trigger_condition": "A shared client or NAT sees synchronized exec, file or tunnel bursts, a route approaches expiry, or an inference job reconnects. The 4,000-sandbox no-pause SDK test reached the table limit in about 110 s and 83.5% of rounds failed.",
+      "fix": "Budget new flows per shared tracking table using background entries, retention and measured connections per round. Reuse HTTP, pace and jitter work, coalesce refresh by sandbox and reject expired or superseded routes. Verify the chosen relay port is online before model registration and sweep managed model and passthrough records separately. Restrict local targets, half-close on EOF and drain replies with a deadline.",
+      "guard": "guard_pangu_rl_route_lifetime_and_conntrack_budget",
+      "source": {
+        "repo": "openpangu_sandbox",
+        "revision": "95ff7d486f4d",
+        "path": "sdk/docs/client-conntrack-capacity.md",
+        "symbol": "83.5%",
+        "line": 62
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-14-SIGNED-DATA-PLANE-SDK-CONNTRACK-BUDGET",
+        "ATOM-PANGU-RL-16-BRIDGE-SERVICE-LEASE-AND-TUNNEL-DRAIN"
+      ],
+      "evidence_ids": [
+        "SB-ROUTE-EXPIRY",
+        "SB-CONNTRACK-50PCT",
+        "SB-SDK-V181",
+        "SB-FIG-8-2",
+        "SB-FIG-8-3"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-RL-008",
+      "status": "validated",
+      "pitfall": "Build workers finish many solves while agents still wait for pullable images. Raising build concurrency can increase local disk pressure and delay sandbox readiness.",
+      "root_cause": "Build and push have different capacities. Registry stalls leave completed work waiting to publish. Cached bases, buildctl slots, successful pushes and digest hits on the selected node measure different events.",
+      "trigger_condition": "Coder image variants arrive together, load samples expire, or waiting pushes reach the push concurrency limit. The 20,000-slot design and the isolated 100-by-40 manifest describe different configurations.",
+      "fix": "Use fresh capacity-normalized two-choice routing with immediate reservations, or the optional platform and layer affinity branch with a load escape. Halve the effective build limit with a floor of one until waiting push returns to zero. Keep active builds alive. Confirm the digest by pulling through local Harbor before prewarming matching nodes. Benchmark again with the intended Ceph redundancy.",
+      "guard": "guard_pangu_rl_push_backpressure_and_image_readiness",
+      "source": {
+        "repo": "openpangu_sandbox",
+        "revision": "95ff7d486f4d",
+        "path": "docs/openPangu_sandbox_platform.md",
+        "symbol": "待推送数量",
+        "line": 215
+      },
+      "atom_ids": [
+        "ATOM-PANGU-RL-15-BUILDKIT-AFFINITY-BACKPRESSURE-LOCAL-HARBOR"
+      ],
+      "evidence_ids": [
+        "SB-BUILD-PLAN",
+        "SB-FIG-6-1",
+        "SB-FIG-6-2",
+        "SB-HARBOR-C500",
+        "SB-HARBOR-RECOVERY"
+      ]
+    }
+  ]
+}

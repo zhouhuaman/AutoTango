@@ -1,0 +1,210 @@
+{
+  "schema": "autotango.openpangu.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-PANGU-SERVE-001",
+      "status": "validated",
+      "pitfall": "A completed or cancelled P/D request can still own KV pages. Reusing them during a late FusionPool PUT can corrupt a later request or trigger a duplicate send-completion assertion.",
+      "root_cause": "The P-to-D handoff and the background read of the source allocation have different completion times. A request ID can be reused while multiple store jobs still read the same block. A failed transfer gives no proof that DMA stopped.",
+      "trigger_condition": "A3 disaggregated Prefill combines a pull or push connector with TP Mooncake offload. Check cancellation, overlapping source pages, a rank with no payload, duplicate acknowledgements and reused request IDs.",
+      "fix": "Separate LLMD send completion from the store ledger. Snapshot page ownership per epoch and job, register the local fence before enqueue, and wait before any overlapping write. Retire only after every expected TP rank reports success once, including idle ranks. Keep failed or timed-out sources protected and withhold cache publication. Use the replicated-MLA AllGatherV path only with a common complete plan.",
+      "guard": "guard_pangu_serve_pd_pool_lifetime",
+      "source": {
+        "repo": "openpangu_inference",
+        "revision": "8db52c20c540",
+        "path": "components/Pangu-Fusion/Pangu-FusionPool/fusion_pool/connector/store_lifetime.py",
+        "symbol": "StoreLedger",
+        "line": 25
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-01-A3-PD-MTP",
+        "ATOM-PANGU-SERVE-02-FUSIONPOOL-FUSIONCOMM"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-I-PD-POOL",
+        "PANGU-SERVE-I-STORE-REPLAY",
+        "PANGU-SERVE-I-STORE-LEDGER"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-002",
+      "status": "validated",
+      "pitfall": "A deep cache hit can select an overloaded Prefill endpoint. Resuming directly at that hit after dropping MoME history can also change the continuation even when all attention pages are valid.",
+      "root_cause": "HBM and DDR cover overlapping intervals at different cost. The router estimates saved work, while the convolution needs state from earlier tokens. With width three, parallel Q/KV convolutions followed by the output convolution affect up to four early positions per layer.",
+      "trigger_condition": "Work traffic on the A3 hybrid model uses cache-aware Proxy placement, automatic prefix caching, MoME replay, chunked Prefill or MTP. Exercise hits below, at and above 256 tokens and a continuation crossing a chunk boundary.",
+      "fix": "Credit HBM once, then only additional local and remote pool tokens. Compare residual work plus backlog and service floor. For the 50-layer model, round the 200-token dependency bound up to 256. Resume at max(0, hit minus 256), rebuild one live MoME block per layer, keep replayed attention pages read-only and retain extra SWA history. Carry state across chunks and hand the final state to Decode. Compare continuation logits with a full recomputation.",
+      "guard": "guard_pangu_serve_prefix_replay",
+      "source": {
+        "repo": "openpangu_inference",
+        "revision": "8db52c20c540",
+        "path": "omni/layers/mome/mome_replay.py",
+        "symbol": "replay_checkpoint",
+        "line": 520
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-03-OMNI-PROXY-WORK-AWARE",
+        "ATOM-PANGU-SERVE-04-MOME-REPLAY-256"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-I-ROUTE-CREDIT",
+        "PANGU-SERVE-I-REPLAY-256",
+        "PANGU-SERVE-I-REPLAY-BOUNDARY"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-003",
+      "status": "validated",
+      "pitfall": "Waiting for global expert counts before both FFN waves exposes a roughly 800 microsecond host gap. Splitting the wrong token order can silently mix sequences or return expert results to the wrong positions.",
+      "root_cause": "FelixCP temporarily changes query order. A rank sees a data-dependent number of routed rows after the physical expert mapping. Only the first wave budget is known before the D2H statistics complete.",
+      "trigger_condition": "Long quantized Prefill uses SP, DSA zigzag CP and expert parallel dispatch. Include a rank with no remainder, a skewed expert histogram, repeated chunk boundaries and a batch at the configured split threshold.",
+      "fix": "Undo the zigzag permutation, keep convolution halos within each request and dispatch the fixed gather1 plus FFN_part1 while the host prepares counts. Clip valid rows to min(m,a) with a=floor(1.1*T*K) for this implementation. Overlap gather2 plus FFN_part2 on max(0,m-a) rows with combine_part1. Preserve collective participation, inverse indices, physical expert slots and scales. Verify both receive waves before the first consumer. Distinguish the observed 8K crossover from the configured strict threshold of 16384.",
+      "guard": "guard_pangu_serve_prefill_partition",
+      "source": {
+        "repo": "openpangu_inference",
+        "revision": "8db52c20c540",
+        "path": "omni/v1/models/pangu/pangu_v2_moe.py",
+        "symbol": "_forward_tbo",
+        "line": 2103
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-05-FELIXCP-SP-ZIGZAG",
+        "ATOM-PANGU-SERVE-06-FLEXMOE-TBO-EPLB"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-I-FELIX-SP",
+        "PANGU-SERVE-I-FLEX-800US",
+        "PANGU-SERVE-I-TBO-DISPATCH",
+        "PANGU-SERVE-I-TBO-WAVES"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-004",
+      "status": "validated",
+      "pitfall": "A short Prefill graph can produce plausible first tokens and still poison the next Decode step. Trace averages can hide the problem when an invalid replay or a missing phase is counted as a fast sample.",
+      "root_cause": "Replay reuses captured addresses, scalar widths and stream dependencies. Padding the last live sequence mutates its convolution state. Reallocating metadata or reusing an unfinished UVA slot exposes stale inputs to the target or MTP path.",
+      "trigger_condition": "Short residual prompts change buckets under FULL capture while the target and MTP share state. Alternate exact and padded widths, a prompt above 768, speculative rejection and asynchronous output copies.",
+      "fix": "Use the six supported Prefill widths and fall back for unsupported shapes. Update stable per-bucket buffers, isolate every extra row in a PAD request and mask all state writes and sampling there. Re-slice the MTP shard for that width. Fence cross-stream KV and slot reuse. Compare continuation logits and acceptance against eager, then join Omni-Trace actions by request and use only paired timestamps. Keep client TTFT separate from server yield time.",
+      "guard": "guard_pangu_serve_graph_state",
+      "source": {
+        "repo": "openpangu_inference",
+        "revision": "8db52c20c540",
+        "path": "omni/attention/backends/mome.py",
+        "symbol": "_pin_pad_request_slot",
+        "line": 371
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-07-PREFILL-FULL-GRAPH",
+        "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION",
+        "ATOM-PANGU-SERVE-10-OMNI-TRACE"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-I-FULL-BUCKETS",
+        "PANGU-SERVE-I-STREAM-DSA",
+        "PANGU-SERVE-I-TRACE-PAIRS"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-005",
+      "status": "validated",
+      "pitfall": "Applying W4A8C8 uniformly can flip expert or indexer choices. Allocating SWA pages directly from the 656-byte payload can also under-size buffers or misalign P/D copies.",
+      "root_cause": "The weight, activation and cache precisions describe different axes. Absorbed projections use both matrix orientations. Sensitive gates and positional keys need higher precision, and the allocated page includes interface bytes and hybrid padding beyond useful fields.",
+      "trigger_condition": "Deploying the 505B checkpoint on A3 with packed INT8 DSA and SWA, non-contiguous buffers, fused index lookup, sparse attention and inter-node transmission. Check the selected backend and both peers before enabling the layout.",
+      "fix": "Use W4 on routed experts with W8 exceptions at layers 42 and 43 and the MTP experts. Check the actual tensor format and longest matching layer rule together. The generic Optiquant W4 mapping omits the reported exceptions. Keep the gate FP32 and shared experts, absorbed KV projection and RoPE keys BF16. For 512 latent values store four INT8 groups with FP32 scales. Account for the extra LI key and FP16 scale in 786-byte DSA and the SWA placeholder beyond 656 bytes. Match padded strides, backend and dequantization on both ends. Check expert choices, long-context metrics and MTP acceptance against the reference.",
+      "guard": "guard_pangu_serve_mixed_precision",
+      "source": {
+        "repo": "openpangu_inference",
+        "revision": "8db52c20c540",
+        "path": "omni/v1/layers/attention/npu_pangu.py",
+        "symbol": "_calculate_page_size_padded",
+        "line": 1646
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-08-W4A8C8-MIXED-PRECISION",
+        "ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-I-W4-MIX",
+        "PANGU-SERVE-I-C8-TRANSFER",
+        "PANGU-SERVE-I-C8-ALLOC"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-006",
+      "status": "validated",
+      "pitfall": "A Beam step can return a high-scoring invalid product, inherit another user's private KV or overwrite a parent needed by two surviving children. Averaging the two normalized attention outputs also changes the logits.",
+      "root_cause": "Candidate keys depend on the full logits stride. Ranking is request-local and cumulative. A width change alters the physical suffix stride, and the shared and private softmax partitions carry different normalizers.",
+      "trigger_condition": "Three-stage SID generation uses constrained TopK, a compact stage head or changing Beam widths. Test two requests with equal flattened token counts, a repeated parent, an invalid padded score and an empty suffix.",
+      "fix": "Build sorted catalog continuations using the logits vocabulary stride. Filter invalid IDs and scores, add parent log probabilities and select per request. Keep history and every layer's suffix KV on the same local parent map. Gather before any aliased write, skip terminal KV movement and merge shared and private attention by their log-sum-exp weights. Validate the NPU asynchronous width plan in [1,256], enforce a complete homogeneous batch and compare ordered SIDs and scores with an unfused oracle.",
+      "guard": "guard_pangu_serve_beam_lineage",
+      "source": {
+        "repo": "openpangu_genrec",
+        "revision": "80cf94165cf2",
+        "path": "vllm-ascend/vllm_ascend/beam_search/dynamic_beam.py",
+        "symbol": "select_dynamic_candidates",
+        "line": 35
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-11-GENREC-SID-BEAM-SEARCH",
+        "ATOM-PANGU-SERVE-12-GENREC-LITEATTENTION"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-G-LITE-ATTENTION",
+        "PANGU-SERVE-G-WIDTH-CONTRACT",
+        "PANGU-SERVE-G-PARENT-ORACLE"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-007",
+      "status": "validated",
+      "pitfall": "Two batches with the same total tokens may replay different Beam layouts through one captured graph. Cutting cores per stream can then raise tail latency even when utilization improves.",
+      "root_cause": "Batch, active parent width and buffer generation determine the physical layout. Jagged packing still requires per-request offsets. A smaller core allocation that works for a 100M layer can slow a 1B layer, and the simplified scheduler still owns the block table and slot counts.",
+      "trigger_condition": "Running asynchronous GenRec with changing request lengths, pooled Beam buffers, packed Prefill, multiple streams or graph warmup. Exercise equal products of batch and width, a buffer resize, invalid split points and an over-budget graph.",
+      "fix": "Size buffers for the packed prompt and expanded Decode. Preserve cumulative lengths, reset live counts and join each stream before reusing its workspace. Key ACLGraph and task metadata by batch, active width and pool generation in addition to shape. Invalidate stale captures. Treat TorchAir as a separately gated backend and agree on its buckets across ranks. Measure unpartitioned and limited-core latency and p99 at equal load before adopting a split.",
+      "guard": "guard_pangu_serve_stream_capacity",
+      "source": {
+        "repo": "openpangu_genrec",
+        "revision": "80cf94165cf2",
+        "path": "vllm-ascend/vllm_ascend/compilation/acl_graph.py",
+        "symbol": "beam_graph_batch_descriptor",
+        "line": 43
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-13-GENREC-MULTISTREAM-LITESCHEDULER",
+        "ATOM-PANGU-SERVE-14-GENREC-JAGGED-ACLGRAPH-TORCHAIR"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-G-JAGGED-CORES",
+        "PANGU-SERVE-G-ASYNC-LITE",
+        "PANGU-SERVE-G-ACL-KEYS",
+        "PANGU-SERVE-G-TORCHAIR-DP"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-SERVE-008",
+      "status": "validated",
+      "pitfall": "Treating a partially restored history as a complete hit can lose the latest user actions. Replaying attention after a host notification alone can read incomplete layer data or a stale event from another request.",
+      "root_cause": "A content hash cannot identify an ID-only lookup. A partial last page carries valid history. The synchronous sample validates one completed snapshot, while the reported full-graph pipeline needs a device-visible dependency for each layer and replay.",
+      "trigger_condition": "Loading or evicting a user's prompt KV under memory pressure, cancellation, forced readback, short transfers or proposed layerwise overlap. Include an aligned tail, a partial tail, a failed PUT and a failed GET.",
+      "fix": "Protect active, queued and restoring users. Evict whole histories, validate identity and prefix, and transfer only the valid tail bytes. Publish only after a successful PUT. Commit a reserved restore only after exact GET lengths and release failed reservations once. Keep the public single-request, single-NPU fixed three-token demo in synchronous eager mode. Gate full-graph overlap on verified per-layer ExternalEvent wait, reset and record after completion. Treat any timeout or short result as failure before attention.",
+      "guard": "guard_pangu_serve_user_kv_fence",
+      "source": {
+        "repo": "openpangu_genrec",
+        "revision": "80cf94165cf2",
+        "path": "vllm-ascend/vllm_ascend/distributed/mooncake_user/mooncake_user_store_connector.py",
+        "symbol": "get_num_new_matched_tokens",
+        "line": 325
+      },
+      "atom_ids": [
+        "ATOM-PANGU-SERVE-15-GENREC-USER-KV-LITECACHE",
+        "ATOM-PANGU-SERVE-16-GENREC-LITETRANSFER-LAYERWISE"
+      ],
+      "evidence_ids": [
+        "PANGU-SERVE-G-USER-CACHE",
+        "PANGU-SERVE-G-EXTERNAL-EVENT",
+        "PANGU-SERVE-G-SYNC-SCOPE",
+        "PANGU-SERVE-G-SYNC-ENGINE",
+        "PANGU-SERVE-G-RESTORE-TEST"
+      ]
+    }
+  ]
+}

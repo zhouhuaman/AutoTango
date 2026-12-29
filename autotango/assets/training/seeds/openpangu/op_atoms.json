@@ -1,0 +1,819 @@
+{
+  "schema": "autotango.openpangu.atoms.v1",
+  "atoms": [
+    {
+      "atom_id": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "openpangu_serving",
+        "vllm_ascend",
+        "sglang",
+        "serving",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pangu_grouped_sfa",
+        "pangu_sparse_flash_attention_pioneer",
+        "sparse_flash_attention",
+        "dsa",
+        "shared_topk",
+        "4query_bitmask_dedup",
+        "nz_kv_gather",
+        "l0a_transposed_pv"
+      ],
+      "edits": [
+        {
+          "field": "options.precompiled",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "hisparse"
+        },
+        {
+          "field": "openpangu.op.grouped_sfa_mode",
+          "before": "per_query_redundant_topk_kv_gather",
+          "after": "query4_bitmask15_coarse3_gray_nz_gather_l0a_pv"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_grouped_sfa_shared_topk_contract"
+      ],
+      "negatives": [
+        "hisparse_with_radix_cache_enabled",
+        "sfa_route_gm_missing_dcache_clean_invalid",
+        "sfa_skip_rescale_when_return_softmax_lse_true",
+        "sfa_shared_topk_query_rows_le_96"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "dst": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+          "kind": "binds",
+          "rule": "pangu_dsa_pipeline"
+        },
+        {
+          "src": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "dst": "ATOM-PANGU-OP-10-MLA-KV-RMSNORM-ROPE-CACHE-AND-DELTA-RECURRENCE",
+          "kind": "binds",
+          "rule": "mla_576_latent_kv_layout"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/attention/pangu_sparse_flash_attention_pioneer/op_kernel/pangu_sparse_flash_attention_pioneer.cpp",
+          "symbol": "pangu_sparse_flash_attention_pioneer",
+          "line": 92
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/attention/pangu_sparse_flash_attention_pioneer/op_kernel/arch32/shareTopk/pangu_sparse_flash_attention_pioneer_kernel.h",
+          "symbol": "CalcSharedTopkPlan",
+          "line": 460
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "inference/ascendc/src/ops-transformer/attention/ai_infra_sparse_flash_attention_pioneer/op_kernel/ai_infra_sparse_flash_attention_pioneer.cpp",
+          "symbol": "ai_infra_sparse_flash_attention_pioneer",
+          "line": 156
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-001"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "openpangu_serving",
+        "vllm_ascend",
+        "sglang",
+        "serving",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pangu_indexer",
+        "pangu_lightning_indexer",
+        "lightning_indexer_enhance",
+        "cube_fills_vector",
+        "block_diagonal_gemm",
+        "asc_copy_l0c2l1",
+        "l0a_256b_affinity",
+        "dsa_topk_selector"
+      ],
+      "edits": [
+        {
+          "field": "options.precompiled",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "openpangu.op.lightning_indexer_reduction",
+          "before": "aiv_vector_per_head_weighted_sum_64tb_cv_gm",
+          "after": "a3_block_diag_cube_gemm_l0c2l1_relu_l0a_stream"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_indexer_arch_adaptive_cube_offload"
+      ],
+      "negatives": [
+        "force_a3_cube_weighted_sum_on_a950_8to1",
+        "stream_dynamic_key_via_128b_l0b_mte1",
+        "spill_fp32_r_matrix_to_gm_between_mm1_mm2"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+          "dst": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+          "kind": "binds",
+          "rule": "indexer_cv_co_balance"
+        },
+        {
+          "src": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+          "dst": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "kind": "binds",
+          "rule": "pangu_dsa_pipeline"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/attention/pangu_lightning_indexer/op_kernel/pangu_lightning_indexer.cpp",
+          "symbol": "pangu_lightning_indexer",
+          "line": 95
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/attention/pangu_lightning_indexer/op_kernel/arch22/pangu_lightning_indexer_service_cube_fast_arch22.h",
+          "symbol": "PanguLightningIndexerServiceCubeFast",
+          "line": 34
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-002",
+        "KIR-PANGU-OP-003"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "openpangu_serving",
+        "vllm_ascend",
+        "sglang",
+        "serving",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "dynamic_pruning_topk",
+        "quant_lightning_indexer",
+        "npu_ai_infra_quant_lightning_indexer",
+        "esa_select_topk",
+        "int8_dsa",
+        "sort32_mrgsort4",
+        "a950_vector_histogram_topk",
+        "indexer_metadata_2048"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_quant",
+          "before": "none",
+          "after": "int8_dsa"
+        },
+        {
+          "field": "options.enable_passes",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "openpangu.op.indexer_topk_schedule",
+          "before": "full_sequence_unpruned_vector_topk_sort",
+          "after": "monotonic_tau_dynamic_pruned_192kib_mrgsort4_and_int8_qli"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_indexer_arch_adaptive_cube_offload"
+      ],
+      "negatives": [
+        "a950_lightning_indexer_missing_2048_metadata",
+        "indexer_nan_score_undefined_topk_order",
+        "qli_w_times_scale_q_fp16_overflow"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+          "dst": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+          "kind": "binds",
+          "rule": "indexer_cv_co_balance"
+        },
+        {
+          "src": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+          "dst": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "kind": "binds",
+          "rule": "pangu_dsa_pipeline"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/attention/pangu_lightning_indexer/op_kernel/arch22/pangu_lightning_indexer_service_vector_fast_arch22.h",
+          "symbol": "MergeSortedFour",
+          "line": 77
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "inference/ascendc/src/ops-transformer/attention/ai_infra_quant_lightning_indexer/op_kernel/ai_infra_quant_lightning_indexer.cpp",
+          "symbol": "ai_infra_quant_lightning_indexer",
+          "line": 24
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-003",
+        "KIR-PANGU-OP-002"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pangu_mhc_pre",
+        "mhc_3bf16_cascade",
+        "low_precision_compensates_high_precision",
+        "mhc_cube_inv_rms",
+        "mhc_post_block_matmul",
+        "mhc_pre_backward",
+        "mhc_post_grad"
+      ],
+      "edits": [
+        {
+          "field": "sched.recompute_policy",
+          "before": "uniform",
+          "after": "dsv4_mhc"
+        },
+        {
+          "field": "kir.dense_fwd.atoms",
+          "before": [],
+          "after": [
+            "KIR-PANGU-OP-004"
+          ]
+        },
+        {
+          "field": "openpangu.op.mhc_precision_and_engine",
+          "before": "vec_fp32_cast_fp32_cube_mm_and_vec_mhc_post",
+          "after": "3bf16_residual_cascade_2tnd_cube_gram_inv_rms_and_4tok_block_post_gemm"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_mhc_3bf16_stack_and_sinkhorn_overlap"
+      ],
+      "negatives": [
+        "mhc_3bf16_flat_3qk_or_prescaled_weight_pack",
+        "mhc_fp32_vec_upcast_8tnd_roundtrip",
+        "dsv4_mhc_with_full_recompute_conflict"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+          "dst": "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION",
+          "kind": "fuses",
+          "rule": "mega_mhc_cross_layer"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mhc/pangu_mega_mhc/op_kernel/compute/phi_pack_3bf16.h",
+          "symbol": "PackOnlinePhi",
+          "line": 18
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mhc/pangu_mhc_pre/op_kernel/pangu_mhc_pre.cpp",
+          "symbol": "pangu_mhc_pre",
+          "line": 48
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-004"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pangu_mega_mhc",
+        "npu_pangu_mega_mhc",
+        "mega_mhc",
+        "manifold_constrained_hyper_connection",
+        "sandwich_rmsnorm_mhc_fusion",
+        "sinkhorn_multistream_overlap",
+        "cross_layer_mhc_fusion"
+      ],
+      "edits": [
+        {
+          "field": "sched.recompute_policy",
+          "before": "uniform",
+          "after": "dsv4_mhc"
+        },
+        {
+          "field": "options.precompiled",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kir.stage_attn_fwd.atoms",
+          "before": [],
+          "after": [
+            "KIR-PANGU-OP-005",
+            "KIR-PANGU-OP-004"
+          ]
+        },
+        {
+          "field": "openpangu.op.mega_mhc_fusion",
+          "before": "three_stage_unfused_mhc_pre_sinkhorn_post_rmsnorm",
+          "after": "single_pass_rmsnorm0_post_rmsnorm_mid_pre_rmsnorm1_plus_cube_overlapped_sinkhorn"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_mhc_3bf16_stack_and_sinkhorn_overlap"
+      ],
+      "negatives": [
+        "mega_mhc_autograd_requires_grad_without_custom_bwd",
+        "a3_mega_mhc_inline_sinkhorn_iters_nonzero",
+        "serial_main_stream_sinkhorn_vector_stall"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION",
+          "dst": "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+          "kind": "requires",
+          "rule": "mega_mhc_cross_layer"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mhc/pangu_mega_mhc/op_kernel/pangu_mega_mhc.cpp",
+          "symbol": "pangu_mega_mhc",
+          "line": 21
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mhc/pangu_mega_mhc/op_kernel/pangu_mega_mhc.cpp",
+          "symbol": "pangu_mega_mhc",
+          "line": 322
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-005",
+        "KIR-PANGU-OP-004"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pangu_dynamic_block_mx_quant",
+        "pangu_swiglu_backward_group_quant_with_dual_axis",
+        "mxfp8",
+        "mxfp4",
+        "ue8m0",
+        "float8_e8m0",
+        "dual_axis_mx_quant",
+        "ascend_950_low_precision"
+      ],
+      "edits": [
+        {
+          "field": "sched.quant_states",
+          "before": "none",
+          "after": "mxfp8"
+        },
+        {
+          "field": "options.quant_recipe",
+          "before": null,
+          "after": "pangu_a950_dual_axis_32x32_mxfp8"
+        },
+        {
+          "field": "openpangu.op.a950_mx_quant_fusion",
+          "before": "separate_swiglu_bwd_and_two_pass_row_col_mx_quant",
+          "after": "single_pass_32x32_row_col_ue8m0_block_mx_and_fused_swiglu_bwd_group_quant"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_a950_dual_axis_mx_quant_contract"
+      ],
+      "negatives": [
+        "ascend_910b_unemulated_mxfp8_state_mmad",
+        "pta_dynamic_block_mx_quant_pass_aclnn_dst_type_36",
+        "swiglu_bwd_dual_quant_unpaired_weight_y_origin"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+          "dst": "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE",
+          "kind": "binds",
+          "rule": "a950_mxfp8_expert_prefetch"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-nn/quant/pangu_dynamic_block_mx_quant/op_kernel/pangu_dynamic_block_mx_quant.cpp",
+          "symbol": "pangu_dynamic_block_mx_quant",
+          "line": 50
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-nn/activation/pangu_swiglu_backward_group_quant_with_dual_axis/op_kernel/pangu_swiglu_backward_group_quant_with_dual_axis.cpp",
+          "symbol": "pangu_swiglu_backward_group_quant_with_dual_axis",
+          "line": 52
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-006"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pypto",
+        "pypto_pro",
+        "engram",
+        "ai_infra_engram_proj_gate",
+        "gated_memory",
+        "sign_sqrt_gate",
+        "cv_ping_pong_ack",
+        "return_cache_elision"
+      ],
+      "edits": [
+        {
+          "field": "options.enable_passes",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kir.stage_attn_fwd.atoms",
+          "before": [],
+          "after": [
+            "KIR-PANGU-OP-007"
+          ]
+        },
+        {
+          "field": "openpangu.op.pypto_engram_memory",
+          "before": "unfused_eager_kv_proj_rmsnorm_dot_sign_sqrt_gate",
+          "after": "pypto_cv_pingpong_kready_ack_fixpipe_bf16_absorbed_rmsnorm_gate"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_pypto_engram_and_recompute_qat_alignment"
+      ],
+      "negatives": [
+        "pypto_engram_reuse_kready_event_without_ack",
+        "pypto_engram_unaligned_h64_or_de128",
+        "pypto_engram_inference_allocate_backward_caches"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+          "dst": "ATOM-PANGU-OP-08-PYPTO-RECOMPUTE-BRANCHLESS-LSQ-QAT",
+          "kind": "binds",
+          "rule": "pypto_jit_stitch_pipeline"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/pypto/src/ops-transformer/memory/ai_infra_pypto_engram_proj_gate/op_code/arch35/ai_infra_pypto_engram_proj_gate.py",
+          "symbol": "ai_infra_engram_proj_gate_kernel",
+          "line": 422
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/pypto/src/ops-transformer/memory/ai_infra_pypto_engram_proj_gate/op_code/arch32/ai_infra_pypto_engram_proj_gate.py",
+          "symbol": "ai_infra_engram_proj_gate_kernel",
+          "line": 51
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-007"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-08-PYPTO-RECOMPUTE-BRANCHLESS-LSQ-QAT",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "pypto_qat",
+        "ai_infra_pypto_qat",
+        "qat_asymmetric_per_group",
+        "qat_symmetric_per_channel",
+        "qat_symmetric_per_tensor",
+        "lsq_plus",
+        "zero_cache_recompute_qat",
+        "branchless_ste_mask"
+      ],
+      "edits": [
+        {
+          "field": "options.quant_recipe",
+          "before": null,
+          "after": "pypto_zero_cache_lsq_plus_qat"
+        },
+        {
+          "field": "kir.dense_fwd.atoms",
+          "before": [],
+          "after": [
+            "KIR-PANGU-OP-007"
+          ]
+        },
+        {
+          "field": "openpangu.op.pypto_qat_schedule",
+          "before": "eager_saved_mask_multi_kernel_fake_quant_ste",
+          "after": "pypto_stitched_fp32_zero_cache_recompute_branchless_mask_qat"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_pypto_engram_and_recompute_qat_alignment"
+      ],
+      "negatives": [
+        "qat_unprotected_zero_scale_div",
+        "qat_saved_full_weight_mask_hbm_bloat",
+        "qat_unaligned_group_size_or_non_integer_bounds"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-08-PYPTO-RECOMPUTE-BRANCHLESS-LSQ-QAT",
+          "dst": "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+          "kind": "binds",
+          "rule": "pypto_jit_stitch_pipeline"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/pypto/src/ops-nn/quant/ai_infra_pypto_qat/op_code/ai_infra_pypto_qat.py",
+          "symbol": "ai_infra_qat_asymmetric_per_group_backward_kernel",
+          "line": 113
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/pypto/src/ops-nn/quant/ai_infra_pypto_qat/op_code/ai_infra_pypto_qat.py",
+          "symbol": "ai_infra_qat_symmetric_per_channel_backward_kernel",
+          "line": 313
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-007"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "moonep",
+        "pangu_moonep_plan",
+        "pangu_moon_ep_reduce_grad",
+        "pangu_moon_ep_prefetch_weight",
+        "ai_infra_moon_ep_dispatch",
+        "urma_one_sided",
+        "poison_sentinel_0x7fc0dead",
+        "zero_dcci_mc2"
+      ],
+      "edits": [
+        {
+          "field": "comm.dispatcher",
+          "before": "alltoall",
+          "after": "moonep"
+        },
+        {
+          "field": "options.grouped_gemm",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "openpangu.op.moonep_mc2_kernels",
+          "before": "collective_alltoallv_and_full_expert_grad_allreduce",
+          "after": "plan_2e_vtopk_single_owner_urma_push_prefetch_and_1mib_poison_gated_pull_reduce_grad"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_moonep_urma_single_owner_poison_fence"
+      ],
+      "negatives": [
+        "urma_multi_aiv_shared_channel_fault_507035",
+        "urma_readnbi_rely_on_cqe_drain_without_poison_gate",
+        "moonep_reduce_grad_missing_epilogue_read_rendezvous",
+        "moonep_oversized_ccl_buffer_size_tail_oob"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE",
+          "dst": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+          "kind": "binds",
+          "rule": "a950_mxfp8_expert_prefetch"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mc2/pangu_moonep_plan/op_kernel/pangu_moonep_plan.cpp",
+          "symbol": "pangu_moonep_plan",
+          "line": 31
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mc2/pangu_moon_ep_prefetch_weight/op_kernel/pangu_moon_ep_prefetch_weight.cpp",
+          "symbol": "pangu_moon_ep_prefetch_weight",
+          "line": 52
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mc2/pangu_moon_ep_reduce_grad/op_kernel/pangu_moon_ep_reduce_grad.cpp",
+          "symbol": "pangu_moon_ep_reduce_grad",
+          "line": 54
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-transformer/mc2/ai_infra_moon_ep_dispatch/op_kernel/ai_infra_moon_ep_dispatch.cpp",
+          "symbol": "ai_infra_moon_ep_dispatch",
+          "line": 31
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-008"
+      ]
+    },
+    {
+      "atom_id": "ATOM-PANGU-OP-10-MLA-KV-RMSNORM-ROPE-CACHE-AND-DELTA-RECURRENCE",
+      "layer": "kir",
+      "applies": [
+        "mindspeed",
+        "torchtitan_npu",
+        "openpangu_train",
+        "openpangu_serving",
+        "vllm_ascend",
+        "sglang",
+        "serving",
+        "ms_v3_moe",
+        "tt_v4_graph"
+      ],
+      "triggers": [
+        "kv_rmsnorm_rope_cache",
+        "npu_ai_infra_kv_rmsnorm_rope_cache",
+        "chunk_gated_delta_rule_recurrence",
+        "recurrent_gated_delta_rule",
+        "inplace_cross_entropy_sumexp_and_index_logit",
+        "mla_576_kv_prolog",
+        "hifloat8_ckv_cache"
+      ],
+      "edits": [
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "options.npu_vocab_ce",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "openpangu.op.mla_cache_and_hybrid_kernels",
+          "before": "unfused_mla_kv_split_norm_rope_scatter_and_unfused_delta_recurrence",
+          "after": "fused_512_64_kv_rmsnorm_rope_pa_nz_scatter_plus_chunk_delta_recurrence_and_inplace_tp_ce"
+        }
+      ],
+      "guards": [
+        "guard_pangu_op_grouped_sfa_shared_topk_contract"
+      ],
+      "negatives": [
+        "kv_rmsnorm_rope_cache_duplicate_scatter_index",
+        "chunk_delta_recurrence_unaligned_actual_seqlens",
+        "inplace_tp_ce_overwrite_logits_needed_by_mtp_kl"
+      ],
+      "links": [
+        {
+          "src": "ATOM-PANGU-OP-10-MLA-KV-RMSNORM-ROPE-CACHE-AND-DELTA-RECURRENCE",
+          "dst": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "kind": "binds",
+          "rule": "mla_576_latent_kv_layout"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "inference/ascendc/src/ops-transformer/posembedding/ai_infra_kv_rms_norm_rope_cache/op_kernel/ai_infra_kv_rms_norm_rope_cache.cpp",
+          "symbol": "ai_infra_kv_rms_norm_rope_cache",
+          "line": 62
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "inference/ascendc/src/ops-transformer/attention/ai_infra_chunk_gated_delta_rule_recurrence/op_kernel/ai_infra_chunk_gated_delta_rule_recurrence.cpp",
+          "symbol": "ai_infra_chunk_gated_delta_rule_recurrence",
+          "line": 21
+        },
+        {
+          "repo": "openpangu_op",
+          "revision": "414a6ae1cf51",
+          "path": "training/ascendc/src/ops-nn/loss/pangu_inplace_cross_entropy_sumexp_and_index_logit/op_kernel/pangu_inplace_cross_entropy_sumexp_and_index_logit.cpp",
+          "symbol": "pangu_inplace_cross_entropy_sumexp_and_index_logit",
+          "line": 37
+        }
+      ],
+      "kir_ids": [
+        "KIR-PANGU-OP-001",
+        "KIR-PANGU-OP-006"
+      ]
+    }
+  ]
+}

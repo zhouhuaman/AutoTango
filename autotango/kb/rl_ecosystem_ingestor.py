@@ -1486,11 +1486,19 @@ def evaluate_rl_guards(
     for gid in guard_ids:
         fn = RL_ECOSYSTEM_GUARDS.get(gid)
         if fn is None:
+            if gid.startswith("guard_pangu_") and gid not in TRAINING_GUARD_REGISTRY:
+                from autotango.kb.training_ingestor import _openpangu_kb
+
+                _openpangu_kb()
             if gid in TRAINING_GUARD_REGISTRY:
-                # Non-RL training guards operate exclusively on pretraining FSIR.
+                if gid.startswith("guard_pangu_"):
+                    fn = TRAINING_GUARD_REGISTRY[gid]
+                else:
+                    # Non-RL legacy training guards operate exclusively on pretraining FSIR.
+                    continue
+            else:
+                failed.append(gid)
                 continue
-            failed.append(gid)
-            continue
         try:
             ok = bool(fn(plan, spec))
         except TypeError:

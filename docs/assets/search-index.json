@@ -1,7 +1,7 @@
 {
   "schema": "autotango.docs.search_index.v5",
-  "total_manifest_docs": 41,
-  "available_docs": 41,
+  "total_manifest_docs": 45,
+  "available_docs": 45,
   "missing_docs": [],
   "documents": [
     {
@@ -10,8 +10,8 @@
       "path": "index.md",
       "title": "昇腾全栈性能优化手册",
       "h1": "昇腾全栈性能优化手册",
-      "reading_minutes": 7,
-      "word_count": 2325,
+      "reading_minutes": 8,
+      "word_count": 2683,
       "available": true,
       "headings": [
         {
@@ -31,8 +31,8 @@
         },
         {
           "level": 2,
-          "text": "40 章课程表",
-          "slug": "40-章课程表"
+          "text": "44 章课程表",
+          "slug": "44-章课程表"
         },
         {
           "level": 2,
@@ -45,8 +45,8 @@
           "slug": "本地阅读"
         }
       ],
-      "excerpt": "昇腾全栈性能优化手册 AutoTango v5.0 覆盖算子、预训练、在线推理和强化学习。全书 7 大篇 40 章（564 个独立技术小节、100% 配备原理示意图） ，从达芬奇核上的一次数据搬运讲起，最后用 AscendInfraBench 的 24 道任务检验端到端收益。 为什么要跨层优化？ 以训练中的梯度同步为例。融合算子能缩短反向计算，却也可能推迟第一桶梯度就绪的时间。通信与计算重叠得少了，整步耗时反而可能上升。要判断该保留哪个补丁，需要把算子时间线、分桶策略和整步测量放在一起看。 三大场景与逐层展开结构 ",
-      "content": "昇腾全栈性能优化手册 AutoTango v5.0 覆盖算子、预训练、在线推理和强化学习。全书 7 大篇 40 章（564 个独立技术小节、100% 配备原理示意图） ，从达芬奇核上的一次数据搬运讲起，最后用 AscendInfraBench 的 24 道任务检验端到端收益。 为什么要跨层优化？ 以训练中的梯度同步为例。融合算子能缩短反向计算，却也可能推迟第一桶梯度就绪的时间。通信与计算重叠得少了，整步耗时反而可能上升。要判断该保留哪个补丁，需要把算子时间线、分桶策略和整步测量放在一起看。 三大场景与逐层展开结构 全书采用自顶向下的渐进结构：先建立昇腾硬件与 预训练、推理服务、在线强化学习 三大场景的全局心智模型，再进入每个框架先讲清 技术点之间的依赖、协同与互斥关系 ，随后把每一个具体技术点拆为独立小节（配备原理示意图），统一按 解决什么问题 → 原理与机制 → 适用场景与边界 → 框架中的使用方式（含官方文档直链） 四要素展开，最后收束到 AutoTango 全栈 RSI 自动化系统与 24 题 910B2 实证。 核心场景 主流昇腾框架 关键物理瓶颈 全书展开路径 --- --- --- --- 预训练（Pre-Training） MindSpeed-LLM、TorchTitan-NPU、HCCL 静态 16Ψ 与激活显存、5D 并行通信暴露、流水线气泡、MoE 专家负载不均 1.1–1.3 显存与长序列 → 1.4–1.6 5D 并行与 HCCL → 1.7–1.9 框架与陷阱 推理服务（Serving） vLLM-Ascend、SGLang-NPU Decode 访存带宽墙、Host 发射开销、KV 碎片与尾延迟、多卡路由偏斜 2.1–2.2 物理与 KV/PD → 2.3–2.4 图/前缀/投机 → 2.5–2.8 框架与 MoE 在线强化学习（RL） verl-Ascend、MindSpeed-RL 五阶段显存潮汐、跨引擎权重同步与图重捕获、长尾轨迹木桶效应、数值精度漂移 3.1–3.2 算法与潮汐 → 3.3–3.4 分布式与续跑 → 3.5–3.7 框架与移植 全栈 RSI 如何工作 AutoTango 把框架配置和算子改动写入中间表示（IR），检索相似瓶颈的处理记录，再生成候选方案。每轮先检查数值、显存和延迟约束，再比较可行方案。系统把实测结果写回知识库，用来调整下一轮的检索和成本估计，这就是本手册所说的递归自我改进（RSI）。 如何解读加速比 V1 和 V1.5 用于筛选候选。引用加速比时，请核对 V2 的设备、基线和配对回执。校准的目标是降低预测误差，报告性能收益仍需实测。 按角色选读 以下时间按通读正文估算，不含环境准备、代码复现和上机测量。初次接触昇腾的读者可先读 0.2 与 0.3，了解训练、推理和强化学习共用哪些组件。 - 算子开发工程师 · 约 80 分钟。沿数据路径判断瓶颈，再用实测耗时检查 Roofline 估算。 0.1 → 1.4 → 4.5 → 6.1 - 预训练工程师 · 约 120 分钟。核算显存峰值、5D 并行与框架补丁，检查续训一致性。 1.1 → 1.4 → 1.6 → 1.7 → 1.8 → 6.2 - 推理服务工程师 · 约 120 分钟。用请求分布选择 KV、图分桶、前缀复用与 MoE 策略，再核对尾延迟。 2.1 → 2.3 → 2.4 → 2.5 → 2.7 → 6.4 - 在线 RL 工程师 · 约 110 分钟。跟踪采样、更新和权重刷新，检查策略版本、常驻图地址与峰值显存。 3.1 → 3.3 → 3.5 → 3.6 → 6.3 40 章课程表 章节 主题 读完可以回答的问题 --- --- --- 0.1 达芬奇微架构与 Roofline 如何区分计算、访存和发射瓶颈？ 0.2 预训练 · 推理 · RL 三大场景全景 同一份权重在训练、推理和 RL 中如何流转？ 0.3 八大昇腾上游框架文档总索引 去哪里直查六大应用框架与底层通信官方文档？ 1.1 单层计算、显存峰值与词表投影 单层计算与 151K 词表怎样撑爆 64 GiB 显存？ 1.2 重算、卸载、优化器与低精度 重算、卸载、参数复用、Muon 与低精度怎么取舍？ 1.3 长序列变长拼包与跨段零泄漏 拼包 TND 与短卷积怎样做到跨文档零泄漏？ 1.4 数据并行、FSDP2、TP 与 MC2 FSDP2、懒梯度桶与 Ascend MC2 如何消除碎片和暴露通信？ 1.5 上下文并行与流水线调度 Ulysses/KVAllGather 与 VPP/DualPipeV 怎样压低气泡？ 1.6 MoE 专家并行与 HCCL 通信 DeepEP、MoonEP、HMC 与 CCU 卸载怎样解决专家偏斜？ 1.7 MindSpeed-LLM 深度剖析 MindSpeed 补丁、融合算子与确定性诊断怎样落地？ 1.8 TorchTitan-NPU 深度剖析 DTensor、GraphTrainer 重叠与 SDC/TorchFT 如何协作？ 1.9 910B2 八大陷阱与官方文档总表 哪八个真实工程坑会吞掉整步吞吐，对应哪些官方文档？ 2.1 Prefill/Decode 物理与整页 KV 池 为什么 Decode 受限于带宽，整页 KV 池如何消除碎片？ 2.2 KV 多级卸载、PD 分离与 SLO 调度 多级 KV 卸载、PD/EPD 分离与短请求优先怎样保住尾延迟？ 2.3 图捕获、静态编译与异步重叠 ACLGraph、npugraph ex、Overlap 与 JIT 预热如何消灭 Host 开销？ 2.4 Radix 前缀复用、投机解码与量化 前缀复用、EAGLE/MTP 投机、量化与批不变性各有何边界？ 2.5 vLLM-Ascend 与 SGLang 架构对照 两大推理框架在请求入口、FIA/MLA 与算子融合上如何取舍？ 2.6 单卡 8B 与双卡 14B Dense 实战 S07/S08 单卡饱和与 S10 双卡 DP2 vs TP2 实测揭示了什么？ 2.7 大规模 MoE 专家并行与 EPLB 30B-A3B 多域偏斜下 EP2、EPLB 与双路径保图怎样协同？ 2.8 LFM2.5 混合推理与官方文档总表 混合短卷积状态怎样做块长 8 因果复核，去哪查 Serving 文档？ 3.1 PPO/GRPO 数学、GAE/KL 与显存潮汐 PPO/GRPO 精度守恒与五阶段 64 GiB 显存潮汐如何核算？ 3.2 在线 RL 算法演进：DAPO、IS 与 LoRA DAPO、重要性采样校正、RLOO/OPO 与 LoRA RL 解决什么问题？ 3.3 控制器、权重重切分与图地址稳定 如何消灭 Ray 序列化税与 FSDP2 触发的重复 ACLGraph 捕获？ 3.4 角色摆位、卸载、续跑与多轮沙箱 4-Role 摆位、多级卸载、Partial Rollout 与工具沙箱怎么配合？ 3.5 verl-Ascend 深度剖析 verl 的 FSDP2/Megatron 后端、一级休眠、TND 与分块 LogProb 怎么配？ 3.6 MindSpeed-RL 深度剖析 MindSpeed-RL 原生 ACLGraph、EPLB、去填充与 msprobe 怎么用？ 3.7 LFM2.5 混合架构 RL 与官方文档总表 混合短卷积如何跨轨迹隔离并重切 TP2，去哪查 RL 官方文档？ 4.1 总体架构与全栈统一 IR 如何用统一 IR 表达算子、训练、推理与 RL 并双向回读？ 4.2 全栈知识库、Atom 与 7-Slot 护栏 231/285 条原子与 102 条双目标可执行护栏如何入库、去重并验证？ 4.3 Tango-HGR 四通道检索与治理 四路检索、多样性重排与 LL-TRAIN-004 成熟度封顶怎样工作？ 4.4 帕累托进化、MAP-Elites 与三层记忆 多目标搜索、软硬惩罚与三层记忆怎样持续沉淀经验？ 4.5 V1/V1.5 虚拟拦截与 Sim2Real 校准 无卡全真拦截与 86 样本 910B2 LUT 校准如何收窄预测误差？ 5.1 快速上手、离线 CLI 与 Studio 如何在无卡环境跑通三域离线 CLI、Studio 与文档网站？ 5.2 开发者扩展：原子、LUT 与适配器 如何按规范新增知识原子、硬件 LUT 与新框架适配器？ 5.3 13 项排错速查与多 Agent 协同 常见开发报错怎么排查，多 Agent 上机如何遵守空卡纪律？ 6.1 算子 RSI 与 910B2 V2 校准 86 组真机实测怎样把 HCCL 误差从 72.13% 压到 10.76%？ 6.2 预训练 T01–T06 真机实测 哪些并行与懒桶配置通过了 910B2 显存与续训校验？ 6.3 强化学习 R01–R05 真机实测 常驻六桶共享为何让 R02/R03 端到端再提 1.75×–1.80×？ 6.4 推理服务 S01–S13 真机实测 S09 如何 15/15 过护栏，S10/S11 首词分歧定位到哪里？ 6.5 AscendInfraBench 24 题全栈总战报 24 题全栈真机全景、六条 910B2 定律与科学边界声明。 图解索引 数据搬运与计算（0.1） 从 HBM 读入一个分块，分别追踪矩阵核和向量核的写回路径。 验证与校准（4.5、6.1） 对照通信留出集与全深度训练配置的误差，判断校准能支持哪些结论。 本地阅读 在仓库根目录任选一种方式启动。前两种方式打开 http://localhost:8080/，按 Ctrl+K 或 ⌘K 搜索章节、算子和题号。断网时仍可阅读正文和本地 SVG，Mermaid 与数学公式可回退为源码。 使用 AutoTango 命令行 只使用 Python 标准库 预览 MkDocs Material 站点 安装 mkdocs-material 后运行下列命令，在 http://localhost:8000/ 查看预览。"
+      "excerpt": "昇腾全栈性能优化手册 AutoTango v5.2 覆盖算子、预训练、在线推理、强化学习与 openPangu 昇腾超节点全栈实践。全书 8 大篇 44 章（连同首页共 45 篇标准文档，100% 技术小节配备原理示意图） ，从达芬奇核上的一次数据搬运讲起，延伸至 Atlas A3 与昇腾 950 超节点上的 505B 全栈工程体系，并用统一知识库（离线 289 / 实仓校验 343 条系统原子、 635 条 Tango-KIR 算子原子、 133 条 7-Slot 经验教训与 171 条双目标可执行护栏）和 As",
+      "content": "昇腾全栈性能优化手册 AutoTango v5.2 覆盖算子、预训练、在线推理、强化学习与 openPangu 昇腾超节点全栈实践。全书 8 大篇 44 章（连同首页共 45 篇标准文档，100% 技术小节配备原理示意图） ，从达芬奇核上的一次数据搬运讲起，延伸至 Atlas A3 与昇腾 950 超节点上的 505B 全栈工程体系，并用统一知识库（离线 289 / 实仓校验 343 条系统原子、 635 条 Tango-KIR 算子原子、 133 条 7-Slot 经验教训与 171 条双目标可执行护栏）和 AscendInfraBench 24 道真机任务检验端到端收益。 为什么要跨层优化？ 以训练中的梯度同步为例。融合算子能缩短反向计算，却也可能推迟第一桶梯度就绪的时间。通信与计算重叠得少了，整步耗时反而可能上升。要判断该保留哪个补丁，需要把算子时间线、分桶策略和整步测量放在一起看。 三大场景与逐层展开结构 全书采用自顶向下的渐进结构：先建立昇腾硬件与 预训练、推理服务、在线强化学习 三大场景的全局心智模型，再进入每个框架先讲清 技术点之间的依赖、协同与互斥关系 ，随后把每一个具体技术点拆为独立小节（配备原理示意图），统一按 解决什么问题 → 原理与机制 → 适用场景与边界 → 框架中的使用方式（含官方文档直链） 四要素展开，进而收束到 AutoTango 全栈 RSI 自动化系统与 24 题 910B2 实证，并在 Part 7 · openPangu 昇腾超节点全栈实践 中剖析 505B 低精训练、Agentic RL 异构沙箱、A3 超节点推理 / 950 生成式推荐及核心算子重写。 核心场景 主流昇腾框架 关键物理瓶颈 全书展开路径 --- --- --- --- 预训练（Pre-Training） MindSpeed-LLM、TorchTitan-NPU、HCCL、openPangu-training-system 静态 16Ψ 与激活显存、5D 并行通信暴露、流水线气泡、MoE 专家负载不均与超节点低精稳定性 1.1–1.3 显存与长序列 → 1.4–1.6 5D 并行与 HCCL → 1.7–1.9 框架与陷阱 → 7.1 505B 与 950 超节点 推理服务（Serving） vLLM-Ascend、SGLang-NPU、openPangu-inference-system、openPangu-genrec-Infer Decode 访存带宽墙、Host 发射开销、跨机 KV 池与混合状态重建、多卡路由偏斜与高宽 Beam Search 2.1–2.2 物理与 KV/PD → 2.3–2.4 图/前缀/投机 → 2.5–2.8 框架与 MoE → 7.3 A3 推理与 GenRec 在线强化学习（RL） verl-Ascend、MindSpeed-RL、openPangu-RL-system、openPangu-sandbox-system 五阶段显存潮汐、跨引擎权重同步与图重捕获、多轮长尾轨迹与十万级异构沙箱背压、数值精度漂移 3.1–3.2 算法与潮汐 → 3.3–3.4 分布式与续跑 → 3.5–3.7 框架与移植 → 7.2 Agentic RL 与沙箱 全栈 RSI 如何工作 AutoTango 把框架配置和算子改动写入中间表示（IR），检索相似瓶颈的处理记录，再生成候选方案。每轮先检查数值、显存和延迟约束，再比较可行方案。系统把实测结果写回知识库，用来调整下一轮的检索和成本估计，这就是本手册所说的递归自我改进（RSI）。 如何解读加速比 V1 和 V1.5 用于筛选候选。引用加速比时，请核对 V2 的设备、基线和配对回执。校准的目标是降低预测误差，报告性能收益仍需实测。 按角色选读 以下时间按通读正文估算，不含环境准备、代码复现和上机测量。初次接触昇腾的读者可先读 0.2 与 0.3，了解训练、推理、强化学习与 openPangu 超节点共用哪些组件。 - 算子开发工程师 · 约 100 分钟。沿数据路径判断瓶颈，对照 A3/950 核心算子重写与实测耗时检查 Roofline 估算。 0.1 → 1.4 → 4.5 → 6.1 → 7.4 - 预训练工程师 · 约 145 分钟。核算显存峰值、5D 并行、505B 950 超节点低精训练与续训一致性。 1.1 → 1.4 → 1.6 → 1.7 → 1.8 → 6.2 → 7.1 - 推理服务工程师 · 约 145 分钟。用请求分布选择 KV、图分桶、MoE 策略及 A3 超节点 / GenRec 方案，再核对尾延迟。 2.1 → 2.3 → 2.4 → 2.5 → 2.7 → 6.4 → 7.3 - 在线 RL 工程师 · 约 135 分钟。跟踪采样、更新、权重刷新与十万级异构沙箱调度，检查策略版本与常驻图地址。 3.1 → 3.3 → 3.5 → 3.6 → 6.3 → 7.2 44 章课程表 章节 主题 读完可以回答的问题 --- --- --- 0.1 达芬奇微架构与 Roofline 如何区分计算、访存和发射瓶颈？ 0.2 预训练 · 推理 · RL 三大场景全景 同一份权重在训练、推理和 RL 中如何流转？ 0.3 八大昇腾上游框架文档总索引 去哪里直查八大基础框架与六大 openPangu-Infra 仓库官方文档？ 1.1 单层计算、显存峰值与词表投影 单层计算与 151K 词表怎样撑爆 64 GiB 显存？ 1.2 重算、卸载、优化器与低精度 重算、卸载、参数复用、Muon 与低精度怎么取舍？ 1.3 长序列变长拼包与跨段零泄漏 拼包 TND 与短卷积怎样做到跨文档零泄漏？ 1.4 数据并行、FSDP2、TP 与 MC2 FSDP2、懒梯度桶与 Ascend MC2 如何消除碎片和暴露通信？ 1.5 上下文并行与流水线调度 Ulysses/KVAllGather 与 VPP/DualPipeV 怎样压低气泡？ 1.6 MoE 专家并行与 HCCL 通信 DeepEP、MoonEP、HMC 与 CCU 卸载怎样解决专家偏斜？ 1.7 MindSpeed-LLM 深度剖析 MindSpeed 补丁、融合算子与确定性诊断怎样落地？ 1.8 TorchTitan-NPU 深度剖析 DTensor、GraphTrainer 重叠与 SDC/TorchFT 如何协作？ 1.9 910B2 八大陷阱与官方文档总表 哪八个真实工程坑会吞掉整步吞吐，对应哪些官方文档？ 2.1 Prefill/Decode 物理与整页 KV 池 为什么 Decode 受限于带宽，整页 KV 池如何消除碎片？ 2.2 KV 多级卸载、PD 分离与 SLO 调度 多级 KV 卸载、PD/EPD 分离与短请求优先怎样保住尾延迟？ 2.3 图捕获、静态编译与异步重叠 ACLGraph、npugraph ex、Overlap 与 JIT 预热如何消灭 Host 开销？ 2.4 Radix 前缀复用、投机解码与量化 前缀复用、EAGLE/MTP 投机、量化与批不变性各有何边界？ 2.5 vLLM-Ascend 与 SGLang 架构对照 两大推理框架在请求入口、FIA/MLA 与算子融合上如何取舍？ 2.6 单卡 8B 与双卡 14B Dense 实战 S07/S08 单卡饱和与 S10 双卡 DP2 vs TP2 实测揭示了什么？ 2.7 大规模 MoE 专家并行与 EPLB 30B-A3B 多域偏斜下 EP2、EPLB 与双路径保图怎样协同？ 2.8 LFM2.5 混合推理与官方文档总表 混合短卷积状态怎样做块长 8 因果复核，去哪查 Serving 文档？ 3.1 PPO/GRPO 数学、GAE/KL 与显存潮汐 PPO/GRPO 精度守恒与五阶段 64 GiB 显存潮汐如何核算？ 3.2 在线 RL 算法演进：DAPO、IS 与 LoRA DAPO、重要性采样校正、RLOO/OPO 与 LoRA RL 解决什么问题？ 3.3 控制器、权重重切分与图地址稳定 如何消灭 Ray 序列化税与 FSDP2 触发的重复 ACLGraph 捕获？ 3.4 角色摆位、卸载、续跑与多轮沙箱 4-Role 摆位、多级卸载、Partial Rollout 与工具沙箱怎么配合？ 3.5 verl-Ascend 深度剖析 verl 的 FSDP2/Megatron 后端、一级休眠、TND 与分块 LogProb 怎么配？ 3.6 MindSpeed-RL 深度剖析 MindSpeed-RL 原生 ACLGraph、EPLB、去填充与 msprobe 怎么用？ 3.7 LFM2.5 混合架构 RL 与官方文档总表 混合短卷积如何跨轨迹隔离并重切 TP2，去哪查 RL 官方文档？ 4.1 总体架构与全栈统一 IR 如何用统一 IR 表达算子、训练、推理与 RL 并双向回读？ 4.2 全栈知识库、Atom 与 7-Slot 护栏 289/343 条系统原子、635 条 KIR、133 条教训与 171 条双目标护栏如何入库与验证？ 4.3 Tango-HGR 四通道检索与治理 四路检索、多样性重排与 LL-TRAIN-004 成熟度封顶怎样工作？ 4.4 帕累托进化、MAP-Elites 与三层记忆 多目标搜索、软硬惩罚与三层记忆怎样持续沉淀经验？ 4.5 V1/V1.5 虚拟拦截与 Sim2Real 校准 无卡全真拦截与 86 样本 910B2 LUT 校准如何收窄预测误差？ 5.1 快速上手、离线 CLI 与 Studio 如何在无卡环境跑通三域离线 CLI、Studio 与文档网站？ 5.2 开发者扩展：原子、LUT 与适配器 如何按规范新增知识原子、硬件 LUT 与新框架适配器？ 5.3 13 项排错速查与多 Agent 协同 常见开发报错怎么排查，多 Agent 上机如何遵守空卡纪律？ 6.1 算子 RSI 与 910B2 V2 校准 86 组真机实测怎样把 HCCL 误差从 72.13% 压到 10.76%？ 6.2 预训练 T01–T06 真机实测 哪些并行与懒桶配置通过了 910B2 显存与续训校验？ 6.3 强化学习 R01–R05 真机实测 常驻六桶共享为何让 R02/R03 端到端再提 1.75×–1.80×？ 6.4 推理服务 S01–S13 真机实测 S09 如何 15/15 过护栏，S10/S11 首词分歧定位到哪里？ 6.5 AscendInfraBench 24 题全栈总战报 24 题全栈真机全景、六条 910B2 定律与科学边界声明。 7.1 505B 预训练与 950 超节点低精训练 505B 混合架构如何在昇腾 950 超节点落地 MXFP8 低精训练、分层 EP 与秒级容灾？ 7.2 Agentic RL 与十万级异构沙箱平台 多轮长尾轨迹怎样在快慢分池、异步 FlexFetch 与十万级异构沙箱间无损协同？ 7.3 A3 超节点推理与 GenRec-Infer Atlas A3 跨机 FusionPool/FelixCP/FlexMoE 与 950 生成式推荐如何压低尾延迟？ 7.4 openPangu-op 核心算子重写与 KIR 映射 Grouped SFA、Indexer、Mega mHC、双轴 Block MX 与单边 URMA 如何映射为 KIR？ 图解索引 数据搬运与计算（0.1） 从 HBM 读入一个分块，分别追踪矩阵核和向量核的写回路径。 验证与校准（4.5、6.1） 对照通信留出集与全深度训练配置的误差，判断校准能支持哪些结论。 本地阅读 在仓库根目录任选一种方式启动。前两种方式打开 http://localhost:8080/，按 Ctrl+K 或 ⌘K 搜索章节、算子和题号。断网时仍可阅读正文和本地 SVG，Mermaid 与数学公式可回退为源码。 使用 AutoTango 命令行 只使用 Python 标准库 预览 MkDocs Material 站点 安装 mkdocs-material 后运行下列命令，在 http://localhost:8000/ 查看预览。"
     },
     {
       "code": "0.1",
@@ -637,8 +637,8 @@
       "path": "00-foundations/03-ecosystem-docs-index.md",
       "title": "八大昇腾上游框架文档总索引",
       "h1": "0.3 八大昇腾上游框架文档总索引",
-      "reading_minutes": 1,
-      "word_count": 488,
+      "reading_minutes": 3,
+      "word_count": 1077,
       "available": true,
       "headings": [
         {
@@ -660,10 +660,25 @@
           "level": 4,
           "text": "复现实验的版本记录",
           "slug": "复现实验的版本记录"
+        },
+        {
+          "level": 2,
+          "text": "openPangu-Infra 昇腾超节点全栈仓库索引",
+          "slug": "openpangu-infra-昇腾超节点全栈仓库索引"
+        },
+        {
+          "level": 3,
+          "text": "Pangu-Infra 六仓全栈协同拓扑",
+          "slug": "pangu-infra-六仓全栈协同拓扑"
+        },
+        {
+          "level": 3,
+          "text": "六大 openPangu-Infra 仓库分支与文档直链",
+          "slug": "六大-openpangu-infra-仓库分支与文档直链"
         }
       ],
-      "excerpt": "0.3 八大昇腾上游框架文档总索引 本章汇总昇腾大模型全栈生态八大核心上游仓库（MindSpeed、MindSpeed-LLM、TorchTitan-NPU、HCCL、vLLM-Ascend、SGLang、verl、MindSpeed-RL）的官方入口与核心专题文档直链，所有路径均对照仓内只读镜像逐条核验。 昇腾框架官方文档索引 按状态归属定位框架 昇腾六大开源框架官方文档总索引 覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Ascend、SGLang、verl 与 MindSpeed-",
-      "content": "0.3 八大昇腾上游框架文档总索引 本章汇总昇腾大模型全栈生态八大核心上游仓库（MindSpeed、MindSpeed-LLM、TorchTitan-NPU、HCCL、vLLM-Ascend、SGLang、verl、MindSpeed-RL）的官方入口与核心专题文档直链，所有路径均对照仓内只读镜像逐条核验。 昇腾框架官方文档索引 按状态归属定位框架 昇腾六大开源框架官方文档总索引 覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Ascend、SGLang、verl 与 MindSpeed-RL。另列 MindSpeed 并行组件和 HCCL 通信库。查一个跨框架问题时，先按状态的所有者选入口。例如训练与生成的专家编号不一致，先查 MindSpeed-RL 的重切分，再查 vLLM-Ascend 的专家映射。只有发送、接收的逻辑区间一致后，通信时延才有可比性。 仓库分支与特性文档 层次 官方仓库主页 分支与核对快照 入门、特性与设计文档 --- --- --- --- 并行基础 MindSpeed master · b2d2e775 安装 · 快速开始 · 序列并行 · 混合上下文并行 整模训练 MindSpeed-LLM master · c3e07aa1 安装 · 预训练 · FSDP2 · 特性矩阵 原生分片训练 TorchTitan-NPU master · c8990d9a 安装 · 快速开始 · 架构 · 上下文并行 集合通信 HCCL master · 3d8f1e57 快速开始 · 架构 · 集合算法 · AllReduce 推理引擎 vLLM-Ascend main · 6aa48276 安装 · 快速开始 · 特性矩阵 · EPLB设计 推理与调度 SGLang main · 32ebd074 安装 · 快速开始 · 特性矩阵 · 调优 RL 控制与执行 verl main · 5b337616 NPU入门 · HybridFlow · 后端矩阵 · 采样校正 昇腾分布式 RL MindSpeed-RL master · adb494ad 安装 · GRPO · PPO · 特性目录 · 权重重切分 复现实验的版本记录 表中链接指向各仓主分支，版本会随上游推进。复现实验时把提交号与 CANN、torch npu、推理引擎版本一起记录。算法口径见在线更新，跨进程交接见分布式架构，配置和故障定位见两仓专题导航。"
+      "excerpt": "0.3 八大昇腾上游框架文档总索引 本章汇总昇腾大模型全栈生态八大核心上游仓库（MindSpeed、MindSpeed-LLM、TorchTitan-NPU、HCCL、vLLM-Ascend、SGLang、verl、MindSpeed-RL）以及 Pangu-Infra 六大昇腾超节点全栈实践仓库的官方入口与核心专题文档直链，所有路径均对照仓内只读镜像逐条核验。 昇腾框架官方文档索引 按状态归属定位框架 昇腾六大开源框架官方文档总索引 覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Asc",
+      "content": "0.3 八大昇腾上游框架文档总索引 本章汇总昇腾大模型全栈生态八大核心上游仓库（MindSpeed、MindSpeed-LLM、TorchTitan-NPU、HCCL、vLLM-Ascend、SGLang、verl、MindSpeed-RL）以及 Pangu-Infra 六大昇腾超节点全栈实践仓库的官方入口与核心专题文档直链，所有路径均对照仓内只读镜像逐条核验。 昇腾框架官方文档索引 按状态归属定位框架 昇腾六大开源框架官方文档总索引 覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Ascend、SGLang、verl 与 MindSpeed-RL。另列 MindSpeed 并行组件和 HCCL 通信库。查一个跨框架问题时，先按状态的所有者选入口。例如训练与生成的专家编号不一致，先查 MindSpeed-RL 的重切分，再查 vLLM-Ascend 的专家映射。只有发送、接收的逻辑区间一致后，通信时延才有可比性。 仓库分支与特性文档 层次 官方仓库主页 分支与核对快照 入门、特性与设计文档 --- --- --- --- 并行基础 MindSpeed master · b2d2e775 安装 · 快速开始 · 序列并行 · 混合上下文并行 整模训练 MindSpeed-LLM master · c3e07aa1 安装 · 预训练 · FSDP2 · 特性矩阵 原生分片训练 TorchTitan-NPU master · c8990d9a 安装 · 快速开始 · 架构 · 上下文并行 集合通信 HCCL master · 3d8f1e57 快速开始 · 架构 · 集合算法 · AllReduce 推理引擎 vLLM-Ascend main · 6aa48276 安装 · 快速开始 · 特性矩阵 · EPLB设计 推理与调度 SGLang main · 32ebd074 安装 · 快速开始 · 特性矩阵 · 调优 RL 控制与执行 verl main · 5b337616 NPU入门 · HybridFlow · 后端矩阵 · 采样校正 昇腾分布式 RL MindSpeed-RL master · adb494ad 安装 · GRPO · PPO · 特性目录 · 权重重切分 复现实验的版本记录 表中链接指向各仓主分支，版本会随上游推进。复现实验时把提交号与 CANN、torch npu、推理引擎版本一起记录。算法口径见在线更新，跨进程交接见分布式架构，配置和故障定位见两仓专题导航。 openPangu-Infra 昇腾超节点全栈仓库索引 Pangu-Infra 六仓全栈协同拓扑 面向 Atlas 900 A3 超节点与昇腾 950 超节点的 505B 混合注意力大模型与生成式推荐系统，Pangu-Infra 官方开源合集按全栈职责划分为六个相互咬合的上游仓库：大规模低精预训练底座 openPangu-training-system、异步多轮强化学习框架 openPangu-RL-system、十万级并发五类异构工具环境 openPangu-sandbox-system、A3 超节点长上下文分离推理栈 openPangu-inference-system、昇腾 950 生成式推荐推理栈 openPangu-genrec-Infer，以及跨训推共用的达芬奇微架构核心算子库 openPangu-op。全书在 Part 7 · openPangu 昇腾超节点全栈实践 （第 7.1 至 7.4 章）对其工程机制与 AutoTango 知识原子做了逐层映射。 六大 openPangu-Infra 仓库分支与文档直链 查阅 openPangu-Infra 各仓设计说明书与技术报告时，需注意不同仓库采用的发布分支命名差异（如 openPangu 2.1 A5、openPangu 2.1 Pro A3、release 1.8.0 与 main）。下表列出六个 AtomGit 仓库的官方主页、AutoTango v5.2 SourceRef 核验分支与快照提交号，以及经本地镜像核对的核心技术文档与对应教材章节。 全栈层次 AtomGit 官方仓库主页 分支与核对快照 核心技术报告、设计文档与对应章节 --- --- --- --- 超节点合集总入口 Pangu-Infra 合集 六仓联动索引 汇聚预训练、Agentic RL、异构沙箱、A3 超节点推理、950 生成式推荐与昇腾核心算子六大仓库 505B 预训练与 950 低精 openPangu-training-system openPangu 2.1 A5 · dda5cba7 安装指南 · 快速开始 · 系统架构 · 950低精技术报告 · 第 7.1 章 异步 Agentic RL openPangu-RL-system release 1.8.0 · ae04a991 仓库总览 · 超节点RL实践 · 部署指南 · 数据集规范 · 第 7.2 章 十万级异构沙箱 openPangu-sandbox-system main · 95ff7d48 沙箱平台报告 · 部署手册 · SDK接口参考 · 连接跟踪预算 · 第 7.2 章 A3 超节点长文推理 openPangu-inference-system openPangu 2.1 Pro A3 · 8db52c20 A3超节点推理实践 · Pangu-Fusion · Omni-Proxy · Omni-Trace · 第 7.3 章 950 生成式推荐推理 openPangu-genrec-Infer main · 80cf9416 仓库总览 · 英文说明 · 950生成式推荐报告 · 第 7.3 章 昇腾核心算子库 openPangu-op main · 414a6ae1 仓库总览 · Grouped-SFA · Indexer · mHC · 第 7.4 章"
     },
     {
       "code": "1.1",
@@ -3644,7 +3659,7 @@
       "title": "910B2 八大陷阱与官方文档总表",
       "h1": "1.9 910B2 八大陷阱与官方文档总表",
       "reading_minutes": 16,
-      "word_count": 5665,
+      "word_count": 5746,
       "available": true,
       "headings": [
         {
@@ -3864,7 +3879,7 @@
         }
       ],
       "excerpt": "1.9 910B2 八大陷阱与官方文档总表 汇总 Ascend 910B2 预训练高频八大实战陷阱（RoPE 缓存、梯度裁剪、AdamW、分块 Loss、同步 GC、参数预取、快速退出与 Zstd 续训）、完整实测对照，以及预训练四仓官方文档直达总表。 9. 910B2 预训练八大实战陷阱 下列片段用于解释操作边界。涉及 NPU 的片段需要安装匹配的 torch npu，并按目标版本核对算子签名。先用小张量对照未融合参考，再观察长序列下的分配和延迟。 下列编号与 autotango/assets/training/",
-      "content": "1.9 910B2 八大陷阱与官方文档总表 汇总 Ascend 910B2 预训练高频八大实战陷阱（RoPE 缓存、梯度裁剪、AdamW、分块 Loss、同步 GC、参数预取、快速退出与 Zstd 续训）、完整实测对照，以及预训练四仓官方文档直达总表。 9. 910B2 预训练八大实战陷阱 下列片段用于解释操作边界。涉及 NPU 的片段需要安装匹配的 torch npu，并按目标版本核对算子签名。先用小张量对照未融合参考，再观察长序列下的分配和延迟。 下列编号与 autotango/assets/training/seeds/ascend infra top atoms.json 一致。证据分为算子微基准和完整任务复测。前者只覆盖指定形状，后者包含多项改动。未隔离测量的改动只给验证办法。 官方参考文档 ：性能分析 · 调试与快照 1. RoPE 重复建表 解决什么问题 ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY 相同频率和长度在 36 层各建一次表，会重复发射正余弦计算。 原理与机制 对照旧路径 torch.cat((rotated, x[..., rot dim:]), dim=-1)。满头旋转时尾段长度为零，直接返回 rotated 可避免拼接。36 层共用同一频率对象且命中缓存时，每个微批的建表次数可从 36 次降到 1 次。原地修改频率后应重新建表，用同一长度再跑一次验证失效机制。 适用场景与边界 这里 scale 为 Python 常数。变长拼包要按段内位置索引，增量解码要加真实偏移。部分头维旋转时保留未旋转后缀。缓存最好由模块显式管理，在设备迁移或重新加载后清空。v4.5 的 RoPE 微基准在 512、2048、4096 行的融合倍率分别为 3.68、3.45、3.50 左右，测的是算子替换，不能归为缓存单项收益。 框架中的使用方式 固定频率时，位置表可以在层间共享。若缓存键只有序列长，切换设备、精度、缩放或修改频率后会读到旧表。推理 tensor 可能没有版本计数，必须在读取 version 之前 判断。下例只处理同设备、相同精度、从零连续编号的 BSHD 满头旋转。 官方参考文档 ：旋转位置编码 · 旋转算子 2. 梯度裁剪瞬时副本 解决什么问题 ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE 旧写法 dst.copy (src coef) 在 1 亿个 FP32 元素上会生成约 381 MiB 临时结果。 原理与机制 在分片域内求唯一梯度的平方和，复制参数只计一次。先完成必要的跨卡规约和非有限值检查，再算 $c=\\min(1,\\tau/(\\lVert g\\rVert 2+\\epsilon))$。若梯度带 loss scale，先还原尺度。下面要求输入是无重叠的稠密梯度，系数是零维设备张量。 适用场景与边界 不能同时传入平铺梯度和它的参数视图，否则同一片内存被乘两次。用裁剪前后范数之比验证系数，另外测一次零梯度。foreach 支持度和临时空间随版本变化。 验证用 $g=(3,4)$、阈值 1，缩放后近似 $(0.6,0.8)$。本地 T06 长档 57.45 GiB 是整步分配峰值，不能用它证明该分支节约了 381 MiB。固定梯度列表，在两次独立进程里只改变缩放路径，记录同步前后的峰值和范数。 框架中的使用方式 只有源、目标是同一组待更新梯度时才允许上面的原地缩放。独立输出若不重叠且类型相同，可用下面的分支保留源值。 官方参考文档 ：梯度分片 · 内存快照 3. AdamW 步号错位 解决什么问题 ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW 把单个参数装进列表再反复调用 foreach，依然要反复发射。按超参数分组，将本地 FP32 主权重一次交给优化器。以下代码假设主权重已装入同步、裁剪后的 FP32 梯度，优化器在训练循环外创建。 原理与机制 步数由 AdamW 内部更新。若外层提前给 state step 加一，首步偏置修正就会用到第二步的分母。设备端常驻步数需要后端支持相应模式，不能从 foreach=True 推断没有主机同步。对照时检查首步、跳过无梯度参数的一步和恢复后的第一步。 适用场景与边界 910B2 上 16 个 $1024^2$ 元素的 FP32 张量，逐张量版中位 4.3260 ms，foreach 版 1.4114 ms，约 3.07×。分配峰值由 0.281 增至 0.332 GiB。大模型分组要同时控制中间空间和发射次数。 例如 $\\beta 1=0.9$ 时首步校正分母应为 0.1，提前加一会变成 0.19。将 for p in params: update([p]) 改为同组一次调用时，还须按设备、dtype 和 AMSGrad 分开。为无梯度参数过滤列表时，参数、梯度、两个矩、可选最大二阶矩和步号应同步过滤。本节的 foreach 实验不能代替单个融合 AdamW 核的独立测量。 框架中的使用方式 官方参考文档 ：AdamW 状态接口 · EMA 与 AdamW 4. 分片词表局部归一化 解决什么问题 ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY 旧路径 cross entropy(local logits, global labels) 在两卡各 4 个词、全局目标 6 时可能越界。即使目标 2 在卡 0 的范围内，局部归一化也少了另一半分母。若 8 个 logits 都为零，正确损失为 $\\log 8$，局部只有 $\\log 4$。本地候选对 -100 走支持忽略标签的实现。示例的 bool(...all()) 会同步设备，实际可在数据校验阶段建立相同保证。原生包装器只接收完整词表的 FP32 logits，安全回退仍需保留标签平滑。 原理与机制 适用场景与边界 回调包装器负责检查标签范围、空批和算子返回值。若输入形状恰好等于限制，再加一行测试回退分支。对比损失、隐状态梯度和输出头梯度，特别检查各块忽略标签数量不同的情形。 910B2 已有 logits 的 8 块实验为 3.178 → 1.147 GiB、4.4737 → 4.7873 ms。该实验只说明分块的时间与空间取舍，不能推出原生 CE 比分布式 CE 更快。 框架中的使用方式 先确定词表是否完整，再选择核。下例把具体实现作为回调传入。20 万行是本地候选的保守限制。parallel ce 必须做全词表归约，chunked ce 必须按全局有效行数归一化，不能丢失标签平滑参数。 MindSpeed-LLM 完整词表的 FSDP2 路径可用 --loss-compute-mode chunk --loss-chunk-size 1024 作分块对照。 官方参考文档 ：词表分块 · 张量切分 · 精度定位 5. 垃圾回收引发慢卡 解决什么问题 ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT 对齐各 rank 在集合通信前后的时间戳。若其中一张卡晚进入而其余卡在同一操作上等待，先查看该进程的 GC 事件、取数和日志。周期性暂停并不一定是网络慢。下面只用于对照实验，所有 rank 要进入相同同步点。 原理与机制 适用场景与边界 T02 的优化版把包围 GC 的 barrier 放在稳态计时前。比较端到端时要计回这些开销。长任务监控主机常驻内存，在一致的步边界安排回收，避免循环引用长期累积。 把各 rank 独立的 if gc.get count()[0] threshold: gc.collect() 改为一致的正步号条件，如 step 0 and step % 100 == 0，确保所有副本在同一逻辑边界进入。T02 主比较两轮中位从 6028.3 / 6023.4 ms 变为 4463.6 / 4458.3 ms，包含其他优化。要判断 GC 的贡献，应把每次回收区间和最晚进入 TP 集合通信的时间戳逐次对齐。 框架中的使用方式 用 MindSpeed --profile --profile-with-cpu 同时观察迟到卡和等待卡。 官方参考文档 ：慢卡定位 · 运行时线程绑定 · 性能采集 6. 非首级丢失参数预取 解决什么问题 ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX 只看 pp rank 0 就关闭分桶，可能让后续阶段必须等待完整 AG 才能读第一层。下例是一个适配策略，保留梯度归约或参数预取所需的桶。 原理与机制 适用场景与边界 在每级记录桶数、首个参数可用时间、最后一个梯度就绪时间和消费者等待。桶太小也会增加启动次数。先固定层划分扫桶大小，再动微批数。 T04 的 PP2-DP2 两轮为 6304.0 / 6305.7 ms，包含每级 18 层和阻塞收发。DP4 的 12 桶懒分配修复验证的是另一个问题。验证 PP 预取需固定 PP2-DP2 和微批，只换下方的判定，再看首层 AG 是否在上一段计算结束前发起。 框架中的使用方式 在支持异步 DDP 的基线上用 --use-distributed-optimizer --overlap-grad-reduce --overlap-param-gather 验证。上例单开预取的断言只测试本地分桶函数。 官方参考文档 ：参数预取 · 调整分桶顺序 · 流水阶段 7. 检查点未发布就退出 解决什么问题 ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH 危险顺序是 submit save() 后直接退出。正确的进程边界如下，所有异常都应传播为失败。只有各卡均健康且进入成功路径时才做最终同步，避免在故障处理中无限等待。 原理与机制 冷启动中按需加载可减少未使用算子的初始化，但首次编译仍会落在某个计时窗口。收尾阶段先等待异步更新和主机拷贝完成，再序列化一致快照。每个 rank 写自己的分片，同目录临时文件完成后再替换。 适用场景与边界 同文件系统的原子替换只覆盖单个分片。需要抗断电时还要按文件系统语义同步父目录。所有 rank 报告成功后，协调者校验清单再发布完成标志。失败时保留前一代完整版本，通过带超时的错误传播退出。最后等待后台写入，刷出日志，正常销毁通信组。不能用快速退出掩盖写入失败。 T01、T05 的稳态指标不含初始化、日志和检查点。若要评价按需加载与退出优化，另记进程启动至退出的总时长、首步编译和最后一个分片落盘时间。T06 的 detL0 有 39 条日志可核查，但缺容器退出码，不能据日志完整推断正常退出。 框架中的使用方式 MindSpeed-LLM 的 --ckpt-format torch dist --async-save 路径在训练结束时调用 maybe finalize async save(blocking=True, terminate=True)。确认请求完成并验证重载。 官方参考文档 ：异步保存 · 分布式检查点 · 检查点工具 8. T06 第 31 步续训 解决什么问题 ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK 第 30 步能落盘，仍可能在恢复后因步号、数据游标或舍入差异走向另一条轨迹。 原理与机制 融合 AdamW 可在一次遍历中更新主权重与两个矩，回写 BF16 时要核对舍入到最近偶数和特殊值。按全局参数名、种子与全局偏移初始化分片，可使切分变化时仍取到同一序列。若使用整数映射如 FNV-1a 派生索引，仍要验证目标初始化分布、张量别名和跨框架一致性。 适用场景与边界 保存形状、类型、字节序、分片范围和校验值。恢复时还要装入优化器步数、学习率调度、随机数状态与数据游标。只对 loss 设容差无法发现全部恢复错误。 v4.5 独立进程恢复 长档损失差 / 范数差 短档损失差 / 范数差 双卡完整哈希 --- --- --- --- 默认 2.10 环境 0 / 2.968e-5 9.537e-7 / 0 两档不一致 确定性 2.9 环境 0 / 0 0 / 0 两档一致 两组软件环境也有变化，不能把差异全部归给一个确定性开关。长档还分别验证了重算 8 层和无重算的恢复。字节重排、融合优化器和初始化是可单独评估的实现选项，表中结果只验证对应试验的恢复状态。 候选融合核可以在 UB 双缓冲间交替搬运与更新，将裁剪系数应用、FP32 AdamW、BF16 回写合并。全局范数先跨唯一分片求和，绑定词表只算一次。编译放在计时窗口外并另报冷启动。比较无压缩与字节重排加 Zstd 时，同步检查写出字节、压缩耗时、读取耗时与恢复后哈希。第 31 步逐位通过只覆盖对应环境和档位。 框架中的使用方式 对 FP32 状态可以先把每个数的四个字节拆成四个平面，再尝试 Zstd。字节重排本身不压缩，能否节省墙钟时间取决于数据分布、CPU 和存储带宽。下例假定同一字节序，输入为非空 CPU FP32 张量。 MindSpeed-LLM 续训对照保留 --use-distributed-optimizer，从同一代检查点加载。去掉 --finetune、--no-load-optim 与 --no-load-rng，逐项核对下一步状态。 官方参考文档 ：断点续训 · 融合更新 · 确定性计算 10. 完整训练实测对照 下表列出本地 910B2 训练报告的稳态对照。使用固定种子随机初始化和合成 token，训练器是本地 NPU 移植。T03、T06 在各档内先求比，再取几何均值。 任务 候选 tok/s 对朴素 对强对照 解读限制 --- ---: ---: ---: --- T01 11354.1 1.395× 1.104× 两个对照均有分片优化器 T02 7345.5 1.351× 1.104× 强对照另行配对 T03 11933.6 / 12189.8 1.574× 1.234× 16 段 / 4 段 T04 11494.5 2.213× 1.963× 对 TP 的比值跨批次 T05 19925.1 1.945× 1.096× 与融合 MBS=1 另行配对 T06 11875.9 / 12501.3 5.855× 3.178× 长 / 短档，朴素版逐微批同步 T06 的两个档位每步都处理 32768 个输入 token。长档微批 2，短档微批 8，双卡各累积 4 次。朴素版微批都为 1，要分别累积 8 与 32 次。只看 5.855× 很难知道收益来自哪里，先数同步次数就能解释为何短档对基线更敏感。 增量验证应一次改变一项，保留相同输入和正反序对照。接下来进入推理服务，模型去掉反向和优化器之后，决定批量的主要变量变成每个请求不断增长的历史状态。 官方参考文档 ：预训练流程 · 性能诊断 · 数值验收 11. 预训练官方仓库文档索引 按仓库和主题列出常用入口，同一目标只列一次。源码入口用于核对文档没有展开的参数校验、内存布局与调度细节。链接指向各仓的 master 分支，复现实验时应记录实际使用的版本。 官方仓库 章节与主题 延伸阅读与官方仓文档 --- --- --- MindSpeed 1.1 · 一层模型怎样展开 MindSpeed 特性索引 MindSpeed 1.1 · 归一化、位置编码和分组查询 RMSNorm · RoPE · Flash Attention · 融合注意力接口 MindSpeed 1.1 · MLA 的低秩键值与长上下文外推 MLA 维度 MindSpeed 1.1 · SwiGLU 和稀疏专家 SwiGLU · 共享专家 · 分组矩阵乘 MindSpeed 1.1 · LFM2.5 的门控短卷积 EOD 重置 MindSpeed 1.1 · 显存按生存期计算 显存调度 · 分布式优化器 MindSpeed 1.1 · 静态状态字节数 低精度优化器 MindSpeed 1.1 · BF16 计算权重怎样复用 FP32 主权重 参数副本复用 · 半字转换源码 · 分片实现 MindSpeed 1.1 · 逐张量估算激活 激活函数重算 MindSpeed 1.1 · 在重算和卸载之间选择 激活重算 · 注意力卸载 MindSpeed 1.1 · Selective、Full 与图级重算各自保留什么 归一化重算 MindSpeed 1.1 · Virtual Optimizer 与 Muon 的状态和计算 MindSpeed Muon · 优化器分块卸载 · 逐级卸载预算 MindSpeed 1.1 · 910B2 与 950DT 的低精度训练边界 TE 与缩放策略 · MXFP8 权重管理 MindSpeed 1.1 · 怎样验证隔离 EOD 数据预处理 · 确定性计算 MindSpeed 1.2 · 从 rank 列表还原设备网格 数据并行 · TP 扩展 EP MindSpeed 1.2 · 数据并行怎样省显存 异步 DDP · 参数聚合 · FSDP2 · 分层 ZeRO MindSpeed 1.2 · TP 与 SP 每层发多少数据 张量并行 · 序列并行 MindSpeed 1.2 · 用时序判断能否融合 MC2 约束 · 开关校验 · CoC · 矩阵乘与全归约 MindSpeed 1.2 · CP 如何保留全长注意力 Ring Attention · 双环 · 分块输出合并 · 非对齐环传 MindSpeed 1.2 · Ulysses 的两次转置与非整除输入 Ulysses · 动态长度计算 · 非均匀分割源码 · 混合 CP MindSpeed 1.2 · KVAllGather 的完整键值与填充代价 KVAllGather · KV 缓存策略 MindSpeed 1.2 · 流水气泡必须有时间分母 流水并行 MindSpeed 1.2 · VPP 与自动流水切分 虚拟流水 · 自动流水 · 流水布局 · 动态形状 · 非等层切分 MindSpeed 1.2 · ZeroBubble 把反向拆成 B 和 W 权重梯度分离 · 前反向重叠 MindSpeed 1.2 · DualPipeV 的级数与卡数 参数校验 MindSpeed 1.2 · 专家交换看最忙的接收端 AllToAll 分发 · AllGather 分发 · 分组乘 MindSpeed 1.2 · MindSpeed 的交换重叠与专家迁移 AllToAll 重叠 · AllGather 重叠 · 专家激活优化 · 专家迁移 MindSpeed 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 动态负载均衡 MindSpeed 1.2 · 建域、异步日志与 AI QoS 替换 Gloo · 异步日志 · AI QoS · 通信域缓冲 MindSpeed 1.2 · 让通信时间落到真实的步尾 桶顺序 MindSpeed 1.3 · 从配置追到执行路径 MindSpeed 调用链 MindSpeed 1.3 · MindSpeed 的特性组合 特性开发 · 导入入口 · 特性管理 · 补丁管理 · SwiGLU 注册 MindSpeed 1.3 · 融合算子从选择到验收 专家重排 · 乘加融合 · 算子总表 MindSpeed 1.3 · 确定性验证与性能剖析 性能采集 · Megatron 调优 MindSpeed 1.3 · 从一次剖析收敛到可复测的并行配置 多维自动并行 · 混合搜索 · 低精度在线比对 · 张量转储 MindSpeed 1.3 · 1. RoPE 每层都在建表 旋转算子 MindSpeed 1.3 · 3. AdamW 分组和步号 AdamW 状态接口 · EMA 与 AdamW MindSpeed 1.3 · 7. 退出前确认检查点已经发布 分布式检查点 MindSpeed-LLM 1.1 · 一层模型怎样展开 模型支持范围 MindSpeed-LLM 1.1 · MLA 的低秩键值与长上下文外推 投影拆分与稀疏注意力 · YaRN 外推 MindSpeed-LLM 1.1 · SwiGLU 和稀疏专家 Expert Bias 恢复 MindSpeed-LLM 1.1 · LFM2.5 的门控短卷积 混合模型的上下文切分 MindSpeed-LLM 1.1 · 从分项还原检查点 HF 与 MCore 权重转换 · DCP 转 HF MindSpeed-LLM 1.1 · 词表投影为什么要和交叉熵一起切 ChunkLoss · FSDP2 参数 MindSpeed-LLM 1.1 · Selective、Full 与图级重算各自保留什么 V4 细粒度重算 MindSpeed-LLM 1.1 · 注意力激活从卸载到预取 异步激活卸载 MindSpeed-LLM 1.1 · 910B2 与 950DT 的低精度训练边界 FSDP2 量化 MindSpeed-LLM 1.1 · 变长拼包需要同时隔离前向和监督 变长注意力 · EOD 预训练 MindSpeed-LLM 1.2 · FSDP2 的包裹边界与计算流分配 FSDP2 调优 MindSpeed-LLM 1.2 · TP 与 SP 每层发多少数据 二维张量切分 MindSpeed-LLM 1.2 · 用时序判断能否融合 LLM 适配边界 MindSpeed-LLM 1.2 · KVAllGather 的完整键值与填充代价 LLM 长序列配置 MindSpeed-LLM 1.2 · VPP 与自动流水切分 LLM 交错流水 MindSpeed-LLM 1.3 · 从配置追到执行路径 LLM 训练指南 MindSpeed-LLM 1.3 · Megatron 轨道与独立 FSDP2 轨道 MCore 预训练 · FSDP2 快速入门 · 独立后端 · 模型适配 · 预训练数据 MindSpeed-LLM 1.3 · 确定性验证与性能剖析 LLM 采集 · 精度诊断 MindSpeed-LLM 1.3 · TorchFT 的计划抢占与遗言保存 MindSpeed-LLM 高可用 MindSpeed-LLM 1.3 · 4. 词表分片不能走普通局部交叉熵 精度定位 MindSpeed-LLM 1.3 · 7. 退出前确认检查点已经发布 异步保存 MindSpeed-LLM 1.3 · 8. T06 的第 31 步 断点续训 · 确定性计算 TorchTitan-NPU 1.1 · MTP 如何对齐未来 token MTP 与分块损失 · 文档边界 TorchTitan-NPU 1.1 · Selective、Full 与图级重算各自保留什么 联合图保存策略 TorchTitan-NPU 1.1 · 注意力激活从卸载到预取 Remat 预取 · FSDP2 CPU Offload TorchTitan-NPU 1.1 · Virtual Optimizer 与 Muon 的状态和计算 映射矩状态 · DistMuon 与 NovaSwap TorchTitan-NPU 1.1 · 910B2 与 950DT 的低精度训练边界 低精度训练 TorchTitan-NPU 1.1 · 变长拼包需要同时隔离前向和监督 压缩键与 CP TorchTitan-NPU 1.1 · 怎样验证隔离 数值对齐 TorchTitan-NPU 1.2 · 从 rank 列表还原设备网格 稀疏网格 TorchTitan-NPU 1.2 · FSDP2 的包裹边界与计算流分配 计算流缓冲复用 TorchTitan-NPU 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 DeepEP 容量与反向 · MoonEP 副本 · HMC 安装条件 · HMC 执行器 TorchTitan-NPU 1.2 · 独立 EP 通信域、常驻副本与前瞻路由 常驻专家分片 · 检测与路由重放 TorchTitan-NPU 1.3 · 从配置追到执行路径 TorchTitan-NPU 架构 TorchTitan-NPU 1.3 · 融合算子从选择到验收 融合算子接入 TorchTitan-NPU 1.3 · TorchTitan 的设备网格与编译区域 Python 配方 · 组件替换 · RMSNorm 替换源码 · 启动入口 TorchTitan-NPU 1.3 · 局部 torch.compile 与 GraphTrainer 联合图 局部编译与 AutoFuse · V4 联合图 · V4.1 联合图 TorchTitan-NPU 1.3 · 双块 EP overlap 的严格顺序 固定 EP 调度 · 自动重叠 · 调度替换源码 · V4 图配置 TorchTitan-NPU 1.3 · SDC 如何定位静默数据损坏 SDC 配置与互斥 · SDC 使用指南 TorchTitan-NPU 1.3 · TorchFT 的计划抢占与遗言保存 计划抢占 · 遗言保存 · 检查点 TorchTitan-NPU 1.3 · CPU 绑核与主机侧抖动 CPU 亲和性 · 性能与内存调试 HCCL 1.2 · 流水气泡必须有时间分母 成批收发 HCCL 1.2 · 专家交换看最忙的接收端 变长交换 HCCL 1.2 · Ring、HD 和 FullMesh 上的归约 AllReduce · ReduceScatter · AllGather · Ring · 折半倍增 · Mesh HCCL 1.2 · Multi-NetLayer Clos 的跨域瓶颈 HCCL 架构 · 分层通信 · 拓扑选层 · 算法配置 · 拥塞诊断 HCCL 1.2 · AIV 与 CCU SCHED 如何影响计算 展开模式 · 950 支持矩阵 · A2 支持矩阵 · 任务分析 HCCL 1.2 · HCCL 通信域预算与超时排查 域缓冲 · 入口日志 · 建域过程 · 参数一致性 · 执行超时 · 建链超时 · 执行超时 HCCL 1.2 · 让通信时间落到真实的步尾 分析流程 · 快慢卡分析 HCCL 1.3 · 确定性验证与性能剖析 确定性归约"
+      "content": "1.9 910B2 八大陷阱与官方文档总表 汇总 Ascend 910B2 预训练高频八大实战陷阱（RoPE 缓存、梯度裁剪、AdamW、分块 Loss、同步 GC、参数预取、快速退出与 Zstd 续训）、完整实测对照，以及预训练四仓官方文档直达总表。 9. 910B2 预训练八大实战陷阱 下列片段用于解释操作边界。涉及 NPU 的片段需要安装匹配的 torch npu，并按目标版本核对算子签名。先用小张量对照未融合参考，再观察长序列下的分配和延迟。 下列编号与 autotango/assets/training/seeds/ascend infra top atoms.json 一致。证据分为算子微基准和完整任务复测。前者只覆盖指定形状，后者包含多项改动。未隔离测量的改动只给验证办法。 官方参考文档 ：性能分析 · 调试与快照 1. RoPE 重复建表 解决什么问题 ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY 相同频率和长度在 36 层各建一次表，会重复发射正余弦计算。 原理与机制 对照旧路径 torch.cat((rotated, x[..., rot dim:]), dim=-1)。满头旋转时尾段长度为零，直接返回 rotated 可避免拼接。36 层共用同一频率对象且命中缓存时，每个微批的建表次数可从 36 次降到 1 次。原地修改频率后应重新建表，用同一长度再跑一次验证失效机制。 适用场景与边界 这里 scale 为 Python 常数。变长拼包要按段内位置索引，增量解码要加真实偏移。部分头维旋转时保留未旋转后缀。缓存最好由模块显式管理，在设备迁移或重新加载后清空。v4.5 的 RoPE 微基准在 512、2048、4096 行的融合倍率分别为 3.68、3.45、3.50 左右，测的是算子替换，不能归为缓存单项收益。 框架中的使用方式 固定频率时，位置表可以在层间共享。若缓存键只有序列长，切换设备、精度、缩放或修改频率后会读到旧表。推理 tensor 可能没有版本计数，必须在读取 version 之前 判断。下例只处理同设备、相同精度、从零连续编号的 BSHD 满头旋转。 官方参考文档 ：旋转位置编码 · 旋转算子 2. 梯度裁剪瞬时副本 解决什么问题 ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE 旧写法 dst.copy (src coef) 在 1 亿个 FP32 元素上会生成约 381 MiB 临时结果。 原理与机制 在分片域内求唯一梯度的平方和，复制参数只计一次。先完成必要的跨卡规约和非有限值检查，再算 $c=\\min(1,\\tau/(\\lVert g\\rVert 2+\\epsilon))$。若梯度带 loss scale，先还原尺度。下面要求输入是无重叠的稠密梯度，系数是零维设备张量。 适用场景与边界 不能同时传入平铺梯度和它的参数视图，否则同一片内存被乘两次。用裁剪前后范数之比验证系数，另外测一次零梯度。foreach 支持度和临时空间随版本变化。 验证用 $g=(3,4)$、阈值 1，缩放后近似 $(0.6,0.8)$。本地 T06 长档 57.45 GiB 是整步分配峰值，不能用它证明该分支节约了 381 MiB。固定梯度列表，在两次独立进程里只改变缩放路径，记录同步前后的峰值和范数。 框架中的使用方式 只有源、目标是同一组待更新梯度时才允许上面的原地缩放。独立输出若不重叠且类型相同，可用下面的分支保留源值。 官方参考文档 ：梯度分片 · 内存快照 3. AdamW 步号错位 解决什么问题 ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW 把单个参数装进列表再反复调用 foreach，依然要反复发射。按超参数分组，将本地 FP32 主权重一次交给优化器。以下代码假设主权重已装入同步、裁剪后的 FP32 梯度，优化器在训练循环外创建。 原理与机制 步数由 AdamW 内部更新。若外层提前给 state step 加一，首步偏置修正就会用到第二步的分母。设备端常驻步数需要后端支持相应模式，不能从 foreach=True 推断没有主机同步。对照时检查首步、跳过无梯度参数的一步和恢复后的第一步。 适用场景与边界 910B2 上 16 个 $1024^2$ 元素的 FP32 张量，逐张量版中位 4.3260 ms，foreach 版 1.4114 ms，约 3.07×。分配峰值由 0.281 增至 0.332 GiB。大模型分组要同时控制中间空间和发射次数。 例如 $\\beta 1=0.9$ 时首步校正分母应为 0.1，提前加一会变成 0.19。将 for p in params: update([p]) 改为同组一次调用时，还须按设备、dtype 和 AMSGrad 分开。为无梯度参数过滤列表时，参数、梯度、两个矩、可选最大二阶矩和步号应同步过滤。本节的 foreach 实验不能代替单个融合 AdamW 核的独立测量。 框架中的使用方式 官方参考文档 ：AdamW 状态接口 · EMA 与 AdamW 4. 分片词表局部归一化 解决什么问题 ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY 旧路径 cross entropy(local logits, global labels) 在两卡各 4 个词、全局目标 6 时可能越界。即使目标 2 在卡 0 的范围内，局部归一化也少了另一半分母。若 8 个 logits 都为零，正确损失为 $\\log 8$，局部只有 $\\log 4$。本地候选对 -100 走支持忽略标签的实现。示例的 bool(...all()) 会同步设备，实际可在数据校验阶段建立相同保证。原生包装器只接收完整词表的 FP32 logits，安全回退仍需保留标签平滑。 原理与机制 适用场景与边界 回调包装器负责检查标签范围、空批和算子返回值。若输入形状恰好等于限制，再加一行测试回退分支。对比损失、隐状态梯度和输出头梯度，特别检查各块忽略标签数量不同的情形。 910B2 已有 logits 的 8 块实验为 3.178 → 1.147 GiB、4.4737 → 4.7873 ms。该实验只说明分块的时间与空间取舍，不能推出原生 CE 比分布式 CE 更快。 框架中的使用方式 先确定词表是否完整，再选择核。下例把具体实现作为回调传入。20 万行是本地候选的保守限制。parallel ce 必须做全词表归约，chunked ce 必须按全局有效行数归一化，不能丢失标签平滑参数。 MindSpeed-LLM 完整词表的 FSDP2 路径可用 --loss-compute-mode chunk --loss-chunk-size 1024 作分块对照。 官方参考文档 ：词表分块 · 张量切分 · 精度定位 5. 垃圾回收引发慢卡 解决什么问题 ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT 对齐各 rank 在集合通信前后的时间戳。若其中一张卡晚进入而其余卡在同一操作上等待，先查看该进程的 GC 事件、取数和日志。周期性暂停并不一定是网络慢。下面只用于对照实验，所有 rank 要进入相同同步点。 原理与机制 适用场景与边界 T02 的优化版把包围 GC 的 barrier 放在稳态计时前。比较端到端时要计回这些开销。长任务监控主机常驻内存，在一致的步边界安排回收，避免循环引用长期累积。 把各 rank 独立的 if gc.get count()[0] threshold: gc.collect() 改为一致的正步号条件，如 step 0 and step % 100 == 0，确保所有副本在同一逻辑边界进入。T02 主比较两轮中位从 6028.3 / 6023.4 ms 变为 4463.6 / 4458.3 ms，包含其他优化。要判断 GC 的贡献，应把每次回收区间和最晚进入 TP 集合通信的时间戳逐次对齐。 框架中的使用方式 用 MindSpeed --profile --profile-with-cpu 同时观察迟到卡和等待卡。 官方参考文档 ：慢卡定位 · 运行时线程绑定 · 性能采集 6. 非首级丢失参数预取 解决什么问题 ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX 只看 pp rank 0 就关闭分桶，可能让后续阶段必须等待完整 AG 才能读第一层。下例是一个适配策略，保留梯度归约或参数预取所需的桶。 原理与机制 适用场景与边界 在每级记录桶数、首个参数可用时间、最后一个梯度就绪时间和消费者等待。桶太小也会增加启动次数。先固定层划分扫桶大小，再动微批数。 T04 的 PP2-DP2 两轮为 6304.0 / 6305.7 ms，包含每级 18 层和阻塞收发。DP4 的 12 桶懒分配修复验证的是另一个问题。验证 PP 预取需固定 PP2-DP2 和微批，只换下方的判定，再看首层 AG 是否在上一段计算结束前发起。 框架中的使用方式 在支持异步 DDP 的基线上用 --use-distributed-optimizer --overlap-grad-reduce --overlap-param-gather 验证。上例单开预取的断言只测试本地分桶函数。 官方参考文档 ：参数预取 · 调整分桶顺序 · 流水阶段 7. 检查点未发布就退出 解决什么问题 ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH 危险顺序是 submit save() 后直接退出。正确的进程边界如下，所有异常都应传播为失败。只有各卡均健康且进入成功路径时才做最终同步，避免在故障处理中无限等待。 原理与机制 冷启动中按需加载可减少未使用算子的初始化，但首次编译仍会落在某个计时窗口。收尾阶段先等待异步更新和主机拷贝完成，再序列化一致快照。每个 rank 写自己的分片，同目录临时文件完成后再替换。 适用场景与边界 同文件系统的原子替换只覆盖单个分片。需要抗断电时还要按文件系统语义同步父目录。所有 rank 报告成功后，协调者校验清单再发布完成标志。失败时保留前一代完整版本，通过带超时的错误传播退出。最后等待后台写入，刷出日志，正常销毁通信组。不能用快速退出掩盖写入失败。 T01、T05 的稳态指标不含初始化、日志和检查点。若要评价按需加载与退出优化，另记进程启动至退出的总时长、首步编译和最后一个分片落盘时间。T06 的 detL0 有 39 条日志可核查，但缺容器退出码，不能据日志完整推断正常退出。 框架中的使用方式 MindSpeed-LLM 的 --ckpt-format torch dist --async-save 路径在训练结束时调用 maybe finalize async save(blocking=True, terminate=True)。确认请求完成并验证重载。 官方参考文档 ：异步保存 · 分布式检查点 · 检查点工具 8. T06 第 31 步续训 解决什么问题 ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK 第 30 步能落盘，仍可能在恢复后因步号、数据游标或舍入差异走向另一条轨迹。 原理与机制 融合 AdamW 可在一次遍历中更新主权重与两个矩，回写 BF16 时要核对舍入到最近偶数和特殊值。按全局参数名、种子与全局偏移初始化分片，可使切分变化时仍取到同一序列。若使用整数映射如 FNV-1a 派生索引，仍要验证目标初始化分布、张量别名和跨框架一致性。 适用场景与边界 保存形状、类型、字节序、分片范围和校验值。恢复时还要装入优化器步数、学习率调度、随机数状态与数据游标。只对 loss 设容差无法发现全部恢复错误。 v4.5 独立进程恢复 长档损失差 / 范数差 短档损失差 / 范数差 双卡完整哈希 --- --- --- --- 默认 2.10 环境 0 / 2.968e-5 9.537e-7 / 0 两档不一致 确定性 2.9 环境 0 / 0 0 / 0 两档一致 两组软件环境也有变化，不能把差异全部归给一个确定性开关。长档还分别验证了重算 8 层和无重算的恢复。字节重排、融合优化器和初始化是可单独评估的实现选项，表中结果只验证对应试验的恢复状态。 候选融合核可以在 UB 双缓冲间交替搬运与更新，将裁剪系数应用、FP32 AdamW、BF16 回写合并。全局范数先跨唯一分片求和，绑定词表只算一次。编译放在计时窗口外并另报冷启动。比较无压缩与字节重排加 Zstd 时，同步检查写出字节、压缩耗时、读取耗时与恢复后哈希。第 31 步逐位通过只覆盖对应环境和档位。 框架中的使用方式 对 FP32 状态可以先把每个数的四个字节拆成四个平面，再尝试 Zstd。字节重排本身不压缩，能否节省墙钟时间取决于数据分布、CPU 和存储带宽。下例假定同一字节序，输入为非空 CPU FP32 张量。 MindSpeed-LLM 续训对照保留 --use-distributed-optimizer，从同一代检查点加载。去掉 --finetune、--no-load-optim 与 --no-load-rng，逐项核对下一步状态。 官方参考文档 ：断点续训 · 融合更新 · 确定性计算 10. 完整训练实测对照 下表列出本地 910B2 训练报告的稳态对照。使用固定种子随机初始化和合成 token，训练器是本地 NPU 移植。T03、T06 在各档内先求比，再取几何均值。 任务 候选 tok/s 对朴素 对强对照 解读限制 --- ---: ---: ---: --- T01 11354.1 1.395× 1.104× 两个对照均有分片优化器 T02 7345.5 1.351× 1.104× 强对照另行配对 T03 11933.6 / 12189.8 1.574× 1.234× 16 段 / 4 段 T04 11494.5 2.213× 1.963× 对 TP 的比值跨批次 T05 19925.1 1.945× 1.096× 与融合 MBS=1 另行配对 T06 11875.9 / 12501.3 5.855× 3.178× 长 / 短档，朴素版逐微批同步 T06 的两个档位每步都处理 32768 个输入 token。长档微批 2，短档微批 8，双卡各累积 4 次。朴素版微批都为 1，要分别累积 8 与 32 次。只看 5.855× 很难知道收益来自哪里，先数同步次数就能解释为何短档对基线更敏感。 增量验证应一次改变一项，保留相同输入和正反序对照。接下来进入推理服务，模型去掉反向和优化器之后，决定批量的主要变量变成每个请求不断增长的历史状态。 官方参考文档 ：预训练流程 · 性能诊断 · 数值验收 11. 预训练官方仓库文档索引 按仓库和主题列出常用入口，同一目标只列一次。源码入口用于核对文档没有展开的参数校验、内存布局与调度细节。链接指向各仓的 master 分支，复现实验时应记录实际使用的版本。 官方仓库 章节与主题 延伸阅读与官方仓文档 --- --- --- MindSpeed 1.1 · 一层模型怎样展开 MindSpeed 特性索引 MindSpeed 1.1 · 归一化、位置编码和分组查询 RMSNorm · RoPE · Flash Attention · 融合注意力接口 MindSpeed 1.1 · MLA 的低秩键值与长上下文外推 MLA 维度 MindSpeed 1.1 · SwiGLU 和稀疏专家 SwiGLU · 共享专家 · 分组矩阵乘 MindSpeed 1.1 · LFM2.5 的门控短卷积 EOD 重置 MindSpeed 1.1 · 显存按生存期计算 显存调度 · 分布式优化器 MindSpeed 1.1 · 静态状态字节数 低精度优化器 MindSpeed 1.1 · BF16 计算权重怎样复用 FP32 主权重 参数副本复用 · 半字转换源码 · 分片实现 MindSpeed 1.1 · 逐张量估算激活 激活函数重算 MindSpeed 1.1 · 在重算和卸载之间选择 激活重算 · 注意力卸载 MindSpeed 1.1 · Selective、Full 与图级重算各自保留什么 归一化重算 MindSpeed 1.1 · Virtual Optimizer 与 Muon 的状态和计算 MindSpeed Muon · 优化器分块卸载 · 逐级卸载预算 MindSpeed 1.1 · 910B2 与 950DT 的低精度训练边界 TE 与缩放策略 · MXFP8 权重管理 MindSpeed 1.1 · 怎样验证隔离 EOD 数据预处理 · 确定性计算 MindSpeed 1.2 · 从 rank 列表还原设备网格 数据并行 · TP 扩展 EP MindSpeed 1.2 · 数据并行怎样省显存 异步 DDP · 参数聚合 · FSDP2 · 分层 ZeRO MindSpeed 1.2 · TP 与 SP 每层发多少数据 张量并行 · 序列并行 MindSpeed 1.2 · 用时序判断能否融合 MC2 约束 · 开关校验 · CoC · 矩阵乘与全归约 MindSpeed 1.2 · CP 如何保留全长注意力 Ring Attention · 双环 · 分块输出合并 · 非对齐环传 MindSpeed 1.2 · Ulysses 的两次转置与非整除输入 Ulysses · 动态长度计算 · 非均匀分割源码 · 混合 CP MindSpeed 1.2 · KVAllGather 的完整键值与填充代价 KVAllGather · KV 缓存策略 MindSpeed 1.2 · 流水气泡必须有时间分母 流水并行 MindSpeed 1.2 · VPP 与自动流水切分 虚拟流水 · 自动流水 · 流水布局 · 动态形状 · 非等层切分 MindSpeed 1.2 · ZeroBubble 把反向拆成 B 和 W 权重梯度分离 · 前反向重叠 MindSpeed 1.2 · DualPipeV 的级数与卡数 参数校验 MindSpeed 1.2 · 专家交换看最忙的接收端 AllToAll 分发 · AllGather 分发 · 分组乘 MindSpeed 1.2 · MindSpeed 的交换重叠与专家迁移 AllToAll 重叠 · AllGather 重叠 · 专家激活优化 · 专家迁移 MindSpeed 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 动态负载均衡 MindSpeed 1.2 · 建域、异步日志与 AI QoS 替换 Gloo · 异步日志 · AI QoS · 通信域缓冲 MindSpeed 1.2 · 让通信时间落到真实的步尾 桶顺序 MindSpeed 1.3 · 从配置追到执行路径 MindSpeed 调用链 MindSpeed 1.3 · MindSpeed 的特性组合 特性开发 · 导入入口 · 特性管理 · 补丁管理 · SwiGLU 注册 MindSpeed 1.3 · 融合算子从选择到验收 专家重排 · 乘加融合 · 算子总表 MindSpeed 1.3 · 确定性验证与性能剖析 性能采集 · Megatron 调优 MindSpeed 1.3 · 从一次剖析收敛到可复测的并行配置 多维自动并行 · 混合搜索 · 低精度在线比对 · 张量转储 MindSpeed 1.3 · 1. RoPE 每层都在建表 旋转算子 MindSpeed 1.3 · 3. AdamW 分组和步号 AdamW 状态接口 · EMA 与 AdamW MindSpeed 1.3 · 7. 退出前确认检查点已经发布 分布式检查点 MindSpeed-LLM 1.1 · 一层模型怎样展开 模型支持范围 MindSpeed-LLM 1.1 · MLA 的低秩键值与长上下文外推 投影拆分与稀疏注意力 · YaRN 外推 MindSpeed-LLM 1.1 · SwiGLU 和稀疏专家 Expert Bias 恢复 MindSpeed-LLM 1.1 · LFM2.5 的门控短卷积 混合模型的上下文切分 MindSpeed-LLM 1.1 · 从分项还原检查点 HF 与 MCore 权重转换 · DCP 转 HF MindSpeed-LLM 1.1 · 词表投影为什么要和交叉熵一起切 ChunkLoss · FSDP2 参数 MindSpeed-LLM 1.1 · Selective、Full 与图级重算各自保留什么 V4 细粒度重算 MindSpeed-LLM 1.1 · 注意力激活从卸载到预取 异步激活卸载 MindSpeed-LLM 1.1 · 910B2 与 950DT 的低精度训练边界 FSDP2 量化 MindSpeed-LLM 1.1 · 变长拼包需要同时隔离前向和监督 变长注意力 · EOD 预训练 MindSpeed-LLM 1.2 · FSDP2 的包裹边界与计算流分配 FSDP2 调优 MindSpeed-LLM 1.2 · TP 与 SP 每层发多少数据 二维张量切分 MindSpeed-LLM 1.2 · 用时序判断能否融合 LLM 适配边界 MindSpeed-LLM 1.2 · KVAllGather 的完整键值与填充代价 LLM 长序列配置 MindSpeed-LLM 1.2 · VPP 与自动流水切分 LLM 交错流水 MindSpeed-LLM 1.3 · 从配置追到执行路径 LLM 训练指南 MindSpeed-LLM 1.3 · Megatron 轨道与独立 FSDP2 轨道 MCore 预训练 · FSDP2 快速入门 · 独立后端 · 模型适配 · 预训练数据 MindSpeed-LLM 1.3 · 确定性验证与性能剖析 LLM 采集 · 精度诊断 MindSpeed-LLM 1.3 · TorchFT 的计划抢占与遗言保存 MindSpeed-LLM 高可用 MindSpeed-LLM 1.3 · 4. 词表分片不能走普通局部交叉熵 精度定位 MindSpeed-LLM 1.3 · 7. 退出前确认检查点已经发布 异步保存 MindSpeed-LLM 1.3 · 8. T06 的第 31 步 断点续训 · 确定性计算 TorchTitan-NPU 1.1 · MTP 如何对齐未来 token MTP 与分块损失 · 文档边界 TorchTitan-NPU 1.1 · Selective、Full 与图级重算各自保留什么 联合图保存策略 TorchTitan-NPU 1.1 · 注意力激活从卸载到预取 Remat 预取 · FSDP2 CPU Offload TorchTitan-NPU 1.1 · Virtual Optimizer 与 Muon 的状态和计算 映射矩状态 · DistMuon 与 NovaSwap TorchTitan-NPU 1.1 · 910B2 与 950DT 的低精度训练边界 低精度训练 TorchTitan-NPU 1.1 · 变长拼包需要同时隔离前向和监督 压缩键与 CP TorchTitan-NPU 1.1 · 怎样验证隔离 数值对齐 TorchTitan-NPU 1.2 · 从 rank 列表还原设备网格 稀疏网格 TorchTitan-NPU 1.2 · FSDP2 的包裹边界与计算流分配 计算流缓冲复用 TorchTitan-NPU 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 DeepEP 容量与反向 · MoonEP 副本 · HMC 安装条件 · HMC 执行器 TorchTitan-NPU 1.2 · 独立 EP 通信域、常驻副本与前瞻路由 常驻专家分片 · 检测与路由重放 TorchTitan-NPU 1.3 · 从配置追到执行路径 TorchTitan-NPU 架构 TorchTitan-NPU 1.3 · 融合算子从选择到验收 融合算子接入 TorchTitan-NPU 1.3 · TorchTitan 的设备网格与编译区域 Python 配方 · 组件替换 · RMSNorm 替换源码 · 启动入口 TorchTitan-NPU 1.3 · 局部 torch.compile 与 GraphTrainer 联合图 局部编译与 AutoFuse · V4 联合图 · V4.1 联合图 TorchTitan-NPU 1.3 · 双块 EP overlap 的严格顺序 固定 EP 调度 · 自动重叠 · 调度替换源码 · V4 图配置 TorchTitan-NPU 1.3 · SDC 如何定位静默数据损坏 SDC 配置与互斥 · SDC 使用指南 TorchTitan-NPU 1.3 · TorchFT 的计划抢占与遗言保存 计划抢占 · 遗言保存 · 检查点 TorchTitan-NPU 1.3 · CPU 绑核与主机侧抖动 CPU 亲和性 · 性能与内存调试 HCCL 1.2 · 流水气泡必须有时间分母 成批收发 HCCL 1.2 · 专家交换看最忙的接收端 变长交换 HCCL 1.2 · Ring、HD 和 FullMesh 上的归约 AllReduce · ReduceScatter · AllGather · Ring · 折半倍增 · Mesh HCCL 1.2 · Multi-NetLayer Clos 的跨域瓶颈 HCCL 架构 · 分层通信 · 拓扑选层 · 算法配置 · 拥塞诊断 HCCL 1.2 · AIV 与 CCU SCHED 如何影响计算 展开模式 · 950 支持矩阵 · A2 支持矩阵 · 任务分析 HCCL 1.2 · HCCL 通信域预算与超时排查 域缓冲 · 入口日志 · 建域过程 · 参数一致性 · 执行超时 · 建链超时 · 执行超时 HCCL 1.2 · 让通信时间落到真实的步尾 分析流程 · 快慢卡分析 HCCL 1.3 · 确定性验证与性能剖析 确定性归约 延伸阅读：openPangu 超节点实践 面向 505B 混合注意力架构与昇腾 950 超节点的大规模 MXFP8 低精训练、分层专家并行、Hyper-DCP 与秒级容灾恢复实践，详见 7.1 505B 预训练与 950 超节点低精训练 与 7.4 openPangu-op 核心算子重写与 KIR 映射。"
     },
     {
       "code": "2.1",
@@ -6281,7 +6296,7 @@
       "title": "LFM2.5 混合推理与官方文档总表",
       "h1": "2.8 LFM2.5 混合推理与官方文档总表",
       "reading_minutes": 7,
-      "word_count": 2304,
+      "word_count": 2395,
       "available": true,
       "headings": [
         {
@@ -6376,7 +6391,7 @@
         }
       ],
       "excerpt": "2.8 LFM2.5 混合推理与官方文档总表 承接 2.7 大规模 MoE 专家并行与 EPLB，本章剖析混合短卷积 + GQA 模型（LFM2.5-1.2B）的状态槽管理与块长 8 因果复核（S12），并附 vLLM-Ascend 与 SGLang 官方文档直达总表。 混合模型与状态一致性 LFM2.5 短卷积状态槽池 解决什么问题 LFM2.5-1.2B 只有 6 层 GQA，另 10 层保存 B x 的最近两项。用原始层号到紧凑池索引的映射，避免给 16 层都预留 KV。每条请求的 BF16 卷积状态为 $1",
-      "content": "2.8 LFM2.5 混合推理与官方文档总表 承接 2.7 大规模 MoE 专家并行与 EPLB，本章剖析混合短卷积 + GQA 模型（LFM2.5-1.2B）的状态槽管理与块长 8 因果复核（S12），并附 vLLM-Ascend 与 SGLang 官方文档直达总表。 混合模型与状态一致性 LFM2.5 短卷积状态槽池 解决什么问题 LFM2.5-1.2B 只有 6 层 GQA，另 10 层保存 B x 的最近两项。用原始层号到紧凑池索引的映射，避免给 16 层都预留 KV。每条请求的 BF16 卷积状态为 $10\\times2048\\times2\\times2=80$ KiB，64 路共 5 MiB。小容量也可能引起严重错误，因为每一步都会原地覆写。 原理与机制 全新请求从零历史开始，后续分块从上一块末尾开始，命中前缀从该位置的冻结快照开始。只有第一种情况可以直接清零。若缓存只保留 KV 没有对应的卷积状态，要重算缺失历史或放弃这次命中。示例只管理卷积槽，页池由调用者提供。异步调用者须在最后一次读写结束后再调用 release。 令 $z t=B t\\odot x t$，核长 3 的逐通道卷积按时间顺序取权重 $w 0,w 1,w 2$，门控后输出为 适用场景与边界 写回 $(z {t-1},z t)$ 之前要保证旧状态最后一次读取已经结束。若 32 路每步保存完整快照，单步 2.5 MiB，8 步最多 20 MiB。6 层 GQA 另有每位置 12 KiB，32 路 640 位置共 240 MiB。下文给出可复用的分页实现示例，实测引擎采用静态 KV。 框架中的使用方式 LFM2.5 的本地状态检查如下。移植到框架时，把槽号绑定到请求代次。 用两条请求从同一快照分叉，只修改第一条，确认第二条和原快照逐元素不变。TP2 还要按同一通道顺序切深度卷积核和输出投影的输入轴。把各 rank 的三路权重分别拼回，检查与加载前逐位相等。 官方参考文档 ：短卷积与目标验证 · 混合模型内存 · 状态检查点 S12 块长 8 因果复核 解决什么问题 增量计算的浮点顺序会影响后续采样。若每步重跑全序列，解码成本又随历史增长。 原理与机制 复核代码 中 TILE=8。已输出序列长 $l$，剩余 $r$ 项，本轮提议 $n=\\min(r,8-((l-1)\\bmod 8))$。若 $l=129$ 且预算足够，则提议 8 项。目标输入仅拼前 7 个提议，评分行从最后一个已提交位置开始。右侧补齐至 8 的倍数，因果掩码阻止读取未来。若第三项首次有一行不符，整个批都提交到第三项并以目标值纠正，丢弃后五项。快照对应已经消费的输入，纠正项将在下一次输入时写入状态。 报告 A 路径 Prefill，16 路 2048→64 Decode，32 路 128→512 首对整条一致 --- ---: ---: --- 纯增量，排除 38.1375× 26.5749× 62/96、60/192 前两名差不超过 0.5 时回退，排除 5.6461× 未完成 85/96 分块因果复核 4.0186× 3.5833× 96/96、192/192 适用场景与边界 B1 的 Prefill 在 84 次复核中纠正 39 次，Decode 共 4433 个批量候选步，在 725 次中纠正 393 次。计入快照、复核与回滚后 S12 3.7947× PASS，两对 100% 逐 token 一致 。基线是本地每步全序列前向，输出按确认段交付，未测外部逐字 ITL。原始纯增量参考的补齐方式也不同，速度差不能全部归因于复核。 框架中的使用方式 本地参考以 TILE=8 截断候选，在首次分歧处保存目标输出。框架对照先用 vLLM --enforce-eager 验证因果与回滚，块长由复核代码控制。 官方参考文档 ：状态回滚实现 · 混合缓存复用 · 候选验证 实验记录与误差归因 推理配置与实测回执 解决什么问题 S10 的离线模型主指标 MAPE 为 154.58%，耗时 MAPE 为 51.76%。即使模拟器能生成同名配置，也可能遗漏图回退或并发路径。保留预测值、原始观测和正确性结论三列，才能判断下一次应该修模型还是修代码。 原理与机制 仓内字段组 可控变量 对照时另记 --- --- --- RequestSchedIR 连续批处理、短优先、分块和总 token 预算 到达序列与排空时间 BatchGraphIR eager、整图、分段图、草稿长度与接受率 图命中、填充、真实回滚成本 KVCacheIR Radix、容量和卷积状态 引用寿命、分叉和复核 ParallelMoEIR 单卡、DP2、TP2、EP2 和四域偏斜 每卡行数与实际通信 ServingKirIR QKV 归一化与旋转融合 布局、精度和中间张量 适用场景与边界 预测和实测要用同一到达流，且均保留失败项。 框架中的使用方式 用 --enable-expert-parallel 和图配置记录实际部署，另把生效值写入 ServingFSIR。 例如 S11 先将 ParallelMoEIR 的专家布局和图模式固定，再记录每步分派字节。若只用平均带宽，无法解释 64 行附近的通信切换。参见仿真误差与回执汇总。 官方参考文档 ：昇腾精度评测 · 性能复测 · SGLang模拟器 在线强化学习继续使用这些采样与缓存机制，但每次更新后模型都可能改变。下一章将解释为何版本号、行为概率和 EOS 掩码必须跟随每条轨迹。 推理 Serving 官方仓库文档导航总表 下表汇集三章用到的 138 个不同仓库文件，含设计稿、使用指南、部署示例与实现源码。按本地快照核过文件名和大小写。链接指向 main，内容会随上游更新。查历史实测时以报告的版本为准。空栏表示三章没有引用该侧同类文件。 查找主题 vLLM-Ascend SGLang 与 Ascend NPU --- --- --- 起步与平台支持 插件概览 · 启动服务 · 功能矩阵 Ascend安装 · 昇腾快速入门 · NPU 支持矩阵 设备和环境变量 设备映射 · env vars NPU环境变量 参数与热更新 additional config · runtime config 实例参数 请求接口与约束 约束生成 OpenAI接口 · 结构化输出 · 推理模型约束 批预算与性能调优 性能调优 分块调优 · 通信和图桶约束 执行器与调度源码 NPUWorker ModelRunner · 调度循环 · Overlap 索引 注意力分派 FIA与PA分派 · FA3训练推理一致性 后端选择 · AscendAttnBackend 页分配与物理布局 跨步视图 allocator npu.py · memory pool npu.py 前缀树与淘汰 KV Cache Pool RadixCache · 驱逐策略 · SGLang会话缓存 主机卸载与抢占 CPU卸载 · 抢占恢复 · LMCache部署 — 分层池与外部存储 Ascend Store · 缓存池诊断 HiCache · HiCache 设计 · 后端配置 · 运行时挂载 逐层与混合池化 逐层传输 · 混合注意力 · 逐层和稀疏卸载 · 卸载设计 — 稀疏索引与缓存分布 HiSparse · KVPP 设计 · KVPP 部署 SGLang稀疏缓存 稀疏模式互斥校验 — 稀疏配置校验 PD 分离 推拉时序 · 单机部署 · 双机部署 分离部署 分离部署排错 — SGLang NPU 分离排错 多轮与多模态分离 多轮会话准入 · 昇腾EPD · 编码器缓存 SGLang多模态分离 短优先、离线与 QoS 短请求优先 · 作业分组 · AI QoS — 图模式与断点 图模式 · ACL Graph Breakable CUDA Graph · NPU 断图源码 图参数注册 — 分阶段图参数 编译与输入更新 npugraph ex · ModelRunner 输入 — JIT 与算子开发 Triton预热 · TileLang预热 · TileLang接入 · 算子绑定 sgl-kernel-npu · 性能测试 投机与自适应深度 投机解码 EAGLE 与验证 · 自适应投机 权重与 KV 量化 量化部署 · 量化设计 SGLang量化 · 昇腾格式支持 · KV 量化与 A2 INT8 专家量化分派 — ModelSlim 专家分派 批不变性与绑核 批不变算子 · 绑核配置 · 绑核设计 确定性推理 远程装载与 LoRA RFork · Netloader · LoRA R-Fork · LoRA 服务指标与压测 MS Service Metric · 性能基准 生产指标 · 昇腾压测 · 基准工具 精度与剖析 msprobe · AISBench · 服务剖析 msprobe · 昇腾精度评测 · 集合通信剖析 Dense、MoE 与 MLA 部署 Qwen3 Dense · Qwen3-30B-A3B Qwen3-8B · Qwen3-30B-A3B · DeepSeek部署 副本、序列与组件切分 FlashComm 与 SP · Fine-grained TP 路由与负载 · Ring SP 上下文与流水线 PCP 与 DCP · CP 设计 · PP Zigzag · DCP · PP 多机与大规模 EP 大规模 EP EP后端 · 多机配置 专家通信与重叠源码 通信方法 · MC2与派发器 · FFN重叠实现 — 专家迁移与请求均衡 EPLB · V2 EPLB 设计 · DyntraLB · 旧调度器重构 — 专家卸载与分页 专家卸载 Ascend分页专家 · 通用分页说明 混合状态与模拟 — 混合模型内存 · 混合缓存复用 · LFM2 源码 · SGLang 模拟器"
+      "content": "2.8 LFM2.5 混合推理与官方文档总表 承接 2.7 大规模 MoE 专家并行与 EPLB，本章剖析混合短卷积 + GQA 模型（LFM2.5-1.2B）的状态槽管理与块长 8 因果复核（S12），并附 vLLM-Ascend 与 SGLang 官方文档直达总表。 混合模型与状态一致性 LFM2.5 短卷积状态槽池 解决什么问题 LFM2.5-1.2B 只有 6 层 GQA，另 10 层保存 B x 的最近两项。用原始层号到紧凑池索引的映射，避免给 16 层都预留 KV。每条请求的 BF16 卷积状态为 $10\\times2048\\times2\\times2=80$ KiB，64 路共 5 MiB。小容量也可能引起严重错误，因为每一步都会原地覆写。 原理与机制 全新请求从零历史开始，后续分块从上一块末尾开始，命中前缀从该位置的冻结快照开始。只有第一种情况可以直接清零。若缓存只保留 KV 没有对应的卷积状态，要重算缺失历史或放弃这次命中。示例只管理卷积槽，页池由调用者提供。异步调用者须在最后一次读写结束后再调用 release。 令 $z t=B t\\odot x t$，核长 3 的逐通道卷积按时间顺序取权重 $w 0,w 1,w 2$，门控后输出为 适用场景与边界 写回 $(z {t-1},z t)$ 之前要保证旧状态最后一次读取已经结束。若 32 路每步保存完整快照，单步 2.5 MiB，8 步最多 20 MiB。6 层 GQA 另有每位置 12 KiB，32 路 640 位置共 240 MiB。下文给出可复用的分页实现示例，实测引擎采用静态 KV。 框架中的使用方式 LFM2.5 的本地状态检查如下。移植到框架时，把槽号绑定到请求代次。 用两条请求从同一快照分叉，只修改第一条，确认第二条和原快照逐元素不变。TP2 还要按同一通道顺序切深度卷积核和输出投影的输入轴。把各 rank 的三路权重分别拼回，检查与加载前逐位相等。 官方参考文档 ：短卷积与目标验证 · 混合模型内存 · 状态检查点 S12 块长 8 因果复核 解决什么问题 增量计算的浮点顺序会影响后续采样。若每步重跑全序列，解码成本又随历史增长。 原理与机制 复核代码 中 TILE=8。已输出序列长 $l$，剩余 $r$ 项，本轮提议 $n=\\min(r,8-((l-1)\\bmod 8))$。若 $l=129$ 且预算足够，则提议 8 项。目标输入仅拼前 7 个提议，评分行从最后一个已提交位置开始。右侧补齐至 8 的倍数，因果掩码阻止读取未来。若第三项首次有一行不符，整个批都提交到第三项并以目标值纠正，丢弃后五项。快照对应已经消费的输入，纠正项将在下一次输入时写入状态。 报告 A 路径 Prefill，16 路 2048→64 Decode，32 路 128→512 首对整条一致 --- ---: ---: --- 纯增量，排除 38.1375× 26.5749× 62/96、60/192 前两名差不超过 0.5 时回退，排除 5.6461× 未完成 85/96 分块因果复核 4.0186× 3.5833× 96/96、192/192 适用场景与边界 B1 的 Prefill 在 84 次复核中纠正 39 次，Decode 共 4433 个批量候选步，在 725 次中纠正 393 次。计入快照、复核与回滚后 S12 3.7947× PASS，两对 100% 逐 token 一致 。基线是本地每步全序列前向，输出按确认段交付，未测外部逐字 ITL。原始纯增量参考的补齐方式也不同，速度差不能全部归因于复核。 框架中的使用方式 本地参考以 TILE=8 截断候选，在首次分歧处保存目标输出。框架对照先用 vLLM --enforce-eager 验证因果与回滚，块长由复核代码控制。 官方参考文档 ：状态回滚实现 · 混合缓存复用 · 候选验证 实验记录与误差归因 推理配置与实测回执 解决什么问题 S10 的离线模型主指标 MAPE 为 154.58%，耗时 MAPE 为 51.76%。即使模拟器能生成同名配置，也可能遗漏图回退或并发路径。保留预测值、原始观测和正确性结论三列，才能判断下一次应该修模型还是修代码。 原理与机制 仓内字段组 可控变量 对照时另记 --- --- --- RequestSchedIR 连续批处理、短优先、分块和总 token 预算 到达序列与排空时间 BatchGraphIR eager、整图、分段图、草稿长度与接受率 图命中、填充、真实回滚成本 KVCacheIR Radix、容量和卷积状态 引用寿命、分叉和复核 ParallelMoEIR 单卡、DP2、TP2、EP2 和四域偏斜 每卡行数与实际通信 ServingKirIR QKV 归一化与旋转融合 布局、精度和中间张量 适用场景与边界 预测和实测要用同一到达流，且均保留失败项。 框架中的使用方式 用 --enable-expert-parallel 和图配置记录实际部署，另把生效值写入 ServingFSIR。 例如 S11 先将 ParallelMoEIR 的专家布局和图模式固定，再记录每步分派字节。若只用平均带宽，无法解释 64 行附近的通信切换。参见仿真误差与回执汇总。 官方参考文档 ：昇腾精度评测 · 性能复测 · SGLang模拟器 在线强化学习继续使用这些采样与缓存机制，但每次更新后模型都可能改变。下一章将解释为何版本号、行为概率和 EOS 掩码必须跟随每条轨迹。 推理 Serving 官方仓库文档导航总表 下表汇集三章用到的 138 个不同仓库文件，含设计稿、使用指南、部署示例与实现源码。按本地快照核过文件名和大小写。链接指向 main，内容会随上游更新。查历史实测时以报告的版本为准。空栏表示三章没有引用该侧同类文件。 查找主题 vLLM-Ascend SGLang 与 Ascend NPU --- --- --- 起步与平台支持 插件概览 · 启动服务 · 功能矩阵 Ascend安装 · 昇腾快速入门 · NPU 支持矩阵 设备和环境变量 设备映射 · env vars NPU环境变量 参数与热更新 additional config · runtime config 实例参数 请求接口与约束 约束生成 OpenAI接口 · 结构化输出 · 推理模型约束 批预算与性能调优 性能调优 分块调优 · 通信和图桶约束 执行器与调度源码 NPUWorker ModelRunner · 调度循环 · Overlap 索引 注意力分派 FIA与PA分派 · FA3训练推理一致性 后端选择 · AscendAttnBackend 页分配与物理布局 跨步视图 allocator npu.py · memory pool npu.py 前缀树与淘汰 KV Cache Pool RadixCache · 驱逐策略 · SGLang会话缓存 主机卸载与抢占 CPU卸载 · 抢占恢复 · LMCache部署 — 分层池与外部存储 Ascend Store · 缓存池诊断 HiCache · HiCache 设计 · 后端配置 · 运行时挂载 逐层与混合池化 逐层传输 · 混合注意力 · 逐层和稀疏卸载 · 卸载设计 — 稀疏索引与缓存分布 HiSparse · KVPP 设计 · KVPP 部署 SGLang稀疏缓存 稀疏模式互斥校验 — 稀疏配置校验 PD 分离 推拉时序 · 单机部署 · 双机部署 分离部署 分离部署排错 — SGLang NPU 分离排错 多轮与多模态分离 多轮会话准入 · 昇腾EPD · 编码器缓存 SGLang多模态分离 短优先、离线与 QoS 短请求优先 · 作业分组 · AI QoS — 图模式与断点 图模式 · ACL Graph Breakable CUDA Graph · NPU 断图源码 图参数注册 — 分阶段图参数 编译与输入更新 npugraph ex · ModelRunner 输入 — JIT 与算子开发 Triton预热 · TileLang预热 · TileLang接入 · 算子绑定 sgl-kernel-npu · 性能测试 投机与自适应深度 投机解码 EAGLE 与验证 · 自适应投机 权重与 KV 量化 量化部署 · 量化设计 SGLang量化 · 昇腾格式支持 · KV 量化与 A2 INT8 专家量化分派 — ModelSlim 专家分派 批不变性与绑核 批不变算子 · 绑核配置 · 绑核设计 确定性推理 远程装载与 LoRA RFork · Netloader · LoRA R-Fork · LoRA 服务指标与压测 MS Service Metric · 性能基准 生产指标 · 昇腾压测 · 基准工具 精度与剖析 msprobe · AISBench · 服务剖析 msprobe · 昇腾精度评测 · 集合通信剖析 Dense、MoE 与 MLA 部署 Qwen3 Dense · Qwen3-30B-A3B Qwen3-8B · Qwen3-30B-A3B · DeepSeek部署 副本、序列与组件切分 FlashComm 与 SP · Fine-grained TP 路由与负载 · Ring SP 上下文与流水线 PCP 与 DCP · CP 设计 · PP Zigzag · DCP · PP 多机与大规模 EP 大规模 EP EP后端 · 多机配置 专家通信与重叠源码 通信方法 · MC2与派发器 · FFN重叠实现 — 专家迁移与请求均衡 EPLB · V2 EPLB 设计 · DyntraLB · 旧调度器重构 — 专家卸载与分页 专家卸载 Ascend分页专家 · 通用分页说明 混合状态与模拟 — 混合模型内存 · 混合缓存复用 · LFM2 源码 · SGLang 模拟器 延伸阅读：openPangu 超节点实践 面向 Atlas 900 A3 超节点 505B 长上下文多轮推理（Pangu-FusionPool 跨机 DDR 前缀池、MoME 256-Token 回退重算、FelixCP、FlexMoE 与 W4A8C8）及昇腾 950 生成式推荐推理（GenRec-Infer 时域 PD 分离与受限 Beam Search LiteAttention），详见 7.3 A3 超节点推理与 GenRec-Infer 与 7.4 openPangu-op 核心算子重写与 KIR 映射。"
     },
     {
       "code": "3.1",
@@ -8554,7 +8569,7 @@
       "title": "LFM2.5 混合架构 RL 与官方文档总表",
       "h1": "3.7 LFM2.5 混合架构 RL 与官方文档总表",
       "reading_minutes": 8,
-      "word_count": 2614,
+      "word_count": 2700,
       "available": true,
       "headings": [
         {
@@ -8674,7 +8689,7 @@
         }
       ],
       "excerpt": "3.7 LFM2.5 混合架构 RL 与官方文档总表 承接 3.6 MindSpeed-RL 深度剖析，本章剖析混合短卷积架构（LFM2.5-1.2B）在 R04 中的跨轨迹边界零泄漏与 TP2 重切分、五题回执验收，以及 verl 与 MindSpeed-RL 官方仓库文档导航总表。 R04 混合状态移植 R04 短卷积段首清零 解决什么问题 LL-RL-001 检查 LFM2.5 拼包后的首两项。仅隔离注意力仍可能从上一段读到卷积历史。 原理与机制 在 LFM2.5-1.2B 的十个短卷积层里，$z t=B t",
-      "content": "3.7 LFM2.5 混合架构 RL 与官方文档总表 承接 3.6 MindSpeed-RL 深度剖析，本章剖析混合短卷积架构（LFM2.5-1.2B）在 R04 中的跨轨迹边界零泄漏与 TP2 重切分、五题回执验收，以及 verl 与 MindSpeed-RL 官方仓库文档导航总表。 R04 混合状态移植 R04 短卷积段首清零 解决什么问题 LL-RL-001 检查 LFM2.5 拼包后的首两项。仅隔离注意力仍可能从上一段读到卷积历史。 原理与机制 在 LFM2.5-1.2B 的十个短卷积层里，$z t=B t\\odot x t$，核按 PyTorch 存储顺序从最早历史到当前项。训练时拼入两条轨迹，第二条的首个位置不能读取第一条的最后两项，第二个位置仍需屏蔽一个抽头。下面将越界索引指向同一行零值。它适用于从各段起点完整前向的训练批，续写同一条轨迹时必须保留已有历史。 适用场景与边界 取段长 $[2,3]$，哨兵索引为 5。前一位置的索引应为 $[5,0,5,2,3]$，前两位置为 $[5,5,5,5,2]$。扰动首段的最后两项，仅对后段输出求损失，检查后段输出不变且首段输入梯度为零。再故意合并两个段，确认测试能发现错误。 框架中的使用方式 在去填充后按真实段界运行以下独立参考，比较输入梯度和后段输出。 官方参考文档 ：注意力边界 · 拼包与还原 TP2 三路反交错重切分 解决什么问题 输入投影含 B、C、x 三组。按 3072 行直接切会让一张卡拿不到 x。 原理与机制 输入投影为 $[6144,2048]$。直接从 3072 行对半切，rank 0 得到全部 B、半个 C 和零行 x。正确做法先按 2048 行拆成三组，再各取相同的 1024 行。记 $J r=1024r,1024(r+1))$，则 深度卷积切同一通道区间，输出投影按输入列切，最后归约局部和。[推理章的分片函数可以直接用于小规模往返检查。TP2 均分时，6 层 GQA 的每卡 KV 为每位置 6 KiB，10 层卷积历史每卡每条 40 KiB。若 32 条各预留 96 个位置，每卡逻辑 KV 18 MiB，卷积历史 1.25 MiB。分支采样需独立历史，换策略后一起失效。 适用场景与边界 本地 R04 B 将 TP2 分片准备移到刷新阶段，采样走带状态缓存的 eager。受测十层后段输出与整模选取的 12 个后段 logprob 在前段扰动后最大差为零。然而默认设置重复运行有 36/48 个对应位置的响应摘要不同，原因未定位。确定性复测两轮为 480.25、512.83 tok/s，16 个对应位置均一致。隔离性和重复性需要分别检验。 为避免分支别名，再做一次续写测试。将一条前缀复制成两条独立请求，仅推进其中一条，另一条的卷积历史与 KV 长度必须保持原值。按上文每条 40 KiB，四个分支在单卡上的卷积状态共 160 KiB。页式 KV 可以共享只读前缀，原地更新的短卷积环形缓冲必须独立或写时复制。上述 R04 是本地适配案例，下面的上游链接用于核对切片和打包语义。 框架中的使用方式 把 generate config: {infer tensor parallel size: 2} 作为目标布局。先用 torch.cat([part.chunk(2, 0)[rank] for part in W.chunk(3, 0)], dim=0) 验证按组存放的权重，再由模型适配器执行转换。 官方参考文档 ：布局转换 · 分片模型扩展 · NPU移植 五题回执与迁移验收 同口径有效吞吐 解决什么问题 以下为本地有效响应 tok/s。A–B–B–A 和 S–B–B–S 各自先汇总有效 token 和耗时，得到 B1 和 B2。四轮 B 合并列按总量除以总时间计算。每组只有两轮重复，不作统计显著性外推。 原理与机制 每轮合计实际参与损失的响应动作数，除以包含刷新在内的经过时间。对比先按配对方案合并，再计算倍率，避免把两个实验中的 B 混为一组。 题 A B1 B1/A S B2 B2/S 四轮 B 合并 --- ---: ---: ---: ---: ---: ---: ---: R01 61.64 702.34 11.394× 468.98 746.22 1.591× 723.61 R02 127.39 503.01 3.949× 428.77 515.55 1.202× 509.20 R03 92.51 385.64 4.169× 345.59 377.68 1.093× 381.62 R04 375.44 653.52 1.741× 576.33 643.97 1.117× 648.71 R05 275.02 797.84 2.901× 391.04 802.41 2.052× 800.12 适用场景与边界 R01 A 每批只生成 4 条，S 和 B 为 32 条。11.394× 包含并发改变，1.591× 更适合讨论相同并发下的系统改动。R05 B 的刷新八步合计 1.3 ms，但分片通信已计入训练。R02 和 R03 后续六桶实验另见独立配对，没有并入此表。 框架中的使用方式 对 verl 固定 actor rollout ref.rollout.n=4，MindSpeed-RL 对照 rl config: {n samples per prompt: 4}，按有效响应数和最慢 rank 的墙钟时间算速率。 官方参考文档 ：指标口径 · 参数与指标 移植后的十项检查 解决什么问题 吞吐通过无法证明所有轨迹都有正确的策略版本和参数分片。 原理与机制 从单条、同版、单卡开始，逐次只增加一种并行或复用机制。每次都对照轨迹 ID、首个不同动作和更新后参数，再展开对应行的排查。 检查对象 可执行的核对动作 异常时优先排查 --- --- --- 休眠与唤醒 比较四个阶段的 allocated 和 reserved 角色仍保留旧引用 前缀和状态 更新后用相同提示冷跑一份 旧 KV 或卷积历史 HCCL 统计两个更新之间的新建组数 重复创建或遗漏销毁 SP 打包 对比单跑、紧凑和对齐布局 物理偏移当成真实偏移 MoE 将带编号的专家权重往返还原 专家编号与扩展规则 参数池 记录图捕获与刷新后的指针 视图悬空或代次错误 热循环 将同步点标在时间线上 逐张量日志和标量读取 分桶传输 对尾片和超桶大张量做往返 类型、对齐或漏片 经验池 延迟同组最后一条奖励 过早发布组统计 异步卸载 人为放慢一条拷贝流 缺少完成事件或过早复用 适用场景与边界 查阅仓内 ATOM-RL 索引时，01、05 对应角色切换，02、16、26 对应打包与负载，03、14 对应概率与优势，04、06、09 对应更新，07、08、27 对应传输，10、12、13 对应版本与角色隔离，11、20–22 对应同进程执行，17–19 对应混合状态，23、24、30 对应轨迹和复现，25、28、29 对应重分片与经验传递。检查项只在对应实现中适用。 框架中的使用方式 先用 MindSpeed-RL rl config: {guarantee order: true, partial rollout max split: 1} 固定顺序，再逐项扰动。 检验一次在线更新时，给定同一批轨迹，能否还原每个有效位置的策略版本、预测行、概率、奖励、优势和更新后参数？下一篇讨论如何把这些可验证的约束与性能选择写进中间表示。 官方参考文档 ：昇腾排错 · 精度对齐 · 关键列比对 强化学习官方仓库文档导航总表 按排查问题的顺序列出三章引用的文档、配置和实现。主分支可能继续更新，字段有出入时，沿“启动配方、参数注册、实际调用”逐层核对。 verl 主题 官方文档、示例与源码 --- --- 安装与兼容 verl昇腾目录 · NPU入门 · A2安装 · 950安装 · 镜像矩阵 昇腾后端 后端矩阵 · NPU高级特性 · 昇腾支持表 · NPU移植 · 昇腾排错 入门与角色 快速开始 · 训练阶段 · HybridFlow · 单控制器 · 角色切换 · 派发枚举 策略与奖励 基准表 · PPO · GRPO · DAPO · 规则奖励 · 奖励循环 信赖域与基线 熵干预 · OPO · GPG · OTB · DPPO · DRO · TRIAGE 失配校正 Rollout Correction · IS与拒绝采样 · Score Centering · 权重及掩码实现 · 尾部估计 · 策略与优势源码 自博弈与蒸馏 SPIN · SPPO · OPD · verl·LoRA 模型后端 FSDP 扩展 · FSDP-Turbo · Megatron · Megatron Lite 预览 · 注意力边界 预览入口 预览启动脚本 调度与恢复 资源池 · 异步训练 · 一步滞后对照 · V1 异步水位 · 检查点 · verl复现 数据与参数 TransferQueue · Karmarkar–Karp实现 · 分片所有权 · Mooncake配置和模式限制 推理接入 SGLang Worker · vLLM 多 P 多 D · vLLM昇腾实践 · 昇腾SGLang · 休眠级别与调用 唤醒与缓存复位 唤醒与前缀复位 智能体与工具 Agentic RL · Agent Loop · 多轮工具 · 沙箱接口 · ReTool实例 · 轨迹追踪 配置入口 训练配置 · Megatron并行参数 · 卸载与分片 · 融合后端 · verl生成配置 角色字段 Actor 字段 · Critic 字段 概率与低精度 LM-Head入口 · 融合内核分派 · FP8模式 · MXFP8格式 · 950脚本与兼容说明 性能采集 verl Profiler · NPU采集 · 时间线分析 · 吞吐调优 · 昇腾算子调优 精度与指标 精度对齐 · 参数与指标 · DAPO调优 MindSpeed-RL 主题 官方文档、示例与源码 --- --- 环境与算法 安装 · 特性目录 · 运行环境 · GRPO · PPO · DAPO · DPO 训练配置 GRPO字段 · PPO字段 · MindSpeed-RL优势实现 · GRPO-LoRA · A2 GRPO · A3 PPO 配方样本 A2 DAPO 20K · A2多轮配置 · A2 GRPO-LoRA · 成对配置 共卡与数据 IntegratedWorker · 静态重切分 · Partial Rollout · TD 与 TQ · ReTool · 任务下发 显存调度 恢复与卸载 · 优化器交换 · 激活交换 · 主权重复用 · 重算策略 · Norm重算 · 激活函数重算 训练并行 去填充与动态批 · 打包实现 · Ulysses与Ring · 虚拟流水线 生成与专家 ACLGraph · 分块预填充 · 前缀缓存 · 推理大EP · EPLB 映射 · A3 EPLB 复现与观测 确定性 · Profiler · msProbe · 指标口径 · SwanLab · WandB与TensorBoard 参数校验 未知键处理 · 生成参数注册 · 可用训练字段 · 配置校验"
+      "content": "3.7 LFM2.5 混合架构 RL 与官方文档总表 承接 3.6 MindSpeed-RL 深度剖析，本章剖析混合短卷积架构（LFM2.5-1.2B）在 R04 中的跨轨迹边界零泄漏与 TP2 重切分、五题回执验收，以及 verl 与 MindSpeed-RL 官方仓库文档导航总表。 R04 混合状态移植 R04 短卷积段首清零 解决什么问题 LL-RL-001 检查 LFM2.5 拼包后的首两项。仅隔离注意力仍可能从上一段读到卷积历史。 原理与机制 在 LFM2.5-1.2B 的十个短卷积层里，$z t=B t\\odot x t$，核按 PyTorch 存储顺序从最早历史到当前项。训练时拼入两条轨迹，第二条的首个位置不能读取第一条的最后两项，第二个位置仍需屏蔽一个抽头。下面将越界索引指向同一行零值。它适用于从各段起点完整前向的训练批，续写同一条轨迹时必须保留已有历史。 适用场景与边界 取段长 $[2,3]$，哨兵索引为 5。前一位置的索引应为 $[5,0,5,2,3]$，前两位置为 $[5,5,5,5,2]$。扰动首段的最后两项，仅对后段输出求损失，检查后段输出不变且首段输入梯度为零。再故意合并两个段，确认测试能发现错误。 框架中的使用方式 在去填充后按真实段界运行以下独立参考，比较输入梯度和后段输出。 官方参考文档 ：注意力边界 · 拼包与还原 TP2 三路反交错重切分 解决什么问题 输入投影含 B、C、x 三组。按 3072 行直接切会让一张卡拿不到 x。 原理与机制 输入投影为 $[6144,2048]$。直接从 3072 行对半切，rank 0 得到全部 B、半个 C 和零行 x。正确做法先按 2048 行拆成三组，再各取相同的 1024 行。记 $J r=1024r,1024(r+1))$，则 深度卷积切同一通道区间，输出投影按输入列切，最后归约局部和。[推理章的分片函数可以直接用于小规模往返检查。TP2 均分时，6 层 GQA 的每卡 KV 为每位置 6 KiB，10 层卷积历史每卡每条 40 KiB。若 32 条各预留 96 个位置，每卡逻辑 KV 18 MiB，卷积历史 1.25 MiB。分支采样需独立历史，换策略后一起失效。 适用场景与边界 本地 R04 B 将 TP2 分片准备移到刷新阶段，采样走带状态缓存的 eager。受测十层后段输出与整模选取的 12 个后段 logprob 在前段扰动后最大差为零。然而默认设置重复运行有 36/48 个对应位置的响应摘要不同，原因未定位。确定性复测两轮为 480.25、512.83 tok/s，16 个对应位置均一致。隔离性和重复性需要分别检验。 为避免分支别名，再做一次续写测试。将一条前缀复制成两条独立请求，仅推进其中一条，另一条的卷积历史与 KV 长度必须保持原值。按上文每条 40 KiB，四个分支在单卡上的卷积状态共 160 KiB。页式 KV 可以共享只读前缀，原地更新的短卷积环形缓冲必须独立或写时复制。上述 R04 是本地适配案例，下面的上游链接用于核对切片和打包语义。 框架中的使用方式 把 generate config: {infer tensor parallel size: 2} 作为目标布局。先用 torch.cat([part.chunk(2, 0)[rank] for part in W.chunk(3, 0)], dim=0) 验证按组存放的权重，再由模型适配器执行转换。 官方参考文档 ：布局转换 · 分片模型扩展 · NPU移植 五题回执与迁移验收 同口径有效吞吐 解决什么问题 以下为本地有效响应 tok/s。A–B–B–A 和 S–B–B–S 各自先汇总有效 token 和耗时，得到 B1 和 B2。四轮 B 合并列按总量除以总时间计算。每组只有两轮重复，不作统计显著性外推。 原理与机制 每轮合计实际参与损失的响应动作数，除以包含刷新在内的经过时间。对比先按配对方案合并，再计算倍率，避免把两个实验中的 B 混为一组。 题 A B1 B1/A S B2 B2/S 四轮 B 合并 --- ---: ---: ---: ---: ---: ---: ---: R01 61.64 702.34 11.394× 468.98 746.22 1.591× 723.61 R02 127.39 503.01 3.949× 428.77 515.55 1.202× 509.20 R03 92.51 385.64 4.169× 345.59 377.68 1.093× 381.62 R04 375.44 653.52 1.741× 576.33 643.97 1.117× 648.71 R05 275.02 797.84 2.901× 391.04 802.41 2.052× 800.12 适用场景与边界 R01 A 每批只生成 4 条，S 和 B 为 32 条。11.394× 包含并发改变，1.591× 更适合讨论相同并发下的系统改动。R05 B 的刷新八步合计 1.3 ms，但分片通信已计入训练。R02 和 R03 后续六桶实验另见独立配对，没有并入此表。 框架中的使用方式 对 verl 固定 actor rollout ref.rollout.n=4，MindSpeed-RL 对照 rl config: {n samples per prompt: 4}，按有效响应数和最慢 rank 的墙钟时间算速率。 官方参考文档 ：指标口径 · 参数与指标 移植后的十项检查 解决什么问题 吞吐通过无法证明所有轨迹都有正确的策略版本和参数分片。 原理与机制 从单条、同版、单卡开始，逐次只增加一种并行或复用机制。每次都对照轨迹 ID、首个不同动作和更新后参数，再展开对应行的排查。 检查对象 可执行的核对动作 异常时优先排查 --- --- --- 休眠与唤醒 比较四个阶段的 allocated 和 reserved 角色仍保留旧引用 前缀和状态 更新后用相同提示冷跑一份 旧 KV 或卷积历史 HCCL 统计两个更新之间的新建组数 重复创建或遗漏销毁 SP 打包 对比单跑、紧凑和对齐布局 物理偏移当成真实偏移 MoE 将带编号的专家权重往返还原 专家编号与扩展规则 参数池 记录图捕获与刷新后的指针 视图悬空或代次错误 热循环 将同步点标在时间线上 逐张量日志和标量读取 分桶传输 对尾片和超桶大张量做往返 类型、对齐或漏片 经验池 延迟同组最后一条奖励 过早发布组统计 异步卸载 人为放慢一条拷贝流 缺少完成事件或过早复用 适用场景与边界 查阅仓内 ATOM-RL 索引时，01、05 对应角色切换，02、16、26 对应打包与负载，03、14 对应概率与优势，04、06、09 对应更新，07、08、27 对应传输，10、12、13 对应版本与角色隔离，11、20–22 对应同进程执行，17–19 对应混合状态，23、24、30 对应轨迹和复现，25、28、29 对应重分片与经验传递。检查项只在对应实现中适用。 框架中的使用方式 先用 MindSpeed-RL rl config: {guarantee order: true, partial rollout max split: 1} 固定顺序，再逐项扰动。 检验一次在线更新时，给定同一批轨迹，能否还原每个有效位置的策略版本、预测行、概率、奖励、优势和更新后参数？下一篇讨论如何把这些可验证的约束与性能选择写进中间表示。 官方参考文档 ：昇腾排错 · 精度对齐 · 关键列比对 强化学习官方仓库文档导航总表 按排查问题的顺序列出三章引用的文档、配置和实现。主分支可能继续更新，字段有出入时，沿“启动配方、参数注册、实际调用”逐层核对。 verl 主题 官方文档、示例与源码 --- --- 安装与兼容 verl昇腾目录 · NPU入门 · A2安装 · 950安装 · 镜像矩阵 昇腾后端 后端矩阵 · NPU高级特性 · 昇腾支持表 · NPU移植 · 昇腾排错 入门与角色 快速开始 · 训练阶段 · HybridFlow · 单控制器 · 角色切换 · 派发枚举 策略与奖励 基准表 · PPO · GRPO · DAPO · 规则奖励 · 奖励循环 信赖域与基线 熵干预 · OPO · GPG · OTB · DPPO · DRO · TRIAGE 失配校正 Rollout Correction · IS与拒绝采样 · Score Centering · 权重及掩码实现 · 尾部估计 · 策略与优势源码 自博弈与蒸馏 SPIN · SPPO · OPD · verl·LoRA 模型后端 FSDP 扩展 · FSDP-Turbo · Megatron · Megatron Lite 预览 · 注意力边界 预览入口 预览启动脚本 调度与恢复 资源池 · 异步训练 · 一步滞后对照 · V1 异步水位 · 检查点 · verl复现 数据与参数 TransferQueue · Karmarkar–Karp实现 · 分片所有权 · Mooncake配置和模式限制 推理接入 SGLang Worker · vLLM 多 P 多 D · vLLM昇腾实践 · 昇腾SGLang · 休眠级别与调用 唤醒与缓存复位 唤醒与前缀复位 智能体与工具 Agentic RL · Agent Loop · 多轮工具 · 沙箱接口 · ReTool实例 · 轨迹追踪 配置入口 训练配置 · Megatron并行参数 · 卸载与分片 · 融合后端 · verl生成配置 角色字段 Actor 字段 · Critic 字段 概率与低精度 LM-Head入口 · 融合内核分派 · FP8模式 · MXFP8格式 · 950脚本与兼容说明 性能采集 verl Profiler · NPU采集 · 时间线分析 · 吞吐调优 · 昇腾算子调优 精度与指标 精度对齐 · 参数与指标 · DAPO调优 MindSpeed-RL 主题 官方文档、示例与源码 --- --- 环境与算法 安装 · 特性目录 · 运行环境 · GRPO · PPO · DAPO · DPO 训练配置 GRPO字段 · PPO字段 · MindSpeed-RL优势实现 · GRPO-LoRA · A2 GRPO · A3 PPO 配方样本 A2 DAPO 20K · A2多轮配置 · A2 GRPO-LoRA · 成对配置 共卡与数据 IntegratedWorker · 静态重切分 · Partial Rollout · TD 与 TQ · ReTool · 任务下发 显存调度 恢复与卸载 · 优化器交换 · 激活交换 · 主权重复用 · 重算策略 · Norm重算 · 激活函数重算 训练并行 去填充与动态批 · 打包实现 · Ulysses与Ring · 虚拟流水线 生成与专家 ACLGraph · 分块预填充 · 前缀缓存 · 推理大EP · EPLB 映射 · A3 EPLB 复现与观测 确定性 · Profiler · msProbe · 指标口径 · SwanLab · WandB与TensorBoard 参数校验 未知键处理 · 生成参数注册 · 可用训练字段 · 配置校验 延伸阅读：openPangu 超节点实践 面向超节点多轮工具交互的快慢分池长尾轨迹迁移、$O(N)$ 冻结增量轨迹树、AsyncFlow / FlexFetch 异步多版本权重流，以及十万级五类异构沙箱与 NPU 共享超分池实践，详见 7.2 Agentic RL 与十万级异构沙箱平台。"
     },
     {
       "code": "4.1",
@@ -8916,8 +8931,8 @@
       "path": "04-rsi-architecture/02-knowledge-base-and-guards.md",
       "title": "全栈知识库、Atom 与 7-Slot 护栏",
       "h1": "4.2 全栈知识库、Atom 与 7-Slot 护栏",
-      "reading_minutes": 4,
-      "word_count": 1417,
+      "reading_minutes": 5,
+      "word_count": 1617,
       "available": true,
       "headings": [
         {
@@ -8932,28 +8947,28 @@
         },
         {
           "level": 3,
-          "text": "默认库的 627 条 KIR",
-          "slug": "默认库的-627-条-kir"
+          "text": "默认库的 635 条 KIR",
+          "slug": "默认库的-635-条-kir"
         },
         {
           "level": 3,
-          "text": "离线种子的 231 条原子",
-          "slug": "离线种子的-231-条原子"
+          "text": "离线种子的 289 条原子",
+          "slug": "离线种子的-289-条原子"
         },
         {
           "level": 3,
-          "text": "实仓校验后的 285 条原子",
-          "slug": "实仓校验后的-285-条原子"
+          "text": "实仓校验后的 343 条原子",
+          "slug": "实仓校验后的-343-条原子"
         },
         {
           "level": 3,
-          "text": "合并后的 103 条教训",
-          "slug": "合并后的-103-条教训"
+          "text": "合并后的 133 条教训",
+          "slug": "合并后的-133-条教训"
         },
         {
           "level": 3,
-          "text": "注册的 102 个可执行护栏",
-          "slug": "注册的-102-个可执行护栏"
+          "text": "注册的 171 个可执行护栏",
+          "slug": "注册的-171-个可执行护栏"
         },
         {
           "level": 4,
@@ -9012,7 +9027,7 @@
         }
       ],
       "excerpt": "4.2 全栈知识库、Atom 与 7-Slot 护栏 在默认训练画像下查询 overlap 并传入 incast 信号，第一条命中的 score 可能低于第二条。把 top k 改为 1，返回的护栏也远多于一条。这两个现象分别来自显式命名优先和独立收集护栏。要复现一次检索，需同时固定知识库、运行上下文和查询。 知识库的三种计数口径 算子与系统资产总表 数据源 当前数量 统计入口 --- ---: --- 算子库文件 624 KIRKnowledgeBase.load 直接读取 kir knowledge base.",
-      "content": "4.2 全栈知识库、Atom 与 7-Slot 护栏 在默认训练画像下查询 overlap 并传入 incast 信号，第一条命中的 score 可能低于第二条。把 top k 改为 1，返回的护栏也远多于一条。这两个现象分别来自显式命名优先和独立收集护栏。要复现一次检索，需同时固定知识库、运行上下文和查询。 知识库的三种计数口径 算子与系统资产总表 数据源 当前数量 统计入口 --- ---: --- 算子库文件 624 KIRKnowledgeBase.load 直接读取 kir knowledge base.json 算子默认库 627 KIRKnowledgeBase.load or default() 另按 ID 补入 3 条 Ascend Infra 原子 系统离线库 231 TrainingIngestor().ingest(None) 系统实仓校验 285 TrainingIngestor().ingest(Path(\"refs v4\"))，包括新增的 54 条源码事实 系统教训 103 load lessons() 按 lesson id 合并后，状态均为 validated 已注册可执行护栏 102 默认扩展库加载完成后的 TRAINING GUARD REGISTRY（Serving/RL 均双目标兼容 ServingFSIR/RLFSIR/FSIR） 默认库的 627 条 KIR 默认加载时按 ID 补齐 Ascend Infra 原子。复核文件行数时以 624 条为准，复现会话检索时用补齐后的集合。 算子侧另有 27 条 LessonCard，由 LessonsLedger 管理。训练侧的 Lesson 不计入 stats 的算子教训数。系统原子可以引用多条 KIR，两个库的行数不能相加当作独立策略数。 离线种子的 231 条原子 先合并五组离线来源。实仓提取的事实单列，便于分辨新增项来自哪个步骤。 系统原子来源 离线 实仓校验后 --- ---: ---: 基础训练种子 48 48 GPU 到昇腾迁移 52 52 Ascend Infra 8 8 Serving 70 70 RL 53 53 training sources.extract 提取的事实 0 54 合计 231 285 实仓校验后的 285 条原子 按层复查，sched / parallel / graph / comm / kir 离线分别为 61 / 43 / 38 / 38 / 51，实仓为 79 / 52 / 47 / 56 / 51。新增事实没有改变算子叶节点数。 合并后的 103 条教训 按 lesson id 检查唯一性。当前合并结果中每条记录都带有证据标识，且状态均为 validated。 注册的 102 个可执行护栏 先加载扩展，再检查每个护栏名称能否解析到可调用对象。所有 Serving（27 条）与 RL（30 条）护栏均为双目标安全，直接传入 ServingFSIR/RLFSIR 或 FSIR 均可零异常判定。 不写索引的复核方式 在仓库根目录执行。若未挂载 refs v4，脚本只核对离线资产。使用完整参考仓时应额外看到 285 条。护栏库在扩展加载时更新，单独导入常量后立即计数会漏项。 Atom 入库与去重 原子来源与编辑签名 autotango/kb/training ingestor.py 先把基础种子解码为 Atom。每条都要有 sources，受版本表管理的来源必须匹配预期版本，guards 中的名称必须已注册。基础种子按 ID 或语义签名去重。签名由层名、排序后的来源三元组和按原顺序排列的编辑目标组成。Edit.before 不在这个签名里，仅改旧值不一定能生成新条目。 SourceRef 静态锚点 SourceRef 保存 repo、revision、path、symbol、line。提供参考目录后，基础校验要求 MindSpeed、torchtitan-npu 和 hccl 存在。能读出仓库修订时再与记录比较。Python 文件先查行号范围，再从整棵 AST 查类、函数、异步函数和普通赋值中的名称。C/C++ 的指定扩展名走文本包含检查。符号存在和行号合法是两项检查，不能证明符号恰好始于该行。 AST 与扩展仓校验范围 扩展库有各自的参考目录条件。例如 Serving 要同时找到 vllm-ascend、sglang 和 ascendinfrabench 才传入实仓路径，否则使用离线种子。因此 285 是本次完整目录的加载结果，不能解释为 285 次独立 Python AST 验证。 MoE 重叠与 MC2 互斥 以 ATOM-MS-GRAPH-MOE-OVERLAP 为例，它同时把 options.moe overlap 与 options.grouped gemm 从假改为真，关联分组矩阵乘，排斥 MoE MC2。guard ms mc2 exclusivity 在 moe mc2 与 moe overlap、tp mc2 或 tp extend ep 同时启用时拒绝。若只开 tp mc2，仍需 TP 大于 1 且启用序列并行。 Lesson 七槽契约 基础账本与编号校验 Lesson 用 lesson id、status 和 source 标识记录，其余七个字段描述失败。基础账本要求 LL-TRAIN- 后接至少三位数字，同一文件内重复 ID 会抛出 ValueError。 失败、修复与回归证据 字段 记录内容与约束 --- --- pitfall 可观察的失败现象 root cause 能解释失败的实现原因 trigger condition 能复现问题的输入或配置组合 fix 具体修复动作。以上四个文本字段去掉首尾空白后各至少 8 个字符 guard 护栏注册名 evidence ids 回归证据标识，已验证条目必须非空 atom ids 关联的原子标识，供检索器绑定教训 扩展账本的覆盖顺序 默认加载器按 GPU 迁移、Ascend Infra、Serving、RL 的顺序并入扩展记录。已有 ID 直接在原位置整条替换，未见 ID 追加。LL-RL-001 同时出现在 GPU 迁移和 RL 账本，最终保留 RL 版本。若只统计文件行数，会把同一问题重复计入。 按最终编号统计教训 按最终 ID 前缀统计，LL-TRAIN 有 8 条、LL-GPU2ASCEND 有 12 条、LL-ASCEND-INFRA 有 8 条、LL-SERVING 有 16 条、LL-RL 有 26 条。前缀和来源文件并非一一对应。传入自定义 seed path 会跳过默认扩展合并。"
+      "content": "4.2 全栈知识库、Atom 与 7-Slot 护栏 在默认训练画像下查询 overlap 并传入 incast 信号，第一条命中的 score 可能低于第二条。把 top k 改为 1，返回的护栏也远多于一条。这两个现象分别来自显式命名优先和独立收集护栏。要复现一次检索，需同时固定知识库、运行上下文和查询。 知识库的三种计数口径 算子与系统资产总表 数据源 当前数量 统计入口 --- ---: --- 算子库文件 624 KIRKnowledgeBase.load 直接读取 kir knowledge base.json 算子默认库 635 KIRKnowledgeBase.load or default() 另按 ID 补入 3 条 Ascend Infra 与 8 条 openPangu-op（KIR-PANGU-OP-001..008）原子 系统离线库 289 TrainingIngestor().ingest(None)（含 58 条 openPangu-Infra 超节点全栈原子） 系统实仓校验 343 TrainingIngestor().ingest(Path(\"refs v4\"))，包括新增的 54 条源码事实 系统教训 133 load lessons() 按 lesson id 合并后（含 30 条 LL-PANGU- ），状态均为 validated 已注册可执行护栏 171 默认扩展库加载完成后的 TRAINING GUARD REGISTRY（102 基础/三域 + 69 guard pangu ，双目标兼容 ServingFSIR/RLFSIR/FSIR） 默认库的 635 条 KIR 默认加载时按 ID 补齐 3 条 Ascend Infra 原子与 8 条 openPangu-op 核心重写原子（KIR-PANGU-OP-001..008，详见第 7.4 章）。复核底层库文件行数时以 624 条为准，复现会话检索时用补齐后的 635 条集合。 算子侧另有 27 条 LessonCard，由 LessonsLedger 管理。训练侧的 Lesson 不计入 stats 的算子教训数。系统原子可以引用多条 KIR，两个库的行数不能相加当作独立策略数。 离线种子的 289 条原子 先合并六组离线来源（含 openPangu-Infra 的训练 16 条、推理 16 条、RL 与沙箱 16 条、算子映射 10 条，共 58 条）。实仓提取的事实单列，便于分辨新增项来自哪个步骤。 系统原子来源 离线 实仓校验后 --- ---: ---: 基础训练种子 48 48 GPU 到昇腾迁移 52 52 Ascend Infra 8 8 Serving 70 70 RL 53 53 openPangu-Infra 58 58 training sources.extract 提取的事实 0 54 合计 289 343 实仓校验后的 343 条原子 按层复查，sched / parallel / graph / comm / kir 离线分别为 79 / 51 / 45 / 47 / 67，实仓为 97 / 60 / 54 / 65 / 67。新增的 54 条提取事实没有改变算子叶节点数。 合并后的 133 条教训 按 lesson id 检查唯一性。合并 103 条基础与三域教训及 30 条 LL-PANGU- 超节点教训后，全部 133 条记录都带有证据标识，且状态均为 validated。 注册的 171 个可执行护栏 先加载全部扩展，再检查每条教训与每个原子引用的护栏名称能否解析到可调用对象。全表共注册 171 个可执行护栏（102 个基础与三域护栏 + 69 个 guard pangu 超节点护栏），所有 Serving 与 RL 域护栏均为双目标安全，直接传入 ServingFSIR/RLFSIR 或 FSIR 均可零异常判定。 不写索引的复核方式 在仓库根目录执行。若未挂载 refs v4，脚本只核对 289 条离线资产。使用完整参考仓时应额外看到 343 条。护栏库在扩展加载时更新，单独导入常量后立即计数会漏项。 Atom 入库与去重 原子来源与编辑签名 autotango/kb/training ingestor.py 先把基础种子解码为 Atom。每条都要有 sources，受版本表管理的来源必须匹配预期版本，guards 中的名称必须已注册。基础种子按 ID 或语义签名去重。签名由层名、排序后的来源三元组和按原顺序排列的编辑目标组成。Edit.before 不在这个签名里，仅改旧值不一定能生成新条目。 SourceRef 静态锚点 SourceRef 保存 repo、revision、path、symbol、line。提供参考目录后，基础校验要求 MindSpeed、torchtitan-npu 和 hccl 存在。能读出仓库修订时再与记录比较。Python 文件先查行号范围，再从整棵 AST 查类、函数、异步函数和普通赋值中的名称。C/C++ 的指定扩展名走文本包含检查。符号存在和行号合法是两项检查，不能证明符号恰好始于该行。 AST 与扩展仓校验范围 扩展库有各自的参考目录条件。例如 Serving 要同时找到 vllm-ascend、sglang 和 ascendinfrabench 才传入实仓路径，openPangu-Infra 则核验 refs v4/openpangu 下的六大超节点仓库镜像，未挂载时使用离线种子。因此 343 是本次完整目录的加载结果，不能解释为 343 次独立 Python AST 验证。 MoE 重叠与 MC2 互斥 以 ATOM-MS-GRAPH-MOE-OVERLAP 为例，它同时把 options.moe overlap 与 options.grouped gemm 从假改为真，关联分组矩阵乘，排斥 MoE MC2。guard ms mc2 exclusivity 在 moe mc2 与 moe overlap、tp mc2 或 tp extend ep 同时启用时拒绝。若只开 tp mc2，仍需 TP 大于 1 且启用序列并行。 Lesson 七槽契约 基础账本与编号校验 Lesson 用 lesson id、status 和 source 标识记录，其余七个字段描述失败。基础账本要求 LL-TRAIN- 后接至少三位数字，同一文件内重复 ID 会抛出 ValueError。 失败、修复与回归证据 字段 记录内容与约束 --- --- pitfall 可观察的失败现象 root cause 能解释失败的实现原因 trigger condition 能复现问题的输入或配置组合 fix 具体修复动作。以上四个文本字段去掉首尾空白后各至少 8 个字符 guard 护栏注册名 evidence ids 回归证据标识，已验证条目必须非空 atom ids 关联的原子标识，供检索器绑定教训 扩展账本的覆盖顺序 默认加载器按 GPU 迁移、Ascend Infra、Serving、RL 与 openPangu-Infra 的顺序并入扩展记录。已有 ID 直接在原位置整条替换，未见 ID 追加。LL-RL-001 同时出现在 GPU 迁移和 RL 账本，最终保留 RL 版本；30 条 LL-PANGU- 拥有独立命名空间，无冲突追加至尾部。若只统计文件行数，会把同一问题重复计入。 按最终编号统计教训 按最终 ID 前缀统计，LL-TRAIN 有 18 条、LL-GPU2ASCEND 有 12 条、LL-ASCEND-INFRA 有 8 条、LL-SERVING 有 28 条、LL-RL 有 37 条、LL-PANGU- 有 30 条（LL-PANGU-TRAIN 8 条、LL-PANGU-SERVE 8 条、LL-PANGU-RL 8 条、LL-PANGU-OP 6 条），合计 133 条。前缀和来源文件并非一一对应。传入自定义 seed path 会跳过默认扩展合并。"
     },
     {
       "code": "4.3",
@@ -11132,6 +11147,1677 @@
       ],
       "excerpt": "6.5 AscendInfraBench 24 题全栈总战报 本章汇总 AutoTango v5.0 在 Ascend 910B2（64 GiB，BF16） 真机集群上对 AscendInfraBench 全部 24 道任务（预训练 T01–T06、强化学习 R01–R05、推理服务 S01–S13）的端到端实证结果，并给出统一的系统级归因、证据边界与可复现索引。 证据等级与科学边界 ：本章全部真机数据均属于本地单机/双卡/四卡 V2 实机配对测量 （A–B–B–A 或 S–B–B–S 反序验证），不是官方 Asc",
       "content": "6.5 AscendInfraBench 24 题全栈总战报 本章汇总 AutoTango v5.0 在 Ascend 910B2（64 GiB，BF16） 真机集群上对 AscendInfraBench 全部 24 道任务（预训练 T01–T06、强化学习 R01–R05、推理服务 S01–S13）的端到端实证结果，并给出统一的系统级归因、证据边界与可复现索引。 证据等级与科学边界 ：本章全部真机数据均属于本地单机/双卡/四卡 V2 实机配对测量 （A–B–B–A 或 S–B–B–S 反序验证），不是官方 AscendInfraBench 线上评测平台的榜单提交（官方代码仓库尚未公开）。所有「官网最佳参考」列仅用于对照题型特征与优化方向， 绝不据此宣称官方榜单排名或超榜 。 --- 三阶段真机成绩总表 通过项与拒收项 在严格执行数值一致性、跨文档/跨轨迹零泄漏、策略版本链、断点续训 SHA-256 及多维 SLO 护栏门禁后，AutoTango v5.0 在 22/24 题 上取得了通过全部门禁的真实 Ascend 910B2 加速；其余 2/24 题（S10、S11） 实测呈现 2.4662× 与 2.2711× 的原始吞吐提升，但因跨拓扑输出分歧按门禁拒收并完整留存排错证据。 分阶段门禁与实测范围 阶段 题数 真机门禁通过 实机配对吞吐/指标亮点 硬件与数值门禁摘要 详章入口 --- ---: ---: --- --- --- 预训练 (T01–T06) 6 6 / 6 36L 4B/8B 与 16L LFM2.5 全深跑通；T04 懒分配修复 Step-2 真实 OOM (51.34 GiB) T03 36L 20 文档跨文档泄漏 0.0；T06 独立进程 Step 30→31 SHA-256 逐位一致 6.2 预训练战报 强化学习 (R01–R05) 5 5 / 5 主试验 5/5 击败强基线 S (1.093×–2.052×)；二轮 6 桶常驻再提 R02 1.801× (854.8 tok/s)、R03 1.745× (646.1 tok/s) 72 份回执、10,240 条轨迹全部过 FP64 GAE/KL (<=3.58e-5) 与版本链门禁；R04 10 层卷积泄漏 0.0 6.3 RL 战报 推理服务 (S01–S13) 13 11 / 13 S09 同进程 15/15 护栏全过 (1.9857×) ；真实 vLLM-Ascend S08 2.5258×、真实 SGLang S07 1.7317×、S12 3.7947×、S13 1.3698× 39,952 条请求、855 万输出 token 核验；11 题 100% 逐 token 一致；S10/S11 诚实拒收并定位首 token 分歧 6.4 Serving 战报 全栈合计 24 22 / 24 覆盖单卡/双卡/四卡 Dense、MoE 与 Hybrid 短卷积全谱系 双节点 16 卡用后 0 残留容器 ；离线 KB 155 原子（实仓 AST 209）、70 教训、70 护栏 本章 从离线搜索到实机复核 --- 24 题逐题真机结果 预训练六题的吞吐与显存 复算吞吐时请采用 6.2 逐配置表和 v4.5 真机总表的配置。下表沿用原战报，T01、T03、T06 的卡数列为 1，逐配置记录均为 2×36。T02 在此表标作 8B，逐题报告使用与 T01 相同的 4B 全局模型。T06 的逐位一致来自确定性复测，默认环境两档均未通过。 T01–T06 原战报分表 题号 模型与并行 卡数 910B2 优化吞吐 相对本地强基线 / 关键收益 峰值 HBM 门禁状态 --- --- ---: ---: --- ---: --- T01 Qwen3-4B (36L) 单卡 1 11,354.1 tok/s 融合算子 + 零重算分块 Loss + Foreach AdamW 安全余量 通过 T02 Qwen3-8B (36L) TP2+SP 2 7,345.5 tok/s TP/SP 通信优化与同步 GC 消除慢卡抖动 安全余量 通过 T03 Qwen3-4B (36L) Packed TND 1 11,933.6 / 12,189.8 tok/s 36 层 20 文档变长打包，跨文档注意力泄漏 0.0 安全余量 通过 T04 Qwen3-8B (36L) DP4/ZeRO 4 11,494.5 tok/s 懒梯度桶分配根治 Step-2 真实 OOM (2.213× vs 朴素) 51.34 GiB 通过 T05 LFM2.5-1.2B (16L Hybrid) 1 19,925.1 / 20,471.0 tok/s 10 层 $K=3$ 短卷积因果边界清零 + 6 层 GQA 融合 安全余量 通过 T06 Qwen3-4B (36L) OpenBuild 1 11,875.9 / 12,501.3 tok/s 预编译 Clip-AdamW + Zstd 字节重排，Step 30→31 独立进程 SHA-256 一致 59.88 GiB 通过 强化学习五题的配对吞吐 主实验用两组不同的 B 轮次分别与 A 和 S 配对。二轮 C 另做 B–C–C–B 配对，不能把两次倍率相乘。R04 的 LPT 消融也使用了不同的生成拓扑。 R01–R05 主试验与消融 题号 模型与算法 卡数 优化版 B (4 轮) B₁/A (朴素) B₂/S (强基线) 二轮常驻 C 突破 峰值预留 HBM 门禁状态 --- --- ---: ---: ---: ---: --- ---: --- R01 Qwen3-0.6B GRPO 1 723.61 tok/s 11.394× 1.591× — 25.37 GiB 通过 R02 Qwen3-1.7B GRPO 2 509.20 tok/s 3.949× 1.202× 854.79 tok/s (1.801× vs B) 29.98 GiB (C) 通过 R03 Qwen3-1.7B+0.6B 4-Role PPO 2 381.62 tok/s 4.169× 1.093× 646.07 tok/s (1.745× vs B) 38.76 GiB (C) 通过 R04 LFM2.5-1.2B Hybrid GRPO 2 648.71 tok/s 1.741× 1.117× TP1×2 LPT 768.26 tok/s 25.43 GiB 通过（确定性复测 0/16 漂移） R05 Qwen3-1.7B OpenBuild GRPO 2 800.12 tok/s 2.901× 2.052× 6 桶零拷贝 refit 1.3 ms 29.98 GiB 通过 推理服务十三题的门禁结果 先读取门禁状态，再看有效倍率。S10 和 S11 的跨拓扑输出存在分歧，保留原始倍率供诊断。 S01–S13 有效与原始倍率 题号 模型与场景 卡数 执行栈 门禁有效 GM 原始 GM 关键验证结论 门禁状态 --- --- ---: --- ---: ---: --- --- S01 Qwen3-0.6B 静态长短输入 1 本地 torch npu 1.4939× 1.4939× i384 1.693× / i768 1.318×，100% 逐 token 一致 通过 S02 Qwen3-0.6B 三档饱和 1 本地 torch npu 3.5929× 3.5929× Decode 图单轮消融净收益 3.5886× 通过 S03 Qwen3-0.6B 单请求 TTFT 1 本地 torch npu 2.6885× 2.6885× short median TTFT 28.9 → 8.2 ms 通过 S04 Qwen3-0.6B 在线 SLO 1 本地 torch npu 1.0008× 1.0008× 1,200/1,200 全达标（受 10 req/s 到达上限封顶） 通过 S05 Qwen3-0.6B 长短混部 1 本地 torch npu 9.4098× 9.4098× P90 TTFT 308 → 32.7 ms，三底线均 1.01× 通过 S06 Qwen3-0.6B 前缀复用 1 本地 torch npu 2.4067× 2.4067× shared 2.434× / tree 2.379× / indep 0.993× 通过 S07 Qwen3-8B 三档饱和 1 真实 SGLang 0.5.12 1.7317× 1.7317× FIA + ACLGraph + 固定分组，100% 一致 (0.0000) 通过 S08 Qwen3-8B 三档饱和 1 真实 vLLM-Ascend 0.30 2.5258× 2.5258× FULL DECODE ONLY 图使 Decode 达 3.4537× 通过 S09 Qwen3-0.6B 15 维通用 1 同进程统一配置 1.9857× 1.9857× 15/15 护栏全过 （最小 0.9931×） 通过 S10 Qwen3-14B TP2 vs DP2 2 真实 SGLang 0.5.12 — 2.4662× 双卡 HBM 39.68 GiB，首 token 匹配 93.36% 未通过 S11 Qwen3-30B-A3B MoE 四域 2 真实 vLLM-Ascend 0.18 — 2.2711× 双路径 AllGather/AllToAll 保图，Zipf 首 token 25% 未通过 S12 LFM2.5-1.2B 混合卷积 1 本地 torch npu 3.7947× 3.7947× 增量卷积 + ACLGraph + 块 8 复核，100% 一致 通过 S13 Qwen3-8B OpenBuild 六档 1 本地 OpenBuild 1.3698× 1.3698× single decode 2.0118× (58.39% 接受)，6/6 一致 通过 --- 910B2 六条工程定律 这六条经验来自本批 24 题。迁移到其他设备或负载时，需重新核对时序、容量和数值边界。 保持图捕获地址稳定 910B2 上的 RL 实验 R02/R03 中，FSDP2 解分片导致参数 data ptr() 变化，每轮重捕获 8 次 ACLGraph，改用常驻 6 桶平坦存储后降为 1 次，端到端再提 1.75×–1.80× 。Serving 的 S11 中，动态 All-to-All 切分回传 CPU 破坏图捕获，改小批走 AllGather 才保住图回放。复查捕获路径时，先看张量地址是否稳定，再找需要主机同步的操作。 用负例验证门禁 T04 若不做真机 Step-2 峰值复现就不会发现 386 MiB 分配失败。S06 若只看短序列 logits 抽检就会漏掉跨槽 BF16 漂移。S12 若不核对全程逐 token 就可能误报 38× 的有偏增量方案。S10/S11 若不设严格首 token 一致率红线就会把尚未定位的数值/路由分歧包装成有效加速。 分开测量主机与设备开销 在 910B2 上，R02/R03 朴素版单轮 26–28 s 消耗在逐张量 CPU 序列化搬运。S02/S08 取消 ACLGraph 后 Decode 的吞吐倍率差为 3.45×–3.66×。S05 仅把调度队列改为短请求优先就能将 P90 TTFT 降低 88%（308.5 → 36.5 ms）。 同时隔离卷积状态与 KV 在 T05、R04 和 S12 三阶段中，LFM2.5-1.2B 的 10 层 $K=3$ 短卷积虽然只占 80 KiB/req 显存，但一旦在 TND 拼包中漏掉边界清零或在增量推理中跳过复核，就会立即引发跨文档泄漏或输出漂移。 分层校准并留出验证 用 910B2 的 V2 样本校准 V1/V1.5 预测时，先区分通信曲线与整步模型。86 样本 910B2 V2 LUT 已将 HCCL 留出 MAPE 从 72.13% 降至 10.76%、全深训练 MAPE 从 17.27% 降至 13.38%。本次 18 题 Serving/RL 真机反查又明确暴露了固定批次步数、图捕获次数、双路径 MoE 通信及 SLO 延迟分布四类新残差，直接指导下一代 v5.1 仿真器升级。 共享设备的空卡纪律 全部 24 题真机实验均坚持逐卡预检（零进程、AICore 0%、HBM < 4.5 GiB）、隔离容器 --rm 运行、跨任务端口/目录隔离与用后双节点容器归零复核。 --- 离线复现与后续路线 离线复核命令 以下命令依次复核预训练存档、运行两类 V1 搜索并启动文档服务。复算真机倍率还需对应的 V2 原始回执。 预训练存档审计 - 预训练 V1.5 审计：python3 -B -m autotango train-pretrain-rsi 服务与强化学习搜索 - 推理 Serving V1 进化：python3 -B -m autotango train-serving-rsi - 强化学习 RL V1 进化：python3 -B -m autotango train-rl-rsi 本地文档预览 - 交互式教科书文档门户：python3 -B -m autotango docs-serve v5.1 路线图 v5.1 的验收目标分为输出一致性、仿真误差和新硬件校准三项。 跨拓扑一致性复核 定位并修复 S10（14B TP2 vs DP2 跨拓扑首 token 6.6% 差异）与 S11（30B-A3B Zipf 域 EP2 路由与重复槽回退问题），将 24 题真机门禁通过率推至 24/24 。 两类模拟器的留出验证 用本次 R01–R05 与 S01–S13 的真机分阶段回执校准 rl simulator.py 与 des simulator.py，在独立留出序列长度与到达分布上验证 Sim2Real 误差收敛。 950DT 硬件校准 同步扩展至 Ascend 950DT（32C64V、Multi-NetLayer Clos/UBoE、MXFP8） 真机校准，完成从 910B2 到下一代昇腾超节点的全栈迁移。"
+    },
+    {
+      "code": "7.1",
+      "part": "Part 7 · openPangu 昇腾超节点全栈实践",
+      "path": "07-openpangu/01-openpangu-training-system.md",
+      "title": "505B 预训练与 950 超节点低精训练",
+      "h1": "7.1 openPangu 505B 预训练与昇腾 950 超节点低精训练系统",
+      "reading_minutes": 83,
+      "word_count": 26963,
+      "available": true,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. 全景架构路线图、实验口径与子系统耦合矩阵",
+          "slug": "1-全景架构路线图实验口径与子系统耦合矩阵"
+        },
+        {
+          "level": 2,
+          "text": "2. 异构并行、混合分片与长序列数据均衡",
+          "slug": "2-异构并行混合分片与长序列数据均衡"
+        },
+        {
+          "level": 3,
+          "text": "2.1 LEGO 异构微批分时流水与 ScheduleBridge 梯度回传",
+          "slug": "21-lego-异构微批分时流水与-schedulebridge-梯度回传"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式"
+        },
+        {
+          "level": 3,
+          "text": "2.2 Hyper FSDP 双视图零拷贝预取与延迟归约屏障",
+          "slug": "22-hyper-fsdp-双视图零拷贝预取与延迟归约屏障"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-1"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-1"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-1"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-1"
+        },
+        {
+          "level": 3,
+          "text": "2.3 长序列混合上下文并行与文档级 KV-CP 双路径均衡",
+          "slug": "23-长序列混合上下文并行与文档级-kv-cp-双路径均衡"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-2"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-2"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-2"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-2"
+        },
+        {
+          "level": 3,
+          "text": "2.4 文本打包 LPT 映射、FastViT 逆排列重排与全局损失对账",
+          "slug": "24-文本打包-lpt-映射fastvit-逆排列重排与全局损失对账"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-3"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-3"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-3"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-3"
+        },
+        {
+          "level": 2,
+          "text": "3. 微缩放低精度训练配方、双轴通信与无偏路由融合",
+          "slug": "3-微缩放低精度训练配方双轴通信与无偏路由融合"
+        },
+        {
+          "level": 3,
+          "text": "3.1 MXFP8 三坐标精度治理、上取幂块尺度与误差采样账本",
+          "slug": "31-mxfp8-三坐标精度治理上取幂块尺度与误差采样账本"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-4"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-4"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-4"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-4"
+        },
+        {
+          "level": 3,
+          "text": "3.2 低精权重常驻、双轴尺度方向匹配与 FSDP 按需收集",
+          "slug": "32-低精权重常驻双轴尺度方向匹配与-fsdp-按需收集"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-5"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-5"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-5"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-5"
+        },
+        {
+          "level": 3,
+          "text": "3.3 面向推理对齐的三类 QAT 解耦：路由专家 MXFP4、DSA KV 与 INTx",
+          "slug": "33-面向推理对齐的三类-qat-解耦路由专家-mxfp4dsa-kv-与-intx"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-6"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-6"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-6"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-6"
+        },
+        {
+          "level": 3,
+          "text": "3.4 无偏 Sigmoid 专家路由、Micro-DP 均衡反馈与 AutoFuse 动态入图",
+          "slug": "34-无偏-sigmoid-专家路由micro-dp-均衡反馈与-autofuse-动态入图"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-7"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-7"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-7"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-7"
+        },
+        {
+          "level": 2,
+          "text": "4. 昇腾 950 超节点计算、存储与集合通信协同加速",
+          "slug": "4-昇腾-950-超节点计算存储与集合通信协同加速"
+        },
+        {
+          "level": 3,
+          "text": "4.1 FsdpMuon 两层状态所有权与全矩阵去重 Newton–Schulz 正交化",
+          "slug": "41-fsdpmuon-两层状态所有权与全矩阵去重-newtonschulz-正交化"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-8"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-8"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-8"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-8"
+        },
+        {
+          "level": 3,
+          "text": "4.2 MegaMoE 路由专家单核细粒度通算流水",
+          "slug": "42-megamoe-路由专家单核细粒度通算流水"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-9"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-9"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-9"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-9"
+        },
+        {
+          "level": 3,
+          "text": "4.3 Engram 条件记忆模块与 d1shard 对称内存单边寻址",
+          "slug": "43-engram-条件记忆模块与-d1shard-对称内存单边寻址"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-10"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-10"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-10"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-10"
+        },
+        {
+          "level": 3,
+          "text": "4.4 三段式流形约束超连接 mHC：侧流 Sinkhorn 掩盖与片上 CV 直连",
+          "slug": "44-三段式流形约束超连接-mhc侧流-sinkhorn-掩盖与片上-cv-直连"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-11"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-11"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-11"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-11"
+        },
+        {
+          "level": 3,
+          "text": "4.5 DSA 闪电索引器两阶段训练、IndexCache 跨层复用与片上过滤",
+          "slug": "45-dsa-闪电索引器两阶段训练indexcache-跨层复用与片上过滤"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-12"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-12"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-12"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-12"
+        },
+        {
+          "level": 3,
+          "text": "4.6 昇腾 950 HCCL 通信域画像与 CCU 硬件引擎配比预算",
+          "slug": "46-昇腾-950-hccl-通信域画像与-ccu-硬件引擎配比预算"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-13"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-13"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-13"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-13"
+        },
+        {
+          "level": 2,
+          "text": "5. 万卡集群高可用：Step 级秒级快恢与 Hyper DCP 异步重切分",
+          "slug": "5-万卡集群高可用step-级秒级快恢与-hyper-dcp-异步重切分"
+        },
+        {
+          "level": 3,
+          "text": "5.1 MindIO TTP Step 级秒级快恢、Muon 正交恢复组与提交分界线",
+          "slug": "51-mindio-ttp-step-级秒级快恢muon-正交恢复组与提交分界线"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-14"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-14"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-14"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-14"
+        },
+        {
+          "level": 3,
+          "text": "5.2 Hyper DCP 异步持久化发布屏障与跨拓扑 DTensor 重切分",
+          "slug": "52-hyper-dcp-异步持久化发布屏障与跨拓扑-dtensor-重切分"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-15"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-15"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-15"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-15"
+        },
+        {
+          "level": 2,
+          "text": "6. AutoTango FSIR 跨框架映射、可执行护栏与实机验收闭环",
+          "slug": "6-autotango-fsir-跨框架映射可执行护栏与实机验收闭环"
+        }
+      ],
+      "excerpt": "7.1 openPangu 505B 预训练与昇腾 950 超节点低精训练系统 在 1024 卡昇腾 950（Atlas 950）超节点上训练总参数 505B、激活参数约 18B 的混合专家大模型（51 层含 MTP，隐藏维 5120，64 头 MLA，前 3 层稠密，384 个路由专家选 Top-8），微缩放低精度 MXFP8 能将稠密与分组矩阵乘（MM / GMM）的纯算术耗时压缩 1.98x / 1.96x ，计入在线量化算子后仍达 1.83x / 1.79x 。然而在未叠加细粒度通算融合前，整网单步耗时仅从",
+      "content": "7.1 openPangu 505B 预训练与昇腾 950 超节点低精训练系统 在 1024 卡昇腾 950（Atlas 950）超节点上训练总参数 505B、激活参数约 18B 的混合专家大模型（51 层含 MTP，隐藏维 5120，64 头 MLA，前 3 层稠密，384 个路由专家选 Top-8），微缩放低精度 MXFP8 能将稠密与分组矩阵乘（MM / GMM）的纯算术耗时压缩 1.98x / 1.96x ，计入在线量化算子后仍达 1.83x / 1.79x 。然而在未叠加细粒度通算融合前，整网单步耗时仅从 BF16 基线的 53.6 s 降至 43.7 s（步时缩短 18.5%，吞吐比约 1.227x）；直至打通全栈并行、双轴通信、片上核间直连与通算融合后，整网吞吐才实现 +24% 跃升，模型算力利用率（MFU，统一按 BF16 峰值标定）从 41.1% 推至 51.0% （提升 9.9 个百分点）。这一剪刀差揭示了超节点大模型训练的核心工程规律： 当 Cube 矩阵乘耗时从 25.4 s 骤降至 16.1 s 后，FSDP 与 EP 的暴露通信占比从 19.2%（10.3 s）逆势抬升至 28.1%（12.3 s），Vector 与量化耗时从 9.2 s 升至 10.2 s——矩阵算力越快，异构数据重排、低精尺度方向、片上通信资源配比与故障恢复提交边界就越成为决定集群有效吞吐的真正上限。 承接 1.4 数据并行、FSDP2、TP 与 MC2、1.6 MoE 专家并行与 HCCL 通信 与 4.2 全栈知识库、Atom 与 7-Slot 护栏，并与算子层深潜章节 7.4 openPangu-op 昇腾核心算子重写与 Tango-KIR 映射 形成上下游咬合，本章基于 openPangu-training-system（AtomGit 固定基线提交 dda5cba74d68）与 《昇腾 950 超节点 openPangu 高性能低精训练系统》技术报告（22 页主源报告），系统剖析支撑 505B 预训练与长序列多模态训练的四大子系统、16 项核心工程机制及其在 AutoTango FSIR 中的可执行映射。 --- 1. 全景架构路线图、实验口径与子系统耦合矩阵 从 《昇腾 950 超节点 openPangu 高性能低精训练系统》第 4 页图 1-1 与 系统架构设计文档 出发，Atlas 950 在单芯片上构建了对称双计算区（AI Core 经 L2 与内存接口访问 HBM，片上 D2D 互联，边缘集成 PCIe 5.0、UB 控制器与 HiLink），并在微架构层新增了 原生 32 元素块微缩放低精指令（MXFP8 / HiF8 / MXFP4） 、 Cube 与 Vector 片上高速直连通道（L0C - UB - L1） 以及 专用集合通信处理单元（CCU） 。注意硬件拓扑边缘的统一总线控制器 UB CTRL 与算子核内的片上统一缓冲 UB 分属不同层级，阅读架构图时不可混同。围绕这套硬件底座，openPangu-training-system（软件栈基线 CANN 9.2.0、PyTorch 2.12.0+cpu、torch npu 2.12.0.post3、mindio ttp 7.2rc1、omni-ops 1.7.0）通过 launch.py - pretrain - Trainer.build trainer - PanGuTrainer.train loop 驱动以下四大子系统协同运转： 1. 并行与分工子系统（设备怎么分、样本怎么排） - LEGO 异构微批分时调度与 ScheduleBridge ：让视觉 ViT、音频编码器与文本 LLM 共用同一组设备分时执行，解耦大微批编码器与小微批解码器，按本地 embedding text lens 精确切分特征并用锁页内存分组回搬梯度。 - Hyper FSDP（HSDP）双视图混合分片 ：将 PP 1 的跨段流水线气泡换成 PP = 1 下可异步预取的逐参零拷贝 AllGather / ReduceScatter，为 Dense（64 复制 x 16 分片）与 Expert（16 EP 域 x 8 复制 x 2 分片）建立独立二维网格与尾部排空屏障。 - 长序列混合 CP 与文档级 KV-CP 均衡 ：按 $\\text{CP} = U \\cdot K$ 统一管理 Ulysses 与 KV-CP，提供文档内头尾半块 Q 交换（--use-balance-kv）与基于分段耗时模型的 Token 级可变 Q 切分（--use-token-kvcp-balance）两条因果均衡路线。 - 文本 LPT 与 FastViT 离线逆排列数据均衡 ：在进入注意力或专家路由前，先离线消除跨 DP 副本的打包文档 $\\sum \\ell^2$ 偏斜与多模态动态分辨率网格偏斜，并以全局有效 Token 损失分母保证变长微批下的梯度无偏。 2. 低精与数值稳定子系统（吞吐怎么拿、收敛怎么守） - MXFP8 三坐标配方与误差采样账本 ：按「层豁免 × 模块白名单 × 矩阵操作数」三维坐标施加 E4M3FN + 32 元素块上取幂 E8M0 尺度（scale alg=1），配合按步归属对齐的下溢率、MSE、NRMSE 全域采样监控，在 15B/A2B 1T tokens 长稳实验中将 Loss 相对偏差压在 < 0.16% 。 - 低精权重常驻与双轴方向感知通信 ：FP32 主权重更新后原位量化常驻 HBM 供多微批复用；按矩阵乘收缩轴精确区分 1x32 行向（r）与 32x1 列向（c）量化对（单方向有效负载 1.03125 B/elem ，双轴 2.0625 B/elem ），依据是否重分片与是否重算前向动态选择收集 2 个或 4 个物理张量。 - 三类 QAT 目标解耦 ：严格分离面向推理对齐的路由专家权重 MXFP4 QAT（基于 MXFP8 基底续训 Loss 平均相对误差 0.173% ）、DSA 压缩 KV 激活 MXFP4 STE 伪量化与独立 INTx 量化工作流。 - 无偏 Sigmoid 专家路由与 AutoFuse 入图 ：FP32 下用 s + b 选专家、取无偏原始 s 归一化作混合权重，在 tp dp cp 域按 normalized sgd 更新 FP32 动态偏置，并通过 Ascend C AutoFuse 编译融合削减整网 7.7% 算子下发、端到端提速 +3% 。 3. 昇腾 950 超节点加速子系统（计算、存储与 CCU 怎么榨干） - FsdpMuon 全矩阵所有权去重正交化 ：在副本域按参数尺寸贪心分配 FP32 主状态所有权，在分片域按 i mod shard size 轮转单 owner 收集完整矩阵执行 5 轮 Newton–Schulz 正交化后再广播切片，消除跨分片 Gram 相关性缺失并将重复 NS 计算耗时削减 70% 。 - MegaMoE 单核细粒度通算流水 ：依托外部 HyperMulticore 执行器将 Dispatch - GMM1 - SwiGLU - GMM2 - Combine 压入单核分块流水，使 MXFP8 整网 MFU 从 46% 进一步推升至 51% （吞吐 +10.9% ）。 - Engram 条件记忆与 d1shard 对称内存单边寻址 ：将多头 n-gram 嵌入查表从整表 AllGather / 双次 AllToAll 改为基于 MemFabric 对称地址视图的单边按行读取与反向日志槽 owner pull，模块前向提速 2.38x （0.93 - 0.39 ms）、反向提速 1.5x （1.5 - 1.0 ms）。 - 三段式 mHC 侧流掩盖与片上 CV 直连 ：将 20 轮 Sinkhorn 双随机归一化放到侧流与主流 Attention/MoE Cube 计算 100% 重叠，利用 950 L0C - UB - L1 片上直连与 4-Token 对角块拼接将整网步时推进 +4% 。 - DSA 闪电索引器与 IndexCache ：分稠密预热与 Top-2048 稀疏训练两阶段，跨层按 1/g 共享索引器输出，配合 950 片上 L0C - UB 直连与动态阈值过滤（排序量最多降至 50%+），算子提速 1.35x+ 、整网推进 +3%+ 。 - HCCL 通信域画像与有限 CCU 预算配比 ：针对 1024 卡超节点十余个通信域中 EP（ 63.9% ）与 TP（ 23.5% ）合计占通信时间 87.4% 的偏态分布，将稀缺硬件 CCU 定向赋予 EP（CCU SCHED）与 TP（CCU MS），其余 DP CP（ 11.8% ）与杂项（ 0.8% ）留给 AICPU TS（配置枚举 AI CPU），整网提速 +3% 。 4. 万卡集群高可用与对账验收子系统（故障怎么秒级恢复、指标怎么复现） - MindIO TTP Step 级秒级快恢与弹性伸缩 ：以优化器提交前全域屏障为分界线，利用同分片跨副本健康邻居与正交于去重组的 Muon 恢复组在线修复内存状态，将 单卡可原地修复 HBM UCE 的恢复时间从常规 Checkpoint 的约 15 min （另加历史步重算）压缩至 < 1 min （仅重试故障当步），并支持 DP 维度的弹性扩缩容。 - Hyper DCP 异步落盘与跨拓扑 DTensor 重切分 ：将同步主机暂存、后台分片规划持久化与持久化成功后的 latest checkpointed iteration.txt 发布严格解耦，基于多维区间交集与语义化 gate/up 拆分视图实现跨并行网格的零精度损失续训。 在引用上述端到端收益数字时，必须恪守严格的科学统计口径： 主源 22 页技术报告的实测指标 与 公开技术报道中的生产案例背景数字 来自不同作业规模、序列长度与对照组，既不能将裸片（dies）、物理卡与逻辑 rank 自行折算，更不能把存在重叠的单项加速百分比直接相加或连乘。表 1-1 汇总了本章涉及的全部关键指标及其证据等级与成立条件。 表 1-1：主源技术报告实测指标与二手报道案例背景的证据分级与统计口径对照 评估维度 实验模型、拓扑与序列条件 可引用的定量结论 证据等级与出处定位 :--- :--- :--- :--- MXFP8 长稳收敛精度 15B / A2B（33 层，128 选 8，mHC+SWA+MTP，Muon），4K，30,000 步（约 1T tokens）对比同配 BF16 Loss 相对偏差 < 0.16% （正文写约 0.16%）；537B/738B/906B tokens 六项任务均分 0.714/0.716、0.723/0.729、0.734/0.738 主源报告 pp.5–7，表 2-1/2-2 路由专家 MXFP4 QAT 基于同一 MXFP8 预训练权重续训，仅替换路由专家上下投影量化器对比 MXFP8 续训 Loss 平均相对误差约 0.173% （波动区间 0.127%–0.215% ，不代表原生 FP4 GMM 硬件吞吐） 主源报告 p.8，图 2-3/2-4 505B 低精整网吞吐 505B / A18B，4K，1024 ranks，EP=64, TP=PP=CP=1，Hyper FSDP MXFP8 对比 BF16 整网吞吐 +24% ，MFU（按 BF16 峰值且分子不含优化器 FLOPs） 41.1% - 51.0% （+9.9 pp） 主源报告 pp.14–15，图 3-8 单项超节点加速幅度 950 超节点各专项对照：逐参零拷贝 HSDP / AutoFuse / Muon NS / MegaMoE / Engram / mHC / DSA / CCU HSDP +5% ；AutoFuse 下发 -7.7% 、整网 +3% ；Muon NS 耗时 -70% ；MegaMoE MFU 46%- 51% （+10.9%）；Engram 模块前/反向 2.38x/1.5x ；mHC +4% ；DSA +3%+ ；CCU +3% 主源报告 pp.10–20 单卡 HBM UCE 快恢 单卡、可原地修复的 HBM 不可纠正错误（UCE）故障穿刺测试 普通 Checkpoint 恢复约 15 min （另加故障前历史步重算）；Step 级快恢 < 1 min （仅重试当步） 主源报告 pp.20–21，图 8-1 多模态编码器共卡复用 505B 多模态生产作业，32K 及以上上下文，启用 LEGO 异构并行 单卡显存约省 17 GB ，随后调整并行配置实现吞吐约 +33% 报道/案例背景 （公开报道 p.4，机制对应 2.1 节，仓库无同配日志） 长文本撤除深流水微调 505B、512K 纯语言微调 作业，以 Hyper FSDP 替代深流水线 占用规模约 14,000 - 9,000 dies （裸片减少 35.7%），集群总吞吐约 2.2x （+120%，等效耗时缩短 54.5%） 报道/案例背景 （公开报道 p.5，机制对应 2.2 节，切勿归功于多模态编码器） 为了看清 1024 卡 4K 基准配置（config/llm/moe 505B A18B/）的资源账本与性能瓶颈转移，表 1-2 给出了该基线的并行切分推导与关闭 MegaMoE 时的单步耗时分项对比（据报告第 16 页表 3-2 整理）。在该 4K 配方中，GBS = 8192、seq len = 4096、MBS = 1、D = W / (TP PP CP) = 1024，单步梯度累积步数为 $8192 / (1024 \\times 1) = 8$，无填充满批工作量为 $8192 \\times 4096 = 33{,}554{,}432\\text{ tokens/step}$；409,600 样本对应 $50$ 个优化器更新步，按 block 全重算前 40 层，chunk seq num = 4。 表 1-2：moe 505B A18B（1024 Ranks，4K，EP64，关闭 MegaMoE）BF16 与 MXFP8 单步耗时分项对照 计时分项（单位：秒/步） BF16 基线 MXFP8（关 MegaMoE） 节省时间（BF16 - MXFP8） 瓶颈演化解读 :--- ---: ---: ---: :--- Cube 矩阵计算 25.4 16.1 +9.3 GMM/MM 算术加速显著，Cube 占比从 47.4% 降至 36.8% Vector 向量与量化 9.2 10.2 -1.0 新增在线双轴 Block MX 量化与反量化向量开销 FlashAttention (FA) 2.4 2.4 0.0 注意力核心保持原精度 BF16 计算（chunk seq num=4） FSDP 暴露通信 0.7 1.5 -0.8 Cube 变快后计算窗口缩短，原本被掩盖的分片通信浮出水面 EP 暴露通信 9.6 10.8 -1.2 AllToAllV 分派/合并未能被缩短后的计算完全掩盖（催生 MegaMoE） FREE 空闲气泡 1.4 1.7 -0.3 主机下发与同步间隙（催生 AutoFuse 图编译融合） 其余项 4.9 0.9 +4.0 其他算子与调度收益，不可简单归入纯矩阵乘加速 报告总步时（含舍入） 53.6 43.7 +9.9 名义吞吐 62.60 万 - 76.78 万 tokens/s；暴露通信占比 19.2% - 28.1% 在组合启用本章 16 项优化特性时，许多加速开关在参数校验层（PanGu/utils/arguments/arguments.py）存在强耦合或显式互斥。表 1-3 给出了在架构设计与调优实验前必须核查的全局协同与冲突边界。 表 1-3：openPangu-training-system 核心技术依赖、协同与互斥冲突矩阵 核心技术项 拓扑与精度前置契约 推荐协同组合 显式互斥或禁止边界 :--- :--- :--- :--- LEGO 异构调度 (01) GBS % DP == 0，编码器 MBS 为文本 MBS 整数倍，本地批整除 $\\operatorname{lcm}(v,a)$ --swap-encoder-feature、FastViT 异构离线重排 纯语言 SFT no-fake 禁开数据重排表、左 padding、DPO 与特征换出 Hyper FSDP ZeRO-3 (02) PP = 1（仅 Hyper ZeRO-1 有 PP 1 例外），Dense/Expert 双分片整除父域 FsdpMuon、MXFP8 按需双轴 AG、Hyper DCP 禁配 MCore DistributedOptimizer、FP16、overlap 1f1b、ZeRO-3 MM 梯度累加融合 MXFP8 双轴通信 (03/04) 昇腾 950（Ascend910 95/Ascend950），dim-0 本地行或 E local M 为 64 倍数 Hyper FSDP、分组双轴 SwiGLU 融合、FP32 梯度归约 mtp share layer weights 与 fp8 param gather 混开破别名；严禁将梯度求和改为 FP8 路由专家 MXFP4 QAT (05) BF16 + MXFP8 基底，标准 GroupGemmExperts，隐藏维/Latent 与 FFN 整除 64 同源 MXFP8 Checkpoint 续训、Hyper DCP 与 MegaMoE 、MoonEP、EP MC2、动态专家迁移、freeze LLM 全部互斥 MegaMoE 通算流水 (08) 标准 grouped GEMM，无偏置无截断 SwiGLU（swiglu limit=-1），ep outer size=1 MXFP8 双轴分组量化、FP32 无偏 Sigmoid 路由 禁开局部 permute/activation 重算换出、overlap 1f1b、Latent MoE、动态迁移、原生低精监测 Engram d1shard (09) TP = CP = PP = 1，单微批更新（accum = 1），Hyper FSDP + FsdpMuon，BF16 表 MemFabric 对称内存池、FP32 main grad 归约 禁开一切 Checkpoint 保存/加载与 Hyper DCP 、禁开 LEGO 异构调度与 comm fusion DSA 与 IndexCache (11) TND 变长布局，CP 1 时仅限纯 KV-AG（ulysses cp size = 1） 950 动态阈值 Top-2048 索引、SFA 稀疏注意力 禁与同层 SWA、--use-token-kvcp-balance、--use-balance-kv、overlap grad reduce 混开 MindIO Step 快恢 (15) 同分片跨副本数 $\\ge 2$，Muon 须设 --muon-replicate-count N 1 且整除双复制域 Hyper FSDP（如 S dense=8）、确定性计算、Hyper DCP 兜底 1024 卡 EP64 下 S dense=16 因副本门槛为 1 被拒；禁配 reuse fp32 param 与原地磁盘修复 --- 2. 异构并行、混合分片与长序列数据均衡 2.1 LEGO 异构微批分时流水与 ScheduleBridge 梯度回传 解决什么问题 在原生多模态（Omni：视觉 ViT + 音频编码器 + 文本 LLM；或 VLM：视觉 ViT + 文本 LLM）长上下文预训练中，编码器与语言模型的算力访存特征截然相反：ViT 与音频编码器参数量相对较小、图像网格与语音帧长高度可变，需要较大的微批尺寸才能喂饱 Cube 并摊薄核启动开销；而 505B MoE 语言模型激活与专家状态庞大，在 32K 及以上长序列下微批通常只能取 1 或 2。若采用静态分卡部署（编码器与 LLM 独占不同设备），两阶段计算极易因模态比例波动产生严重的跨池互等空闲；若采用传统共卡同微批流水，编码器被迫迁就语言模型的极小微批而算力利用率低迷，且在解码器全部微批跑完前必须全程驻留庞大的编码器计算图与多模态特征激活，直接引爆单卡 HBM 峰值。 核心原理 LEGO 异构调度设计（入口函数 hetero mbs forward backward pipelining）令同一组 NPU 设备按时间分片依次扮演编码器与语言模型，执行五段式对称流水： ViT 前向 - Audio 前向 - 文本 LLM 标准前反向（无流水 / PP / VPP 均可，不要求 PP=3） - Audio 反向 - ViT 反向 （VLM 自动跳过 Audio，纯语言 no-fake 仅调度文本）。其数学对齐与跨阶段梯度回传建立在三项核心机制之上： 1. 双层 LCM 微批整除契约 ：记每个数据并行副本的本地样本数为 $B = \\text{GBS} / \\text{DP}$，文本、视觉、音频微批大小分别为 $t, v, a$。系统在 HeteroManager. fetch lcm data 与 ScheduleBridge 初始化时执行两道整除校验： - 第一道（编码器对齐文本）：所有在用编码器的微批必须是文本微批的整数倍，即 $v \\bmod t = 0$ 且 $a \\bmod t = 0$； - 第二道（本地全局批对齐联合边界）：令联合周期 $L = \\operatorname{lcm}(v, a)$（Omni 模式）或 $L = v$（VLM 模式），要求 $B \\bmod L = 0$，同时预取容量校验比较 $\\text{workers} \\times \\text{prefetch\\ factor} \\times \\text{loader\\ batch\\ size}$ 与 $B$。 - 数值演算 ：设 $B = 12, t = 2, v = 4, a = 6$，则 $L = \\operatorname{lcm}(4, 6) = 12$ 整除 $B$，单步内三路微批数依次为 $B/t = 6$（文本）、$B/v = 3$（视觉）、$B/a = 2$（音频），每个视觉微批精确衔接 $v/t = 2$ 个文本微批，每个音频微批精确衔接 $a/t = 3$ 个文本微批。若误取 $B = 8$，虽能整除 $t=2$ 与 $v=4$，却会切断长度为 $6$ 的音频微批边界（触发 LL-PANGU-TRAIN-001）。 2. 多模态分布式插入 AllToAll 与精确长度核定 ：编码器在自身并行域算完特征后，目标占位符可能散落在不同文本 rank（及 CP 切片）上。distributed insert.py 对源特征区间 $s, e)$ 与目标文本切片区间 $[u, v)$ 计算精确重叠发送长度： 系统维护 （目标偏移, 源起点, 源终点） 三元组路由表，接收端按目标偏移排序并校验连续性；当 PP 1 时仅首流水段执行实际特征插入，其余流水段与零长度发送分支仍保留空的可导视图以维持 AllToAll 反向通信图不断裂。多模态特征长度须按合并投影后的真实输出核对：视觉 UNIT AnyRes 将 $g^2$ 个相邻 patch 合为 1 个视觉位置（$g=2$ 时 $256\\text{ patches} \\to 64$）；音频输入 $F$ 帧在 Whisper 下为 $\\lceil F/2 \\rceil$、寰宇处理器下为 $\\lceil F/4 \\rceil$，若 audio merge size=2 再向下整除 $2$（例如 $F=101$ 时分别输出 $25$ 与 $13$ 个位置）。多节点部署时，各 DP 域（编号 $\\lfloor \\text{rank}/(\\text{TP}\\cdot\\text{CP}) \\rfloor \\bmod \\text{DP}$）包含相同数量的 builder，按迭代号取模轮转广播源。 3. ScheduleBridge 图分离切分与锁页内存分组换出 ：分布式插入完成后，[forward bridge 保留编码器原始计算图引用，同时对 detach() 后的接收特征张量按本地各文本微批的实际多模态 token 长度列表 embedding text lens（允许合法 0 长度切片）切分喂给首流水段并重新开启梯度追踪。若开启 --swap-encoder-feature，swap manager.py 以三类句柄管理生命周期： - 前向编码器输出对共享底层存储的视图 先做紧凑副本 ，待 D2H 事件确认落入主机锁页内存后才释放 NPU 显存；LLM 执行当前文本批时异步预取下一批特征，消费完立即释放； - 反向传播时， post acc hook 利用组内前缀偏移将各文本微批产出的输入特征梯度直接异步 D2H 写入 EncoderGradientSwapGroup 的主机锁页缓冲区，凑齐 $\\text{encoder\\ mbs}/t$ 个文本微批后 每组仅执行一次整块 H2D 回搬 交由 backward bridge 触发音频与视觉反向（严格区分合法零长度切片与异常缺失梯度）。作为报道/案例背景，公开技术报道指出在 505B 多模态 32K+ 生产作业中，该共卡异构方案单卡约省 17 GB 显存，调优并行配置后整网吞吐提升约 +33%。 适用场景与边界条件 - 适用条件 ：编码器与语言模型最佳微批差异显著的 VLM / Omni 多模态长上下文训练，满足 $B \\bmod \\operatorname{lcm}(v, a) = 0$、$v \\bmod t = a \\bmod t = 0$，且主机具备充足锁页内存容量（注意保留编码器计算图期间，编码器内部激活仍需计入显存预算或配合重算）。 - 纯语言 SFT 边界与禁止项 ：当纯语言微调复用异构加载适配器（hetero language=true、no-fake 无虚拟编码器）时，系统从长度 $L+1$ 序列分离输入与右移标签并按 CP（开 SP 时为 CP TP）粒度右补齐；此时 arguments.py 严禁同时开启离线数据重排表、左 padding、DPO、infer logp 或 --swap-encoder-feature （无编码器特征可换出），亦不可将纯语言 512K 的吞吐收益归因于编码器解耦。视觉若开启 visual ulysses cp size 1，必须开启 encoder dp、整除视觉头数并禁用窗口注意力。 在框架与系统中的使用方式 在训练配置或命令行启用 --use-hetero-schedule、--micro-batch-size T MBS、--hetero-visual-mbs V MBS、Omni 模式下附加 --hetero-audio-mbs A MBS，显存受限时开启 --swap-encoder-feature。在 AutoTango 知识库中，该机制对应系统原子 ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE（在 FSIR 迁移试验中表达 sched.micro tokens: 65536 - 32768 与主机换出意图 sched.async save on cpu: true）、经验教训 LL-PANGU-TRAIN-001、可执行护栏 guard pangu train lego lcm and grad slices / guard pangu train feature swap fences / guard pangu train lego encoder lengths and source rank 以及回归套件 REGR-PANGU-TRAIN-001-LCM 与 REGR-PANGU-TRAIN-001-BRIDGE。 --- 2.2 Hyper FSDP 双视图零拷贝预取与延迟归约屏障 解决什么问题 对于 505B 级别的稀疏 MoE 大模型，传统 3D 并行往往依赖深度流水线并行（PP 1）切分静态参数与优化器状态。在理想等长非交错流水模型下，$p$ 个流水段、$m$ 个微批的气泡占比高达 $(p - 1)/(m + p - 1)$；而在真实长上下文（如 512K）与异构打包文档场景下，不同层的 MoE 专家负载波动与首尾段损失计算差异还会进一步放大跨段互等气泡与激活驻留峰值。若简单撤掉流水线（PP = 1）改用朴素单网格 FSDP，又会撞上三处瓶颈：一是稠密层（受 CP 影响）与路由专家层（受 EP 影响）对同一批世界 rank 的并行划分"
+    },
+    {
+      "code": "7.2",
+      "part": "Part 7 · openPangu 昇腾超节点全栈实践",
+      "path": "07-openpangu/02-openpangu-rl-and-sandbox.md",
+      "title": "Agentic RL 与十万级异构沙箱平台",
+      "h1": "7.2 openPangu Agentic RL 与十万级异构沙箱平台",
+      "reading_minutes": 91,
+      "word_count": 30391,
+      "available": true,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. 端到端全景架构与全栈协同路线图",
+          "slug": "1-端到端全景架构与全栈协同路线图"
+        },
+        {
+          "level": 2,
+          "text": "2. 异构 PD 分池与长尾慢轨迹动态调度",
+          "slug": "2-异构-pd-分池与长尾慢轨迹动态调度"
+        },
+        {
+          "level": 3,
+          "text": "2.1 Bulk 高吞吐池与 Tail 低时延池异构 PD 架构",
+          "slug": "21-bulk-高吞吐池与-tail-低时延池异构-pd-架构"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式"
+        },
+        {
+          "level": 3,
+          "text": "2.2 历史耗时预测、LPT 准入与 R6 慢轨迹动态迁移",
+          "slug": "22-历史耗时预测lpt-准入与-r6-慢轨迹动态迁移"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-1"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-1"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-1"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-1"
+        },
+        {
+          "level": 2,
+          "text": "3. 异步多轮 Agentic Gateway、轨迹树与训推精度稳定机制",
+          "slug": "3-异步多轮-agentic-gateway轨迹树与训推精度稳定机制"
+        },
+        {
+          "level": 3,
+          "text": "3.1 异步多轮 Agentic Gateway 两级调度与 SSE 断点续发",
+          "slug": "31-异步多轮-agentic-gateway-两级调度与-sse-断点续发"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-2"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-2"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-2"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-2"
+        },
+        {
+          "level": 3,
+          "text": "3.2 冻结增量轨迹树、跨叶去重与会话级加权损失",
+          "slug": "32-冻结增量轨迹树跨叶去重与会话级加权损失"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-3"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-3"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-3"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-3"
+        },
+        {
+          "level": 3,
+          "text": "3.3 训推执行强一致性与 Top-K 残差尾质量 Score Centering",
+          "slug": "33-训推执行强一致性与-top-k-残差尾质量-score-centering"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-4"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-4"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-4"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-4"
+        },
+        {
+          "level": 2,
+          "text": "4. 自适应超时、多路径奖励管道与超节点异步权重流",
+          "slug": "4-自适应超时多路径奖励管道与超节点异步权重流"
+        },
+        {
+          "level": 3,
+          "text": "4.1 三层自适应超时预算与 K-of-M 超采样提前取消",
+          "slug": "41-三层自适应超时预算与-k-of-m-超采样提前取消"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-5"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-5"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-5"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-5"
+        },
+        {
+          "level": 3,
+          "text": "4.2 三路异构奖励契约与多教师池在线策略蒸馏（OPD）",
+          "slug": "42-三路异构奖励契约与多教师池在线策略蒸馏opd"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-6"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-6"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-6"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-6"
+        },
+        {
+          "level": 3,
+          "text": "4.3 AsyncFlow 全解耦角色流水线与 FlexFetch 多版本权重同步",
+          "slug": "43-asyncflow-全解耦角色流水线与-flexfetch-多版本权重同步"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-7"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-7"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-7"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-7"
+        },
+        {
+          "level": 3,
+          "text": "4.4 Flex-Pool 库存驱动的训推分进程共卡弹性切换",
+          "slug": "44-flex-pool-库存驱动的训推分进程共卡弹性切换"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-8"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-8"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-8"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-8"
+        },
+        {
+          "level": 2,
+          "text": "5. 十万级并发五类异构沙箱与 NPU 共享超分架构",
+          "slug": "5-十万级并发五类异构沙箱与-npu-共享超分架构"
+        },
+        {
+          "level": 3,
+          "text": "5.1 十万级并发五类异构沙箱统一抽象与双层就绪探测",
+          "slug": "51-十万级并发五类异构沙箱统一抽象与双层就绪探测"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-9"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-9"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-9"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-9"
+        },
+        {
+          "level": 3,
+          "text": "5.2 NPU 沙箱「实例常驻 + 验证按需绑卡」共享超分机制",
+          "slug": "52-npu-沙箱实例常驻-验证按需绑卡共享超分机制"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-10"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-10"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-10"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-10"
+        },
+        {
+          "level": 2,
+          "text": "6. 沙箱控制面、连接跟踪容量与桥接镜像工程护栏",
+          "slug": "6-沙箱控制面连接跟踪容量与桥接镜像工程护栏"
+        },
+        {
+          "level": 3,
+          "text": "6.1 分片控制面、分级限流、热池原子认领与多平面灰度",
+          "slug": "61-分片控制面分级限流热池原子认领与多平面灰度"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-11"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-11"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-11"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-11"
+        },
+        {
+          "level": 3,
+          "text": "6.2 签名直连数据面、客户端 conntrack 容量预算与双向桥接隧道",
+          "slug": "62-签名直连数据面客户端-conntrack-容量预算与双向桥接隧道"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-12"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-12"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-12"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-12"
+        },
+        {
+          "level": 3,
+          "text": "6.3 BuildKit 负载/亲和路由、推送滞回背压与五节点本地 Harbor 分发",
+          "slug": "63-buildkit-负载亲和路由推送滞回背压与五节点本地-harbor-分发"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-13"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-13"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-13"
+        },
+        {
+          "level": 4,
+          "text": "在框架与平台中的使用方式",
+          "slug": "在框架与平台中的使用方式-13"
+        },
+        {
+          "level": 2,
+          "text": "7. AutoTango 知识库映射、RLFSIR 投影边界与权威源码索引",
+          "slug": "7-autotango-知识库映射rlfsir-投影边界与权威源码索引"
+        }
+      ],
+      "excerpt": "7.2 openPangu Agentic RL 与十万级异构沙箱平台 把视角锁定在同一训练批次中一条尚未结束的多轮轨迹 R6 上：当同批其余样本已陆续完成工具交互并收敛出终态奖励时，R6 仍在反复调用代码执行器与设备验证环境。此时系统必须在同一条时间线上同时回答四个工程问题：R6 的下一轮模型推理应当发往哪组 Prefill/Decode 实例才不会拖垮整批排空时间？它在编辑与编译间隙是否应当一直占住一张物理昇腾 NPU？历经工具重试、上下文压缩或子代理分叉后，哪几段 Token 可以合法计入策略梯度而不放大共享",
+      "content": "7.2 openPangu Agentic RL 与十万级异构沙箱平台 把视角锁定在同一训练批次中一条尚未结束的多轮轨迹 R6 上：当同批其余样本已陆续完成工具交互并收敛出终态奖励时，R6 仍在反复调用代码执行器与设备验证环境。此时系统必须在同一条时间线上同时回答四个工程问题：R6 的下一轮模型推理应当发往哪组 Prefill/Decode 实例才不会拖垮整批排空时间？它在编辑与编译间隙是否应当一直占住一张物理昇腾 NPU？历经工具重试、上下文压缩或子代理分叉后，哪几段 Token 可以合法计入策略梯度而不放大共享前缀的组基线投票权？当异步训练器已经向前推进了若干个优化步，R6 最终回流的采样分布还能在多大的版本窗口内被安全消费？ 承接 3.4 角色摆位、卸载、续跑与多轮沙箱、3.5 verl-Ascend 深度剖析 与 4.2 全栈知识库、Atom 与 7-Slot 护栏，本章深入拆解 openPangu-RL-system（omni rl，上游基线提交 ae04a9914ff7889c16ffbfb39e20e68e40f4917e）与 openPangu-sandbox-system（env sdk / controlplane，上游基线提交 95ff7d486f4d707fbb8a070b18f4bb7021d64d3c）面向昇腾 Atlas A3 / 910C 超节点与十万级并发工具环境的全栈协同设计，并给出其在 AutoTango 知识库中的 ATOM-PANGU-RL-01..16、LL-PANGU-RL-001..008、guard pangu rl 护栏及 RLFSIR 投影边界。 --- 1. 端到端全景架构与全栈协同路线图 单轮数学或代码生成的强化学习主要优化「静态提示词 - 一次自回归解码 - 标量规则打分」的闭环；一旦进入多轮 Agentic RL，轨迹在每次模型调用之间都要穿插长短悬殊的外部沙箱执行（从毫秒级 Shell 命令、数十秒的工程编译构建，到跨鸿蒙模拟器、Windows QEMU、轻量 MicroVM 乃至真实昇腾 NPU 算子验证的复杂交互）。如果推理池、训练流水线与沙箱基础设施各自按同构静态配额独立运转，木桶短板会在四个界面上交替引爆： 批次尾部慢轨迹阻塞推理排空 、 多分支重放与异构批次形状污染策略梯度 、 同步权重广播与静态角色切分造成算力空泡 、以及 十万级并发沙箱在 NPU 卡占空比、控制面写入、客户端 conntrack 表与镜像推送环节触发雪崩 。 openPangu-RL-system 与 openPangu-sandbox-system 通过四条正交闭环将上述跨层瓶颈收束为统一的超节点工程体系： 1. 快慢分池与跨轮次信用迁移闭环（Rollout 调度面） ：在 Multi-PD 分离推理底座上划分大批量高吞吐 Bulk 池与小批量低时延 Tail 快车道；依据「题目 $\\times$ Harness 执行流」的历史中位数耗时执行准入排序，并在运行时按「较早批次优先、同批高代价优先」将 R6 等长尾轨迹连同路由信用原子迁移至 Tail 池，在下一轮 LLM 请求边界无损切流。 2. 多协议网关、$O(N)$ 轨迹树与训推强一致校正闭环（算法与状态面） ：由两级异步多轮 Gateway 统一承接 Anthropic / OpenAI Chat / OpenAI Responses 流式 SSE 请求并支持扣减预算的断点续发；用仅存冻结 Token 增量的 TrajectoryTree 实现跨叶共享前缀去重（loss mask=0）、按 rollout id 一票计数的 grpo rollout dedup 组基线以及按会话有效 Token 占比归一的损失权重；在开启 batch-invariant 算子与 HCCL DETERMINISTIC=STRICT 消除同版本执行漂移的基础上，用携带未重归一采样头与残差尾质量的 Top-K Score Centering（tis sc）修正异步策略滞后导致的得分均值偏移。 3. 自适应预算、三路奖励契约与异步版本化权重流闭环（训练控制面） ：通过整批超时率反馈自适应抬升轨迹时限并跳过高截断污染步，配合 K-of-M 超采样（达标即冻结并取消多余在途任务）；统一编排本地规则/Judge、黑盒 PipelineRunner 与异构教师池在线策略蒸馏（OPD / opd rl mixed gspo）；在底层以 AsyncFlow 解耦五类角色，靠 TransferQueue 的 [v-s, v] 陈旧度窗口、FlexFetch 三版本锁页主存缓存（Mooncake TransferEngine 跨组拉取 + 组内 HCCL 广播）以及 Flex-Pool 库存双阈值弹性角色切换消除同步空等。 4. 十万级五类异构沙箱、NPU 按需绑卡与基础设施背压闭环（环境执行面） ：由 Env SDK 统一抽象 Linux/ARM、NPU、鸿蒙模拟器、Windows 与 AgentENV MicroVM 五类运行时并执行真实终端探测；对算子生成等间歇用卡负载采用「显式零扩展资源键 ARM64 工作区常驻 + 验证前按需选空闲卡、验毕即放」的共享超分模式；在控制面、数据面与镜像面分别建立 Pod 感知选址打分、分级令牌桶与共享 LIST/WATCH、热池 resourceVersion 条件认领、签名直连路由与 conntrack 50% 容量预算、briged-service / /ws/tcp 半关闭隧道以及 BuildKit 滞回背压 + 五节点同机优先本地 Harbor 分发护栏。 阅读本章实测数据时必须严格区分分母、模型规模与控制变量边界（不可跨表将不同基准的百分比或倍数直接连乘，也不可混淆 RL 任务评测集 Coder Harbor 与沙箱 OCI 镜像仓库 Harbor）：505B 异构分池吞吐增益以 同规模同构 PD + FIFO 为基线；Score Centering 的 +10.7% 峰值奖励观测自 92B 特定场景；FlexFetch +5% 测自 Qwen3-30B-A3B-Base 仅替换权重引擎；沙箱侧「在线近 10 万并发」「模拟集群 20 万活跃控制面记录」与「2 万规划构建槽位」分属三种不同量纲。 表 1-1：openPangu-RL-system 与 openPangu-sandbox-system 核心子系统及权威实测指标总览 所属仓库与基线快照 核心技术模块 实验或生产对照条件 上游报告实测结果与量纲边界 :--- :--- :--- :--- openPangu-RL-system (ae04a9914ff7) Bulk/Tail 异构 PD + 慢轨迹动态迁移 505B，同设备规模对比同构 PD + FIFO；另有 92B @ 910C 先导实验 集群生成吞吐： Coder 混训 +53.1% 、 Skills +49.5% 、 Office +29.5% ；长尾 Recall@10% = 70% 时每步 Rollout 节时 10%–11.5% ；92B 异步轨迹陈旧度下降 25.6% openPangu-RL-system (ae04a9914ff7) 强执行一致 + Top-K Score Centering 92B 异步 RL 对比 DPPO-KL 基线（采样头 top k=32） DPPO-KL 在第 3 个 epoch 崩溃；Score Centering 稳定运行至第 7 个 epoch，训练奖励峰值相对提高约 +10.7% openPangu-RL-system (ae04a9914ff7) 自适应轨迹超时 + K-of-M 超采样取消 505B CodeQA + WebUI（对比固定 7,200 s）；CodeQA K=16, M=20 时限由 9,000 s 逐级自适应升至 10,900 s，平均奖励由 0.49–0.58 波动提升至 0.52 - 0.63 ；16-of-20 节省 22.7% 采样时间 openPangu-RL-system (ae04a9914ff7) AsyncFlow 全解耦 + FlexFetch + Flex-Pool 92B @ 910C 192 die（及 - 256 die）；Qwen3-30B staleness=2；92B 96 die 6 步均值 AsyncFlow 每 die 吞吐：Reasoning 1.8x 、Coder +31% （扩容至 256 die 近线性）；FlexFetch 端到端吞吐 +5% ；Flex-Pool 步均耗时 CodeQA -27.7% 、HarborQA -30.4% openPangu-sandbox-system (95ff7d486f4d) 十万级五类异构沙箱与分片控制面 多地域生产集群长稳运行；另有 3 套 FakeK8s 模拟集群压测 生产长期接近 10 万并发在线沙箱 、月启动千万级、就绪实例轻量操作毫秒级；模拟集群持续 20 万活跃记录 （约 4,000+/min 创建） openPangu-sandbox-system (95ff7d486f4d) NPU 沙箱常驻 + 验证按需绑卡共享超分 CodeAgent 算子生成业务反馈；另有 Ascend 950DT 8 卡容量核算例 在线沙箱驻留超分 10x ， NPU 利用率提升 8x （两项独立业务指标）；950DT 8 卡算例承载 104 个常驻实例（13:1 驻留比） openPangu-sandbox-system (95ff7d486f4d) 客户端 conntrack 预算 + BuildKit/Harbor SDK v1.8.1 M=262,144 压测；5 节点 20 OSD 本地 Harbor 500 并发 10 轮推拉 1,000 箱 35–70 s 间隔 12.5 h 80 万轮零失败 （对比 4,000 箱无间隔 110 s 满表 83.5% 失败 ）；本地 Harbor 10 轮均值 Push 74.2 Gbps / Pull 68.8 Gbps 表 1-2：Agentic RL 与异构沙箱核心技术依赖、协同与互斥冲突矩阵 核心技术项 前置依赖条件（requires） 协同增效机制（binds / shares） 互斥配置或高危误用边界（excludes / negatives） :--- :--- :--- :--- Bulk/Tail 异构 PD 分池 支持 Multi-PD 的推理后端且可用 rollout rank $\\ge 2$，pd domain groups 总 die 等于 rollout world size 同版本 Prefix Cache（块长 128）、会话级 Prefill 亲和路由 单 rank 生成拆分（如双卡最小 AsyncFlow 示例）或独立解码器无法开启 Multi-PD；策略更新后未清旧 KV R6 历史耗时动态迁移 已声明带可用额度的 tail 路由组及有效 prompt key x Harness 历史表 Gateway 请求边界优先读取实时 route intent、锁内 move billing 双向回滚 仅按输入长度估时；优先救最老单会话而饿死更早训练批次；写意图失败漏回滚信用；续发重复输出已吐 Token Top-K Score Centering (tis sc) 同版本先对齐 batch-invariant 与 HCCL DETERMINISTIC=STRICT；bypass mode=true 轨迹树有效响应 loss mask 与采样头行严格对齐、单次前向稀疏词表求导 采样端开启 top p < 1 或重归一 Top-K 抹除残差尾质量；叠加外部 SIS/IS/RS/veto；使用持久化 THD 打包丢失头对齐 轨迹树去重与会话加权 Gateway 冻结节点自身生成的 Token ID 并在重试仲裁后唯一提交 grpo rollout dedup 同题按 rollout id 一票基线、single minibatch update=true 重分词导致前缀漂移；多叶重复训练共享助手前缀；对工具输出算策略损失；按展开行数直接求组基线均值 K-of-M 超采样与多路奖励 $M \\ge K \\ge 2$，达标需 $K$ 个已确认独立终态，额度在真实结算时归还 自适应轨迹超时跳过高超时污染步、黑盒流水线异常时确保沙箱 teardown 在 PPO 上开启 $M K$；与延迟 multi reward 混用；把取消回执当终态；把 Judge 故障 0 分当低质量样本训练 AsyncFlow + FlexFetch + Flex-Pool 按就绪列 $\\cap$ 未消费完整组 $\\cap$ $[v-s, v]$ 计算可消费库存；ckpt max num 缓存驻留 副本关准入 - 装载 - 清 KV - 标版本；回训前先切新流量至固定池并计重 Prefill 把未凑齐组或已淘汰版本计入可用库存；首次 Actor Fwd 惰性建组竞态；未断新流先卸载弹性池推理态 NPU 沙箱按需绑卡共享超分 专用受控可信节点池、ARM64 NPU 镜像、requests 与 limits 同一昇腾键显式置 0 真实运行端探测就绪后再允许设备验证、超采取消时先回收设备计算再复用卡 省略昇腾资源键（默认会被补为 $\\ge 1$ 卡独占）；仅改 required accelerator count=0；与不可信租户或独占任务混部 沙箱数据面 conntrack 与镜像背压 按共享跟踪表（主机及出口 NAT）规划 50% 新建流预算；本地 Harbor 摘要可拉取校验 路由剩余 $\\le 20\\%$ 按沙箱合并预刷新、/ws/tcp 写半关闭排空、待推送归零才恢复构建槽 误以为增加同机客户端进程能扩大共享 conntrack 表；生产误信模拟网关 180 s 过期宽限；把活动推送计入等待阈值 表 1-3：按线上剖析与运行故障症状检索技术组合速查表 观测到的瓶颈或故障症状 根因定位方向 首选技术组合与参数切入点 对应 AutoTango 资产 :--- :--- :--- :--- 聚合解码吞吐看似不低，但每步末尾总被少数多轮工具会话拖住排空 同构大并发池让需高频短轮交互的慢轨迹在每轮 Decode 排队；输入长度漏判后续工具轮数 划分 Bulk（大并发）+ Tail（max-num-seqs=1）异构池；按 prompt key x Harness 中位数排序并开启较早批次优先的 R6 动态迁移 ATOM-PANGU-RL-01/02 · LL-PANGU-RL-001 异步训练数个 epoch 后 KL/梯度突跳崩溃，或多分叉会话奖励基线失真 同权重不同批形状引发浮点漂移；截断 IS 后得分均值非零；分叉叶节点重复投票并重训共享前缀 开启 batch-invariant + HCCL DETERMINISTIC=STRICT；切换 tis sc（top k=32 未重归一头+尾质量）；启用 TrajectoryTree + grpo rollout dedup + 会话归一权重 ATOM-PANGU-RL-03/05 · LL-PANGU-RL-002 续发响应超出最大长度、固定时限下长难任务不涨分，或教师/沙箱异常样本混入梯度 SSE 中断重发未扣已吐 Token；固定死线截断长推理；skip reward=0 与真实低分混淆 Gateway 续发扣减预算 + claim 所有权仲裁；percentile=95 自适应时限 + 5% 跳过更新；K-of-M 终态冻结取消；分离校验流水线 success 与 OPD 教师掩码 ATOM-PANGU-RL-04/06/10 · LL-PANGU-RL-003 队列里看似有很多行但 Trainer 空等，或权重同步时所有推理副本齐步停顿/混用旧 KV 未按完整提示组和 $[v-s, v]$ 过滤库存；全局 HCCL 同步屏障锁死慢副本；弹性池切换抖动 TransferQueue.get data usable set 严格交集计数；换用 FlexFetch（3 版本锁页缓存 + Mooncake 分组拉取）；双阈值滞回 Flex-Pool 分进程共卡切换 ATOM-PANGU-RL-07/08/09 · LL-PANGU-RL-004 CodeAgent 大量任务排队等 NPU 卡，但物理卡实际算力利用率极低；或模拟器容器 Running 却执行报错 编辑与编译阶段独占整卡；仅看外层 Pod Running 未探测内层 HDC / QEMU Go Agent / MicroVM envd 五类沙箱双层真实终端就绪探测；可信池显式配置昇腾扩展资源键 requests=0, limits=0 常驻 CPU 编译，验证前外部协调绑空闲卡、验毕即放 ATOM-PANGU-RL-11/12 · LL-PANGU-RL-005 大批沙箱并发关闭时事件循环延迟飙升至 10 s+，或项目限额 3 却放行第 4 个实例 一次性批量释放超时叠加；各副本异步刷用量滞后且先退配额后清底层运行时 滚动窗口 release window（256/256/32, 10 s）；PostgreSQL 项目事务锁活跃预领预算，target cleanup pending 清零才退配额；热池 resourceVersion CAS 认领 ATOM-PANGU-RL-13 · LL-PANGU-RL-006 控制面零 5xx、旧长连接正常，但新建 /ws/exec 大面积建连超时；或构建完成却拉不到镜像 短连接 TIME WAIT 撑满客户端/NAT 共享 nf conntrack 表；Registry 慢导致已完成构建积压撑爆磁盘 按 50% conntrack 公式节流并打散轮间隔、拒绝过期/旧代次签名路由；BuildKit 待推送达上限即减半构建槽直至归零，经 5 节点本地 Harbor 校验摘要再预热 ATOM-PANGU-RL-14/15/16 · LL-PANGU-RL-007/008 --- 2. 异构 PD 分池与长尾慢轨迹动态调度 2.1 Bulk 高吞吐池与 Tail 低时延池异构 PD 架构 解决什么问题 在多轮工具调用场景（如 Coder 代码修复、Skills 复合工具链与 Office 文档自动化）中，单条轨迹往往包含数十轮「模型思考生成 - 沙箱工具执行 - 观察回填再生成」的串行往复。若整个 Rollout 集群采用同构的 Prefill/Decode（PD）配比与统一的先进先出（FIFO）大并发解码批上限，就会出现结构性的「吞吐-时延悖论」：为了压榨昇腾超节点在大矩阵乘上的算力效率，常规 Decode 实例需要凑齐较大的并发序列数（例如每 DP 槽 12 条序列、批上限 48 Token）；然而当同一批次末期仅剩少数多轮慢轨迹仍在反复进出工具环境时，它们每一轮发起的短解码请求都必须在大批次池中与新涌入的常规请求同台排队，单轮解码延迟被成倍拉长，进而将几十轮工具交互的尾延迟累加放大为整步 Rollout 的排空长尾。 核心原理 openPangu-RL-system 在 Multi-PD 分离架构（pd separate.enable = true）之上引入显式异构域组（pd domain groups），将推理资源切分为两类（及可选高 Decode 占比池）物理隔离但共享会话路由层的子池： 1. Bulk 高吞吐池 ：配置较高的 Prefill 与 Decode 副本配比及较大的 Decode 批并发（高 max-num-seqs 与 max-num-batched-tokens），默认承接绝大部分常规轨迹（sample routing.default policy = bulk），负责在批次前中期把集群聚合生成吞吐推至峰值。 2. Tail 低时延快车道池 ：配置极小的 Decode 批尺寸（甚至单序列 max-num-seqs = 1）与严格受控的会话准入信用额度（route capacity），牺牲该小池自身的批填充率以换取极致的单步 Token 生成低时延，专门服务经历史耗时识别或动态迁移转入的慢轨迹。 3. 跨池布局守恒与亲和传输契约 ：Prefill 侧开启会话亲和均衡（proxy schedule algo = header affinity、prefill route enable = true），Prefill 与 Decode 均启用块长为 128 的前缀缓存（Prefix Cache），并通过昇腾超节点高速通道 LLMDataDistConnector（如 kv parallel size = 2）传输 KV Cache。build pd layout 强制校验所有域组的物理 die 总和精确等于 rollout world size； resolve route capacity 则强制要求每个路由组均配置正整数信用额度、键名与存活代理一一对应，且各池总准入额度满足： 以仓库公开可核对的 505B Coder 512-die 异构配置 （config harbor async 512die hetero.yaml）为例，每个 Prefill（P）或 Decode（D）实例副本均占用 64 die，必须将 物理资源 、 引擎单步批上限 与 会话准入信用 三本账分开复算： - 物理 die 守恒 ：Bulk 池部署 2 组 (2P + 1D)，占用 $2 \\times (2 + 1) \\times 64 = \\mathbf{384\\text{ die}}$；Tail 池部署 1 组 (1P + 1D)，占用 $1 \\times (1 + 1) \\times 64 = \\mathbf{128\\text{ die}}$；合计 $384 + 128 = \\mathbf{512\\text{ die}}$。两池中 P 副本并行度均为 TP/DP/PP = 64/1/1（上限 4 序列、16,384 批 Token），D 副本并行度均为 TP/DP/PP = 1/64/1。 - Decode 引擎批上限对比 ：Bulk 池 D 副本设 max-num-seqs = 12、max-num-batched-tokens = 48（图捕获尺寸 8, 24, 48）；Tail 池 D 副本压低至 max-num-seqs = 1、max-num-batched-tokens = 4（图捕获尺寸 1, 4），确保快车道内单序列零邻里干扰极速解码。 - 准入额度与超采预算对齐 ：该配置设训练批量 64、每题保留响应数 $K = 8$（目标保留 $64 \\times 8 = 512$ 条）、超采样发起预算 $M = 10$（单轮总预算 $64 \\times 10 = 640$ 条）；与此同时，route capacity 设为 bulk: 576、tail: 64，两者之和 $576 + 64 = \\mathbf{640}$ 恰好与一轮超采预算对齐（实际并发发放仍受 dapo window 与各池实时空位共同门控）。 表 2-1：505B 同设备规模下异构 PD + 慢轨迹调度相对同构 PD + FIFO 的集群生成吞吐增幅与 512-die 域组参数 评测维度 / 域组名称 物理拓扑与 die 数 P 并行 (TP/DP/PP) D 并行 (TP/DP/PP) D max-num-seqs / batched-tokens 图捕获尺寸 route capacity 505B 实测吞吐收益（同规模对比） :--- :--- :---: :---: :---: :---: ---: :--- bulk 高吞吐池 2 x (2P + 1D) x 64 = 384 die 64 / 1 / 1 1 / 64 / 1 12 / 48 8, 24, 48 576 Coder 混训 +53.1% tail 低时延池 1 x (1P + 1D) x 64 = 128 die 64 / 1 / 1 1 / 64 / 1 1 / 4 1, 4 64 Skills +49.5% · Office +29.5% 此外，在 92B @ 910C 的先导实验中，部分长尾工具场景下 异构 96 die 甚至比同构 192 die 更早完成首批采样 （该先导对比改变设备规模，与表 2-1 的 505B 同规模同分母实验分开引用）。 适用场景与边界条件 - 适用条件 ：包含多轮沙箱工具交互、轨迹轮数方差显著的 Agentic RL 负载，且 rollout 角色具备至少 2 个可独立编排的推理实例组与支持 Multi-PD 的后端（如 omni infer / 支持 PD 分离的 vllm ascend 适配层）。 - 失效与禁止边界 ： 1. 若给 Bulk 与 Tail 配置相同的 Decode 批大小，或对 Tail 池超发 route capacity，快车道将退化为拥塞队列，失去低时延加速效果； 2. 声明内部 prefill slots 时必须覆盖全部域组，且禁止将 route capacity 键指向未启动代理（ start group proxies）的路由类； 3. 每次策略权重更新（Refit）完成后，必须清空旧版本 KV / Prefix Cache，严禁跨策略版本复用旧前缀缓存； 4. 在单 rank 生成或固定独立解码器的小规模测试拓扑（如本地基准 R01、R05 或双卡拆分后仅剩 1 个 rollout rank 的配置）上，禁止强开 multi pd。 在框架与平台中的使用方式 在 openPangu-RL-system 训练 YAML 中开启 pd separate.enable: true，通过 pd domain groups 显式定义 bulk 与 tail 的 P/D 副本数、并行度与批捕获尺寸，并在数据流池配置中声明对应的 route capacity。在 AutoTango 知识库中，该架构对应系统原子 ATOM-PANGU-RL-01-BULK-TAIL-HETEROGENEOUS-PD-POOLS（在 RLFSIR 上投影为 rollout.multi pd = True 与 rollout.prefix cache = True）、关联经验教训 LL-PANGU-RL-001 及护栏 guard pangu rl tail credit and turn boundary。 官方参考文档与源码 ：openPangu 基于昇腾 A3 超节点的 Agentic RL 实践（表 3-1 与图 3-1） · 505B Coder 512-die 异构配置示例 · pd domain groups.py (build pd layout) 2.2 历史耗时预测、LPT 准入与 R6 慢轨迹动态迁移 解决什么问题 有了 Tail 快车道之后，紧接着面临「准入排谁」与「中途救谁」两道难题： 1. 静态输入长度无法预测多轮工具长尾 ：一条仅有百余字描述的 Bug 修复提示词，可能在沙箱中触发 40 轮编译调试；而一段长达数万 Token 的文档摘要提示词，可能单轮解码即告结束。仅按初始 Prompt 长度做最长处理时间优先（LPT），长尾召回率接近随机猜测。 2. 盲目提拔单条最老会话会饿死更早批次 ：在异步多步重叠（Overlapping Steps）采样下，若仅按单条轨迹已运行时间挑选迁移对象，较新批次的大耗时任务可能抢占有限的 Tail 信用，导致更早训练批次仅剩的一两条收尾慢轨迹（如开篇的 R6）迟迟无法结清，既阻塞旧批提交又抬高异步轨迹的策略陈旧度。 3. 跨池切流存在额度泄漏与重放风险 ：如果只修改会话路由标签而不原子划转池间信用，或者写会话意图失败时未反向退回信用，Tail 池将发生超卖或额度永久死锁。 核心原理 openPangu-RL-system 通过「细粒度历史中位数估时 + 批次优先动态迁移 + 三步原子记账回滚」构建慢轨迹闭环调度： 1. prompt key x Harness 历史耗时估计与召回率收益拐点 离线与准入阶段通过 scripts/mine infer stats.py（mine stats）与 infer stats table.py（prompt key、load infer stats）以「数据来源/Pipeline + 实例 ID（payload.id / payload.task id）+ 已选执行框架（selected h"
+    },
+    {
+      "code": "7.3",
+      "part": "Part 7 · openPangu 昇腾超节点全栈实践",
+      "path": "07-openpangu/03-openpangu-inference-system.md",
+      "title": "A3 超节点推理与 GenRec-Infer",
+      "h1": "7.3 openPangu 超节点推理与 GenRec-Infer 实践",
+      "reading_minutes": 88,
+      "word_count": 29046,
+      "available": true,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. 双栈总体架构、基准口径与跨模块耦合路线图",
+          "slug": "1-双栈总体架构基准口径与跨模块耦合路线图"
+        },
+        {
+          "level": 2,
+          "text": "2. Atlas A3 超节点 PD 分离与 Pangu-Fusion 全局缓存体系",
+          "slug": "2-atlas-a3-超节点-pd-分离与-pangu-fusion-全局缓存体系"
+        },
+        {
+          "level": 3,
+          "text": "2.1 A3 超节点物理-逻辑映射、PD 分离拓扑与 MTP7 投机协同",
+          "slug": "21-a3-超节点物理-逻辑映射pd-分离拓扑与-mtp7-投机协同"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式"
+        },
+        {
+          "level": 3,
+          "text": "2.2 Pangu-Fusion 全局 KV 缓存池与 1/N 分片聚合传输",
+          "slug": "22-pangu-fusion-全局-kv-缓存池与-1n-分片聚合传输"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-1"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-1"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-1"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-1"
+        },
+        {
+          "level": 3,
+          "text": "2.3 Omni-Proxy 缓存亲和工作量路由与并行 BPE 预分词",
+          "slug": "23-omni-proxy-缓存亲和工作量路由与并行-bpe-预分词"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-2"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-2"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-2"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-2"
+        },
+        {
+          "level": 3,
+          "text": "2.4 混合架构 MoME 256-Token 回退重算与单块状态驻留",
+          "slug": "24-混合架构-mome-256-token-回退重算与单块状态驻留"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-3"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-3"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-3"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-3"
+        },
+        {
+          "level": 2,
+          "text": "3. 长短 Prefill 异构序列并行、FlexMoE 两段重叠与分档整图",
+          "slug": "3-长短-prefill-异构序列并行flexmoe-两段重叠与分档整图"
+        },
+        {
+          "level": 3,
+          "text": "3.1 FelixCP：层间连续 SP 与算子级异构通信协同",
+          "slug": "31-felixcp层间连续-sp-与算子级异构通信协同"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-4"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-4"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-4"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-4"
+        },
+        {
+          "level": 3,
+          "text": "3.2 FlexMoE 两段式静态+动态拆分掩盖 800μs Host 路由空泡",
+          "slug": "32-flexmoe-两段式静态动态拆分掩盖-800μs-host-路由空泡"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-5"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-5"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-5"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-5"
+        },
+        {
+          "level": 3,
+          "text": "3.3 短余长 Prefill 六档 FULL 图捕获、PAD 槽隔离与冷启动缓存",
+          "slug": "33-短余长-prefill-六档-full-图捕获pad-槽隔离与冷启动缓存"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-6"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-6"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-6"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-6"
+        },
+        {
+          "level": 2,
+          "text": "4. W4A8C8 混合精度量化、Omni-Inference 多流融合与全链路追踪",
+          "slug": "4-w4a8c8-混合精度量化omni-inference-多流融合与全链路追踪"
+        },
+        {
+          "level": 3,
+          "text": "4.1 W4A8C8 分层混合精度与非连续 INT8 KV 页字节布局",
+          "slug": "41-w4a8c8-分层混合精度与非连续-int8-kv-页字节布局"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-7"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-7"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-7"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-7"
+        },
+        {
+          "level": 3,
+          "text": "4.2 Omni-Inference 双流重叠、算子融合与 MRv2 异步调度",
+          "slug": "42-omni-inference-双流重叠算子融合与-mrv2-异步调度"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-8"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-8"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-8"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-8"
+        },
+        {
+          "level": 3,
+          "text": "4.3 Omni-Trace 跨角色全链路追踪与成对时间戳归因",
+          "slug": "43-omni-trace-跨角色全链路追踪与成对时间戳归因"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-9"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-9"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-9"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-9"
+        },
+        {
+          "level": 2,
+          "text": "5. openPangu-GenRec-Infer：昇腾 950 生成式推荐引擎与图调度",
+          "slug": "5-openpangu-genrec-infer昇腾-950-生成式推荐引擎与图调度"
+        },
+        {
+          "level": 3,
+          "text": "5.1 时域 PD 分离、请求合一与三阶段受限动态 SID Beam Search",
+          "slug": "51-时域-pd-分离请求合一与三阶段受限动态-sid-beam-search"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-10"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-10"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-10"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-10"
+        },
+        {
+          "level": 3,
+          "text": "5.2 LiteAttention 共享前缀与私有后缀分离及在线 Softmax 合并",
+          "slug": "52-liteattention-共享前缀与私有后缀分离及在线-softmax-合并"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-11"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-11"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-11"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-11"
+        },
+        {
+          "level": 3,
+          "text": "5.3 多流限核配额权衡、异步解码拷贝与 LiteScheduler 精简预处理",
+          "slug": "53-多流限核配额权衡异步解码拷贝与-litescheduler-精简预处理"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-12"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-12"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-12"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-12"
+        },
+        {
+          "level": 3,
+          "text": "5.4 Jagged 紧凑拼批、动态签名 ACLGraph 与 TorchAir 编译适配",
+          "slug": "54-jagged-紧凑拼批动态签名-aclgraph-与-torchair-编译适配"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-13"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-13"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-13"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-13"
+        },
+        {
+          "level": 2,
+          "text": "6. 生成式推荐用户级 KV 缓存（LiteCache）与分层聚合传输（LiteTransfer）",
+          "slug": "6-生成式推荐用户级-kv-缓存litecache与分层聚合传输litetransfer"
+        },
+        {
+          "level": 3,
+          "text": "6.1 用户级完整历史 KV 管理、尾部半页保留与 EKPool 二级存储",
+          "slug": "61-用户级完整历史-kv-管理尾部半页保留与-ekpool-二级存储"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-14"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-14"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-14"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-14"
+        },
+        {
+          "level": 3,
+          "text": "6.2 LiteTransfer 页聚合批量搬运与整图 ExternalEvent 逐层流水线",
+          "slug": "62-litetransfer-页聚合批量搬运与整图-externalevent-逐层流水线"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-15"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-15"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-15"
+        },
+        {
+          "level": 4,
+          "text": "在框架与系统中的使用方式",
+          "slug": "在框架与系统中的使用方式-15"
+        },
+        {
+          "level": 2,
+          "text": "7. AutoTango ServingFSIR 原子投影、防呆护栏与上游权威索引",
+          "slug": "7-autotango-servingfsir-原子投影防呆护栏与上游权威索引"
+        }
+      ],
+      "excerpt": "7.3 openPangu 超节点推理与 GenRec-Infer 实践 同样是把在线推理的等待时间压到交互阈值之内，面向多轮长文档办公的 505B 混合注意力大模型与面向十万级并发召回的 1B 生成式推荐模型，面对的是两套截然不同的状态拓扑与硬件瓶颈。前者在 Atlas 900 A3 超节点上运行 openPangu-2.1-Pro（505B），单条会话横跨数万至数十万上下文，调度器必须先算清前缀在 HBM、本机 DDR 与远端节点 DDR 中各命中多少块、如何在丢弃大体积线性卷积历史后只回退 256 个 Tok",
+      "content": "7.3 openPangu 超节点推理与 GenRec-Infer 实践 同样是把在线推理的等待时间压到交互阈值之内，面向多轮长文档办公的 505B 混合注意力大模型与面向十万级并发召回的 1B 生成式推荐模型，面对的是两套截然不同的状态拓扑与硬件瓶颈。前者在 Atlas 900 A3 超节点上运行 openPangu-2.1-Pro（505B），单条会话横跨数万至数十万上下文，调度器必须先算清前缀在 HBM、本机 DDR 与远端节点 DDR 中各命中多少块、如何在丢弃大体积线性卷积历史后只回退 256 个 Token 安全重建状态，以及如何把专家路由的 800 μs 主机统计空泡藏进定长第一波矩阵乘；后者在昇腾 950（及 Atlas A2 对照平台）上运行 openPangu-1B-Rec，单次请求通过「1 次 Prefill + 2 次 Decode」在百毫秒内吐出三段语义 ID（SID）组成的高宽 Beam Search 候选树，核心矛盾转向如何让上百条活跃候选零拷贝共读同一份用户历史 KV、用在线对数配分函数（LSE）无损合并私有后缀注意力，并在受限商品目录与紧凑图回放之间消除每一次多余的主机同步。 承接 0.1 昇腾达芬奇微架构与 Roofline 模型、2.2 分级 KV 卸载、PD 分离与 SLO 治理、2.7 MoE 专家并行与动态负载均衡推理 以及 4.2 全栈知识库、Atom 与 7-Slot 护栏，本章基于 openPangu-inference-system（上游基线提交 8db52c20c540）与 openPangu-genrec-Infer（上游基线提交 80cf94165cf2）的技术报告与实仓实现，系统拆解两套推理栈的架构耦合、数学不变量与工程边界，并给出其在 AutoTango 服务层中间表示 ServingFSIR 中的 ATOM-PANGU-SERVE-01..16、LL-PANGU-SERVE-001..008 与可执行防呆护栏映射。涉及底层算子核内流水（如 Grouped SFA、Lightning Indexer 与 Mega mHC）的达芬奇微架构重写细节，可与 7.4 openPangu-op 昇腾核心算子重写与 Tango-KIR 映射 对照阅读。 --- 1. 双栈总体架构、基准口径与跨模块耦合路线图 展开单项优化之前，需要先建立两套系统在全局控制流与数据流上的模块咬合关系。openPangu-inference-system 与 openPangu-genrec-Infer 虽然都建立在 vLLM / vLLM-Ascend 生态之上并接入了 Mooncake 分布式内存池，但二者的 最小调度单位 与 跨阶段状态契约 完全不同，任何性能指标与配置参数都不能脱离各自拓扑直接互换。 1. openPangu-inference-system（Atlas 900 A3 超节点长上下文多轮推理栈，基线 8db52c20c540） - 网关与池化前缀层（Omni-Proxy + Pangu-Fusion） ：请求进入 Omni-Proxy 后，先经 8 线程安全边界并行 BPE 分词生成共享 Token IDs，省去 Prefill/Decode 重复分词开销；随后调度器综合各 Prefill 实例的 HBM 命中、本机 DDR 命中与跨机 DDR 命中（100 / 90 / 80 阶梯折算）、排队积压与在途请求底噪执行 work-aware 缓存亲和路由。底层 Pangu-FusionPool 将多台 Prefill 与 Decode 节点的 Host DDR 聚合为统一前缀池，并由 Pangu-FusionComm 利用 MLA 完整 KV 跨卡同构特性，通过机内分片 H2D 加 HCCS HcclAllGatherV 把主机到设备搬运总量压缩至 1/N；配合混合模型 MoME 层的 256-Token 回退重算 ，持久缓存池只需保存注意力 KV 页而彻底剔除逐块膨胀的卷积状态。 - Prefill 执行层（FelixCP + FlexMoE + 六档 FULL 图） ：面对长输入或低命中请求，FelixCP 在层间维持连续序列并行（SP），在层内为 DSA 切换首尾镜像配对的 Zigzag 上下文并行（CP）、为 SWA 保留本地全头 SP、为 MoME 仅用 AllToAllV 交换同请求上游 K-1 个卷积边界位置；进入 MoE 层后，FlexMoE 先发射固定预算 $a = \\lfloor 1.1 T K \\rfloor$ 的第一波 gather1 + FFN part1 盖住约 800 μs 的 D2H + Host 计数解析空泡，再让真实超额尾段 FFN part2 与 combine part1 重叠。面对高命中后的短余长请求（70% 以上余长 < 1024），Prefill 切换至 128..768 六档 FULL ACLGraph 并用独立无效 PAD 槽隔离补齐行，辅以图产物、静态 Kernel 与 pre-PWAL 权重三级冷启动缓存。 - PD 交付、Decode 执行与可观测层（MultiConnector + W4A8C8 + Omni-Inference + Omni-Trace） ：Prefill 与 Decode 实例（如 2P8-1D8 或 4P8-1D8）通过 LLMDataDist（顺序拉取或并行推送）完成当轮 KV 交付，且其生命周期与 NPUMooncakeStoreConnector 的后台落池账本 StoreLedger 严格解耦。Decode 侧启用 Attention DP + MoE EP 与 MTP7 投机解码，叠加 W4A8C8 分层混合精度量化（505B 权重从 517 GB 压至 270 GB，DSA/SWA 有效 KV 压至 786 / 656 B/token）、DSA 主侧双流并发、QLI / SFA / Mega mHC 融合算子、MRv2 UVA 异步调度与 NpuGraphEx 图优化；全链路排队、搬运与计算耗时最终由 Omni-Trace 按归一化请求号执行成对时间戳归因。 2. openPangu-genrec-Infer（昇腾 950 亲和的生成式推荐推理栈，基线 80cf94165cf2） - 时域 PD 分离与用户级二级缓存层（GR-Cache / LiteCache + LiteTransfer） ：生成式推荐围绕「用户 ID + 0.1K–10K 历史行为序列」工作。系统在低峰期离线预计算用户历史 KV 存入 Mooncake DRAM 二级池（L2），高频活跃用户驻留 HBM 一级缓存（L1）并以 完整用户（含未填满的末尾半页） 为单位做整进整出 LRU 管理；在线未命中时触发近线 Prefill，与前置召回、粗排及特征准备并行重叠。跨层换入时，LiteTransfer 将离散物理页按「用户 + 层」聚合批量提交，并在整图设计中通过 ExternalEvent 建立主机拉取线程到设备计算流的逐层就绪栅栏（公开单机演示则收缩于同步 Eager openpangu sync 边界）。 - 受限 Beam Search 引擎与分离注意力层（GR-Engine + LiteAttention） ：一次推荐生成固定经历 1 步 Prefill 与 2 步 Decode，产出三段语义 ID (a, b, c)。async beam search 将三步合并为单次引擎生命周期，将存活路径、累计 FP32 对数概率与父指针常驻 NPU，每步先按 CSR 稀疏合法商品目录过滤（可选 SIDLMHead 紧凑投影）再做动态宽度（$w t \\in [1, 256]$）Top-K 选择。LiteAttention 让同一用户的所有候选共享唯一一份分页历史 KV，仅为 3 步生成后缀维护按活跃宽度连续排布的私有 [B, W, H kv, S, D] 缓冲区，通过在线 Softmax LSE 权重精确合并两段注意力，并在非末步按请求内局部父索引无别名重排私有历史。 - 多流限核、精简调度与图编译层（GR-Scheduler + Jagged ACLGraph / TorchAir） ：针对小参数推荐模型单流难以吃满昇腾 950 算力的问题，调度器支持按流划分 Cube/Vector 核配额并用独立拷贝流异步回传最终 SID；LiteScheduler 针对定步生成裁掉通用持久化批重排与冗余元数据构造（预处理从 5.5 ms 降至 2.5 ms）；图执行层通过 Jagged 紧凑 TND 拼批消除逐用户对齐空行，并以 (num tokens, B, W in, generation) 复合签名隔离不同 Beam 几何的 ACLGraph（另提供独立门控的 TorchAir 图编译路径）。 引用上游性能数据时，必须严格区分不同负载与硬件拓扑的基准口径。在 openPangu-inference-system 技术报告中，A3 超节点的三组核心指标分别对应 单请求极限时延（单机混部） 、 单物理卡解码吞吐（2P8-1D8 分离） 与 多轮办公首字体验（4P8-1D8 Work 负载） ，三者的模型版本、量化位宽、并行拓扑与批次规模同时变化，严禁跨表拼凑单因子消融收益。 表 1-1：Atlas 900 A3 超节点 openPangu-2.1-Pro（505B）三组官方基准与口径边界 基准场景与负载特征 部署拓扑与并发口径 对照基线（Pro-630） 当前版本（Pro） 核心收益与归因边界说明 :--- :--- :--- :--- :--- 单请求极限低时延 （输入 128K + 输出 1K） 单机 PD-mix（8 物理卡 / 16 逻辑 Rank，TP16），全局并发 1 W8A8C16 · TPOT = 9.55 ms W4A8C8 · TPOT = 4.80 ms TPOT 加速 1.99x （单 Token 耗时减少 49.74%）；模型版本、量化与运行时共同演进，不能单独归因于 INT4 权重 高吞吐解码基准 （输入 128K + 输出 8K） PD 分离：单张 物理 A3 卡 承载 BatchSize = 24（每逻辑 Rank 12 条序列） 2P16-1D32 · TPOT = 18.1 ms，TPS = 1326 tok/s/NPU 2P8-1D8 · TPOT = 12.5 ms ，TPS = 1920 tok/s/NPU 单物理卡吞吐满足 $24 \\times 1000 / 12.5 = 1920$，提升 1.45x ；切勿将 16 个逻辑 Rank 误计为 16 张物理卡或乘上 Prefill 卡数 Work 多轮办公负载 （总请求率 4 QPS，均长 46K） PD 分离（10,144 条真实分布：20K–50K 5191 条、50K–100K 2609 条，两桶占 76.9% ） 4P8-1D16 · 命中率 84%，TTFT 2504 ms，TPOT 21 ms 4P8-1D8 · 命中率 94% ，TTFT 460 ms ，TPOT 8.4 ms 全系统端到端 TTFT 缩短 5.44x （省 2044 ms）。其中池化协同贡献命中率 +10% 、TTFT -440 ms ；Prefill FULL 图相对 Eager 为 536 - 460 ms （-14.18%），分项无共同基线不可相加 与之对照，openPangu-genrec-Infer 围绕 openPangu-1B-Rec（Beam Width = 128，生成 3 个 SID Token）在 Atlas A2 与昇腾 950 单卡上给出了从向量化 Beam Search 基线到 v1、v2、v3 的四代演进实测（表 1-2）。阅读该表有两个关键口径细节：第一，报告表 1 中的性能优化基线 E2E 恰好等于表 7 的 E2E v1，且数值严格等于 Prefill + Decode（即表 1 单列的 KV 拉取 耗时已包含在分段统计内，不得二次累加）；第二，昇腾 950 在 1K 序列上已达 27 ms ，而在 10K 序列上 v3 为 114 ms ，距业务图谱提出的 < 100 ms 目标仍高出 14 ms，其中 Prefill 占 94 / 114 = 82.46%，继续压降 10K 尾延迟的首要矛盾仍在历史 Prefill 暴露时间。 表 1-2：openPangu-1B-Rec（Beam Width = 128）在 Atlas A2 与昇腾 950 上的版本演进实测（单位：ms） 硬件平台 输入序列长度 向量化 Baseline E2E v1（减调度 + 用户级 KV，含独立列出的 KV 拉取） E2E v2（叠加 LiteAttention） E2E v3（叠加请求合一 + 异步 + 受限生成） v3 分段（Prefill + Decode） 相对 Baseline 总降幅 :--- :---: :---: :---: :---: :---: :---: :---: Atlas A2 1K 822 230（P=29, KV=5.87, D=201） 169 46 24 + 22 94.4% （17.87x） Atlas A2 10K 3951 1330（P=268, KV=61.91, D=1062） 513 261 230 + 31 93.4% （15.14x） Ascend 950 1K 403 108（P=17, KV=2.58, D=91） 92 27 11 + 16 93.3% （14.93x） Ascend 950 10K 1709 499（P=161, KV=27.2, D=338） 313 114 94 + 20 93.3% （14.99x） 表 1-3：两套推理系统核心机制依赖、协同与互斥冲突矩阵 核心技术模块 所属系统与作用层 强依赖前置条件 协同增效组合 互斥或错误使用红线 :--- :--- :--- :--- :--- FusionPool + FusionComm 1/N 搬运 A3 推理 · 存储通信层 MLA 跨 TP Rank 共享同构完整 KV； 48 块触发规划 Omni-Proxy 三级缓存折算路由、MoME 256-Token 回退 用 LLMD 发送完成代替 StoreLedger 全 TP Rank 落池围栏；TP 组内单边开启 TE ENABLE MoME 256-Token 回退重算 A3 推理 · 混合状态层 50 层主干双层宽 3 卷积（误差传播界 200 <= 256） APC 仅持久化 DSA/SWA 页、C8 256 块长对齐 重放区间覆盖已有 DSA/SWA 页；丢弃分块跨步状态或漏传 P- D 末端卷积状态 FelixCP + FlexMoE 两段重叠 A3 推理 · Prefill 并行层 静态宽可被 2P 整除；量化路径 total len TP 16384 六档 FULL 图（短余长分流）、HIXL 动态 EPLB 将 DSA Zigzag 顺序泄漏进 SWA/MoE；跨请求借用卷积历史；本地尾段为空时跳过集体通信 Prefill 六档 FULL 图 + MRv2 A3 推理 · 图与运行时 纯 Prefill 步且余长 <= 768；UVA 固定主机槽事件 独立无效 PAD 请求槽、MTP 同档重切分、DSA 双流 把补齐行并入末条真实请求污染卷积状态；图捕获下开启采样侧流引发与 mHC 写竞争 W4A8C8 分层混合精度 A3 推理 · 算子与缓存层 A3 512+64 MLA 后端、AICPU 元数据、对称权重（ENK） QLI / SFA 融合读写量化、256 块长混合页瘦身 对 42/43 层、MTP 专家、FP32 门控或 BF16 kv b proj/RoPE 一刀切 INT4；按 656B 裸算 SWA 缓冲 三阶段 SID 动态 Beam + LiteAttention GenRec · 搜索与注意力 NPU 异步路径、完整同计划批（$w t \\in [1,256]$）、Dense 模型 CSR 合法商品过滤、SIDLMHead、末步省去 KV 重排 用 Tokenizer 长度代替含 pad 的 logits 步长 V；直接算术平均共享/私有归一化注意力输出 多流限核 + Jagged ACLGraph GenRec · 调度与编译层 复合图键 (num tokens, B, W in, generation) 一致 LiteScheduler 精简预处理、预分配 BeamSearchBufferPool 对 1B 模型盲目套用 5 Cube / 10 Vector 导致延迟翻倍；2x64 与 1x128 混用同一捕获图 用户级 LiteCache + LiteTransfer GenRec · 二级缓存层 完整 UID 历史保护、末尾半页精确有效长度计算 EKPool 联合管理（报告 E2E +30%–40%） 在公开同步 openpangu sync 演示中混开异步/图/分层加载；无设备 ExternalEvent 桥时整图异步拉取 --- 2. Atlas A3 超节点 PD 分离与 Pangu-Fusion 全局缓存体系 2.1 A3 超节点物理-逻辑映射、PD 分离拓扑与 MTP7 投机协同 解决什么问题 openPangu-2.1-Pro（505B）同时包含门控线性注意力混合模块（MoME）、滑动窗口注意力（SWA）、DeepSeek 稀疏注意力（DSA，含 Lightning Indexer LI 与 Sparse Flash Attention SFA）以及大规模路由专家（MoE）。若在多并发长上下文服务中沿用单机混部（PD-mix），Prefill 阶段对数万 Token 的高算力矩阵吞吐需求会与 Decode 阶段对全专家权重及海量 KV 缓存的高访存带宽需求在同一组 NPU 上剧烈争抢，导致 TPOT 恶化且单卡解码批次难以做大；同时，Atlas 900 A3 超节点单机包含 8 张物理 NPU 卡、对应 16 个逻辑设备（Die / Rank） ，若混淆物理卡与逻辑 Rank 的映射关系或耦合本轮 P- D 交付与全局缓存落池生命周期，极易造成显存/DDR 配额算错、吞吐虚报乃至页面提前释放踩踏。 核心原理 系统根据时延与吞吐目标将部署架构划分为 单机极低时延混部 与 超节点 PD 分离部署 两类，并在分离拓扑下为 Prefill（P）与 Decode（D）赋予异构并行策略与 MTP7（7 个草稿 Token）投机解码协同： 1. 物理卡到逻辑执行形状的精确映射 每台 A3 服务器拥有 8 张物理卡（16 个逻辑 Rank）。 - 单机 PD-mix（并发 1 极低时延） ：采用 TP16, DP1（关闭 EP），在 SWA 与 MoE 上走 TP；报告架构中 DSA 的 LI/SFA 在 P 走 CP、D 侧 LI 复制整份而 SFA 借冗余权重切 TP（实仓低时延混部样例 low latency 505b DSA A3 INT4 hybrid serve.yml 则配置 ena context parallel=false 走 allreduce）。开启 MTP7 后，单条序列一步验证 1 + 7 = 8 个位置，Decode 图仅捕获宽度 8（编译档 1 与 8）。 - 2P8-1D8 与 4P8-1D8 分离拓扑 ：2P8-1D8 由 2 台 8 卡 Prefill 节点（每台 TP16）与 1 台 8 卡 Decode 节点（TP1, DP16, EP16）组成，Omni-Proxy 可与 P0 同机部署。Prefill 侧 SWA 与 MoME 走序列并行（SP）、DSA 内 LI 与 SFA 走上下文并行（CP）、MoE 走专家并行（EP，策略 allgather reducescatter）；Decode 侧 Attention 走 DP16、MoE 走 EP16（策略 dispatch combine）。在 2P8-1D8 中，Decode 每个逻辑 Rank 承载 12 条并发序列，对应 每张物理 A3 卡 BatchSize = 24 ；叠加 MTP7 后，单逻辑 Rank 每步图执行宽度为： 因此 Decode 侧配置 FULL DECODE ONLY 并编译 12 与 96 两档，按单张物理卡实测 TPOT = 12.5 ms，对应单物理卡吞吐 $\\text{TPS} = 24 \\times 1000 / 12.5 = \\mathbf{1920\\text{ tok/s/NPU}}$（较 2P16-1D32 基线的 1326 tok/s/NPU 提升 1.45x）。 2. 2P8-1D8 主机内存与序列上限的三本独立账 以每台节点 16 个逻辑 Rank 核算，2P8-1D8 的主机内存包含三项 不可直接相加 的预算： - 全局缓存池 DDR 配额 ：2 台 P 每 Rank 64 GiB、1 台 D 每 Rank 32 GiB，跨机全局池合计 $2 \\times 16 \\times 64 + 16 \\times 32 = \\mathbf{2560\\text{ GiB}}$（4P8-1D8 样例则为 P/D 每 Rank 各 64 GiB）； - 本地传输/工作缓冲 ：P 每 Rank 1 GiB、D 每 Rank 8 GiB，三台合计 $2 \\times 16 \\times 1 + 16 \\times 8 = \\mathbf{160\\text{ GiB}}$； - 操作系统 2 MiB 大页预留 ：P 每台至少预留 1216 GiB、D 至少预留 640 GiB（包含池段与运行时大页映射，与上述 2560 GiB 属于包含关系而非叠加关系）。 此外，2P8-1D8 配置 max model len = 139274，在 $1\\text{K} = 1024$ 口径下，128K + 8K = 131072 + 8192 = 139264 Token，距硬上限仅余 10 个 Token ，线上或压测套用对话模板时必须严格核对特殊符号开销。 3. 本轮 PD 传输与跨请求前缀落池的双通道解耦 运行时模板通过 MultiConnector 组合两类职责正交的连接器：其一是负责本轮 P- D 交付的 LLMDataDistConnector（2P8-1D8 顺序模式由 D 拉取，4P8-1D8 并行模式由 P 通过 LLMDataDistPushConnector 推送）；其二是负责跨请求前缀复用的 NPUMooncakeStoreConnector（另一可选统一路径为 MooncakeStorePDConnector，采用 pangu-store-pd-v3 轮换单写者，先发计划、待数据与调度全部就绪后才发布 :final）。Decode 节点向全局池贡献 32/64 GiB/rank 的 DDR 容量用于驻留池化前缀，并不意味着 Decode 每步自回归都会自动回写全局池。 适用场景与边界条件 - 物理卡与逻辑 Rank 换算红线 ：A3 单卡双 Die 在软件栈表现为 2 个逻辑 Rank，汇报单卡吞吐（tok/s/NPU）时必须将单逻辑 Rank 的并发序列数乘以 2（如 12 - 24），严禁将 DP16 当作 16 张物理卡计算，亦不得把仅承担解码步的每卡 TPS 乘到 Prefill 节点卡数上。 - 采样多流与对齐补丁限制 ：图捕获模式下须关闭采样侧流（防止与 mHC 写入发生数据竞争）；专用于高吞吐压测的「对齐 Decode 一次性放行补丁」（扣留已完成 P 的请求直到所有 DP Rank 攒齐门限，如 DP8 x 12 = 96 条）会显著抬高首字 TTFT，严禁在低时延或 Work 体验基线中误开。 在框架与系统中的使用方式 部署层通过 Ansible 剧本（如 low latency 505B DSA A3 INT4 2P8 1D8 fusion pool mtp7 server.yml 与 xiaoyiclaw 505B DSA A3 INT4 4P8 1D8 fusion pool mtp7 server.yml）配合模型侧 JSON 配置（P 侧 pangu v2 moe bf16 a3 505B xp1d p kv offload.json、D 侧 pangu v2 moe bf16 a3 505B xp1d d claw.json）设定 num speculative tokens: 7、rejection-sample-method、draft-sample-method 与 omni proxy pd policy。在 AutoTango 中映射为系统原子 ATOM-PANGU-SERVE-01-A3-PD-MTP（设置 parallel.disagg mode = \"pd mooncake\"、graph.draft tokens = 7），受教训 LL-PANGU-SERVE-001 与护栏 guard pangu serve pd pool lifetime 约束。 官方参考文档与源码 ：A3 超节点高性能推理实践报告 · 2P8-1D8 部署配置 · 4P8-1D8 部署配置 2.2 Pangu-Fusion 全局 KV 缓存池与 1/N 分片聚合传输 解决什么问题 在多轮长文档办公（平均 46K、大量会话处于 20K–100K）场景中，单台服务器即便配备 2 TB DDR 内存也无法容纳全集群活跃会话的历史 KV，且朴素随机打散放置会把同一条长前缀切碎分布到多台机器上，引发严重的跨机读取放大。与此同时，全局池化在工程落地上潜伏着两道深水区： 1. 源页面异步生命周期竞态 ：当一条 Prefill 请求已完成 HTTP 响应、已完成 LLMD 向 Decode 的发送、甚至被客户端中途取消且请求 ID 被新请求复用时，后台 MooncakeStore 的异步 PUT 作业仍可能在读取这批源 HBM 页；一旦提前回收改写，轻则触发重复完成断言崩溃，重则静默污染后续会话的缓存内容。 2. MLA 同构 KV 的 $N$ 倍重复 PCIe/H2D 搬运 ：在单机 $N$ 个 TP Rank（如 TP16）下，MLA 架构的每个 Rank 都需要读取同一份大小为 $S$ 字节的完整压缩潜空间 KV。若 16 个 Rank 各自独立从 Host DDR 执行 H2D 拉取，主机到设备总线将承受 $N \\cdot S = 16S$ 的冗余流量。 核心原理 Pangu-Fusion 由负责全局池化与生命周期治理的 Pangu-FusionPool 和负责机内高速分片交换的 Pangu-FusionComm 两部分协同解决上述瓶颈（与路由及重算优化合力在 Work 4 QPS 基准上将前缀命中率从 84% 推升至 94% ，贡献 TTFT -440 ms ）： 1. 前缀亲和放置与 StoreLedger 双阶段围栏（store lifetime.py / store lifetime worker.py） - 同节点亲和写入 ：NPUMooncakeStoreWorker 默认优先将前缀段分配在本机 DDR（prefer alloc in same node），配合网关亲和路由让后续续写尽量回到持有该前缀的节点，仅在容量水位或副本受限时溢出至远端节点（当前调度器契约限定 PP = PCP = DCP = 1）。 - 按 Epoch 与作业快照锁页 ：每次发起落池保存均分配独立 epoch 与作业序号，StoreLedger 快照记录涉及的物理块号、哈希与 Token 序列，并在入队前注册本地事件围栏。任何试图写入重叠物理页的新任务必须等待该本地围栏， 严禁以 HTTP 结束或 LLMD.finished sending 代替落池完成 。 - 全 TP 唯一回执与失败保护 ：一次保存不仅要等主模型与 MTP 的 KV 全部写完，还要求 TP 组内 每一个预期 Rank（包括本次无实际拷贝负载的空闲 Rank）各自准确上报一次成功 （重复回执被幂等忽略）。一旦任一 Rank 超时或报错，严禁向外发布缓存键可用事件，且涉及的源内存页继续维持写保护直至安全退休。在 505B 1P1D（1024 请求、并发 48、2 req/s）压力回放中，该账本消除了原有的异步回收断言崩溃，完成 17,316 次 PUT 与 9,456 次 GET 零键失败。 2. MLA 同构 KV 的 1"
+    },
+    {
+      "code": "7.4",
+      "part": "Part 7 · openPangu 昇腾超节点全栈实践",
+      "path": "07-openpangu/04-openpangu-ascend-ops.md",
+      "title": "openPangu-op 核心算子重写与 KIR 映射",
+      "h1": "7.4 openPangu-op 昇腾核心算子重写与 Tango-KIR 映射",
+      "reading_minutes": 60,
+      "word_count": 18831,
+      "available": true,
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. 微架构演进与两条算子重写定律",
+          "slug": "1-微架构演进与两条算子重写定律"
+        },
+        {
+          "level": 2,
+          "text": "2. Pangu Grouped SFA：跨 Query 位掩码去重与非对称 L0A 流水",
+          "slug": "2-pangu-grouped-sfa跨-query-位掩码去重与非对称-l0a-流水"
+        },
+        {
+          "level": 3,
+          "text": "2.1 4-Query Top-2048 位掩码去重与格雷序分形搬运",
+          "slug": "21-4-query-top-2048-位掩码去重与格雷序分形搬运"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式"
+        },
+        {
+          "level": 3,
+          "text": "2.2 投机跳缩放 Online Softmax 与 L0A 转置 PV 矩阵乘",
+          "slug": "22-投机跳缩放-online-softmax-与-l0a-转置-pv-矩阵乘"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-1"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-1"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-1"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-1"
+        },
+        {
+          "level": 2,
+          "text": "3. Pangu Indexer：分块对角 Cube 卸载与单调阈值动态剪枝",
+          "slug": "3-pangu-indexer分块对角-cube-卸载与单调阈值动态剪枝"
+        },
+        {
+          "level": 3,
+          "text": "3.1 分块对角两阶段 GEMM 与片上 asccopyl0c2l1 零落盘流水",
+          "slug": "31-分块对角两阶段-gemm-与片上-asccopyl0c2l1-零落盘流水"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-2"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-2"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-2"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-2"
+        },
+        {
+          "level": 3,
+          "text": "3.2 单调阈值动态剪枝 Top-K 与跨代架构自适应派发",
+          "slug": "32-单调阈值动态剪枝-top-k-与跨代架构自适应派发"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-3"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-3"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-3"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-3"
+        },
+        {
+          "level": 2,
+          "text": "4. Pangu mHC：低精度补偿高精度与跨层五算子 Mega 融合",
+          "slug": "4-pangu-mhc低精度补偿高精度与跨层五算子-mega-融合"
+        },
+        {
+          "level": 3,
+          "text": "4.1 三重 BF16 残差级联投影与 Cube 分块混合重构",
+          "slug": "41-三重-bf16-残差级联投影与-cube-分块混合重构"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-4"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-4"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-4"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-4"
+        },
+        {
+          "level": 3,
+          "text": "4.2 跨层五阶段 Mega mHC 单遍融合与多流 Sinkhorn 掩盖",
+          "slug": "42-跨层五阶段-mega-mhc-单遍融合与多流-sinkhorn-掩盖"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-5"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-5"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-5"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-5"
+        },
+        {
+          "level": 2,
+          "text": "5. Ascend 950 微缩放量化与 PyPTO 编译融合算子",
+          "slug": "5-ascend-950-微缩放量化与-pypto-编译融合算子"
+        },
+        {
+          "level": 3,
+          "text": "5.1 双轴 32x32 Block MX 动态量化与不规则分组 SwiGLU 反向融合",
+          "slug": "51-双轴-32x32-block-mx-动态量化与不规则分组-swiglu-反向融合"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-6"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-6"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-6"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-6"
+        },
+        {
+          "level": 3,
+          "text": "5.2 PyPTO 单核 CV 乒乓流水 Engram 门控记忆",
+          "slug": "52-pypto-单核-cv-乒乓流水-engram-门控记忆"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-7"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-7"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-7"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-7"
+        },
+        {
+          "level": 3,
+          "text": "5.3 PyPTO 零缓存重计算与无分支 LSQ+ 量化感知训练",
+          "slug": "53-pypto-零缓存重计算与无分支-lsq-量化感知训练"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-8"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-8"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-8"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-8"
+        },
+        {
+          "level": 2,
+          "text": "6. MoonEP 单边通信计算（MC2）：计划驱动路由与零 DCCI 哨兵拉取归约",
+          "slug": "6-moonep-单边通信计算mc2计划驱动路由与零-dcci-哨兵拉取归约"
+        },
+        {
+          "level": 3,
+          "text": "6.1 确定性 2E 虚拟专家规划与单通道独占 URMA 权重直推",
+          "slug": "61-确定性-2e-虚拟专家规划与单通道独占-urma-权重直推"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-9"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-9"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-9"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-9"
+        },
+        {
+          "level": 3,
+          "text": "6.2 零 DCCI 1 MiB 分块拉取梯度归约与 0x7FC0DEAD 哨兵门控",
+          "slug": "62-零-dcci-1-mib-分块拉取梯度归约与-0x7fc0dead-哨兵门控"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-10"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-10"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-10"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-10"
+        },
+        {
+          "level": 2,
+          "text": "7. MLA 缓存前处理、混合线性注意力与词表并行原地损失",
+          "slug": "7-mla-缓存前处理混合线性注意力与词表并行原地损失"
+        },
+        {
+          "level": 3,
+          "text": "7.1 MLA 576 维 KV RMSNorm+RoPE+分页分形缓存单遍写入",
+          "slug": "71-mla-576-维-kv-rmsnormrope分页分形缓存单遍写入"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-11"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-11"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-11"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-11"
+        },
+        {
+          "level": 3,
+          "text": "7.2 混合线性注意力分块 Gated-Delta 递推与原地词表并行交叉熵",
+          "slug": "72-混合线性注意力分块-gated-delta-递推与原地词表并行交叉熵"
+        },
+        {
+          "level": 4,
+          "text": "解决什么问题",
+          "slug": "解决什么问题-12"
+        },
+        {
+          "level": 4,
+          "text": "核心原理",
+          "slug": "核心原理-12"
+        },
+        {
+          "level": 4,
+          "text": "适用场景与边界条件",
+          "slug": "适用场景与边界条件-12"
+        },
+        {
+          "level": 4,
+          "text": "在框架与算子库中的使用方式",
+          "slug": "在框架与算子库中的使用方式-12"
+        },
+        {
+          "level": 2,
+          "text": "8. Tango-KIR 三后端投影、护栏映射与上游源码权威索引",
+          "slug": "8-tango-kir-三后端投影护栏映射与上游源码权威索引"
+        }
+      ],
+      "excerpt": "7.4 openPangu-op 昇腾核心算子重写与 Tango-KIR 映射 把百万上下文（$L = 10^6$）的 DeepSeek Sparse Attention（DSA）训练步拆到算子边界上，单层会同时撞上三堵带宽与算力失配墙：稀疏注意力按每个 Query 独立收集 Top-2048 的 576 维潜空间 KV 行，产生 $7.08\\text{ TB}$ 逻辑搬运；Lightning Indexer 把 32 个头的未归约 FP32 相关性得分从 Cube 写回 GM 交由 Vector 加权求和，单向倾",
+      "content": "7.4 openPangu-op 昇腾核心算子重写与 Tango-KIR 映射 把百万上下文（$L = 10^6$）的 DeepSeek Sparse Attention（DSA）训练步拆到算子边界上，单层会同时撞上三堵带宽与算力失配墙：稀疏注意力按每个 Query 独立收集 Top-2048 的 576 维潜空间 KV 行，产生 $7.08\\text{ TB}$ 逻辑搬运；Lightning Indexer 把 32 个头的未归约 FP32 相关性得分从 Cube 写回 GM 交由 Vector 加权求和，单向倾泻 $64\\text{ TB}$ 中间流量；4 流流形约束超连接（mHC）为了维持 24-bit FP32 投影精度，被迫先在 Vector 上把 BF16 激活升格写回 GM，再送进吞吐仅及 BF16 四分之一（Atlas A3）乃至十六分之一（Ascend 950）的 FP32 Cube 通道。 承接 0.1 昇腾达芬奇微架构与 Roofline 模型 与 4.2 全栈知识库、Atom 与 7-Slot 护栏，本章深入解析 openPangu-op（上游基线提交 414a6ae1cf51）面向 Atlas A2/A3 与 Ascend 950 的全系核心算子重写工程，并给出其在 AutoTango 知识库中的 KIR-PANGU-OP-001..008、ATOM-PANGU-OP-01..10、LL-PANGU-OP-001..006 及可执行护栏映射。 --- 1. 微架构演进与两条算子重写定律 openPangu-op 覆盖稀疏注意力（Pangu Grouped SFA、Pangu Indexer）、多流残差超连接（Pangu mHC / Mega mHC）、微缩放低精度量化（Dual-Axis Block MX）、编译融合记忆与伪量化（PyPTO Engram / QAT）、单边通信计算融合（MoonEP MC2）以及 MLA 缓存前处理与混合线性递推。表面上看这些算子分属不同网络模块，底层却全部由 Atlas A2/A3（arch22 / NPU Arch 2201） 与 Ascend 950（arch35 / Atlas A5） 的四组定量微架构比值所支配。 表 1-1：Atlas A3 与 Ascend 950 算子微架构关键比值对照 硬件平台 整体 Cube : Vector 算力比 FP32@Cube : FP32@Vector BF16@Cube : FP32@Cube 导出 BF16@Cube : FP32@Vector Cube <- Vector 核内数据通路与专用硬件特性 :--- :---: :---: :---: :---: :--- Atlas A3 (ascend910 93, arch22) 16 : 1 16 : 1 4 : 1 64 : 1 仅限 GM 中转 （Cube Fixpipe - GM - Vector MTE2 或逆向）；asc copy l0c2l1 支持将 FP32 L0C - L1 留在 Cube 内部并内联 ReLU；MTE1 L1 - L0A（256 B/cycle）与 L1 - L0B（128 B/cycle）呈 2 : 1 非对称带宽 Ascend 950 (ascend950, arch35) 8 : 1 2 : 1 16 : 1 32 : 1 片上直连 CV 通路 （Cube L0C - Vector UB、Cube L1 <- Vector UB）；硬件 Vector Histograms 与基数 TopK；原生 32x32 UE8M0 Block MX（FP8/FP4）；URMA（UBC CTP）单边对端 DMA 从表 1-1 的硬件梯度出发，openPangu-op 的全部重写策略收敛为两条相互咬合的设计定律： 活儿尽量迁给 Cube，数据尽量少搬 。 1. 定律一：活儿尽量迁给 Cube（以可控代数膨胀换取引擎跃迁） - 在 Atlas A3 上，BF16@Cube : FP32@Vector = 64 : 1。只要一段 Vector 逐头加权归约（如 Indexer 的 $H^I$ 头求和）、逐流混合（如 mHC Post）或平方和统计（如 mHC Pre 的 inv rms）能够通过分块对角化、水平/垂直矩阵拼接或 Gram 展开改写为规整的 BF16 Cube 矩阵乘，即便原是逐元素归约的代数 FLOP 膨胀 $16\\times$，理论净计算吞吐仍有 $64 / 16 = 4\\times$ 的正收益，且能腾出拥塞的 AIV 向量流水并发执行后处理。 - 面对必须维持 24-bit 尾数精度的 FP32 投影，受限于 A3 4:1、Ascend 950 16:1 的 BF16@Cube : FP32@Cube 吞吐落差，用 3 片未缩放 RNE 舍入的 BF16 残差权重做三次 BF16 Cube 矩阵乘级联补偿，在算力与搬运两端同时击败原生 FP32 Cube 通道。 - 当硬件演进至 Ascend 950，Cube : Vector 收敛为 8 : 1 且 Vector 增配硬件直方图与基数 TopK，分块对角零填充的盈亏平衡点发生翻转——此时算子调度器必须按微架构临界点自适应将加权归约退回强化后的 Vector，杜绝跨代盲目移植。 2. 定律二：数据尽量少搬（顺应端口非对称性、消灭 GM 中转与跨卡握手） - 顺应 2:1 MTE1 端口带宽 ：在 Arch 2201 上，L1 - L0A 带宽（256 B/cycle）是 L1 - L0B（128 B/cycle）的两倍。凡是「高吞吐流式大块」乘「低频复用驻留小块」的 GEMM（如 SFA 的 PV 乘法、Indexer 的两阶段相关性与加权乘法），一律实施代数转置 $C^{\\mathsf{T}} = B^{\\mathsf{T}} A^{\\mathsf{T}}$，迫使流式大操作数走 256 B/cycle 的 L0A 端口，驻留操作数停在 128 B/cycle 的 L0B 端口。 - 斩断片外 GM 往返放大 ：通过 4-Query 位掩码去重把离散 KV 收集压入单遍 FRACTAL NZ 工作区；通过 asc copy l0c2l1 将未归约的 FP32 中间矩阵封锁在 464 KiB Cube L1 内；通过跨层 5-Stage PanguMegaMhc 融合、双轴单遍 32x32 MX 量化、PyPTO CacheMode=0 编译裁剪与反向零缓存重计算、以及词表并行交叉熵原地覆写，彻底消除中间大张量的 HBM 落盘。 - 单边零 DCCI 跨卡直通 ：在 MoE 专家并行中，以确定性 $2E$ 虚拟专家规划配合单核独占 URMA 单边直推与 0x7FC0DEAD 哨兵门控的 1 MiB 拉取归约，省去双边主机同步、$R$ 倍窗口内存膨胀及标量 DCCI 刷盘开销。 表 1-2：openPangu-op 核心技术依赖、协同与互斥冲突矩阵 技术重写项 硬件与形状前置条件 协同增效项 互斥或错误配置边界 :--- :--- :--- :--- Grouped SFA 4-Query 去重 A2/A3 BF16 MLA（$d k=576, d v=512, k=2048, T 96$） MLA PA NZ 分形缓存散射、L0A 转置 PV return softmax lse=True 时开启跳缩放；旋转 routeGm 漏做 DataCacheCleanAndInvalid；与 Radix Cache 混开 Indexer 分块对角 Cube 卸载 A2/A3（Cube:Vector = 16），$d^I=128$ asc copy l0c2l1 内联 ReLU、单调阈值剪枝 Top-K 强行搬到 Ascend 950（8:1 下劣化）；流式 $K^I$ 误走 128 B/cycle L0B Indexer 单调阈值剪枝 Top-K $S k 2k$，静态 UB $\\le 192\\text{ KiB}$，输入无 NaN INT8 量化版 QLI（存8算8）、950 硬件 Top-K Ascend 950 漏传 (2048,) int32 metadata；候选含 NaN 致硬件排序未定义 Mega mHC 3-BF16 跨层融合 $n=4, Q=24$，未缩放 [3, Q, K] RNE 权重 侧流 Sinkhorn 与主流 Attention/MoE Cube 重叠 直接传 requires grad=True 未绑自定义反向；A2/A3 设 num sinkhorn iters != 0；与 full recompute 冲突 双轴 32x32 Block MX 量化 仅限 Ascend 950（arch35），偶数尾维 / 2H % 64 == 0 MoonEP MXFP8 + E8M0 权重单边直推 PTA 动态量化误传 ACLNN 枚举 36（须传 24）；group index 非严格递增或 (weight, y origin) 未成对提供 PyPTO Engram 与零缓存 QAT BF16 连续张量，$H h \\bmod 64 = 0, D e \\bmod 128 = 0$ CacheMode=0 推理裁剪、无分支浮点差 STE 掩码 $M h 2$ 时复用 K READY{0,1} 不等 ACK{0,1}；scale 无 $\\epsilon$ 下界致除零 MoonEP 单边 URMA 通信计算 $2 \\le R \\le 128$，精确注册 ccl buffer size 确定性 $2E$ vtopk 规划、双轴 MXFP8 专家权重 多 AIV 共享同对端 URMA 通道触发故障 507035；依赖 Drain 代替 0x7FC0DEAD 哨兵；漏掉第二道读会合屏障 表 1-3：按剖析瓶颈症状检索 openPangu-op 重写组合 剖析器观测症状 首选重写算子与机制 叠加优化 量化验收判据 :--- :--- :--- :--- 稀疏注意力 mte2 ratio 0.50 且 aic mac ratio < 0.40 npu pangu sparse flash attention pioneer（4-Query 位掩码去重入 NZ） L0A 转置 PV + 推理期阈值 6 跳缩放 A3 加速 2.04x–3.02x ，MAC 活跃率升至 63.8%–73.0% 长序列 Indexer aiv vec ratio 0.65 且 CV GM 流量超 GB/TB 级 A3 启用两阶段分块对角 Cube GEMM + asc copy l0c2l1 192 KiB 单调阈值 $\\tau$ 剪枝 Top-K（推理叠加 INT8 QLI） A3 加速 2.1x–2.6x （Cube MAC 96%+ ）；950 加速 1.3x–1.5x 多流残差链多核碎片、FP32 Cube 慢且步时占比达 $\\sim 7\\%$ npu pangu mega mhc（inner precise=2 三重 BF16 级联 + 5 算子融合） 侧流 20 轮 Sinkhorn 隐藏于主流 Attention/MoE Cube 之后 A3 加速 3.53x/3.51x ，950 加速 3.34x/2.63x ，步时占比压至 2% 950 低精度训练正反两次转置量化或 MoE AllToAllV 同步暴露 npu pangu swiglu backward group quant with dual axis + MoonEP 0x7FC0DEAD 哨兵门控 1 MiB 拉取梯度归约 省去二次转置量化核；单边拉取归约带宽达 86–92 GB/s 词表并行末端或 QAT 反向因保存掩码/指数副本引发显存尖峰 npu pangu inplace cross entropy sumexp and index logit + PyPTO QAT 原地覆写 vocab parallel logits + 反向 FP32 无分支重计算 零额外大词表缓冲与零布尔掩码 HBM 落盘 --- 2. Pangu Grouped SFA：跨 Query 位掩码去重与非对称 L0A 流水 2.1 4-Query Top-2048 位掩码去重与格雷序分形搬运 解决什么问题 在采用 MLA 矩阵吸收（MLA-Absorb）形态的 DeepSeek Sparse Attention（DSA）中，每个时间步 Query $t$ 根据上游 Indexer 选出的 Top-$k$ 离散位置集合 $\\mathcal{S} t$（$ \\mathcal{S} t = k = 2048$，sparse block size = 1）计算稀疏注意力： 其潜空间张量几何固定为 q heads $\\in [1, 64]$、kv heads = 1，单行潜空间 KV 宽度 $d k = 576$ 个 BF16 元素（含 $512$ 维非位置编码 kv nope 与 $64$ 维旋转位置编码 k pe，单行 $1152\\text{ B}$），其中前 $d v = 512$ 维同时充当 Value $V$。 在 Atlas A3 的 1-AIC : 2-AIV 分离微架构下，由于离散分页 KV 无法直接以 FRACTAL NZ 格式送入 Cube L1，基线按单 Query 独立执行「GM KV Cache - Vector UB - GM Workspace - Cube L1」三跳收集重排。当预填充长度推至 $L = 10^6$（$B = 1, k = 2048$）时，逻辑 KV 搬运总量高达： 海量重复离散搬运将 MTE2/MTE3 通道彻底塞满，导致 Atlas A3 基线 Cube MAC 活跃率在 23K/38K 上下文下仅剩 $22.39\\%\\text{--}36.10\\%$。然而长序列局部性观测表明，连续 4 个相邻 Query 的 Top-$k$ 索引并集体积仅为单个列表的 $1.3\\times\\text{--}1.5\\times$；在 openPangu 真实 512k-first（[4096, 64, 576]，TopK = 2048）轨迹上，4-Query 合并去重率实测达 69.25% （整体区间 65%–70% ，平均每条唯一 KV 行被复用 3.25 次 ）。 核心原理 pangu sparse flash attention pioneer 将连续 4 个 Query $(Q 0, Q 1, Q 2, Q 3)$ 绑定为一个 query4 调度单元，在 Vector 侧把四组按 Token ID 升序排列的 Top-2048 列表执行 4 路归并去重（VectorService::PrepareRoute），为每个唯一命中的 KV 行 $j$ 生成 4-bit 归属位掩码： 为了既对齐昇腾 Cube 的 16 行分形边界，又最大化前后两对 Query（Pair 0 = $(Q 0, Q 1)$，Pair 1 = $(Q 2, Q 3)$）的局部生命周期复用，算子设计了「 15 细桶（16 行对齐） + 3 格雷序粗桶（128 行面板对齐） 」的两级工作区布局： - 15 个细桶（Fine Buckets 1..15） ：按掩码值 $m j$ 精确归类，每桶向上补齐至 16 行整数倍，使 Cube 计算完 QK 后无需逐元素随机打掩码，只需按细桶归属决定哪些 16 行分形块对当前 Query 有效。 - 3 个对亲和粗桶（Coarse Buckets G1 - G2 - G3） ：按格雷码转移顺序排列——G1 存放仅命中前对 Pair 0 的细桶（掩码集合 $\\{1, 2, 3\\}$，即高两位为 00）；G2 存放跨前后两对共享的细桶（掩码高两位非 00 且低两位非 00）；G3 存放仅命中后对 Pair 1 的细桶（掩码集合 $\\{4, 8, 12\\}$，即低两位为 00）。粗桶以 128 行 为单位组织收集与传输面板。 表 2-1：4-Query 位掩码去重与两级分桶具体数值演算示例 示例唯一 KV 行号 $j$ 命中的 Query 子集 4-Bit 掩码 (b3 b2 b1 b0) 细桶编号 (1..15) 粗桶归属与面板复用行为 :---: :--- :---: :---: :--- 5 $Q 0, Q 1$ 0011 3 G1（仅前对 Pair 0，算完 Pair 0 即可提前释放覆盖） 12 / 13 仅 $Q 0$ / 仅 $Q 1$ 0001 / 0010 1 / 2 G1（仅前对 Pair 0） 8 / 9 $Q 0, Q 2$ / $Q 1, Q 3$ 0101 / 1010 5 / 10 G2（跨对共享，在 Pair 0 与 Pair 1 间驻留复用） 15 $Q 0, Q 1, Q 2, Q 3$ 1111 15 G2（四路全共享，单次搬运服务全部 4 个 Query） 7, 14 $Q 2, Q 3$ 1100 12 G3（仅后对 Pair 1，在 Pair 0 消费完 G1 槽位后填入） 围绕该两级桶结构，核内实现了三项硬件级流水协同： 1. 提前 2 组的 4 槽旋转路由预取 ：当 AIC 正在执行当前组的 PV 乘法时，AIV 已提前 2 个 query4 组计算好去重路由表写入 4 槽旋转缓冲 routeGm。由于写端走 AIV MTE3 硬件搬运引擎，而另一颗核在 CalcSharedTopkPlan 中用标量单元经 D-Cache 读取粗桶计数，读前必须显式执行 DataCacheCleanAndInvalid<int32 t, CacheLine::ENTIRE DATA CACHE (runInfo.routeGm) 刷新整条数据缓存。 2. 双子核交错唯一 FRACTAL NZ 收集（ProcessVec0） ：两颗 AIV 子核按 取下一批 - 打当前包 - 写上一批 三拍流水并发，自动合并同一物理页内地址连续的 KV 行并缓存页表转换结果。 3. Sink 常驻与早回收信用流控 ：注意力首部 128 行高频 Sink Token 跨任务常驻不重复收集；动态区采用自适应 2–4 个 NZ 槽位与 8 个面板信用（SYNC GATHER FREE），一旦 Pair 0 消费完 G1 独占槽位，无需等待 Pair 1 结束即可提前覆写后续面板。 适用场景与边界条件 - 适用条件 ：Atlas A2/A3 平台上的 BF16 MLA-Absorb 稀疏注意力，形状满足 1 <= q heads <= 64、kv heads == 1、$d k = 576$、$d v = 512$、top k == 2048、sparse block size == 1、总 Query 行数 $T 96$、batch invariant == False 且 meta data == None。 - 失效与禁止边界 ：当随机采样或非连续批导致相邻 Query 的 Top-K 重叠率低于 $25\\%$，或短序列批次 $T \\le 96$ 时，分桶补齐与路由归并开销无法摊薄，主机会自动回退至普通 SFA 模板；若在旋转 routeGm 上遗漏 DataCacheCleanAndInvalid，标量核会读到陈旧桶边界导致访存错位；在服务侧启用 HiSparse 分层缓存时，不可与冲突的 Radix Cache 页重排开关混用。 在框架与算子库中的使用方式 训练侧调用 torch npu.npu pangu sparse flash attention pioneer，推理侧调用 torch npu.npu ai infra sparse flash attention pioneer。当输入满足 MLA-Absorb 契约时，Host Tiling 自动派发 OP MODE = SHARED TOPK TEMPLATE。在 AutoTango 中，该重写对应算子层原子 KIR-PANGU-OP-001、全栈系统原子 ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER、经验教训 LL-PANGU-OP-001 以及可执行护栏 guard pangu op grouped sfa shared topk contract（在 FSIR / ServingFSIR 上自动校验 d k=576、T 96 与缓存层级兼容性）。 官方参考文档与源码 ：Pangu Grouped SFA 性能优化实践报告 · npu pangu sparse flash attention pioneer 接口规范 2.2 投机跳缩放 Online Softmax 与 L0A 转置 PV 矩阵乘 解决什么问题 完成 KV 去重收集后，后半段注意力流水仍面临三处微架构瓶颈：第一，常规 Online Softmax 每扫过一个新分块只要局部最大值微幅上升，就要对历史归一化分母 $\\ell$ 与历史输出累加量做整块指数重缩放，占满 AIV 向量乘加流水；第二，Cube 输出的 FP32 注意力得分缓冲 mm1ResGm 与 Vector 写回的 BF16 概率缓冲 vec1ResGm 若分立分配，既加倍占用片外工作区又降低 L2 局部性；第三，在 PV 矩阵乘阶段，Value 块宽度 $d v = 512$ 远大于单对 Query 的头组行数，若按教科书顺序计算 $O = P V$，大体积流式 $V$ 会被迫挤进仅 128 B/cycle 的 L1 - L0B 窄端口，将 Cube MTE1 变成新的吞吐木桶短板。 核心原理 pangu sparse flash attention pioneer 对 QK、Online Softmax 与 PV 三个阶段实施端到端联合改造： 1. Q 常驻与三缓冲流式 QK（ComputeMm1） ：将 query4 全部 4 个 Query 的 $Q$ 常驻于 Cube L1 中；Key 侧在 L1 开辟 3 个 128 x 288 槽位，以 $K 0 = 96$ 为内积步长配合双缓冲 L0A/L0B/L0C 流式推进，依次对 Pair 0 与 Pair 1 仅写出有效细桶对应的得分块。 2. 门限投机跳缩放与原地别名覆写（ProcessVec1） ：每颗 AIV 每次处理 32 heads x 768 columns 得分块。标准 Online Softmax 递推式为： 在纯前向推理或无需输出精确 LSE 的路径下（return softmax lse = False），若当前块的局部最大值超出历史参考最大值 $m$ 的幅度未超过 阈值 6 （同时约束部分和上界不超过 384 ，远在 FP32 指数安全动态范围内），算子保持参考基准 $m' = m$ 不变，直接 跳过历史项的 $e^{m - m'}$ 向量重缩放 。同时，算出的未归一化 BF16 指数权重直接 原地覆写 刚刚读完的 FP32 得分缓冲区（vec1ResGm 与 mm1ResGm 地址别名复用）。当训练前向设置 return softmax lse = True 时，内核自动关闭投机跳缩放，切换为严格全局最大值追踪与末块归一化修正，确保反向传播所需的 softmax lse 精确无偏。 3. 顺应 256 B/cycle L0A 的代数转置 PV（ComputeMm2） ：将 $O = P V$ 转置为： 由此，每个粗桶面板上体积庞大的 $V^{\\mathsf{T}}$（4 个 V 槽轮转，$512$ 维宽特征）得以从 256 B/cycle 的 L1 - L0A 宽端口高速流式注入，而尺寸紧凑的概率矩阵 $P^{\\mathsf{T}}$ 驻留在 128 B/cycle 的 L0B 侧（偶序号 Query 的 $P$ 全量驻留，奇序号 Query 采用 512 行前缀加两个 128 行滑窗分批驻留）。 实测数据完整印证了「4-Query 位掩码去重 + 投机跳缩放 + L0A 转置 PV」的组合收益。在 Atlas A3 上，Cube MTE2 + Vector MTE2 + Vector MTE3 的总内存搬运占用下降超过 50% ，带动整网端到端训练/预填充耗时下降 3.24%–5.16% 。 表 2-2（Table 2A）：Atlas A3 多卡上下文并行端到端算子实测（CP = 16, 64 Query Heads, Top-K = 2048） 序列长度配置 CP Rank 基线耗时 ($\\mu\\text{s}$) Pangu Grouped SFA ($\\mu\\text{s}$) 加速比 ($\\times$) 基线 MAC 利用率 优化后 MAC 利用率 :--- ---: ---: ---: ---: ---: ---: 23K 0 4,179 1,386 3.02x 22.39% 63.85% 23K 8 4,276 2,033 2.10x 35.70% 70.26% 23K 15 4,272 2,094 2.04x 35.72% 68.29% 38K 0 6,755 2,872 2.35x 29.86% 65.09% 38K 8 6,870 3,207 2.14x 36.10% 72.99% 38K 15 6,886 3,208 2.15x 36.01% 72.69% 表 2-3（Table 2B）：Ascend 910B3（Atlas A2，20 AIC / 40 AIV）msprof 硬件遥测对照（Q = [4096, 64, 576], Top-K = 2048，实测去重率 69.25%） msprof / NPU 事件指标（20 次预热后取 20 次中位数） 普通 SFA 模板 Shared-TopK AscendC 模板 变化幅度 / 加速比 :--- ---: ---: :--- Task Duration (us)（设备核耗时） 13,739.624 5,130.523 2.68x （-62.66%） aic mac ratio（MAC 活跃周期占比） 0.375（37.5%） 0.722（72.2%） +34.7 pp （相对提升 +92.5%） aic mac time (us) 3,886.941 3,619.413 -6.88% cube utilization (%) 75.456% 97.693% +22.24 pp 端到端公开 NPU Event 延迟 13.970 ms 5.366 ms 2.60x （相对 FP32 L2 误差 0.00193159，与 CCE 逐比特一致） 适用场景与边界条件 - LSE 精度红线 ：当算子用于需要反向梯度求导的训练前向（return softmax lse = True）时， 严禁保留无末块修正的投机跳缩放 ，否则输出的 softmax lse 会因参考基准 $m$ 未对齐真实全局最大值而产生系统性偏移（LL-PANGU-OP-001）。 - 原地别名同步前提 ：vec1ResGm 原地覆写 mm1ResGm 依赖单个 32x768 块内部「先由 AIV 完整读入 UB，求完指数后再写回同一 GM 区间」以及 ComputeMm1 - ProcessVec1 - ComputeMm2 严格的块级事件栅栏，自定义修改双缓冲深度时不可打破该读写生命周期。 在框架与算子库中的使用方式 调用 npu pangu sparse flash attention pioneer(..., return softmax lse=True)（训练）或 npu ai infra sparse flash attention pioneer(..., return softmax lse=False)（推理）即可分别触发精确全局最大值修正路径与阈值 6 投机跳缩放路径。该机制在 AutoTango 中编码为 KIR-PANGU-OP-001 的核心变换原语 SpeculativeThresholdOnlineSoftmax(DeltaLe6 SumLe384) 与 L0ABandwidthAffinityTransposePV(OT=VT PT)，并受 guard pangu op grouped sfa shared topk contract 保护。 --- 3. Pangu Indexer：分块对角 Cube 卸载与单调阈值动态剪枝 3.1 分块对角两阶段 GEMM 与片上 asc copy l0c2l1 零落盘"
     }
   ]
 }

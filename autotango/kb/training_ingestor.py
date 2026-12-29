@@ -315,6 +315,12 @@ def _rl_kb():
     return RLEcosystemIngestor()
 
 
+def _openpangu_kb():
+    from .openpangu_infra_ingestor import OPENPANGU_GUARDS, OpenPanguInfraIngestor
+    TRAINING_GUARD_REGISTRY.update(OPENPANGU_GUARDS)
+    return OpenPanguInfraIngestor()
+
+
 def load_profile(name: str, seed_path: Optional[Path] = None) -> Profile:
     """Load and validate an immutable training Profile by ID from sanitized seeds."""
     path = Path(seed_path) if seed_path is not None else PROFILES_SEED_PATH
@@ -369,6 +375,7 @@ def load_lessons(seed_path: Optional[Path] = None) -> List[Lesson]:
             *_ascend_infra_top_kb().lessons(),
             *_serving_kb().lessons(),
             *_rl_kb().lessons(),
+            *_openpangu_kb().lessons(),
         ):
             if extra_lesson.lesson_id in idx_by_id:
                 lessons[idx_by_id[extra_lesson.lesson_id]] = extra_lesson
@@ -457,6 +464,7 @@ class TrainingIngestor:
         self.include_infra_top = seed_path is None
         self.include_serving = seed_path is None
         self.include_rl = seed_path is None
+        self.include_openpangu = seed_path is None
         self.seed_path = Path(seed_path) if seed_path is not None else ATOMS_SEED_PATH
 
     def _validate_atom(self, atom: Atom) -> None:
@@ -563,6 +571,15 @@ class TrainingIngestor:
                 self._validate_atom(atom)
                 if atom.atom_id in by_id:
                     raise ValueError("duplicate RL ecosystem seed")
+                atoms.append(atom)
+                by_id[atom.atom_id] = atom
+
+        if self.include_openpangu:
+            openpangu_refs = refs if refs and (Path(refs) / "openpangu").is_dir() else None
+            for atom in _openpangu_kb().ingest(openpangu_refs):
+                self._validate_atom(atom)
+                if atom.atom_id in by_id:
+                    raise ValueError("duplicate OpenPangu seed")
                 atoms.append(atom)
                 by_id[atom.atom_id] = atom
 

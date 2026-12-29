@@ -1,0 +1,145 @@
+{
+  "schema": "autotango.openpangu.lessons.v1",
+  "lessons": [
+    {
+      "lesson_id": "LL-PANGU-OP-001",
+      "status": "validated",
+      "pitfall": "Reading cross-AIV prefetched GM route tables in Pangu Grouped SFA without DataCacheCleanAndInvalid, leaving speculative skip-rescale enabled when return_softmax_lse is True, or dispatching the shared-TopK kernel on short batches (T <= 96), batch_invariant=True, or non-576/512 MLA shapes causes stale KV bucket routing, inaccurate backward log-sum-exp statistics, or host tiling rejections.",
+      "root_cause": "In 1-AIC:2-AIV mixed kernels, four rotating GM route slots are written by peer AIV MTE3 engines while scalar plan initialization reads via AIV D-cache; furthermore, skipping online-softmax rescaling when max-score delta is within threshold 6 avoids vector multiplications during forward-only inference but drifts from the true global max unless terminal block correction is forced for LSE emission.",
+      "trigger_condition": "Enabling Pangu Grouped SFA 4-Query Top-2048 deduplication (pangu_sparse_flash_attention_pioneer / ai_infra_sparse_flash_attention_pioneer) on DSA MLA models across Atlas A2 or Atlas A3.",
+      "fix": "Execute DataCacheCleanAndInvalid on rotating routeGm slots before CalcSharedTopkPlan reads coarse bucket counts, gate OP_MODE=SHARED_TOPK_TEMPLATE strictly on BF16 MLA-absorb (Dk=576, Dv=512, TopK=2048, T > 96, batch_invariant=False, meta_data=None), and switch automatically to exact global-max tracking with final-block sum/output correction whenever return_softmax_lse=True.",
+      "guard": "guard_pangu_op_grouped_sfa_shared_topk_contract",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/ascendc/src/ops-transformer/attention/pangu_sparse_flash_attention_pioneer/op_kernel/arch32/shareTopk/pangu_sparse_flash_attention_pioneer_kernel.h",
+        "symbol": "CalcSharedTopkPlan",
+        "line": 460
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+        "ATOM-PANGU-OP-10-MLA-KV-RMSNORM-ROPE-CACHE-AND-DELTA-RECURRENCE"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-A3-GROUPED-SFA-2P04X-3P02X",
+        "PANGU-OP-A2-MSPROF-SFA-2P68X-MAC-72P2PCT"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-OP-002",
+      "status": "validated",
+      "pitfall": "Porting Atlas A3 two-stage block-diagonal Cube weighted-sum offload blindly onto Ascend 950, feeding high-volume streaming Key or R^T tiles through the 128 B/cycle L0B port instead of 256 B/cycle L0A, spilling the FP32 R matrix to GM, or omitting the mandatory (2048,) int32 metadata tensor and NaN score check degrades Lightning Indexer throughput or yields undefined Top-K indices.",
+      "root_cause": "Atlas A3 has a 16:1 Cube:Vector compute ratio and asymmetric MTE1 bandwidth (L1->L0A 256 B/cycle vs L1->L0B 128 B/cycle), making transposed L0A-streamed block-diagonal Cube GEMM + asc_copy_l0c2l1 in-Cube ReLU essential to cut 64 TB CV GM traffic by 1/H^I; by contrast, Ascend 950 shifts Cube:Vector to 8:1 and adds hardware Vector Histograms and radix TopK, reversing the weighted-sum offload trade-off while requiring precomputed core-partition metadata.",
+      "trigger_condition": "Deploying Pangu Lightning Indexer or INT8 Quant Lightning Indexer across Atlas A3 (arch22) and Ascend 950 (arch35) long-context training or inference.",
+      "fix": "Dispatch two-stage transposed L0A-streamed block-diagonal Cube GEMM with asc_copy_l0c2l1 inline ReLU + Dynamic Pruning Top-K on Atlas A2/A3 (achieving 96% Cube MAC utilization and 2.1x-2.6x speedup), keep weighted reduction on Vector paired with Dynamic Pruning Top-K and mandatory (2048,) metadata on Ascend 950 (1.3x-1.5x speedup), and enforce finite non-NaN scores plus FP16-representable W * Scale_Q in QLI.",
+      "guard": "guard_pangu_op_indexer_arch_adaptive_cube_offload",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/ascendc/src/ops-transformer/attention/pangu_lightning_indexer/op_kernel/arch22/pangu_lightning_indexer_service_cube_fast_arch22.h",
+        "symbol": "PanguLightningIndexerServiceCubeFast",
+        "line": 34
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+        "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-A3-INDEXER-2P1X-2P6X-MAC-96PCT",
+        "PANGU-OP-A950-INDEXER-1P3X-1P5X"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-OP-003",
+      "status": "validated",
+      "pitfall": "Passing flattened [3Q, K] or pre-scaled BF16 weights into npu_pangu_mega_mhc(..., inner_precise=2), invoking forward-only Mega mHC directly on requires_grad=True tensors without custom backward bindings, enabling inline Sinkhorn iterations on Atlas A2/A3, or serializing pure-Vector Sinkhorn on the main compute stream corrupts 24-bit projection precision, breaks autograd, or exposes Vector latency.",
+      "root_cause": "Pangu Mega mHC's 3-BF16 residual cascade reconstructs 24-bit FP32 mantissa accuracy via Y = sum_{i=0}^2 2^{-8i} MatMul(X, W_i^T) expecting unscaled [3, Q, K] RNE slices (high, mid = r1 * 2^8, low = r2 * 2^16); inline num_sinkhorn_iters=20 is compiled only for Ascend 950 arch35, whereas A2/A3 rely on TorchNPU multi-stream overlap of pure-Vector Sinkhorn behind Attention or MoE pure-Cube kernels.",
+      "trigger_condition": "Fusing Sandwich/Block-Post RMSNorm, mHC Post, and mHC Pre with 3-BF16 cascade projection across multi-stream residual networks (N=4, Q=24) on Atlas A2/A3 or Ascend 950.",
+      "fix": "Pack offline 3-BF16 weights strictly as contiguous unscaled [3, Q, K] (or pass FP32 [Q, K] for online PackOnlinePhi splitting), detach forward Mega mHC inputs while wiring npu_pangu_mhc_pre_backward and npu_ai_infra_mhc_post_grad in custom autograd Function backward, keep num_sinkhorn_iters=0 on A2/A3, and schedule Sinkhorn on a concurrent NPU stream overlapped with Attention/MoE Cube kernels.",
+      "guard": "guard_pangu_op_mhc_3bf16_stack_and_sinkhorn_overlap",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/ascendc/src/ops-transformer/mhc/pangu_mega_mhc/op_kernel/compute/phi_pack_3bf16.h",
+        "symbol": "PackOnlinePhi",
+        "line": 18
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+        "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-A3-MEGA-MHC-3P53X-3P51X",
+        "PANGU-OP-A950-MEGA-MHC-3P34X-2P63X"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-OP-004",
+      "status": "validated",
+      "pitfall": "Passing ACLNN enum 36 to PTA npu_pangu_dynamic_block_mx_quant (which expects PTA dst_type=24 for FLOAT8_E4M3FN while npu_pangu_swiglu_backward_group_quant_with_dual_axis expects dst_type=36), supplying odd inner dimensions for packed FP4_E2M1, or passing unpaired (weight, y_origin) and non-monotonic group_index cumsums causes immediate runtime errors or malformed UE8M0 scales.",
+      "root_cause": "The PTA binding of npu_pangu_dynamic_block_mx_quant translates PyTorch-level enum 24 internally to ACLNN enum 36 and rejects raw 36, while Ascend 950 32x32 dual-axis microscaling packs two FP4 nibbles per uint8 byte and computes ragged column-wise UE8M0 scale blocks of shape [floor(T/64)+G, 2H, 2] directly from strictly increasing cumsum group endpoints ending at T.",
+      "trigger_condition": "Enabling Ascend 950 (arch35) dynamic 32x32 block MXFP8/MXFP4 quantization or fused SwiGLU backward dual-axis group quantization in low-precision training.",
+      "fix": "Restrict native dual-axis Block MX kernels to Ascend 950 (arch35), pass dst_type=24 (E4M3FN) or 23 (E5M2) with round_mode='rint' to npu_pangu_dynamic_block_mx_quant and dst_type=36/35 with 64-aligned 2H to npu_pangu_swiglu_backward_group_quant_with_dual_axis, ensure even trailing dimensions for dst_type=296/297 FP4, and validate strictly increasing int64 group_index ending at T plus paired (weight, y_origin).",
+      "guard": "guard_pangu_op_a950_dual_axis_mx_quant_contract",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/ascendc/src/ops-nn/quant/pangu_dynamic_block_mx_quant/op_kernel/pangu_dynamic_block_mx_quant.cpp",
+        "symbol": "pangu_dynamic_block_mx_quant",
+        "line": 50
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-A950-DUAL-AXIS-BLOCK-MX-QUANT-006"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-OP-005",
+      "status": "validated",
+      "pitfall": "Reusing two K_READY cross-core event IDs across M_h > 2 heads in PyPTO-Pro arch35 Engram without ACK backpressure, leaving return_cache=True during inference, passing non-contiguous or unaligned (Hh % 64 != 0, De % 128 != 0) tensors, or materializing saved STE clamp masks in PyPTO QAT causes cross-core event coalescing deadlocks, unnecessary HBM traffic, or JIT assertion failures.",
+      "root_cause": "Hardware intra-block cross-core event registers coalesce duplicate set_cross_core signals if the producer Cube core overtakes the consumer Vector core by two heads without an inverse ACK wait; meanwhile, allocating four backward caches in inference or saving full-weight QAT boolean masks wastes HBM bandwidth that PyPTO eliminates via CacheMode=0 specialization and FP32 forward-state recomputation.",
+      "trigger_condition": "Compiling and executing PyPTO / PyPTO-Pro Engram gated memory (ai_infra_engram_proj_gate) or 2/3/4-bit LSQ+ QAT kernels (ai_infra_pypto_qat) on Atlas A2/A3 or Ascend 950.",
+      "fix": "Pair K_READY{0,1} signals with ACK{0,1} waits for all heads mh >= 2 in PyPTO-Pro CV pipelines, set return_cache=False (CacheMode=0) in inference to compile out score/gate stores, enforce contiguous BF16 inputs with 64-aligned Hh and 128-aligned De, and use eps-floored scales with zero-cache FP32 recomputation plus branchless float-difference STE masks in QAT backward.",
+      "guard": "guard_pangu_op_pypto_engram_and_recompute_qat_alignment",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/pypto/src/ops-transformer/memory/ai_infra_pypto_engram_proj_gate/op_code/arch35/ai_infra_pypto_engram_proj_gate.py",
+        "symbol": "ai_infra_engram_proj_gate_kernel",
+        "line": 422
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+        "ATOM-PANGU-OP-08-PYPTO-RECOMPUTE-BRANCHLESS-LSQ-QAT"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-PYPTO-ENGRAM-ARCH32-ARCH35-007",
+        "PANGU-OP-PYPTO-QAT-ZERO-CACHE-008"
+      ]
+    },
+    {
+      "lesson_id": "LL-PANGU-OP-006",
+      "status": "validated",
+      "pitfall": "Allowing multiple AIV cores to post work requests concurrently to the same Ascend 950 URMA peer channel triggers hardware fault 507035; relying on URMA Drain CQE completion instead of 0x7FC0DEAD sentinel poisoning reads partially landed payloads; and omitting the second-token epilogue read-rendezvous barrier or passing inflated ccl_buffer_size corrupts multi-step MoonEP gradient reductions.",
+      "root_cause": "Each URMA peer channel shares non-atomic SQ/CQ ring indices in GM across cores, and URMA ReadNbi/WriteNbi CQEs retire before multi-hundred-KiB DMA payloads finish landing in out-of-order segments; furthermore, fast ranks on subsequent steps will overwrite their local publish window via PublishRows while slow ranks are still pulling unless a post-pull read-rendezvous barrier is enforced.",
+      "trigger_condition": "Running MoonEP plan-driven MoE one-sided weight prefetch or pull-mode gradient reduction (npu_pangu_moon_ep_prefetch_weight / npu_pangu_moon_ep_reduce_grad) over URMA channels on Ascend 950, or symmetric HCCL windows on Atlas A3.",
+      "fix": "Assign strict single-AIV ownership per peer channel (peer % aivNum), attach push completion directly to the final payload via WriteWithNotifyNbi, poison all 1 MiB pull landing-ring chunks with 0x7FC0DEAD and verify every 64-word tile via WholeReduceMax < 0x7FC0DEAD without explicit Drain calls, emit a two-token epilogue read-rendezvous barrier before returning, and pass the exact queried mgr.ccl_buffer_size verified against AlignUp512 window formulas.",
+      "guard": "guard_pangu_op_moonep_urma_single_owner_poison_fence",
+      "source": {
+        "repo": "openpangu_op",
+        "revision": "414a6ae1cf51",
+        "path": "training/ascendc/src/ops-transformer/mc2/pangu_moon_ep_reduce_grad/op_kernel/pangu_moon_ep_reduce_grad.cpp",
+        "symbol": "pangu_moon_ep_reduce_grad",
+        "line": 54
+      },
+      "atom_ids": [
+        "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE"
+      ],
+      "evidence_ids": [
+        "PANGU-OP-A950-MOONEP-URMA-92GBPS-BITEXACT-009"
+      ]
+    }
+  ]
+}
