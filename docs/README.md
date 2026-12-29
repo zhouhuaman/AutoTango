@@ -4,6 +4,23 @@
 
 **为什么要跨层优化？** 以训练中的梯度同步为例。融合算子能缩短反向计算，却也可能推迟第一桶梯度就绪的时间。通信与计算重叠得少了，整步耗时反而可能上升。要判断该保留哪个补丁，需要把算子时间线、分桶策略和整步测量放在一起看。
 
+## 三大场景与逐层展开结构
+
+全书采用自顶向下的渐进结构：先建立昇腾硬件与 **预训练、推理服务、在线强化学习** 三大场景的全局心智模型，再进入每个框架先讲清 **技术点之间的依赖、协同与互斥关系**，随后把每一个具体技术点拆为独立小节，统一按 **解决什么问题 → 原理与机制 → 适用场景与边界 → 框架中的使用方式（含官方文档直链）** 四要素展开，最后收束到 AutoTango 全栈 RSI 自动化系统与 24 题 910B2 实证。
+
+| 核心场景 | 主流昇腾框架 | 关键物理瓶颈 | 全书展开路径 |
+|---|---|---|---|
+| **预训练（Pre-Training）** | `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL` | 静态 `16Ψ` 与激活显存、5D 并行通信暴露、流水线气泡、MoE 专家负载不均 | [1.1 显存与长序列](01-pretraining/01-fundamentals-and-memory.md) → [1.2 5D 并行与通信](01-pretraining/02-parallelism-and-comm.md) → [1.3 框架与实战](01-pretraining/03-frameworks-mindspeed-torchtitan.md) |
+| **推理服务（Serving）** | `vLLM-Ascend`、`SGLang-NPU` | Decode 访存带宽墙、Host 发射开销、KV 碎片与尾延迟、多卡路由偏斜 | [2.1 物理机制与 KV](02-serving/01-prefill-decode-and-kv-cache.md) → [2.2 图/前缀/投机](02-serving/02-graph-prefix-speculative.md) → [2.3 框架与多卡 MoE](02-serving/03-frameworks-vllm-sglang-moe.md) |
+| **在线强化学习（RL）** | `verl-Ascend`、`MindSpeed-RL` | 五阶段显存潮汐、跨引擎权重同步与图重捕获、长尾轨迹木桶效应、数值精度漂移 | [3.1 算法与潮汐](03-rl/01-grpo-ppo-math-and-lifecycle.md) → [3.2 分布式架构](03-rl/02-distributed-rl-architecture.md) → [3.3 框架与混合架构](03-rl/03-frameworks-verl-mindspeed-rl.md) |
+
+```mermaid
+flowchart LR
+    S0["第 1 层: 硬件底座与三大场景总览 (0.1-0.2)"] --> S1["第 2 层: 框架内技术点全景关系 (依赖 · 协同 · 互斥)"]
+    S1 --> S2["第 3 层: 一技一节四要素展开 (问题 · 原理 · 场景 · 用法)"]
+    S2 --> S3["第 4 层: AutoTango 全栈 RSI 与 24 题实证 (4.1-6.5)"]
+```
+
 ## 全栈 RSI 如何工作
 
 AutoTango 把框架配置和算子改动写入中间表示（IR），检索相似瓶颈的处理记录，再生成候选方案。每轮先检查数值、显存和延迟约束，再比较可行方案。系统把实测结果写回知识库，用来调整下一轮的检索和成本估计，这就是本手册所说的递归自我改进（RSI）。

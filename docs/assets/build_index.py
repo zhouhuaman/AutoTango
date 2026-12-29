@@ -223,7 +223,7 @@ def extract_headings(markdown_without_code: str) -> Tuple[Optional[str], List[Di
         slug = slugify(raw_text, slug_counts)
         if level == 1 and h1_title is None:
             h1_title = clean_text
-        if level in (2, 3):
+        if level in (2, 3, 4):
             headings.append({"level": level, "text": clean_text, "slug": slug})
     return h1_title, headings
 

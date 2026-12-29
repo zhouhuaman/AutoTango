@@ -407,6 +407,95 @@ body.portal {
   flex-shrink: 0;
 }
 
+/* 3-Level Left Sidebar: Chapter Row + Collapsible Section Subtree */
+.nav-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.nav-item-row .nav-item-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-chapter-toggle {
+  flex-shrink: 0;
+  width: 24px;
+  height: 28px;
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease, transform 0.16s ease;
+}
+
+.nav-chapter-toggle:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.nav-chapter-toggle svg {
+  transition: transform 0.16s ease;
+}
+
+.nav-chapter-item.ch-collapsed .nav-chapter-toggle svg {
+  transform: rotate(-90deg);
+}
+
+.nav-sub-items {
+  list-style: none;
+  margin: 2px 0 6px 14px;
+  padding: 0 0 0 8px;
+  border-left: 1px dashed var(--border-subtle);
+}
+
+.nav-chapter-item.ch-collapsed .nav-sub-items {
+  display: none;
+}
+
+.nav-sub-link {
+  display: block;
+  padding: 3.5px 8px;
+  margin: 1px 0;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.nav-sub-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.nav-sub-link.nav-sub-h2 {
+  font-weight: 560;
+  color: var(--text-secondary);
+}
+
+.nav-sub-link.nav-sub-h3 {
+  padding-left: 16px;
+  font-size: 0.735rem;
+  color: var(--text-muted);
+}
+
+.nav-sub-link.active {
+  color: var(--accent-primary);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
 /* Center Article Area */
 .content-column {
   min-width: 0;
@@ -947,6 +1036,12 @@ blockquote.callout.callout-caution, div.callout.callout-caution { --tone: var(--
 .toc-link.toc-h3 {
   padding-left: 24px;
   font-size: 0.77rem;
+}
+
+.toc-link.toc-h4 {
+  padding-left: 36px;
+  font-size: 0.735rem;
+  color: var(--text-faint);
 }
 
 .toc-link.active {

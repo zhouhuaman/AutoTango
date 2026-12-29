@@ -206,6 +206,8 @@
   const state = {
     currentPath: "index.md",
     collapsedParts: new Set(),
+    expandedChapters: new Set(),
+    chapterHeadings: new Map(),
     docCache: new Map(),
     searchIndex: null,
     searchResults: [],
@@ -954,17 +956,31 @@
       state.scrollSpyObserver = null;
     }
 
-    const headings = Array.from(article.querySelectorAll("h2[id], h3[id]"));
+    const headings = Array.from(article.querySelectorAll("h2[id], h3[id], h4[id]"));
     if (!headings.length) {
       tocList.innerHTML = `<li style="padding:6px 12px;font-size:0.78rem;color:var(--text-faint);">本页无二级章节标题</li>`;
       return;
+    }
+
+    // Keep left 3-level sidebar synced with live DOM headings (H2 & H3)
+    const liveSubHeadings = headings
+      .filter((h) => h.tagName.toLowerCase() !== "h4")
+      .map((h) => ({
+        level: h.tagName.toLowerCase() === "h2" ? 2 : 3,
+        text: (h.textContent || "").replace(/#$/, "").trim(),
+        slug: h.getAttribute("id")
+      }));
+    if (liveSubHeadings.length) {
+      state.chapterHeadings.set(state.currentPath, liveSubHeadings);
+      renderSidebar();
     }
 
     tocList.innerHTML = headings
       .map((h) => {
         const id = h.getAttribute("id");
         const label = (h.textContent || "").replace(/#$/, "").trim();
-        const levelCls = h.tagName.toLowerCase() === "h3" ? "toc-h3" : "toc-h2";
+        const tag = h.tagName.toLowerCase();
+        const levelCls = tag === "h4" ? "toc-h4" : (tag === "h3" ? "toc-h3" : "toc-h2");
         return `<li><a class="toc-link ${levelCls}" href="#/${state.currentPath}?h=${encodeURIComponent(id)}" data-anchor-jump="${escapeHtml(id)}" data-toc-target="${escapeHtml(id)}">${escapeHtml(label)}</a></li>`;
       })
       .join("");
@@ -977,6 +993,9 @@
     const setActiveHeading = (id) => {
       tocLinks.forEach((link, key) => {
         link.classList.toggle("active", key === id);
+      });
+      document.querySelectorAll("#sidebar-nav .nav-sub-link").forEach((el) => {
+        el.classList.toggle("active", el.getAttribute("data-sub-slug") === id);
       });
     };
 
@@ -1075,12 +1094,36 @@
       const itemsHtml = group.chapters
         .map((ch) => {
           const isActive = state.currentPath === ch.path;
+          const subs = (state.chapterHeadings.get(ch.path) || []).filter((h) => h.level === 2 || h.level === 3);
+          const hasSubs = subs.length > 0;
+          const isExpanded = hasSubs && state.expandedChapters.has(ch.path);
+          const toggleBtn = hasSubs
+            ? `<button type="button" class="nav-chapter-toggle" data-toggle-chapter="${escapeHtml(ch.path)}" aria-expanded="${isExpanded}" aria-label="展开或收起本章小节">` +
+              `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>` +
+              `</button>`
+            : "";
+          const subListHtml = hasSubs
+            ? `<ul class="nav-sub-items">${subs
+                .map((s) => {
+                  const cls = s.level === 2 ? "nav-sub-h2" : "nav-sub-h3";
+                  const href = `#/${ch.path}?h=${encodeURIComponent(s.slug)}`;
+                  const jumpAttr = isActive ? ` data-anchor-jump="${escapeHtml(s.slug)}"` : "";
+                  return (
+                    `<li><a class="nav-sub-link ${cls}" href="${href}" data-sub-slug="${escapeHtml(s.slug)}" title="${escapeHtml(s.text)}"${jumpAttr}>${escapeHtml(s.text)}</a></li>`
+                  );
+                })
+                .join("")}</ul>`
+            : "";
           return (
-            `<li>` +
+            `<li class="nav-chapter-item ${isExpanded ? "" : "ch-collapsed"}" data-chapter-path="${escapeHtml(ch.path)}">` +
+            `<div class="nav-item-row">` +
             `<a class="nav-item-link ${isActive ? "active" : ""}" href="#/${ch.path}">` +
             `<span class="nav-item-code">${escapeHtml(ch.code)}</span>` +
             `<span>${escapeHtml(ch.title)}</span>` +
             `</a>` +
+            `${toggleBtn}` +
+            `</div>` +
+            `${subListHtml}` +
             `</li>`
           );
         })
@@ -1161,6 +1204,7 @@
     const { docPath, anchor } = parseRouteFromLocation();
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     state.currentPath = docPath;
+    state.expandedChapters.add(docPath);
     renderSidebar();
     closeMobileSidebar();
 
@@ -1702,6 +1746,21 @@
         return;
       }
 
+      // 1b. Level-2 Chapter subtree expand/collapse (3-level left sidebar)
+      const toggleChBtn = e.target.closest("[data-toggle-chapter]");
+      if (toggleChBtn) {
+        const chPath = toggleChBtn.getAttribute("data-toggle-chapter");
+        const chEl = toggleChBtn.closest(".nav-chapter-item");
+        if (chPath && chEl) {
+          const nowCollapsed = !chEl.classList.contains("ch-collapsed");
+          chEl.classList.toggle("ch-collapsed", nowCollapsed);
+          toggleChBtn.setAttribute("aria-expanded", String(!nowCollapsed));
+          if (nowCollapsed) state.expandedChapters.delete(chPath);
+          else state.expandedChapters.add(chPath);
+        }
+        return;
+      }
+
       // 2. Copy code button
       const copyBtn = e.target.closest(".copy-code-btn");
       if (copyBtn) {
@@ -1788,6 +1847,22 @@
     else update();
   }
 
+  async function prefetchSidebarHeadings() {
+    try {
+      const resp = await fetch("assets/search-index.json", { cache: "no-cache" });
+      if (!resp.ok) return;
+      const payload = await resp.json();
+      let changed = false;
+      for (const doc of payload.documents || []) {
+        if (doc && doc.path && Array.isArray(doc.headings) && doc.headings.length && !state.chapterHeadings.has(doc.path)) {
+          state.chapterHeadings.set(doc.path, doc.headings.filter((h) => h.level === 2 || h.level === 3));
+          changed = true;
+        }
+      }
+      if (changed) renderSidebar();
+    } catch (_) {}
+  }
+
   function init() {
     setupHardware();
     setupZoom();
@@ -1802,6 +1877,7 @@
     applyTheme(getInitialTheme(), false);
     bindGlobalEvents();
     loadRoute();
+    prefetchSidebarHeadings();
   }
 
   if (document.readyState === "loading") {

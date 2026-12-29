@@ -2,7 +2,9 @@
 
 扩展前先选一个能稳定复现的失败输入。若改动影响知识检索，保留查询、画像和命中的原子 ID。若改动影响执行，保留同一工作负载的基线、候选和故意破坏的负例。下面的示例都从仓库根目录运行，只在进程内创建对象。
 
-## 1. 给知识原子配一条可执行护栏
+## 新增原子、教训与护栏
+
+### MoE 互斥护栏的正反例
 
 以 MindSpeed 的 MoE 通信重叠为例。`ATOM-MS-GRAPH-MOE-OVERLAP` 同时修改两个选项，`LL-TRAIN-005` 对应的 `guard_ms_mc2_exclusivity` 检查互斥关系。先验证一组合法输入，再只改一个开关触发拒绝。
 
@@ -33,14 +35,27 @@ print(lesson.guard, [e.field for e in atom.edits])
 PY
 ```
 
+#### 候选身份与谓词边界
+
 这段代码只测试一个谓词。若用修改后的 FSIR 重新评估，必须同步更新候选身份并通过完整约束检查。将新的 FSIR 与旧的 `genome.fsir_id` 放在一起会触发 `candidate identity mismatch`。
 
-### 如何把新规则接入默认库
+### 新规则接入默认库
 
-1. 在 `autotango/kb/training_ingestor.py` 或对应扩展模块定义接收训练 `FSIR`、返回布尔值的函数，注册名称。扩展库分别使用 `GPU_GUARDS`、`ASCEND_INFRA_GUARDS`、`SERVING_ECOSYSTEM_GUARDS` 和 `RL_ECOSYSTEM_GUARDS`。检查重名，字典 `update` 会替换同名实现。
-2. 在 `autotango/assets/training/seeds/` 中选对账本。基础训练种子为 `atoms.json` 和 `lessons.json`。`Atom` 的 `applies` 约束适用域，`triggers` 提供检索词，`Edit(field, before, after)` 描述变更。用 `SourceRef(repo, revision, path, symbol, line)` 记录可定位的依据。不要为提高召回率把框架专属规则标为 `all`。
-3. 按 [七槽定义](../04-rsi-architecture/02-knowledge-base-and-tango-hgr.md) 填写教训。基础账本使用未占用的 `LL-TRAIN-` 编号，扩展账本遵循各自加载器。只有可追溯到回归证据时才标记 `validated`。修改后分别检查单库和默认合并结果。
-4. 明确执行位置。`TrainingHGR.retrieve` 返回 `guard_ids`，不会遍历注册表执行所有函数。必须阻止非法训练配方时，把相应检查接入约束或适配器验证路径，并测试拒绝结果。Serving 和 RL 的专用计划要改各自的 `validate` 与评估函数。
+#### 1. 注册护栏与检查重名
+
+在 `autotango/kb/training_ingestor.py` 或对应扩展模块定义接收训练 `FSIR`、返回布尔值的函数，注册名称。扩展库分别使用 `GPU_GUARDS`、`ASCEND_INFRA_GUARDS`、`SERVING_ECOSYSTEM_GUARDS` 和 `RL_ECOSYSTEM_GUARDS`。检查重名，字典 `update` 会替换同名实现。
+
+#### 2. 新增原子与源码锚点
+
+在 `autotango/assets/training/seeds/` 中选对账本。基础训练种子为 `atoms.json` 和 `lessons.json`。`Atom` 的 `applies` 约束适用域，`triggers` 提供检索词，`Edit(field, before, after)` 描述变更。用 `SourceRef(repo, revision, path, symbol, line)` 记录可定位的依据。不要为提高召回率把框架专属规则标为 `all`。
+
+#### 3. 新增教训与回归证据
+
+按 [七槽定义](../04-rsi-architecture/02-knowledge-base-and-tango-hgr.md) 填写教训。基础账本使用未占用的 `LL-TRAIN-` 编号，扩展账本遵循各自加载器。只有可追溯到回归证据时才标记 `validated`。修改后分别检查单库和默认合并结果。
+
+#### 4. 接入拒绝路径
+
+明确执行位置。`TrainingHGR.retrieve` 返回 `guard_ids`，不会遍历注册表执行所有函数。必须阻止非法训练配方时，把相应检查接入约束或适配器验证路径，并测试拒绝结果。Serving 和 RL 的专用计划要改各自的 `validate` 与评估函数。
 
 例如，知识库的 `guard_rl_lfm25_packed_conv_boundary_reset` 查训练 FSIR 中的 `graph.passes` 和 `options.routing_bucket`。RL 搜索则在 `check_equivalence` 检查 `RLFSIR.train.reset_conv_state`。仅修改前一个函数，不会改变后一个判断。
 
@@ -91,9 +106,11 @@ finally:
 PY
 ```
 
+#### 语义去重与适用范围
+
 这里仅验证字段和谓词，没有重建并行组。基础加载器的语义签名忽略 `applies` 和 `guards`，把示例追加到原种子文件会被去重。若要收窄同一条规则的适用范围，应修改原记录，并为新护栏补充真实来源和验证证据。
 
-### 用最小查询检查召回和作用域
+### 最小查询与跨框架负例
 
 ```bash
 python3 -B - <<'PY'
@@ -122,15 +139,21 @@ print(len(r.hits), len(r.guard_ids))
 PY
 ```
 
+#### 排除显式画像干扰
+
 负例只让原子匹配上下文画像，刻意排除显式框架和画像的直接命中。若只改 `framework` 却沿用 `q.profile`，查询可以通过显式画像匹配，无法单独测试能力回退。实际接入新框架时要同时构造匹配的 `RunContext`。
 
-## 2. 接入硬件计时与校准
+## 新增硬件 LUT 与校准
 
 ### 先验证样本来源
 
 `HardwareOpLUT` 的拟合接口是 `calibrate_from_real_measurements(measurements, path=None)`。它接受样本序列，或包含 `samples` 或 `measurements` 的映射。明确标为虚拟或 `verified_npu=False` 的输入会被拒绝，但缺少这些字段未必触发错误。采集端应主动验证证据等级、设备、版本、计时单位和原始回执。
 
+#### 算子与通信计时字段
+
 算子记录至少要能解释名称与耗时，还应保留形状、dtype 和工作量。通信记录另需原语、参与卡数和逻辑字节数。单次同步墙钟、Event 计时和整步时间分开记录。若融合核和其内部算子同时计入同一条执行路径，拟合再精细也无法消除重复计费。
+
+### 拒绝虚拟样本的回归测试
 
 下面从仓库读取一条实测输入，构造一个仅用于拒绝测试的虚拟副本。原始资产保持不变。
 
@@ -153,19 +176,29 @@ assert lut.to_dict()["calibrated_samples"] == 0
 PY
 ```
 
+#### 标定结果的保存与回读
+
 正例见 [6.1 的全表重建](../06-benchmarks/01-operator-rsi-and-910b2-calibration.md)。独立实验应从新的解析实例开始。对同一实例反复拟合会累计样本数，命中的键按本次样本中位数更新。需要保存时使用 `save(path)` 和 `HardwareOpLUT.load(path)`，在独立目录比较往返后的 `to_dict()`。保存会拒绝符号链接目标，先写同目录临时文件并同步，再替换目标。
 
-### 增加一种芯片
+### 芯片规格与别名注册
 
 在 `training/virtual_runtime/op_lut.py` 为新芯片定义 `_ArchSpec`，区分实测能力、模型参数和拟合效率。将规范名的大写形式与别名一并加入 `_ARCH_ALIASES`。`resolve_arch_name` 用别名找规范名，构造器还会按规范名再次查表。
 
+#### 命令行与模拟器适配
+
 `for_arch(..., calibrated=True)` 当前只提供 Ascend910B2 的随包资产。若要增加目标，需要同时增加对应资产的选择与架构检查、`train-v15-profile` 的参数选项及 `comparison.py` 的映射。算子硬件画像、训练画像和拓扑也各自有约束。Serving 和 RL 直接依赖 `Calibration910B2`，增加一个训练别名不会自动移植这两个模拟器。
+
+#### 留出验收与容量误判
 
 验收分两步。先按消息大小整组留出，避免同尺寸的其他原语进入拟合。再用未参与拟合的训练配置同时比较 MAPE、候选排序和容量误判。原始测量、默认预测和校准预测分列保存。
 
-## 3. 接入新的训练框架
+## 新增训练框架适配器
+
+### 注册框架与导出目标
 
 以 `autotango/training/framework_adapters.py` 中的两个现有适配器为参照。单独新增类仍无法让 CLI 选择它。先核对 `training/contracts.py` 中 `FSIR.framework` 等枚举、`session.py` 的 `PROFILES` 和 `adapter`、框架适配模块的 `get_adapter` 与目标解析，再补齐画像、启动配置和导出目标。
+
+### 适配器六个接口的测试
 
 | 接口 | 开发时需要覆盖的测试 |
 |---|---|
@@ -176,11 +209,17 @@ PY
 | `readback(patch, ctx)` | 从实际补丁还原配置，比较 `fsir_id`，再改动一个字段验证能发现漂移 |
 | `transfer(fsir, target)` | 迁移时核对目标能力及工作量，无法等价映射时保留问题记录 |
 
+#### 结构补丁与精确回读
+
 先跑 [4.1 的双框架往返示例](../04-rsi-architecture/01-overview-and-fullstack-ir.md)。若要支持结构变换，还需验证 `structural_patches` 的精确回读和 HCCL 首条规则命中。若要支持 PyTorch 执行拦截，另接入运行器、算子形状和数值探针。这些检查各自覆盖不同的错误。
 
-## 4. 替换业务负载，并保留负例
+### 板侧证人与配对回执
 
-### Serving 的对照项
+让板侧证人记录实际加载的框架修订、补丁标识、卡数与并行组，并保存基线和候选的逐步计时与数值检查结果。按同一负载核对这些记录和导出的配方。若补丁可回读却没有对应的执行记录，只能确认配置往返通过。
+
+## 替换业务负载并保留负例
+
+### Serving 缺失对照测试
 
 下面只替换 S01 第一档的输入长度。使用修改后的同一份 `spec` 运行基线和候选，再故意删除一个指标，验证评分器是否拒绝缺失对照。
 
@@ -205,9 +244,11 @@ print(report.score, report.ratios)
 PY
 ```
 
+#### 负载身份与固定到达率
+
 指标键为 `profile.metric`。传入原始字典时没有 `ServingResult` 的负载身份与 OOM 信息，调用者应另外核对。若目标是固定到达率，还要选用原本就是 `fixed` 的负载并提供正的 `rate`。不能通过改写 `mode` 改变题目。
 
-### RL 的卷积边界与数值回调
+### RL 卷积边界与数值回调
 
 R04 使用带短卷积的混合模型。把变长响应拼起来后，注意力掩码和位置编号正确仍不足以隔离卷积历史。下面用固定长度做最小回归，并关闭一次状态重置以证明负例能被识别。
 
@@ -230,13 +271,19 @@ print(result.response_tokens, len(result.timeline), len(result.versions))
 PY
 ```
 
+#### 板侧数值回放与软件探针
+
 `evolve_rl(..., replay=...)` 的回调签名为 `replay(plan, spec)`，返回固定见证输入上的 `NumericalReplay`。若回调返回 `None`，该候选被淘汰。直接使用默认 `probe` 只会产生软件探针结果。`kl_divergence` 使用两个离散概率分布，[6.3](../06-benchmarks/03-rl-r01-r05.md) 的采样回执则按 logprob 差逐 token 复算，不能混用门限或输入格式。
+
+#### 服务与强化学习联合回归
 
 ```bash
 python3 -B -m unittest autotango.tests.test_v50_serving_rl_core
 ```
 
-## 常见开发踩坑与排查速查表
+## 13 项开发排错速查
+
+### 按现象查找检查入口
 
 | 现象 | 先查哪里 | 修复或复核 |
 |---|---|---|
@@ -254,8 +301,74 @@ python3 -B -m unittest autotango.tests.test_v50_serving_rl_core
 | `stale` 或 `stale writer` | `TrainingStore.read`、清单前驱和并发写入 | 让同一运行只有一个提交者，恢复完整对象或使用独立存储，不手改指针 |
 | 校准导入被拒 | 注册目录与会话目录是否独立、文件权限、测量分组和预测标识 | 核对只读原件、回执摘要和同一上下文。短窗口报告不能直接作为注册回执 |
 
-## 交接与复查
+### 知识载入与检索范围
+
+#### 虚拟胜例无法晋级
+
+将同一原子的虚拟试验和实测回执分开计数。先核对证据等级，再追查回执 ID 是否能定位到对应试验。
+
+#### 教训编号重复或被覆盖
+
+在合并前后分别打印同一编号的来源。若正文来自 RL 账本，核对关联原子也已指向预期版本。
+
+#### 自定义种子缺少扩展
+
+用同一查询对照自定义加载器与默认加载器。若只有后者命中，先查扩展是否加载，再调整触发词。
+
+#### 检索混入其他框架
+
+构造一个只匹配旧画像的原子。切换框架和显式画像后再查询，确认旧画像没有通过能力回退混入。
+
+#### 护栏数不随命中数变化
+
+把同一查询的命中上限降到 1，分别比较候选数与护栏集合。若只有前者下降，检查是否符合预期收集顺序。
+
+#### 源码符号校验失败
+
+先在指定修订中核对文件和行号，再看声明形式。仅在文本中搜到符号，仍可能无法通过 AST 检查。
+
+### 虚拟执行与配方下发
+
+#### 标量读取返回零
+
+记录控制流首次偏离的位置。用真实主机元数据重复同一分支，检查占位值是否改变了后续调用序列。
+
+#### 并行合法但补丁阻塞
+
+先排除补丁字段缺失，再单独验证通信规则的首条命中。把两个步骤拆开后，可以区分映射失败和规则冲突。
+
+#### 第二步显存不足
+
+同时记录首次更新前后与下次反向时的活跃分配。若上一桶已完成归约，核查完整输入是否仍被引用。
+
+### 搜索、存储与回执
+
+#### 空前沿仍有胜者
+
+用相同容量重放基线，查看所有候选的拒绝原因。若没有可行候选，报告应标记为回退。
+
+#### 策略版本或卷积重置失败
+
+按更新步检查采样与安装版本，再单独跑一组拼接轨迹，扰动前段并验证后段输出。
+
+#### 快照损坏与写入冲突
+
+读取最后一个完整快照的前驱。若已有其他写入者提交新版本，重新加载当前指针再决定是否续跑。
+
+#### 硬件校准导入被拒
+
+先核对注册目录里的原件与摘要，再对照运行上下文、预测标识及样本分组。修复采集流程后重新生成回执。
+
+## 多 Agent 协同编排
+
+### 分工、交接与独立复查
 
 将运行号、快照标识、画像、拓扑、负载、候选差异、失败输入和复核命令一起交接。并行试验使用独立目录，指定一处归并同一运行的快照。`StructuredHandoffPackage` 可组织交接材料，`FreshContextReviewer.review_file` 只报告静态风险，编译、数值与实测仍需各自的记录。
+
+### 空卡确认与任务隔离
+
+调度前核对设备占用和已有任务分配。只向已分配且空闲的卡提交作业，并记录实际使用的设备与 rank 对应关系。占用变化时暂停派发，结束后核对本次作业的进程和显存是否释放。其他任务占用的卡留给原任务。
+
+### 日志脱敏与回执完整性
 
 写入训练存储前，`safe_payload` 会检查字符串和对象类型。出现 `unsafe text` 时回到输入端清理日志，使用仓库相对路径和可公开的标识。已经计算摘要的回执不能直接改字再继续使用。
