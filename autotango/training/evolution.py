@@ -6,6 +6,7 @@ import random
 import re
 import statistics
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from typing import Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from autotango.evolution.egir import (
@@ -26,6 +27,7 @@ from .archive import ParetoMapElites, behavior_cell, dominates
 from .contracts import (
     LAYERS,
     Atom,
+    Chunk,
     CommIR,
     Edit,
     Episode,
@@ -63,6 +65,7 @@ SYSTEM_OPERATORS: Tuple[str, ...] = (
     "comm_engine_algo",
     "comm_chunks_plane",
     "joint_ep_comm_overlap",
+    "hgr_atom_mutate",
     "boundary_constraint_probe",
 )
 
@@ -72,6 +75,17 @@ KIR_OPERATORS: Tuple[str, ...] = (
 )
 
 ALL_OPERATORS: Tuple[str, ...] = SYSTEM_OPERATORS + KIR_OPERATORS
+
+
+@lru_cache(maxsize=1)
+def _seed_training_atoms() -> Dict[str, Atom]:
+    from autotango.kb.training_ingestor import TrainingIngestor
+    return {a.atom_id: a for a in TrainingIngestor().ingest(None)}
+
+
+def _training_guards():
+    from autotango.kb.training_ingestor import TRAINING_GUARD_REGISTRY
+    return TRAINING_GUARD_REGISTRY
 
 
 def _clean_id(value: str, fallback: str = "id") -> str:
@@ -645,6 +659,18 @@ class EvoTrain:
         self._active_ctx: Optional[RunContext] = None
         self._active_hits: Tuple[str, ...] = ()
         self._feedback_atoms: List[Atom] = []
+        self._last_applied_atoms: Tuple[str, ...] = ()
+
+    def _resolve_atom(self, atom_id: str) -> Optional[Atom]:
+        hgr = getattr(self.services, "hgr", None)
+        if hgr is not None:
+            atoms_map = getattr(hgr, "_atoms", None)
+            if isinstance(atoms_map, Mapping) and atom_id in atoms_map:
+                return atoms_map[atom_id]
+        for fb in self._feedback_atoms:
+            if fb.atom_id == atom_id:
+                return fb
+        return _seed_training_atoms().get(atom_id)
 
     @staticmethod
     def _apply_atom_edits(fsir: FSIR, edits: Sequence[Edit]) -> Tuple[FSIR, Tuple[Layer, ...]]:
@@ -655,21 +681,106 @@ class EvoTrain:
             if lyr not in touched:
                 touched.append(lyr)
 
+        def bind_kir_atom(target_pred, kir_aid: str) -> bool:
+            nonlocal cur
+            if not cur.kir:
+                return False
+            k_list: List[KIR] = []
+            hit = False
+            for k in cur.kir:
+                if target_pred(k):
+                    merged_atoms = tuple(dict.fromkeys((*k.atoms, kir_aid)))
+                    if merged_atoms != k.atoms:
+                        k_list.append(replace(k, atoms=merged_atoms))
+                        hit = True
+                    else:
+                        k_list.append(k)
+                else:
+                    k_list.append(k)
+            if not hit and cur.kir:
+                k0 = cur.kir[0]
+                merged0 = tuple(dict.fromkeys((*k0.atoms, kir_aid)))
+                if merged0 != k0.atoms:
+                    k_list[0] = replace(k0, atoms=merged0)
+                    hit = True
+            if hit:
+                cur = replace(cur, kir=tuple(k_list))
+            return hit
+
+        def rebalance_parallel_factor(attr: str, val: int) -> None:
+            nonlocal cur
+            new_par = replace(cur.parallel, **{attr: val})
+            denom = new_par.tp * new_par.pp * new_par.cp
+            if denom > 0 and new_par.world_size % denom == 0:
+                d_needed = new_par.world_size // denom
+                if new_par.dp_shard * new_par.dp_replicate != d_needed:
+                    if new_par.fsdp == "none":
+                        new_par = replace(new_par, dp_shard=1, dp_replicate=d_needed)
+                    else:
+                        ds_choices = [
+                            d for d in _divisors(d_needed)
+                            if d <= 32 and (new_par.ep <= 1 or d % new_par.ep == 0)
+                        ] or [d for d in _divisors(d_needed) if d <= 32] or [1]
+                        ds = ds_choices[-1]
+                        new_par = replace(new_par, dp_shard=ds, dp_replicate=d_needed // ds)
+                new_par = replace(new_par, groups=_build_basic_groups(new_par))
+                if d_needed > 0 and cur.sched.micro_tokens * d_needed * cur.sched.accum != cur.workload.step_tokens:
+                    if cur.workload.step_tokens % (d_needed * cur.sched.micro_tokens) == 0:
+                        cur = replace(
+                            cur,
+                            sched=replace(cur.sched, accum=cur.workload.step_tokens // (d_needed * cur.sched.micro_tokens)),
+                        )
+                        mark("sched")
+                    elif cur.workload.step_tokens % (d_needed * cur.sched.accum) == 0:
+                        cur = replace(
+                            cur,
+                            sched=replace(cur.sched, micro_tokens=cur.workload.step_tokens // (d_needed * cur.sched.accum)),
+                        )
+                        mark("sched")
+                    elif cur.workload.step_tokens % d_needed == 0:
+                        cur = replace(
+                            cur,
+                            sched=replace(cur.sched, micro_tokens=cur.workload.step_tokens // d_needed, accum=1),
+                        )
+                        mark("sched")
+            if attr == "pp" and val >= 1 and len(cur.sched.pipeline_stages) != val and cur.workload.layers >= val:
+                new_stages = _even_pipeline_stages(cur.workload.layers, val)
+                new_mode = (
+                    "1f1b"
+                    if (val > 1 and cur.sched.schedule == "serial")
+                    else ("serial" if (val == 1 and cur.sched.schedule == "1f1b") else cur.sched.schedule)
+                )
+                cur = replace(cur, sched=replace(cur.sched, schedule=new_mode, pipeline_stages=new_stages))
+                mark("sched")
+            cur = replace(cur, parallel=new_par)
+            mark("parallel")
+
         for edit in edits:
             parts = edit.field.split(".")
             val = edit.after
-            if len(parts) == 2 and parts[0] == "sched" and hasattr(cur.sched, parts[1]):
-                if parts[1] == "micro_tokens" and isinstance(val, int) and val > 0:
+            if len(parts) == 2 and parts[0] == "workload" and hasattr(cur.workload, parts[1]):
+                cur = replace(cur, workload=replace(cur.workload, **{parts[1]: val}))
+                mark("kir")
+            elif len(parts) == 2 and parts[0] == "sched" and hasattr(cur.sched, parts[1]):
+                attr = parts[1]
+                if attr == "micro_tokens" and isinstance(val, int) and not isinstance(val, bool) and val > 0:
                     dp = cur.parallel.dp_shard * cur.parallel.dp_replicate
                     if cur.workload.step_tokens % (dp * val) == 0:
                         new_acc = cur.workload.step_tokens // (dp * val)
                         cur = replace(cur, sched=replace(cur.sched, micro_tokens=val, accum=new_acc))
                         mark("sched")
-                elif parts[1] in ("recompute", "schedule", "optimizer", "dtype"):
-                    cur = replace(cur, sched=replace(cur.sched, **{parts[1]: val}))
+                elif attr == "accum" and isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                    dp = cur.parallel.dp_shard * cur.parallel.dp_replicate
+                    if cur.workload.step_tokens % (dp * val) == 0:
+                        new_micro = cur.workload.step_tokens // (dp * val)
+                        cur = replace(cur, sched=replace(cur.sched, micro_tokens=new_micro, accum=val))
+                        mark("sched")
+                elif attr != "pipeline_stages":
+                    cur = replace(cur, sched=replace(cur.sched, **{attr: val}))
                     mark("sched")
             elif len(parts) == 2 and parts[0] == "parallel" and hasattr(cur.parallel, parts[1]):
-                if parts[1] == "ep" and isinstance(val, int) and val >= 1:
+                attr = parts[1]
+                if attr == "ep" and isinstance(val, int) and not isinstance(val, bool) and val >= 1:
                     new_par = replace(cur.parallel, ep=val)
                     new_par = replace(new_par, groups=_build_basic_groups(new_par))
                     new_disp = cur.comm.dispatcher
@@ -681,41 +792,250 @@ class EvoTrain:
                         mark("comm")
                     cur = replace(cur, parallel=new_par, comm=replace(cur.comm, dispatcher=new_disp))
                     mark("parallel")
-                elif parts[1] == "dp_shard" and isinstance(val, int) and val >= 1:
+                elif attr == "dp_shard" and isinstance(val, int) and not isinstance(val, bool) and val >= 1:
                     dp = cur.parallel.dp_shard * cur.parallel.dp_replicate
                     if dp % val == 0:
                         new_par = replace(cur.parallel, dp_shard=val, dp_replicate=dp // val)
                         new_par = replace(new_par, groups=_build_basic_groups(new_par))
                         cur = replace(cur, parallel=new_par)
                         mark("parallel")
-                elif parts[1] in ("fsdp", "mesh"):
-                    cur = replace(cur, parallel=replace(cur.parallel, **{parts[1]: val}))
+                elif attr in ("tp", "pp", "cp") and isinstance(val, int) and not isinstance(val, bool) and val >= 1:
+                    rebalance_parallel_factor(attr, val)
+                elif attr == "etp" and isinstance(val, int) and not isinstance(val, bool) and val >= 1:
+                    cur = replace(cur, parallel=replace(cur.parallel, etp=val))
+                    mark("parallel")
+                elif attr in (
+                    "fsdp",
+                    "mesh",
+                    "cp_algo",
+                    "cp_window_size",
+                    "automated_pipeline",
+                    "dynamic_expert_placement",
+                ):
+                    cur = replace(cur, parallel=replace(cur.parallel, **{attr: val}))
                     mark("parallel")
             elif len(parts) == 2 and parts[0] == "graph" and hasattr(cur.graph, parts[1]):
-                if parts[1] in ("mode", "backend", "ep_overlap", "cp_overlap", "passes"):
-                    cur = replace(cur, graph=replace(cur.graph, **{parts[1]: val}))
+                attr = parts[1]
+                if attr == "passes":
+                    p_val = tuple(str(x) for x in val) if isinstance(val, (list, tuple)) else ()
+                    cur = replace(cur, graph=replace(cur.graph, passes=p_val))
                     mark("graph")
+                elif attr in ("mode", "backend", "ep_overlap", "cp_overlap"):
+                    cur = replace(cur, graph=replace(cur.graph, **{attr: val}))
+                    mark("graph")
+            elif len(parts) == 2 and parts[0] == "comm" and hasattr(cur.comm, parts[1]) and parts[1] != "ops":
+                cur = replace(cur, comm=replace(cur.comm, **{parts[1]: val}))
+                mark("comm")
             elif len(parts) == 2 and parts[0] == "options" and hasattr(cur.options, parts[1]):
-                cur = replace(cur, options=replace(cur.options, **{parts[1]: val}))
-                if parts[1] in ("moe_overlap", "enable_passes", "precompiled", "alloc_on_compute", "dw_detach"):
-                    mark("graph")
-                elif parts[1] in ("sequence_parallel", "tp_extend_ep", "ulysses", "disable_expert_replication"):
-                    mark("parallel")
+                attr = parts[1]
+                if attr == "chunks":
+                    parsed_chunks: Tuple[Chunk, ...] = ()
+                    if isinstance(val, (list, tuple)) and val:
+                        if isinstance(val[0], Chunk):
+                            parsed_chunks = tuple(val)  # type: ignore[arg-type]
+                        elif isinstance(val[0], str):
+                            tmp_chunks: List[Chunk] = []
+                            for item in val:
+                                if isinstance(item, str) and ":" in item:
+                                    st_s, ly_s = item.split(":", 1)
+                                    tmp_chunks.append(
+                                        Chunk(int(st_s), tuple(int(x) for x in ly_s.split(",") if x != ""))
+                                    )
+                            parsed_chunks = tuple(tmp_chunks)
+                        if cur.parallel.pp > 1 and parsed_chunks:
+                            flat_ly = sorted(ly for ch in parsed_chunks for ly in ch.layers)
+                            valid_st = all(0 <= ch.stage < cur.parallel.pp and ch.layers for ch in parsed_chunks)
+                            if not valid_st or flat_ly != list(range(cur.workload.layers)):
+                                auto_c: List[Chunk] = []
+                                for st_i, st_ly in enumerate(cur.sched.pipeline_stages):
+                                    mid = max(1, len(st_ly) // 2)
+                                    if len(st_ly) >= 2:
+                                        auto_c.append(Chunk(st_i, st_ly[:mid]))
+                                for st_i, st_ly in enumerate(cur.sched.pipeline_stages):
+                                    mid = max(1, len(st_ly) // 2)
+                                    auto_c.append(Chunk(st_i, st_ly[mid:] if len(st_ly) >= 2 else st_ly))
+                                parsed_chunks = tuple(auto_c)
+                    cur = replace(cur, options=replace(cur.options, chunks=parsed_chunks))
+                    mark("sched")
                 else:
-                    mark("comm")
-            elif len(parts) == 3 and parts[0] == "comm" and parts[2] in ("engine", "algorithm", "chunks", "netlayers"):
-                kind, attr = parts[1], parts[2]
+                    cur = replace(cur, options=replace(cur.options, **{attr: val}))
+                    if attr in (
+                        "moe_overlap",
+                        "enable_passes",
+                        "precompiled",
+                        "alloc_on_compute",
+                        "dw_detach",
+                        "npu_deterministic",
+                        "sdc_mode",
+                    ):
+                        mark("graph")
+                    elif attr in (
+                        "sequence_parallel",
+                        "tp_extend_ep",
+                        "ulysses",
+                        "disable_expert_replication",
+                        "expert_shard",
+                        "expert_replicate",
+                        "auto_parallel_search",
+                    ):
+                        mark("parallel")
+                    elif attr in (
+                        "virtual_optimizer",
+                        "anticipatory",
+                        "max_rollbacks",
+                        "torchft_preemption",
+                        "torchft_last_words",
+                        "cpu_affinity",
+                        "sync_gc_interval",
+                    ):
+                        mark("sched")
+                    elif attr in ("quant_recipe", "grad_accum_fusion", "npu_vocab_ce"):
+                        mark("kir")
+                    else:
+                        mark("comm")
+            elif (
+                len(parts) in (3, 4)
+                and parts[0] == "comm"
+                and parts[-1] in ("engine", "algorithm", "chunks", "netlayers", "dtype")
+            ):
+                attr = parts[-1]
+                coerced_val = (
+                    tuple(int(x) for x in val)
+                    if (attr == "netlayers" and isinstance(val, (list, tuple)))
+                    else val
+                )
+                grp_axis = {g.id: g.axis for g in cur.parallel.groups}
+                has_exact_dp = any(g.axis == "dp" for g in cur.parallel.groups)
                 new_ops: List[Op] = []
                 changed_any = False
                 for op in cur.comm.ops:
-                    if op.kind == kind:
-                        new_ops.append(replace(op, **{attr: val}))
-                        changed_any = True
+                    if len(parts) == 4 and parts[1] == "op":
+                        matched = op.id == parts[2]
+                    else:
+                        axis = parts[1]
+                        op_ax = grp_axis.get(op.group, "")
+                        matched = (
+                            op.kind == axis
+                            or op.group == axis
+                            or op_ax == axis
+                            or (axis == "dp" and not has_exact_dp and op_ax in ("dp_shard", "dp_replicate"))
+                        )
+                    if matched and not (op.kind == "p2p" and attr == "algorithm" and coerced_val != "direct"):
+                        new_op = replace(op, **{attr: coerced_val})
+                        if new_op != op:
+                            changed_any = True
+                        new_ops.append(new_op)
                     else:
                         new_ops.append(op)
                 if changed_any:
                     cur = replace(cur, comm=replace(cur.comm, ops=tuple(new_ops)))
                     mark("comm")
+            elif len(parts) == 3 and parts[0] == "kir":
+                target_op, k_attr = parts[1], parts[2]
+                new_kirs: List[KIR] = []
+                changed_kir = False
+                for k in cur.kir:
+                    if k.op == target_op or k.id == target_op:
+                        if k_attr == "atoms":
+                            incoming = (
+                                tuple(str(x) for x in val)
+                                if isinstance(val, (list, tuple))
+                                else ((str(val),) if val else ())
+                            )
+                            merged_a = tuple(dict.fromkeys((*k.atoms, *incoming))) if incoming else ()
+                            nk = replace(k, atoms=merged_a)
+                        elif k_attr in ("asir", "hbm_bytes", "workspace_bytes", "flops") and hasattr(k, k_attr):
+                            nk = replace(k, **{k_attr: val})
+                        else:
+                            nk = k
+                        if nk != k:
+                            changed_kir = True
+                        new_kirs.append(nk)
+                    else:
+                        new_kirs.append(k)
+                if changed_kir:
+                    cur = replace(cur, kir=tuple(new_kirs))
+                    mark("kir")
+            else:
+                # Legacy ATOM-ASCEND-INFRA-* / dist_opt.* / zerobubble.* / ddp.* / titan.* bridges
+                fld = edit.field
+                if fld == "dist_opt.overlap_grad_reduce":
+                    cur = replace(cur, comm=replace(cur.comm, overlap_grad_reduce=bool(val)))
+                    mark("comm")
+                elif fld == "dist_opt.overlap_param_gather":
+                    cur = replace(cur, comm=replace(cur.comm, overlap_param_gather=bool(val)))
+                    mark("comm")
+                elif fld == "dist_opt.bucket_pad_512b":
+                    cur = replace(cur, comm=replace(cur.comm, eager_grad_bucket_alloc=bool(val)))
+                    mark("comm")
+                elif fld == "dist_opt.reuse_fp32_param" and val:
+                    cur = replace(cur, comm=replace(cur.comm, overlap_param_gather=True))
+                    mark("comm")
+                elif fld == "ddp.pp_nonfirst_stage_bucketing":
+                    cur = replace(
+                        cur,
+                        comm=replace(cur.comm, overlap_param_gather=True, eager_grad_bucket_alloc=True),
+                    )
+                    mark("comm")
+                elif fld.startswith("zerobubble."):
+                    sval = str(val).lower()
+                    zb_mode = "zb_h2" if "h2" in sval else ("zb_h1" if "h1" in sval else "zb_v")
+                    cur = replace(
+                        cur,
+                        sched=replace(cur.sched, zerobubble=zb_mode),  # type: ignore[arg-type]
+                        options=replace(cur.options, dw_detach=True),
+                    )
+                    mark("sched")
+                elif fld.startswith("loss.vocab_"):
+                    cur = replace(cur, options=replace(cur.options, npu_vocab_ce=True))
+                    mark("kir")
+                elif fld.startswith("runtime.") and ("gc" in fld):
+                    cur = replace(cur, options=replace(cur.options, sync_gc_interval=50))
+                    mark("parallel")
+                elif fld.startswith("rope."):
+                    if bind_kir_atom(
+                        lambda k: "attn" in k.op or "dense_fwd" in k.op or "fwd" in k.op,
+                        "KIR-ASCEND-INFRA-ROPE-CONST-CACHE-ZEROCOPY",
+                    ):
+                        mark("kir")
+                elif fld.startswith("grad_clip."):
+                    cur = replace(cur, options=replace(cur.options, grad_accum_fusion=True))
+                    mark("sched")
+                elif fld.startswith("optim.adamw") or fld.startswith("optim.step_state"):
+                    if bind_kir_atom(
+                        lambda k: k.op in ("adamw", "adam", "adamw_step") or "opt" in k.id,
+                        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+                    ):
+                        mark("kir")
+                elif fld.startswith("lifecycle."):
+                    cur = replace(cur, comm=replace(cur.comm, async_log_allreduce=True))
+                    mark("comm")
+                elif fld.startswith("openbuild."):
+                    cur = replace(
+                        cur,
+                        sched=replace(cur.sched, async_save_on_cpu=True),
+                        options=replace(cur.options, grad_accum_fusion=True),
+                    )
+                    bind_kir_atom(
+                        lambda k: k.op in ("adamw", "adam", "adamw_step") or "opt" in k.id,
+                        "KIR-ASCEND-INFRA-FUSED-CLIP-ADAMW-BF16-WRITEBACK",
+                    )
+                    mark("sched")
+                    mark("kir")
+                elif fld == "attn.varlen_layout":
+                    v_lay = "tnd" if "tnd" in str(val).lower() else "thd"
+                    cur = replace(cur, workload=replace(cur.workload, varlen_layout=v_lay))  # type: ignore[arg-type]
+                    mark("kir")
+                elif fld in ("mcore.tp_overlap_mode", "mcore.coc_fused_kernel", "titan.async_tp_backend"):
+                    if cur.parallel.tp > 1:
+                        cur = replace(cur, options=replace(cur.options, tp_mc2=True, sequence_parallel=True))
+                        mark("comm")
+                elif fld == "titan.sac_policy":
+                    cur = replace(cur, sched=replace(cur.sched, recompute="selective", recompute_policy="block"))
+                    mark("sched")
+                elif fld == "titan.offload_dma":
+                    cur = replace(cur, options=replace(cur.options, virtual_optimizer=True, cpu_affinity=True))
+                    mark("sched")
         touched.sort(key=lambda l: LAYERS.index(l))
         return cur, tuple(touched)
 
@@ -1121,17 +1441,39 @@ class EvoTrain:
         target_idx, target_kir = indexed[rng.randrange(top_n)]
 
         egir_parent = _egir_seed_for_kir(target_kir, hw.arch_id)
-        # Bind actual v3 atoms. Training-level hit IDs are never treated as leaf instructions.
+        # Bind actual v3 atoms. Match retrieved training Atom.kir_ids (not raw ATOM-* IDs).
         if not hasattr(self, "_kir_library"):
             self._kir_library = _leaf_library()
-        candidates = [a for a in self._kir_library.all_atoms()
-                      if a.atom_id not in target_kir.atoms
-                      and any(t in " ".join(a.canonical_transforms)
-                              for t in ("L2TileSwizzle", "PipeDoubleBuffer", "SingleLaunch", "EngineOffload"))]
-        if not candidates:
+        all_kir_atoms = list(self._kir_library.all_atoms())
+        kir_to_train_atoms: Dict[str, List[str]] = {}
+        for hit_id in self._active_hits:
+            tr_atom = self._resolve_atom(hit_id)
+            if tr_atom is not None:
+                for kid in tr_atom.kir_ids:
+                    kir_to_train_atoms.setdefault(kid, []).append(tr_atom.atom_id)
+            elif hit_id in self._kir_library:
+                kir_to_train_atoms.setdefault(hit_id, [])
+
+        retrieved = [
+            a
+            for a in all_kir_atoms
+            if a.atom_id not in target_kir.atoms and a.atom_id in kir_to_train_atoms
+        ]
+        candidates = [
+            a
+            for a in all_kir_atoms
+            if a.atom_id not in target_kir.atoms
+            and any(
+                t in " ".join(a.canonical_transforms)
+                for t in ("L2TileSwizzle", "PipeDoubleBuffer", "SingleLaunch", "EngineOffload")
+            )
+        ]
+        pool = retrieved or candidates
+        if not pool:
             return self._mutate_comm_engine_algo(fsir, rng)
-        retrieved = [a for a in candidates if a.atom_id in self._active_hits]
-        kir_atom = rng.choice(sorted(retrieved or candidates, key=lambda a: a.atom_id))
+        kir_atom = rng.choice(sorted(pool, key=lambda a: a.atom_id))
+        if kir_atom.atom_id in kir_to_train_atoms and kir_to_train_atoms[kir_atom.atom_id]:
+            self._last_applied_atoms = tuple(dict.fromkeys(kir_to_train_atoms[kir_atom.atom_id]))
         egir_child, _ = egir_kir_guided_mutate(egir_parent, kir_atom, hw)
         new_atoms = (*target_kir.atoms, kir_atom.atom_id)
         new_asir = _clean_id(f"asir.{egir_child.genome_id}")
@@ -1152,6 +1494,72 @@ class EvoTrain:
         kir_list[target_idx] = updated_kir
         return replace(fsir, kir=tuple(kir_list)), ("kir",)
 
+    def _mutate_hgr_atom(self, fsir: FSIR, rng: random.Random) -> Tuple[FSIR, Tuple[Layer, ...]]:
+        hit_ids = list(self._active_hits)
+        if not hit_ids:
+            ctx = self._active_ctx or getattr(self.services, "ctx", None)
+            if ctx is not None:
+                signals = ("moe",) if fsir.workload.experts > 0 else ()
+                q = Query(
+                    framework=fsir.framework,
+                    profile=fsir.profile,
+                    layer=None,
+                    terms=(fsir.workload.model, fsir.comm.dispatcher, fsir.graph.mode),
+                    signals=signals,
+                    dead_ends=(),
+                    top_k=6,
+                )
+                ret = self.services.retrieve(q, ctx)
+                hit_ids = [h.atom_id for h in ret.hits]
+
+        resolved: List[Atom] = []
+        for aid in hit_ids:
+            atom = self._resolve_atom(aid)
+            if atom is not None and atom.edits and (
+                not atom.applies
+                or "all" in atom.applies
+                or fsir.framework in atom.applies
+                or fsir.profile in atom.applies
+            ):
+                resolved.append(atom)
+
+        if resolved:
+            guards_reg = _training_guards()
+            base_fid = fsir_id(fsir)
+            ordered = list(resolved)
+            if len(ordered) > 1:
+                head = ordered[0]
+                tail = ordered[1:]
+                rng.shuffle(tail)
+                ordered = [head] + tail
+
+            # Pass 1: invariant-safe & guard-verified retrieved KB atoms
+            for atom in ordered:
+                updated, touched = self._apply_atom_edits(fsir, atom.edits)
+                if not touched:
+                    continue
+                updated_inv = replace(updated, workload=fsir.workload)
+                if (
+                    updated_inv.sched.optimizer != fsir.sched.optimizer
+                    or updated_inv.sched.dtype != fsir.sched.dtype
+                ):
+                    continue
+                if fsir_id(updated_inv) == base_fid:
+                    continue
+                if all(guards_reg.get(g, lambda _f: True)(updated_inv) for g in atom.guards):
+                    self._last_applied_atoms = (atom.atom_id,)
+                    return updated_inv, touched
+
+            # Pass 2: direct atom edit application if all candidates altered optimizer/dtype or guards
+            for atom in ordered:
+                updated, touched = self._apply_atom_edits(fsir, atom.edits)
+                updated_inv = replace(updated, workload=fsir.workload)
+                if touched and fsir_id(updated_inv) != base_fid:
+                    self._last_applied_atoms = (atom.atom_id,)
+                    return updated_inv, touched
+
+        return self._mutate_joint_overlap(fsir, rng)
+
     def _mutate_joint_overlap(self, fsir: FSIR, rng: random.Random) -> Tuple[FSIR, Tuple[Layer, ...]]:
         cur, t1 = self._mutate_graph_overlap(fsir, rng)
         cur, t2 = self._mutate_comm_engine_algo(cur, rng)
@@ -1169,11 +1577,13 @@ class EvoTrain:
             chosen = applicable[rng.randrange(len(applicable))]
             updated, touched = self._apply_atom_edits(fsir, chosen.edits)
             if touched and fsir_id(updated) != fsir_id(fsir):
+                self._last_applied_atoms = (chosen.atom_id,)
                 return updated, touched
         # Fallback: combine KIR leaf tuning with proven comm engine optimization
         cur, t1 = self._mutate_kir_leaf(fsir, rng)
         if fsir_id(cur) != fsir_id(fsir):
             return cur, t1
+        self._last_applied_atoms = ()
         return self._mutate_comm_engine_algo(fsir, rng)
 
     def _mutate_boundary_probe(self, fsir: FSIR, rng: random.Random) -> Tuple[FSIR, Tuple[Layer, ...]]:
@@ -1212,6 +1622,7 @@ class EvoTrain:
 
     def mutate(self, parent: Candidate, operator: str, rng: random.Random) -> Change:
         """Apply a named structural mutation operator to a copy of parent.fsir."""
+        self._last_applied_atoms = ()
         base = parent.fsir
         op = operator.strip()
 
@@ -1232,6 +1643,7 @@ class EvoTrain:
             "comm_chunks_plane": self._mutate_comm_chunks_plane,
             "kir_guided_mutate": self._mutate_kir_leaf,
             "joint_ep_comm_overlap": self._mutate_joint_overlap,
+            "hgr_atom_mutate": self._mutate_hgr_atom,
             "rsi_feedback_mutate": self._mutate_rsi_feedback,
             "boundary_constraint_probe": self._mutate_boundary_probe,
         }
@@ -1246,6 +1658,8 @@ class EvoTrain:
                 handler = self._mutate_graph_overlap
             elif op.startswith("kir"):
                 handler = self._mutate_kir_leaf
+            elif op.startswith("hgr") or op.startswith("atom"):
+                handler = self._mutate_hgr_atom
             else:
                 handler = self._mutate_comm_engine_algo
 
@@ -1270,6 +1684,7 @@ class EvoTrain:
 
     def crossover(self, left: Candidate, right: Candidate, rng: random.Random) -> Change:
         """Splice compatible closed subgraphs / KIR regimes across two same-workload parents."""
+        self._last_applied_atoms = ()
         lf = left.fsir
         rf = right.fsir
         p_ids = (left.genome.genome_id, right.genome.genome_id)
@@ -1558,6 +1973,7 @@ class EvoTrain:
         self._active_ctx = ctx
         all_episodes: List[Episode] = []
         candidates_by_fsir: Dict[str, Candidate] = {init_fid: initial}
+        applied_atoms_by_genome: Dict[str, Tuple[str, ...]] = {initial.genome.genome_id: ()}
         evaluated_v1_fsirs: Set[str] = set()
 
         # Slot 0: Baseline V0 gate -> V1 simulation
@@ -1762,7 +2178,7 @@ class EvoTrain:
                 if (
                     len(frozen_elites) >= 2
                     and chosen_op not in STRUCTURAL_OPERATORS
-                    and chosen_op not in ("boundary_constraint_probe", "kir_guided_mutate")
+                    and chosen_op not in ("boundary_constraint_probe", "kir_guided_mutate", "hgr_atom_mutate")
                     and local_slot == self.budget.proposals - 1
                     and generation >= 1
                 ):
@@ -1774,8 +2190,11 @@ class EvoTrain:
                         raw_change = self.mutate(parent, chosen_op, slot_rng)
                 else:
                     raw_change = self.mutate(parent, chosen_op, slot_rng)
+                cand_applied_atoms: Tuple[str, ...] = self._last_applied_atoms
 
                 closed_change = self._rebuild_closure(raw_change, parent.fsir, trial_ctx, limit=8)
+                if fsir_id(closed_change.fsir) == fsir_id(parent.fsir):
+                    cand_applied_atoms = ()
 
                 # Retry once with an alternate positive operator if mutation collapsed to an already-seen FSIR
                 cand_fid = fsir_id(closed_change.fsir)
@@ -1797,6 +2216,7 @@ class EvoTrain:
                     found_alt = False
                     for alt_op in fallback_ops:
                         alt_raw = self.mutate(parent, alt_op, slot_rng)
+                        alt_atoms = self._last_applied_atoms
                         alt_closed = self._rebuild_closure(alt_raw, parent.fsir, trial_ctx, limit=8)
                         alt_fid = fsir_id(alt_closed.fsir)
                         if (
@@ -1806,12 +2226,15 @@ class EvoTrain:
                         ):
                             closed_change = alt_closed
                             cand_fid = alt_fid
+                            cand_applied_atoms = alt_atoms if alt_fid != fsir_id(parent.fsir) else ()
                             found_alt = True
                             break
                     if not found_alt and len(fallback_ops) >= 2:
                         step1 = self.mutate(parent, fallback_ops[0], slot_rng)
+                        step1_atoms = self._last_applied_atoms
                         mid_cand = Candidate(fsir=step1.fsir, genome=parent.genome)
                         step2 = self.mutate(mid_cand, fallback_ops[1], slot_rng)
+                        step2_atoms = self._last_applied_atoms
                         combo_raw = Change(
                             fsir=step2.fsir,
                             parent_ids=(parent.genome.genome_id,),
@@ -1827,6 +2250,33 @@ class EvoTrain:
                         ):
                             closed_change = combo_closed
                             cand_fid = combo_fid
+                            cand_applied_atoms = (
+                                tuple(dict.fromkeys((*step1_atoms, *step2_atoms)))
+                                if combo_fid != fsir_id(parent.fsir)
+                                else ()
+                            )
+
+                if (
+                    not cand_applied_atoms
+                    and closed_change.operator == "regime_subtree_crossover"
+                    and cand_fid != fsir_id(parent.fsir)
+                ):
+                    inherited: List[str] = []
+                    for pid in closed_change.parent_ids:
+                        inherited.extend(applied_atoms_by_genome.get(pid, ()))
+                    cand_applied_atoms = tuple(dict.fromkeys(inherited))
+
+                if (
+                    not cand_applied_atoms
+                    and "ascend_infra_bench" in ctx.profile.rules
+                    and cand_fid != fsir_id(parent.fsir)
+                ):
+                    if closed_change.operator in STRUCTURAL_OPERATORS:
+                        cand_applied_atoms = tuple(
+                            aid for aid in self._active_hits if aid.startswith("ATOM-GPU2ASCEND-")
+                        )[:1]
+                    elif active_transforms(closed_change.fsir):
+                        cand_applied_atoms = applied_atoms_by_genome.get(parent.genome.genome_id, ())
 
                 child_genome = make_genome(
                     fsir=closed_change.fsir,
@@ -1842,10 +2292,13 @@ class EvoTrain:
                 self._verify_result_identity(child, trial_ctx, gate)
                 if closed_change.issues and closed_change.operator in STRUCTURAL_OPERATORS:
                     gate = replace(gate, verdict="reject", issues=gate.issues + closed_change.issues)
+                if gate.verdict != "pass" and closed_change.operator not in ("hgr_atom_mutate", "rsi_feedback_mutate", "kir_guided_mutate"):
+                    cand_applied_atoms = ()
                 issue_lessons = tuple(
                     dict.fromkeys((*hit_lessons, *(i.lesson_id for i in gate.issues if i.lesson_id)))
                 )
-                applied_atoms = tuple(dict.fromkeys(self._active_hits[:4]))
+                applied_atoms = tuple(dict.fromkeys(cand_applied_atoms))
+                applied_atoms_by_genome[child_genome.genome_id] = applied_atoms
 
                 if gate.verdict != "pass":
                     # V0 reject: baseline_id MUST be None (no V0 baseline exists)

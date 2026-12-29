@@ -164,13 +164,32 @@ class _Device:
         self.shards = 2 if self.topology in ("ep2", "tp2") else 1
         self.skew = plan.parallel.domain_skew[profile.domain] if profile.domain >= 0 else 0.04
         self.kv_bytes = kv * 1024 / (2 if self.topology == "tp2" else 1)
+        if plan.kv.kv_quant == "int8_dsa":
+            self.kv_bytes *= 0.5
         self.host = {"SGLang": 1.6, "Open Build": 1.9, "vLLM-Ascend": 2.1}[spec.framework]
+        weight_gib = self.params * 2e9 / self.shards / GIB
+        if plan.kir.quant_mode != "bf16":
+            weight_gib *= {"w8a8": 0.5, "w4a8": 0.32, "w8a16": 0.55}[plan.kir.quant_mode]
+        if plan.parallel.pp_stages > 1:
+            weight_gib /= plan.parallel.pp_stages
+        if self.moe and plan.parallel.expert_offload:
+            weight_gib *= 0.35
         self.base = (
-            self.params * 2e9 / self.shards / GIB
+            weight_gib
             + 2.0
             + {"aclgraph": 1.4, "piecewise": 0.7, "eager": 0}[plan.graph.capture]
             + (1.2 if plan.graph.draft_tokens else 0)
         )
+        if plan.graph.npugraph_ex:
+            self.base += 0.25
+        if plan.kv.slot_partitioned_radix:
+            self.base += 0.35
+        if plan.sched.multi_lora:
+            self.base += 0.12
+        if plan.parallel.fine_grained_tp and (self.shards > 1 or self.topology == "dp2"):
+            self.base = max(1.0, self.base - min(0.45, 0.04 * self.params))
+        if plan.parallel.disagg_mode == "epd":
+            self.base = max(1.0, self.base - 0.15)
         self.peak = self.base
 
     def publish(self, path):
@@ -182,13 +201,16 @@ class _Device:
     def evict(self):
         # Rebuild the compressed index only on eviction. Pin even partial
         # matches while a request still depends on the matching branch.
-        if len(self.retained) <= self.plan.kv.cache_entries:
+        cap = self.plan.kv.cache_entries
+        if self.plan.kv.kv_tier in ("hicache", "lmcache", "ascend_store"):
+            cap *= 2
+        if len(self.retained) <= cap:
             return
         pins = {r.prefix[: r.shared // 128] for r in self.active if r.shared}
         for path in list(self.retained):
             if not any(path[: len(pin)] == pin for pin in pins):
                 del self.retained[path]
-                if len(self.retained) <= self.plan.kv.cache_entries:
+                if len(self.retained) <= cap:
                     break
         self.tree = RadixTree()
         for path in self.retained:
@@ -201,27 +223,70 @@ class _Device:
             kv += r.consumed + r.generated - r.shared
             if self.conv and self.plan.kv.conv_state:
                 conv_bytes += 3 * self.width * 2 * self.layers
+        if self.plan.graph.block_verify_size and self.conv and self.plan.kv.conv_state:
+            conv_bytes += len(self.active) * self.plan.graph.block_verify_size * self.width * 2 * 10
         workspace = tokens * self.width * 12
-        self.peak = max(self.peak, self.base + (kv * self.kv_bytes + conv_bytes + workspace) / GIB)
+        kv_bytes_used = kv * self.kv_bytes
+        if self.plan.kv.kv_tier != "hbm":
+            kv_bytes_used *= {
+                "cpu_offload": 0.60,
+                "hicache": 0.55,
+                "lmcache": 0.58,
+                "ascend_store": 0.50,
+                "hisparse": 0.35,
+                "kvpp": 0.52,
+            }[self.plan.kv.kv_tier]
+        self.peak = max(self.peak, self.base + (kv_bytes_used + conv_bytes + workspace) / GIB)
 
-    def duration(self, prefill, decode, contexts, pairs):
+    def duration(self, prefill, decode, contexts, pairs, prefix_reused=False):
         # One launch group per iteration, with draft verification on the target.
         g = self.plan.graph
         ops = self.lut.ops
+        bvs = g.block_verify_size if not g.draft_tokens else 0
         verified = decode * (1 + g.draft_tokens)
+        if bvs and decode:
+            verified = decode * (1 + max(1, bvs // 2))
         tokens = prefill + verified
         host = self.host
         if not prefill or g.capture == "piecewise":
             host *= {"aclgraph": 0.18, "piecewise": 0.38, "eager": 1.0}[g.capture]
+        if g.npugraph_ex and g.capture != "eager":
+            host *= 0.90
+        if g.jit_warmup:
+            host *= 0.94
+        if self.plan.sched.cpu_binding:
+            host *= 0.91
+        if self.plan.sched.batch_invariant:
+            host *= 1.01
+        if self.plan.kir.msprobe_diag:
+            host *= 1.015
+        if self.plan.parallel.disagg_mode != "colocated":
+            host *= {
+                "pd_mooncake": 0.88,
+                "pd_mooncake_v2_push": 0.85,
+                "pd_memfabric": 0.87,
+                "epd": 0.90,
+            }[self.plan.parallel.disagg_mode]
+        if self.plan.kv.slot_partitioned_radix and prefix_reused:
+            host *= 0.55
         compute = 2 * self.active_b * tokens / (320 * 0.62)
         touched = self.active_b
         if self.moe:
             touched = min(self.params, 3 + 27 * (1 - math.exp(-(tokens - 1) / 23)))
         read = 2 * touched / (1.6 * 0.8)
+        if self.plan.kir.quant_mode != "bf16":
+            read *= {"w8a8": 0.54, "w4a8": 0.38, "w8a16": 0.58}[self.plan.kir.quant_mode]
+            compute *= {"w8a8": 0.78, "w4a8": 0.82, "w8a16": 1.0}[self.plan.kir.quant_mode]
         gemm = max(compute, read) * ops["mm"] / self.shards
         if self.moe:
             imbalance = self.skew * (0.32 if self.plan.parallel.balance_experts else 1.0)
             gemm *= 1 + imbalance * (1.35 if self.topology == "ep2" else 0.7)
+        if self.plan.sched.batch_invariant:
+            gemm *= 1.03
+        if self.plan.sched.multi_lora:
+            gemm *= 1.04
+        if self.moe and self.plan.parallel.expert_offload:
+            gemm += 0.45
         attn = contexts * self.kv_bytes / 1.6e9 * ops["npu_fusion_attention"]
         attn += (
             4
@@ -231,10 +296,26 @@ class _Device:
             * ops["npu_fusion_attention"]
             / (320e9 * 0.62 * self.shards)
         )
+        if self.plan.kv.kv_quant == "int8_dsa":
+            attn += 0.015
+        if self.plan.kv.non_contiguous_kv:
+            attn *= 0.95
+        if self.plan.kv.slot_partitioned_radix and prefix_reused:
+            attn *= 0.72
+        if self.plan.kv.kv_tier == "hisparse" and contexts > 0:
+            attn *= 0.58
+        if self.plan.parallel.cp_mode == "pcp_zigzag" and prefill >= 1024:
+            attn *= 0.80
+        elif self.plan.parallel.cp_mode == "dcp_mla" and decode > 0:
+            attn *= 0.78
         vector = (ops["npu_rms_norm"] + ops["npu_rotary_mul"]) * self.layers
         vector *= (0.001 + tokens * self.width * 4 / 1.6e9) / self.shards
         if self.plan.kir.qkv_rmsnorm_rope:
             vector *= 0.48
+        if g.npugraph_ex:
+            vector *= 0.86
+        if self.plan.parallel.fine_grained_tp:
+            vector *= 0.93
         conv = 0.0
         if self.conv:
             conv = ops["convolution"] * (0.04 + 0.00045 * tokens)
@@ -244,7 +325,38 @@ class _Device:
         if self.shards > 1:
             kind = "all_reduce" if self.topology == "tp2" else "all_gather"
             comm = 2 * self.layers * self.lut.comm_ms(kind, 2, tokens * self.width * 2)
+        if self.moe and self.topology == "ep2" and self.plan.parallel.moe_dual_path_threshold > 0:
+            if tokens <= self.plan.parallel.moe_dual_path_threshold:
+                host *= 0.68
+                comm *= 0.76
+            else:
+                comm = 2 * self.layers * self.lut.comm_ms(
+                    "reduce_scatter", 2, int(tokens * self.width * 1.15)
+                )
+        if self.plan.parallel.pp_stages > 1:
+            comm += 0.08 * (self.plan.parallel.pp_stages - 1)
+        if self.plan.parallel.disagg_mode in (
+            "pd_mooncake",
+            "pd_mooncake_v2_push",
+            "pd_memfabric",
+        ) and prefill > 0:
+            comm += prefill * {
+                "pd_mooncake": 0.00012,
+                "pd_mooncake_v2_push": 0.000045,
+                "pd_memfabric": 0.000055,
+            }[self.plan.parallel.disagg_mode]
+        if self.plan.kv.kv_tier != "hbm":
+            comm += {
+                "cpu_offload": 0.12 + 0.00008 * prefill,
+                "hicache": 0.04 + 0.00003 * prefill,
+                "lmcache": 0.08 + 0.00005 * prefill,
+                "ascend_store": 0.05 + 0.000035 * prefill,
+                "hisparse": 0.06,
+                "kvpp": 0.03 * (1 if self.shards > 1 else 2),
+            }[self.plan.kv.kv_tier]
         draft = g.draft_tokens * (0.2 + 0.004 * decode) if decode else 0.0
+        if bvs and decode:
+            draft += 0.14 + 0.025 * bvs + 0.002 * decode * bvs
         return host + gemm + attn + vector + conv + comm + draft
 
 
@@ -273,12 +385,18 @@ def _batch(device, rng):
     for r in device.active:
         if r.generated and budget:
             n = 1
-            while (
-                n <= plan.graph.draft_tokens
-                and n < r.outputs - r.generated
-                and rng.random() < plan.graph.acceptance
-            ):
-                n += 1
+            if plan.graph.block_verify_size and not plan.graph.draft_tokens:
+                cap = min(plan.graph.block_verify_size, r.outputs - r.generated)
+                verify_acc = 0.88 if (device.conv and plan.kv.conv_state) else 0.72
+                while n < cap and rng.random() < verify_acc:
+                    n += 1
+            else:
+                while (
+                    n <= plan.graph.draft_tokens
+                    and n < r.outputs - r.generated
+                    and rng.random() < plan.graph.acceptance
+                ):
+                    n += 1
             accepted += n - 1
             decode += 1
             contexts += r.inputs + r.generated
@@ -301,7 +419,12 @@ def _batch(device, rng):
         prefill += n
         budget -= n
         actions.append((r, n, int(n == left)))
-    return actions, device.duration(prefill, decode, contexts, pairs), prefill, accepted
+    dt = (
+        device.duration(prefill, decode, contexts, pairs, any(r.shared > 0 for r, _, _ in actions))
+        if plan.kv.slot_partitioned_radix
+        else device.duration(prefill, decode, contexts, pairs)
+    )
+    return actions, dt, prefill, accepted
 
 
 def _quantile(values, q):

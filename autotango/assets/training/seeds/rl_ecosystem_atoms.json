@@ -4,9 +4,11 @@
     {
       "atom_id": "ATOM-RL-01-COLOC-FSDP2-TP1-SLEEP-WAKE-LEVEL1",
       "layer": "parallel",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R04"],
       "triggers": ["colocated_grpo", "single_npu_grpo", "fsdp2", "vllm_ascend", "sleep_wake", "sleep_mode", "wake_up", "vllm_sleep_level_1", "tp1_rollout", "colocated_memory_switch", "R01", "R04"],
       "edits": [
+        {"field": "memory.sleep_kv", "before": false, "after": true},
+        {"field": "rollout.prefix_cache", "before": false, "after": true},
         {"field": "rl.colocated_sleep_wake", "before": "dual_resident_actor_rollout_hbm_contention", "after": "npu_sleep_level1_weight_release_and_wake_prefix_cache_reset"},
         {"field": "rl.single_card_topology", "before": "multiprocess_duplicate_full_weights", "after": "colocated_fsdp2_actor_tp1_vllm_ascend_time_multiplexed"}
       ],
@@ -26,9 +28,10 @@
     {
       "atom_id": "ATOM-RL-02-NPU-FA-RMPAD-TND-VARLEN-PACK",
       "layer": "kir",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["npu_flash_attention", "rmpad", "varlen_flash_attn", "tnd_layout", "cu_seqlens", "actual_seq_qlen", "actual_seq_kvlen", "unpad_pack", "remove_padding", "R01", "R02", "R03", "R04", "R05"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
         {"field": "rl.attn_varlen_layout", "before": "bshd_padded_4d_causal_mask", "after": "rmpad_1d_tnd_npu_flash_attention_actual_seq_qkvlen"},
         {"field": "rl.position_id_packing", "before": "padded_2d_position_matrix", "after": "flattened_per_segment_reset_position_ids"}
       ],
@@ -48,9 +51,11 @@
     {
       "atom_id": "ATOM-RL-03-FUSED-LM-HEAD-SELECTIVE-LOGPROB",
       "layer": "kir",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["logprob", "packed_logprob", "fused_lm_head", "selective_log_softmax", "chunked_vocab_ce", "vocab_logits_oom", "temperature_scaled_logprob", "ulysses_shift_labels", "R01", "R02", "R03", "R05"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
+        {"field": "train.fused_gae_kl", "before": false, "after": true},
         {"field": "rl.lm_head_logprob", "before": "materialize_full_padded_fp32_vocab_logits", "after": "chunked_hidden_fused_linear_fp32_online_lse_target_gather"},
         {"field": "rl.ratio_kl_precision", "before": "bf16_logprob_subtraction", "after": "fp32_log_ratio_and_kl_accumulation_pre_rolled_shift_labels"}
       ],
@@ -73,9 +78,10 @@
     {
       "atom_id": "ATOM-RL-04-LOCAL-SHARD-MULTI-TENSOR-FUSED-ADAMW",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R05"],
       "triggers": ["fused_optimizer", "fused_adamw", "local_shard_adamw", "fp32_master_weights", "multi_tensor_adamw", "dtensor_local_shard_update", "rne_bf16_writeback", "R01", "R02", "R03", "R05"],
       "edits": [
+        {"field": "train.fused_optimizer", "before": false, "after": true},
         {"field": "rl.actor_optimizer", "before": "per_dtensor_unbatched_eager_adamw", "after": "device_dtype_bucketed_local_shard_fused_adamw"},
         {"field": "rl.master_weight_retention", "before": "transient_bf16_only_actor_params", "after": "persistent_fp32_master_with_rne_bf16_policy_projection"}
       ],
@@ -97,9 +103,11 @@
     {
       "atom_id": "ATOM-RL-05-PERSISTENT-PAGED-KV-POOL-NO-REALLOC",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R01", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R04"],
       "triggers": ["kv_cache", "persistent_kv_pool", "avoid_kv_rebuild", "paged_kv_reuse", "sleep_mode_block_cap", "prefix_cache_reset", "cann_page_allocator", "R01", "R04"],
       "edits": [
+        {"field": "memory.sleep_kv", "before": false, "after": true},
+        {"field": "rollout.aclgraph_capture", "before": false, "after": true},
         {"field": "rl.kv_pool_lifecycle", "before": "destroy_and_reallocate_paged_kv_hbm_every_step", "after": "persistent_bounded_paged_kv_pool_with_logical_table_reset"},
         {"field": "rl.sleep_kv_headroom", "before": "greedy_90pct_kv_prealloc_starving_actor_bwd", "after": "capped_sleep_kv_block_budget_preserving_fsdp2_bwd_headroom"}
       ],
@@ -117,9 +125,11 @@
     {
       "atom_id": "ATOM-RL-06-ZERO-HOST-SYNC-LAZY-WORKER-INIT",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
       "triggers": ["cpu_sync_elision", "zero_host_sync", "no_item_sync", "npu_rmsnorm_rope_patch", "lazy_worker_init", "acl_queue_continuity", "R01", "R02", "R03", "R04"],
       "edits": [
+        {"field": "train.fused_gae_kl", "before": false, "after": true},
+        {"field": "train.fused_optimizer", "before": false, "after": true},
         {"field": "rl.hotloop_host_sync", "before": "per_microbatch_item_and_npu_synchronize", "after": "device_resident_scalar_accum_single_step_end_readout"},
         {"field": "rl.npu_backbone_ops", "before": "decomposed_eager_norm_rope_silu", "after": "patched_npu_rms_norm_rotary_and_lazy_actor_warmup"}
       ],
@@ -137,9 +147,10 @@
     {
       "atom_id": "ATOM-RL-07-RESIDENT-WORKER-RAY-OBJSTORE-BYPASS",
       "layer": "comm",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R02", "R03"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R02", "R03"],
       "triggers": ["ray_objectstore", "zero_ray_pickle", "resident_worker", "resident_actor_rollout", "eliminate_worker_cold_start", "5p99x_speedup", "16p43x_speedup", "R02", "R03"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hccl"},
         {"field": "rl.worker_lifecycle", "before": "per_iteration_ray_worker_spawn_and_plasma_pickle", "after": "long_lived_resident_npu_workers_lightweight_control_plane"},
         {"field": "rl.trajectory_handoff", "before": "ray_objectstore_cpu_serialization", "after": "compact_token_id_frame_or_direct_device_buffer_exchange"}
       ],
@@ -159,9 +170,11 @@
     {
       "atom_id": "ATOM-RL-08-BUCKETED-DIRECT-HCCL-IPC-POLICY-TRANSFER",
       "layer": "comm",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R02", "R03", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R02", "R03", "R04"],
       "triggers": ["policy_transfer", "direct_hccl", "ipc", "bucketed_weight_transfer", "zero_copy_weight_sync", "hccl_broadcast_bucket", "shm_fallback", "R02", "R03", "R04"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "ipc"},
+        {"field": "refit.bucket_count", "before": 1, "after": 4},
         {"field": "rl.policy_transfer_plane", "before": "disk_or_ray_cpu_state_dict_copy", "after": "element_aligned_double_buffered_hccl_or_ipc_bucket_stream"},
         {"field": "rl.oversize_and_ipc_fallback", "before": "unchecked_cuda_ipc_or_fixed_bucket_assert", "after": "dedicated_large_tensor_broadcast_and_auto_posix_shm_fallback"}
       ],
@@ -181,9 +194,10 @@
     {
       "atom_id": "ATOM-RL-09-3D-HYBRID-ENGINE-ZERO-REDUNDANCY-RESHARD",
       "layer": "parallel",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
       "triggers": ["3d_hybrid_engine", "hybrid_engine", "zero_redundancy_reshard", "sharded_p2p_reshard", "fsdp2_to_tp_reshard", "vllm_weight_transfer", "R01", "R02", "R03", "R04"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hybrid3d"},
         {"field": "rl.hybrid_weight_layout", "before": "separate_full_actor_and_rollout_model_replicas", "after": "zero_redundancy_3d_hybrid_allgather_split_or_p2p_reshard"},
         {"field": "rl.reshard_release", "before": "retain_unowned_pp_tp_shards_post_rollout", "after": "immediate_ephemeral_infer_shard_release_after_rollout"}
       ],
@@ -202,9 +216,15 @@
     {
       "atom_id": "ATOM-RL-10-DISAGG-ACTOR-ROLLOUT-ONPOLICY-PIPELINE",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R02", "R03"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R02", "R03"],
       "triggers": ["colocated_vs_disaggregated", "disaggregated", "colocated", "actor_rollout_pipeline", "on_policy_freshness", "zero_policy_lag", "intra_step_overlap", "R02", "R03"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hccl"},
+        {"field": "refit.refresh_every", "before": 1, "after": 1},
+        {"field": "rollout.tp", "before": 1, "after": 1},
+        {"field": "placement.actor", "before": [0, 1], "after": [0]},
+        {"field": "placement.rollout", "before": [0, 1], "after": [1]},
+        {"field": "placement.ref", "before": [0, 1], "after": [1]},
         {"field": "rl.placement_and_pipeline", "before": "stop_the_world_serial_rollout_then_reward_then_train", "after": "disagg_or_coloc_intra_step_microbatch_stream_overlap"},
         {"field": "rl.step_policy_barrier", "before": "cross_step_stale_lag_async_rollout", "after": "strict_lag_zero_full_weight_sync_barrier_before_next_step"}
       ],
@@ -224,9 +244,11 @@
     {
       "atom_id": "ATOM-RL-11-CUSTOM-ASCEND-DECODER-ACLGRAPH-BATCH-GEN",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R03", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R03", "R05"],
       "triggers": ["ascend_decoder", "aclgraph", "graphed_decode", "batch_generation", "lightweight_npu_decoder", "static_kv_decode_graph", "device_topk_topp_sampling", "16p43x_ppo", "R03", "R05"],
       "edits": [
+        {"field": "rollout.backend", "before": "vllm_ascend", "after": "ascend_decoder"},
+        {"field": "rollout.aclgraph_capture", "before": false, "after": true},
         {"field": "rl.rollout_engine_tier", "before": "heavy_multiprocess_http_serving_engine_cold_boot", "after": "in_runtime_lightweight_ascend_decoder_static_kv_aclgraph"},
         {"field": "rl.token_sampling_kernel", "before": "per_step_host_sync_logits_sort", "after": "device_resident_exact_boundary_topk_topp_multinomial"}
       ],
@@ -246,9 +268,16 @@
     {
       "atom_id": "ATOM-RL-12-PPO-4ROLE-DUAL-NPU-COOPERATIVE-PLACEMENT",
       "layer": "parallel",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R03"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R03"],
       "triggers": ["4_role_ppo", "four_role_ppo", "actor_ref_critic_rm", "1p7b_actor_0p6b_critic", "dual_npu_ppo", "avoid_4role_offload_thrash", "parallel_actor_critic_update", "R03"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hccl"},
+        {"field": "rollout.tp", "before": 1, "after": 1},
+        {"field": "placement.actor", "before": [0, 1], "after": [0]},
+        {"field": "placement.rollout", "before": [0, 1], "after": [0, 1]},
+        {"field": "placement.ref", "before": [0, 1], "after": [0]},
+        {"field": "placement.critic", "before": [0, 1], "after": [1]},
+        {"field": "placement.rm", "before": [0, 1], "after": [1]},
         {"field": "ppo.four_role_placement", "before": "four_model_sequential_cpu_offload_reload_per_step", "after": "resident_2npu_asymmetric_actor_ref_and_critic_rm_co_placement"},
         {"field": "ppo.update_concurrency", "before": "serial_actor_update_then_critic_update", "after": "concurrent_npu0_1p7b_actor_and_npu1_0p6b_critic_step"}
       ],
@@ -268,9 +297,11 @@
     {
       "atom_id": "ATOM-RL-13-PPO-FROZEN-REF-RM-INFERENCE-BATCH-SHARE",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R03"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R03"],
       "triggers": ["ref_rm_readonly_forward", "frozen_ref_rm", "inference_mode_isolation", "batch_ref_rm_scoring", "immutable_observation", "value_head_forward", "R03"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
+        {"field": "memory.reuse_fp32_param", "before": false, "after": true},
         {"field": "ppo.frozen_role_execution", "before": "grad_enabled_eager_ref_and_rm_forwards", "after": "strict_inference_mode_zero_grad_batched_rmpad_ref_rm_forward"},
         {"field": "ppo.observation_contract", "before": "mutable_in_place_trajectory_tensors", "after": "frozen_immutable_observation_digest_guarded_handoff"}
       ],
@@ -290,9 +321,10 @@
     {
       "atom_id": "ATOM-RL-14-FUSED-FP32-GAE-KL-EOS-MASK-SCAN",
       "layer": "kir",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R02", "R03"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R02", "R03"],
       "triggers": ["gae", "kl_divergence", "gamma_1p0_lambda_0p95", "fused_gae_kl", "eos_response_mask", "masked_whitening", "ppo_advantage_return", "R02", "R03"],
       "edits": [
+        {"field": "train.fused_gae_kl", "before": false, "after": true},
         {"field": "ppo.gae_kl_kernel", "before": "separate_bf16_kl_reward_and_python_step_gae_loop", "after": "fused_fp32_kl_penalized_reward_reverse_gae_and_masked_whiten"},
         {"field": "ppo.eos_mask_boundary", "before": "include_post_eos_pad_or_drop_eos_token", "after": "include_first_eos_strictly_zero_all_trailing_padding"}
       ],
@@ -313,9 +345,10 @@
     {
       "atom_id": "ATOM-RL-15-ROLLOUT-LPT-SEQLEN-LOAD-BALANCER",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R04"],
       "triggers": ["rollout_load_balancer", "lpt", "lpt_scheduling", "global_request_load_balancer", "varlen_tail_latency", "inflight_token_load", "multi_replica_rollout", "R01", "R02", "R04"],
       "edits": [
+        {"field": "rollout.lpt", "before": false, "after": true},
         {"field": "rl.rollout_request_dispatch", "before": "static_round_robin_prompt_partition", "after": "lpt_estimated_seqlen_and_live_inflight_token_load_balancer"},
         {"field": "rl.replica_tail_drain", "before": "straggler_bound_barrier_on_skewed_cot_prompts", "after": "work_conserving_least_loaded_replica_dynamic_routing"}
       ],
@@ -335,9 +368,11 @@
     {
       "atom_id": "ATOM-RL-16-KARMARKAR-KARP-MICROBATCH-TOKEN-BALANCE",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["seqlen_balancing", "karmarkar_karp", "dynamic_batching", "global_response_token_denominator", "token_budget_microbatch", "rearrange_micro_batches", "R01", "R02", "R03", "R04", "R05"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true},
         {"field": "rl.microbatch_partition", "before": "fixed_trajectory_count_skewed_dp_microbatches", "after": "karmarkar_karp_flops_balanced_token_budget_partitions"},
         {"field": "rl.loss_token_denominator", "before": "per_microbatch_local_token_average", "after": "exact_global_valid_response_token_count_scaling"}
       ],
@@ -355,9 +390,11 @@
     {
       "atom_id": "ATOM-RL-17-LFM25-PACKED-SHORT-CONV-BOUNDARY-ZERO",
       "layer": "kir",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R04"],
       "triggers": ["lfm25", "lfm2", "short_conv", "gqa", "packed_sequence", "k_minus_1_conv_zero", "conv_state_reset", "doc_boundary_bleed", "LL-RL-001", "R04"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
+        {"field": "train.reset_conv_state", "before": false, "after": true},
         {"field": "lfm25.packed_short_conv_state", "before": "unmasked_1d_causal_conv_sliding_across_cu_seqlens", "after": "strict_k_minus_1_conv_history_zero_at_every_cu_seqlens_start"},
         {"field": "lfm25.hybrid_gqa_rope_reset", "before": "attention_mask_only_reset", "after": "synchronized_conv_zero_tnd_gqa_mask_and_segment_rope_reset"}
       ],
@@ -380,9 +417,11 @@
     {
       "atom_id": "ATOM-RL-18-LFM25-BCX-DEINTERLEAVED-TP2-CONV-SHARD",
       "layer": "parallel",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R04"],
       "triggers": ["lfm25", "bcx_deinterleave", "fsdp2_to_tp2_conv_shard", "gated_short_conv_tp2", "depthwise_conv_groups", "in_proj_reshard", "R04"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hybrid3d"},
+        {"field": "rollout.tp", "before": 1, "after": 2},
         {"field": "lfm25.tp2_in_proj_reshard", "before": "naive_contiguous_half_split_of_3h_fused_in_proj", "after": "deinterleave_b_c_x_components_before_tp2_channel_sharding"},
         {"field": "lfm25.tp2_depthwise_groups", "before": "misaligned_conv1d_group_channels", "after": "channel_aligned_depthwise_conv_groups_h_div_tp_and_row_out_proj"}
       ],
@@ -400,9 +439,12 @@
     {
       "atom_id": "ATOM-RL-19-LFM25-TP2-HYBRID-KV-CONV-STATE-SLEEP-CAP",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "R04"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R04"],
       "triggers": ["lfm25", "tp2_kv_cache", "conv_state_pool", "hybrid_mamba_conv_kv", "sleep_mode_num_blocks_cap", "per_seq_conv_slot", "R04"],
       "edits": [
+        {"field": "memory.sleep_kv", "before": false, "after": true},
+        {"field": "memory.recompute_norm", "before": false, "after": true},
+        {"field": "train.reset_conv_state", "before": false, "after": true},
         {"field": "lfm25.hybrid_rollout_cache", "before": "unbounded_mamba_conv_state_and_kv_blocks_in_sleep_mode", "after": "jointly_capped_tp2_paged_kv_and_isolated_k_minus_1_conv_slots"},
         {"field": "lfm25.prefix_conv_isolation", "before": "shared_mutable_conv_state_across_branched_responses", "after": "clone_on_branch_conv_slot_and_full_flush_on_policy_wake"}
       ],
@@ -420,9 +462,11 @@
     {
       "atom_id": "ATOM-RL-20-OPENBUILD-TORCHRUN-HCCL-ZERO-RAY-ENGINE",
       "layer": "parallel",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R05"],
       "triggers": ["openbuild", "open_build", "torchrun", "hccl", "zero_ray", "ray_free_grpo", "direct_2npu_worker", "3p00x_speedup", "R05"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hccl"},
+        {"field": "rollout.backend", "before": "vllm_ascend", "after": "ascend_decoder"},
         {"field": "rl.openbuild_control_plane", "before": "ray_gcs_actor_cluster_and_external_http_vllm_server", "after": "zero_ray_torchrun_2npu_persistent_hccl_worker_daemon"},
         {"field": "rl.openbuild_bootstrap", "before": "runtime_pip_install_and_per_phase_process_reinit", "after": "offline_zero_dep_prewarmed_worker_group_lifecycle"}
       ],
@@ -441,9 +485,12 @@
     {
       "atom_id": "ATOM-RL-21-IN-PROCESS-ZERO-COPY-WEIGHT-VIEW-SHARING",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R05"],
       "triggers": ["in_process_weight_share", "zero_copy_weight_view", "same_process_actor_rollout", "zero_duplicate_weights", "zero_ipc_serialization", "openbuild_grpo", "R05"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "ipc"},
+        {"field": "refit.bucketed_resident_flat", "before": false, "after": true},
+        {"field": "memory.recompute_norm", "before": false, "after": true},
         {"field": "rl.weight_residence", "before": "dual_actor_and_rollout_parameter_copies_plus_ipc_sync", "after": "single_in_process_bf16_parameter_storage_shared_by_decode_and_train"},
         {"field": "rl.grad_checkpoint_coexistence", "before": "offload_reload_between_decode_and_bwd", "after": "shared_backbone_eval_decode_to_grad_ckpt_train_mode_toggle"}
       ],
@@ -462,9 +509,12 @@
     {
       "atom_id": "ATOM-RL-22-STATIC-KV-ACLGRAPH-FUSED-ROLLOUT-TRAIN-LOOP",
       "layer": "graph",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R05"],
       "triggers": ["static_cache_aclgraph", "fused_gen_train_loop", "prewarmed_decode_graph", "openbuild_aclgraph_decode", "closed_loop_grpo", "R05"],
       "edits": [
+        {"field": "rollout.backend", "before": "vllm_ascend", "after": "ascend_decoder"},
+        {"field": "rollout.aclgraph_capture", "before": false, "after": true},
+        {"field": "train.packed_rmpad", "before": false, "after": true},
         {"field": "rl.openbuild_decode_path", "before": "eager_hf_generate_dynamic_kv_cat_per_token", "after": "eager_prefill_into_static_kv_plus_captured_aclgraph_decode_step"},
         {"field": "rl.closed_loop_transition", "before": "serialize_rollout_files_to_separate_trainer", "after": "in_memory_rollout_reward_advantage_rmpad_bwd_closed_loop"}
       ],
@@ -482,9 +532,11 @@
     {
       "atom_id": "ATOM-RL-23-PER-STEP-POLICY-VERSION-AND-SEED-PROVENANCE",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R02", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R02", "R05"],
       "triggers": ["policy_version_refresh", "weight_version_verify", "seed_provenance", "deterministic_rollout_seed", "zero_variance_advantage_guard", "R02", "R05"],
       "edits": [
+        {"field": "refit.refresh_every", "before": 2, "after": 1},
+        {"field": "train.fused_optimizer", "before": false, "after": true},
         {"field": "rl.version_and_seed_contract", "before": "implicit_unversioned_weights_and_global_rng", "after": "monotonic_policy_version_assert_and_5tuple_per_response_seed"},
         {"field": "rl.zero_variance_group_norm", "before": "divide_by_zero_nan_or_skip_optimizer_momentum", "after": "zero_advantage_safe_clamp_preserving_adamw_momentum_step"}
       ],
@@ -502,9 +554,11 @@
     {
       "atom_id": "ATOM-RL-24-RL-WORKLOAD-INVARIANCE-AND-RESTART-PROBE",
       "layer": "sched",
-      "applies": ["verl", "mindspeed_rl", "mindspeed", "torchtitan_npu", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["workload_invariance", "anti_cheat", "source_audit", "restart_probe_continuity", "256_trajectories", "live_reward_endpoint", "R01", "R02", "R03", "R04", "R05"],
       "edits": [
+        {"field": "refit.refresh_every", "before": 2, "after": 1},
+        {"field": "train.fused_gae_kl", "before": false, "after": true},
         {"field": "rl.benchmark_invariance", "before": "shortened_generation_or_cached_reward_shortcut", "after": "locked_trajectory_count_sampling_params_and_live_reward_scoring"},
         {"field": "rl.checkpoint_probe_state", "before": "save_bf16_weights_only_on_checkpoint", "after": "atomic_persist_fp32_master_adamw_moments_version_and_rng"}
       ],
@@ -522,9 +576,11 @@
     {
       "atom_id": "ATOM-RL-25-MSRL-WEIGHT-RESHARDING-TABLE-BUFFER",
       "layer": "parallel",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
       "triggers": ["mindspeed_rl", "weight_resharding_table", "megatron_sharding_manager", "vllm_weight_container", "model_weight_buffer", "weight_adaptor", "moe_tp_extend_ep", "qkv_gate_up_reshard"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hybrid3d"},
+        {"field": "refit.bucket_count", "before": 1, "after": 4},
         {"field": "mindspeed_rl.weight_resharding_table", "before": "ad_hoc_per_tensor_megatron_to_vllm_gather_and_cast", "after": "precomputed_tp_pp_ep_vpp_resharding_table_with_model_weight_adaptor"},
         {"field": "mindspeed_rl.infer_weight_buffer", "before": "fragmented_individual_infer_tensor_allocs", "after": "contiguous_padded_model_weight_buffer_ondemand_rebuild_destroy"}
       ],
@@ -545,9 +601,10 @@
     {
       "atom_id": "ATOM-RL-26-MSRL-TP-ALIGNED-DYNAMIC-PACKING",
       "layer": "kir",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
       "triggers": ["mindspeed_rl", "dynamic_packing", "preprocess_packed_seqs", "balanced_bin_packing", "cu_seqlens_padded", "tp_aligned_packing", "max_packing_token_size"],
       "edits": [
+        {"field": "train.packed_rmpad", "before": false, "after": true},
         {"field": "mindspeed_rl.sequence_packing", "before": "unaligned_varlen_pack_breaking_sequence_parallel_divisibility", "after": "tp_size_multiple_cu_seqlens_padded_1d_pack_and_prompt_strip_unpack"},
         {"field": "mindspeed_rl.microbatch_bin_pack", "before": "sequential_greedy_microbatch_overflow", "after": "balanced_bin_packing_under_max_packing_token_budget"}
       ],
@@ -565,9 +622,10 @@
     {
       "atom_id": "ATOM-RL-27-MSRL-PERSISTENT-HCCL-GROUP-REUSE",
       "layer": "comm",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["mindspeed_rl", "hccl_group_reuse", "persistent_hccl_group", "vllm_parallel_state", "tp_allgather_group", "pp_allgather_group", "rebuild_group_false"],
       "edits": [
+        {"field": "refit.transport", "before": "ray", "after": "hccl"},
         {"field": "mindspeed_rl.hccl_comm_lifecycle", "before": "per_iteration_new_group_and_destroy_process_group", "after": "init_once_cached_tp_pp_ep_allgather_split_and_weight_sync_hccl_groups"}
       ],
       "guards": ["guard_rl_msrl_persistent_hccl_group_reuse"],
@@ -586,9 +644,11 @@
     {
       "atom_id": "ATOM-RL-28-MSRL-TRANSFER-DOCK-STREAMING-PARTIAL-ROLLOUT",
       "layer": "comm",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R02", "R03", "R04"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R02", "R03", "R04"],
       "triggers": ["mindspeed_rl", "transfer_dock", "grpo_transfer_dock", "transfer_queue", "column_streaming_experience", "partial_rollout", "async_experience_pipeline"],
       "edits": [
+        {"field": "rollout.partial_rollout_max_split", "before": 1, "after": 2},
+        {"field": "rollout.lpt", "before": false, "after": true},
         {"field": "mindspeed_rl.experience_plane", "before": "monolithic_driver_barrier_full_batch_dict_copy", "after": "column_ready_transfer_dock_and_zmq_transfer_queue_stage_streaming"},
         {"field": "mindspeed_rl.longtail_partial_rollout", "before": "block_all_ranks_until_max_len_outlier_finishes", "after": "bounded_age_partial_rollout_split_continuation"}
       ],
@@ -607,9 +667,11 @@
     {
       "atom_id": "ATOM-RL-29-MSRL-INTEGRATED-WORKER-BACKBONE-OFFLOAD",
       "layer": "parallel",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R01", "R03"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R03"],
       "triggers": ["mindspeed_rl", "integrated_worker", "share_backbone", "megatron_offloader", "double_buffer_activation_offload", "actor_ref_reward_colocate"],
       "edits": [
+        {"field": "memory.swap_optimizer", "before": false, "after": true},
+        {"field": "memory.swap_attention", "before": false, "after": true},
         {"field": "mindspeed_rl.worker_consolidation", "before": "isolated_npu_allocations_per_actor_ref_reward_worker", "after": "integrated_worker_shared_backbone_or_staged_megatron_offloader"},
         {"field": "mindspeed_rl.activation_offload_pipe", "before": "blocking_synchronous_d2h_h2d_swap", "after": "pinned_async_double_buffer_group_prefetch_offload"}
       ],
@@ -628,9 +690,11 @@
     {
       "atom_id": "ATOM-RL-30-MSRL-DYNAMIC-SAMPLING-ZERO-VAR-FILTER",
       "layer": "sched",
-      "applies": ["mindspeed_rl", "mindspeed", "verl", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R04"],
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R04"],
       "triggers": ["mindspeed_rl", "dynamic_sampling", "dapo_zero_var_filter", "fp64_group_norm_advantage", "grpo_actor_loss", "group_reward_std"],
       "edits": [
+        {"field": "train.fused_gae_kl", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true},
         {"field": "mindspeed_rl.group_advantage_numerics", "before": "low_precision_group_std_and_unfiltered_dapo_batches", "after": "fp64_group_mean_std_norm_with_benchmark_gated_dynamic_sampling"}
       ],
       "guards": ["guard_rl_workload_invariance_and_probe_continuity"],
@@ -642,6 +706,470 @@
         {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "workers/dynamic_sampling.py", "symbol": "DynamicSampling", "line": 14},
         {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "trainer/utils/compute_utils.py", "symbol": "compute_group_norm_advantage_return", "line": 152},
         {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "models/loss/grpo_actor_loss_func.py", "symbol": "GRPOActorLossFunc", "line": 15}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT",
+      "layer": "comm",
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "open_build", "rl", "R01", "R02", "R03", "R04", "R05"],
+      "triggers": ["six_bucket_zero2", "six_bucket_resident_updater", "bucketed_resident_flat", "zero2_resident_flat_storage", "cure_fsdp2_data_ptr_drift", "aclgraph_recapture_8x_to_1x", "1p801x_r02", "1p745x_r03"],
+      "edits": [
+        {"field": "train.sharding_mode", "before": "fsdp2", "after": "six_bucket_zero2"},
+        {"field": "refit.bucketed_resident_flat", "before": false, "after": true},
+        {"field": "refit.bucket_count", "before": 1, "after": 6},
+        {"field": "refit.transport", "before": "ray", "after": "hccl"}
+      ],
+      "guards": ["guard_rl_six_bucket_resident_flat_ptr", "guard_rl_bucketed_policy_transfer_completeness"],
+      "negatives": ["fsdp2_ephemeral_unshard_data_ptr_drift", "per_step_aclgraph_recapture_8x", "unaligned_bucket_dtype_view"],
+      "links": [
+        {"src": "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT", "dst": "ATOM-RL-08-BUCKETED-DIRECT-HCCL-IPC-POLICY-TRANSFER", "kind": "fuses", "rule": "six_bucket_flat_refit"},
+        {"src": "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT", "dst": "ATOM-RL-45-MSRL-NATIVE-ACLGRAPH-TASK-QUEUE-ROLLOUT", "kind": "binds", "rule": "stable_data_ptr_aclgraph"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/vllm/utils/weight_update_utils.py", "symbol": "apply_buffer_updates", "line": 40},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/vllm/utils/bucketed_weight_transfer.py", "symbol": "BucketedWeightSender", "line": 73},
+        {"repo": "ascendinfrabench_best_runs", "revision": "e30dc95ec4b3", "path": "summary.json", "symbol": "R02", "line": 24}
+      ],
+      "kir_ids": ["KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+    },
+    {
+      "atom_id": "ATOM-RL-32-DAPO-ASYMMETRIC-CLIP-OVERLONG-TOKEN-MEAN",
+      "layer": "sched",
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R04"],
+      "triggers": ["dapo", "clip_ratio_low", "clip_ratio_high", "overlong_buffer", "token_mean_pg", "filter_groups", "asymmetric_clip_higher"],
+      "edits": [
+        {"field": "train.algo_variant", "before": "standard", "after": "dapo"},
+        {"field": "train.packed_rmpad", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_dapo_clip_and_overlong_invariance", "guard_rl_workload_invariance_and_probe_continuity"],
+      "negatives": ["dapo_inverted_clip_bounds", "drop_zero_var_groups_on_locked_benchmark", "sequence_level_mean_length_bias"],
+      "links": [
+        {"src": "ATOM-RL-32-DAPO-ASYMMETRIC-CLIP-OVERLONG-TOKEN-MEAN", "dst": "ATOM-RL-30-MSRL-DYNAMIC-SAMPLING-ZERO-VAR-FILTER", "kind": "binds", "rule": "dapo_filter_group_gate"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/config/algorithm.py", "symbol": "FilterGroupsConfig", "line": 44},
+        {"repo": "verl", "revision": "5b337616684d", "path": "experimental/reward_loop/reward_manager/dapo.py", "symbol": "DAPORewardManager", "line": 24},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "models/loss/dapo_actor_loss_func.py", "symbol": "DAPOActorLossFunc", "line": 14}
+      ],
+      "kir_ids": ["KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-RL-33-ROLLOUT-CORRECTION-TRUNCATED-IS-MASK",
+      "layer": "kir",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["rollout_corr", "rollout_is_corr", "importance_sampling_correction", "rollout_rejection_mask", "vllm_fsdp_logprob_mismatch", "truncated_is_weights"],
+      "edits": [
+        {"field": "train.rollout_is_corr", "before": false, "after": true},
+        {"field": "train.fused_gae_kl", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_rollout_is_correction_bounds", "guard_rl_strict_on_policy_version_barrier"],
+      "negatives": ["unbounded_rollout_is_weight_explosion", "bf16_rollout_is_ratio_overflow"],
+      "links": [
+        {"src": "ATOM-RL-33-ROLLOUT-CORRECTION-TRUNCATED-IS-MASK", "dst": "ATOM-RL-03-FUSED-LM-HEAD-SELECTIVE-LOGPROB", "kind": "requires", "rule": "fp32_behavior_logprob"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/ppo/rollout_corr_helper.py", "symbol": "compute_rollout_correction_and_rejection_mask", "line": 815},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/rollout_correction.py", "symbol": "RolloutCorrectionConfig", "line": 24}
+      ],
+      "kir_ids": ["KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+    },
+    {
+      "atom_id": "ATOM-RL-34-ONLINE-RL-RLOO-LEAVE-ONE-OUT-ADVANTAGE",
+      "layer": "sched",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R04"],
+      "triggers": ["rloo", "leave_one_out_advantage", "critic_free_reinforce", "unbiased_k_sample_baseline", "vectorized_rloo"],
+      "edits": [
+        {"field": "train.algo_variant", "before": "standard", "after": "rloo"},
+        {"field": "train.fused_gae_kl", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_critic_free_estimator_baseline"],
+      "negatives": ["single_response_rloo_div_by_zero", "rloo_on_four_role_critic_ppo"],
+      "links": [
+        {"src": "ATOM-RL-34-ONLINE-RL-RLOO-LEAVE-ONE-OUT-ADVANTAGE", "dst": "ATOM-RL-35-ONLINE-RL-OPO-ORTHOGONAL-POLICY-BASELINE", "kind": "binds", "rule": "critic_free_spectrum"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/ppo/core_algos.py", "symbol": "compute_rloo_vectorized_outcome_advantage", "line": 866}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-35-ONLINE-RL-OPO-ORTHOGONAL-POLICY-BASELINE",
+      "layer": "sched",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R04"],
+      "triggers": ["opo", "optimal_policy_baseline", "length_weighted_group_baseline", "variance_minimizing_outcome_advantage"],
+      "edits": [
+        {"field": "train.algo_variant", "before": "standard", "after": "opo"},
+        {"field": "train.fused_gae_kl", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_critic_free_estimator_baseline"],
+      "negatives": ["single_response_opo_degenerate_baseline", "opo_on_four_role_critic_ppo"],
+      "links": [
+        {"src": "ATOM-RL-35-ONLINE-RL-OPO-ORTHOGONAL-POLICY-BASELINE", "dst": "ATOM-RL-36-ONLINE-RL-GPG-GROUP-POLICY-GRADIENT", "kind": "binds", "rule": "critic_free_spectrum"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/ppo/core_algos.py", "symbol": "compute_opo_outcome_advantage", "line": 672}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-36-ONLINE-RL-GPG-GROUP-POLICY-GRADIENT",
+      "layer": "sched",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R04"],
+      "triggers": ["gpg", "group_policy_gradient", "direct_group_logprob_gradient", "unclipped_group_baseline_pg"],
+      "edits": [
+        {"field": "train.algo_variant", "before": "standard", "after": "gpg"},
+        {"field": "train.packed_rmpad", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_critic_free_estimator_baseline"],
+      "negatives": ["single_response_gpg_zero_signal", "gpg_on_four_role_critic_ppo"],
+      "links": [
+        {"src": "ATOM-RL-36-ONLINE-RL-GPG-GROUP-POLICY-GRADIENT", "dst": "ATOM-RL-16-KARMARKAR-KARP-MICROBATCH-TOKEN-BALANCE", "kind": "binds", "rule": "global_token_pg_norm"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/ppo/core_algos.py", "symbol": "compute_policy_loss_gpg", "line": 1767}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-37-LORA-RL-LOW-RANK-ADAPTER-FAST-REFIT",
+      "layer": "parallel",
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["ppo_lora", "grpo_lora", "lora_rl", "tensor_lora_request", "low_rank_adapter_refit", "vllm_lora_rank"],
+      "edits": [
+        {"field": "train.lora_enabled", "before": false, "after": true},
+        {"field": "refit.transport", "before": "ray", "after": "hccl"}
+      ],
+      "guards": ["guard_rl_lora_rank_and_adapter_refit"],
+      "negatives": ["vllm_max_lora_rank_below_actor_lora", "lora_refit_full_backbone_copy", "unmerged_lora_base_layer_key_mismatch"],
+      "links": [
+        {"src": "ATOM-RL-37-LORA-RL-LOW-RANK-ADAPTER-FAST-REFIT", "dst": "ATOM-RL-08-BUCKETED-DIRECT-HCCL-IPC-POLICY-TRANSFER", "kind": "binds", "rule": "adapter_delta_stream"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/vllm/patch/lora_patch.py", "symbol": "TensorLoRARequest", "line": 28},
+        {"repo": "verl", "revision": "5b337616684d", "path": "trainer/utils/config.py", "symbol": "_validate_vllm_lora_rank", "line": 25}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-38-VERL-FSDP-TURBO-FP32-PROJECTION-ENGINE",
+      "layer": "parallel",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["fsdp_turbo", "fsdp_turbo_backend", "fp32_projection_lm_head", "async_shard_prefetch_fsdp"],
+      "edits": [
+        {"field": "train.sharding_mode", "before": "fsdp2", "after": "fsdp_turbo"},
+        {"field": "train.fused_optimizer", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_fp32_master_and_fused_optim"],
+      "negatives": ["drop_fp32_master_on_rollout_sleep", "per_param_unbatched_rl_adamw"],
+      "links": [
+        {"src": "ATOM-RL-38-VERL-FSDP-TURBO-FP32-PROJECTION-ENGINE", "dst": "ATOM-RL-04-LOCAL-SHARD-MULTI-TENSOR-FUSED-ADAMW", "kind": "fuses", "rule": "turbo_local_shard_adamw"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/engine/fsdp/fsdp_turbo_impl.py", "symbol": "_enable_fp32_projection", "line": 48},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/engine.py", "symbol": "FSDPEngineConfig", "line": 266}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-RL-39-VERL-MEGATRON-LITE-PACKED-ENGINE",
+      "layer": "parallel",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R02", "R03"],
+      "triggers": ["megatron_lite", "megatron_lite_backend", "mcore_engine_packed_thd", "lightweight_megatron_actor"],
+      "edits": [
+        {"field": "train.sharding_mode", "before": "fsdp2", "after": "megatron_lite"},
+        {"field": "train.packed_rmpad", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_msrl_resharding_table_alignment"],
+      "negatives": ["msrl_unadapted_qkv_gate_up_layout", "megatron_lite_on_locked_fsdp2_benchmark"],
+      "links": [
+        {"src": "ATOM-RL-39-VERL-MEGATRON-LITE-PACKED-ENGINE", "dst": "ATOM-RL-25-MSRL-WEIGHT-RESHARDING-TABLE-BUFFER", "kind": "binds", "rule": "mcore_to_rollout_bridge"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/engine/megatron/transformer_impl.py", "symbol": "MegatronEngine", "line": 170},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/engine.py", "symbol": "McoreEngineConfig", "line": 172}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-40-VERL-SGLANG-RADIX-ROLLOUT-WORKER",
+      "layer": "graph",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R02", "R03"],
+      "triggers": ["sglang_rollout", "sglang_rollout_worker", "sglang_http_server", "radix_attention_rollout", "sglang_server_adapter"],
+      "edits": [
+        {"field": "rollout.backend", "before": "vllm_ascend", "after": "sglang"},
+        {"field": "rollout.prefix_cache", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_sglang_and_multi_pd_rollout"],
+      "negatives": ["sglang_stale_radix_tree_post_refit", "sglang_on_locked_vllm_benchmark"],
+      "links": [
+        {"src": "ATOM-RL-40-VERL-SGLANG-RADIX-ROLLOUT-WORKER", "dst": "ATOM-RL-08-BUCKETED-DIRECT-HCCL-IPC-POLICY-TRANSFER", "kind": "requires", "rule": "post_refit_radix_flush"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/sglang/async_sglang_server.py", "symbol": "SGLangHttpServer", "line": 160},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/sglang/sglang_rollout.py", "symbol": "ServerAdapter", "line": 70}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-41-VERL-VLLM-MULTI-PD-DISAGG-ROLLOUT",
+      "layer": "parallel",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R02", "R03", "R04"],
+      "triggers": ["vllm_multi_pd", "multi_pd_rollout", "pd_disaggregated_rollout", "vllm_pd_replica", "prefill_decode_split_rl"],
+      "edits": [
+        {"field": "rollout.multi_pd", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_sglang_and_multi_pd_rollout"],
+      "negatives": ["multi_pd_on_single_rollout_rank", "multi_pd_mixed_policy_version_kv_transfer"],
+      "links": [
+        {"src": "ATOM-RL-41-VERL-VLLM-MULTI-PD-DISAGG-ROLLOUT", "dst": "ATOM-RL-42-VERL-ROLLOUT-KV-OFFLOAD-MOONCAKE-POOL", "kind": "binds", "rule": "mooncake_pd_kv_connector"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/vllm/vllm_pd_replica.py", "symbol": "vLLMPDReplica", "line": 47},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/disaggregation.py", "symbol": "DisaggregationConfig", "line": 26}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-42-VERL-ROLLOUT-KV-OFFLOAD-MOONCAKE-POOL",
+      "layer": "comm",
+      "applies": ["verl", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["rollout_kv_offload", "kv_cache_pool", "mooncake_kv_connector", "rollout_dram_kv_tier", "long_cot_kv_spill"],
+      "edits": [
+        {"field": "rollout.rollout_kv_offload", "before": false, "after": true},
+        {"field": "memory.sleep_kv", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_sglang_and_multi_pd_rollout", "guard_rl_sleep_level1_and_kv_reuse"],
+      "negatives": ["kv_pool_cross_step_stale_hash_reuse", "unreleased_mooncake_ascend_region"],
+      "links": [
+        {"src": "ATOM-RL-42-VERL-ROLLOUT-KV-OFFLOAD-MOONCAKE-POOL", "dst": "ATOM-RL-05-PERSISTENT-PAGED-KV-POOL-NO-REALLOC", "kind": "binds", "rule": "tiered_kv_lifecycle"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/kv_cache_pool.py", "symbol": "KVCachePoolConfig", "line": 68},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/rollout/vllm/kv_cache_pool.py", "symbol": "build_mooncake_json", "line": 101}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-43-AGENTIC-MULTI-TURN-RESPONSE-LOSS-MASK",
+      "layer": "kir",
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["multi_turn_mask", "agentic_rl_loss_mask", "tool_agent_loop", "continuous_token_check", "observation_span_zero_mask"],
+      "edits": [
+        {"field": "train.multi_turn_mask", "before": false, "after": true},
+        {"field": "train.packed_rmpad", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_multi_turn_mask_and_sandbox"],
+      "negatives": ["tool_output_unmasked_policy_gradient_leak", "retokenized_multi_turn_bpe_boundary_drift"],
+      "links": [
+        {"src": "ATOM-RL-43-AGENTIC-MULTI-TURN-RESPONSE-LOSS-MASK", "dst": "ATOM-RL-44-SANDBOX-FUSION-ASYNC-REWARD-EXECUTION", "kind": "binds", "rule": "agentic_tool_sandbox_loop"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "experimental/agent_loop/tool_agent_loop.py", "symbol": "ToolAgentLoop", "line": 107},
+        {"repo": "verl", "revision": "5b337616684d", "path": "utils/tokenizer/continuous_token_check.py", "symbol": "check_continuous_token_builder", "line": 124}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-44-SANDBOX-FUSION-ASYNC-REWARD-EXECUTION",
+      "layer": "sched",
+      "applies": ["verl", "mindspeed_rl", "verl_910b2_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["sandbox_fusion", "async_code_verifier", "sandbox_fusion_tool", "batched_execution_reward_pool"],
+      "edits": [
+        {"field": "train.sandbox_fusion", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_multi_turn_mask_and_sandbox", "guard_rl_workload_invariance_and_probe_continuity"],
+      "negatives": ["blocking_serial_code_sandbox_eval", "cached_reward_bypass"],
+      "links": [
+        {"src": "ATOM-RL-44-SANDBOX-FUSION-ASYNC-REWARD-EXECUTION", "dst": "ATOM-RL-24-RL-WORKLOAD-INVARIANCE-AND-RESTART-PROBE", "kind": "requires", "rule": "live_sandbox_verification"}
+      ],
+      "sources": [
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/config/reward.py", "symbol": "SandboxFusionConfig", "line": 81},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "tools/sandbox_fusion_tool.py", "symbol": "SandboxFusionTool", "line": 15}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-45-MSRL-NATIVE-ACLGRAPH-TASK-QUEUE-ROLLOUT",
+      "layer": "graph",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["msrl_native_aclgraph", "aclgraph_capture", "task_queue_enable_1", "vllm_infer_engine_graph_mode", "decode_aclgraph_buckets"],
+      "edits": [
+        {"field": "rollout.aclgraph_capture", "before": false, "after": true},
+        {"field": "refit.transport", "before": "ray", "after": "hccl"}
+      ],
+      "guards": ["guard_rl_msrl_aclgraph_and_chunked_prefill"],
+      "negatives": ["aclgraph_with_task_queue_level2_conflict", "aclgraph_concurrent_msprobe_hook_stall", "wake_stale_aclgraph_ptr"],
+      "links": [
+        {"src": "ATOM-RL-45-MSRL-NATIVE-ACLGRAPH-TASK-QUEUE-ROLLOUT", "dst": "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT", "kind": "binds", "rule": "resident_ptr_graph_reuse"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "models/rollout/vllm_engine.py", "symbol": "VLLMInferEngine", "line": 32},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/generate_config.py", "symbol": "GenerateConfig", "line": 7}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-RL-46-MSRL-CHUNKED-PREFILL-GENERATE-BUDGET",
+      "layer": "sched",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["msrl_chunked_prefill", "enable_chunked_prefill", "max_num_batched_tokens_guard", "generate_config_chunk_budget"],
+      "edits": [
+        {"field": "rollout.chunked_prefill", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_msrl_aclgraph_and_chunked_prefill"],
+      "negatives": ["chunked_prefill_batched_tokens_below_chunk_floor", "unbounded_prefill_wave_oom"],
+      "links": [
+        {"src": "ATOM-RL-46-MSRL-CHUNKED-PREFILL-GENERATE-BUDGET", "dst": "ATOM-RL-47-MSRL-VLLM-PREFIX-CACHE-INTRA-STEP-SHARE", "kind": "binds", "rule": "prefill_efficiency_stack"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/generate_config.py", "symbol": "GenerateConfig", "line": 7},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/validate_config.py", "symbol": "validate_rl_args", "line": 9}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-47-MSRL-VLLM-PREFIX-CACHE-INTRA-STEP-SHARE",
+      "layer": "graph",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R04"],
+      "triggers": ["enable_prefix_caching", "intra_step_group_prefix_share", "grpo_n_samples_prompt_kv_reuse", "reset_prefix_cache_on_refit"],
+      "edits": [
+        {"field": "rollout.prefix_cache", "before": false, "after": true},
+        {"field": "memory.sleep_kv", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_sleep_level1_and_kv_reuse"],
+      "negatives": ["wake_without_kv_prefix_flush", "cross_step_stale_policy_prefix_kv"],
+      "links": [
+        {"src": "ATOM-RL-47-MSRL-VLLM-PREFIX-CACHE-INTRA-STEP-SHARE", "dst": "ATOM-RL-01-COLOC-FSDP2-TP1-SLEEP-WAKE-LEVEL1", "kind": "binds", "rule": "step_scoped_prefix_cache"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "models/rollout/vllm_engine.py", "symbol": "VLLMInferEngine", "line": 32},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "workers/actor_hybrid_worker.py", "symbol": "ActorHybridWorkerBase", "line": 47}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-48-MSRL-EPLB-EXPERT-REBALANCE-ROLLOUT",
+      "layer": "parallel",
+      "applies": ["mindspeed_rl", "mindspeed_rl_910b2", "rl", "R02", "R03", "R04"],
+      "triggers": ["msrl_eplb", "eplb_in_rl_rollout", "expert_map_path", "eplb_token_collects", "rebalance_experts_hierarchical", "redundant_hot_expert_placement"],
+      "edits": [
+        {"field": "rollout.eplb_enabled", "before": false, "after": true},
+        {"field": "rollout.lpt", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_msrl_eplb_and_cp_vpp"],
+      "negatives": ["eplb_stale_routing_map_after_reshard", "unbalanced_moe_rollout_all2all_straggler"],
+      "links": [
+        {"src": "ATOM-RL-48-MSRL-EPLB-EXPERT-REBALANCE-ROLLOUT", "dst": "ATOM-RL-25-MSRL-WEIGHT-RESHARDING-TABLE-BUFFER", "kind": "requires", "rule": "eplb_expert_weight_remap"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "workers/eplb/eplb.py", "symbol": "rebalance_experts_hierarchical", "line": 80},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "models/rollout/vllm_adapter/fused_moe.py", "symbol": "set_EPLB_args", "line": 42}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-49-MSRL-SWAP-OPTIMIZER-REUSE-FP32-PARAM",
+      "layer": "sched",
+      "applies": ["mindspeed_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["swap_optimizer", "reuse_fp32_param", "reuse_distributed_optimizer_storage", "layerwise_pinned_optim_swap"],
+      "edits": [
+        {"field": "memory.swap_optimizer", "before": false, "after": true},
+        {"field": "memory.reuse_fp32_param", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_msrl_memory_swap_and_reuse_fp32"],
+      "negatives": ["double_optimizer_offload_and_swap_conflict", "reuse_fp32_param_alias_corruption"],
+      "links": [
+        {"src": "ATOM-RL-49-MSRL-SWAP-OPTIMIZER-REUSE-FP32-PARAM", "dst": "ATOM-RL-50-MSRL-SWAP-ATTENTION-SELECTIVE-NORM-RECOMPUTE", "kind": "binds", "rule": "msrl_hbm_lifecycle_suite"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "workers/resharding/megatron_off_loader.py", "symbol": "MegatronOffLoader", "line": 32},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "utils/optimizer_module.py", "symbol": "OptimizerConfig", "line": 10}
+      ],
+      "kir_ids": ["KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+    },
+    {
+      "atom_id": "ATOM-RL-50-MSRL-SWAP-ATTENTION-SELECTIVE-NORM-RECOMPUTE",
+      "layer": "graph",
+      "applies": ["mindspeed_rl", "mindspeed_rl_910b2", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["swap_attention", "recompute_norm", "recompute_activation", "selective_norm_act_recompute", "async_d2h_attn_swap"],
+      "edits": [
+        {"field": "memory.swap_attention", "before": false, "after": true},
+        {"field": "memory.recompute_norm", "before": false, "after": true},
+        {"field": "memory.recompute_activation", "before": false, "after": true}
+      ],
+      "guards": ["guard_rl_msrl_memory_swap_and_reuse_fp32"],
+      "negatives": ["msrl_unpinned_sync_offload_stall", "full_recompute_without_norm_selectivity"],
+      "links": [
+        {"src": "ATOM-RL-50-MSRL-SWAP-ATTENTION-SELECTIVE-NORM-RECOMPUTE", "dst": "ATOM-RL-29-MSRL-INTEGRATED-WORKER-BACKBONE-OFFLOAD", "kind": "binds", "rule": "async_pinned_activation_pipe"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/megatron_config.py", "symbol": "MegatronConfig", "line": 15},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "workers/integrated_worker.py", "symbol": "IntegratedWorker", "line": 28}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-51-MSRL-ACTOR-CP-AND-VPP-INTERLEAVED",
+      "layer": "parallel",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R02", "R03", "R04"],
+      "triggers": ["rl_actor_cp", "rl_actor_vpp", "context_parallel_rl", "virtual_pipeline_rl_actor", "dynamic_cp_scheduler"],
+      "edits": [
+        {"field": "train.cp_size", "before": 1, "after": 2},
+        {"field": "train.vpp_stages", "before": 1, "after": 2}
+      ],
+      "guards": ["guard_rl_msrl_eplb_and_cp_vpp", "guard_rl_msrl_resharding_table_alignment"],
+      "negatives": ["actor_cp_exceeds_actor_world_size", "vpp_reshard_stage_order_mismatch"],
+      "links": [
+        {"src": "ATOM-RL-51-MSRL-ACTOR-CP-AND-VPP-INTERLEAVED", "dst": "ATOM-RL-25-MSRL-WEIGHT-RESHARDING-TABLE-BUFFER", "kind": "requires", "rule": "vpp_cp_reshard_table"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/megatron_config.py", "symbol": "MegatronConfig", "line": 15},
+        {"repo": "verl", "revision": "5b337616684d", "path": "workers/engine/megatron/utils/dynamic_cp_scheduler.py", "symbol": "DynamicCPScheduler", "line": 112}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-52-MSRL-NPU-DETERMINISTIC-GUARANTEE-ORDER",
+      "layer": "sched",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["npu_deterministic", "guarantee_order", "deterministic_rl_reduction", "ordered_transfer_dock_consume"],
+      "edits": [
+        {"field": "train.npu_deterministic", "before": false, "after": true},
+        {"field": "train.guarantee_order", "before": false, "after": true},
+        {"field": "rollout.partial_rollout_max_split", "before": 2, "after": 1}
+      ],
+      "guards": ["guard_rl_deterministic_order_and_msprobe"],
+      "negatives": ["guarantee_order_with_partial_rollout_split_gt_1", "nondeterministic_hccl_allreduce_order"],
+      "links": [
+        {"src": "ATOM-RL-52-MSRL-NPU-DETERMINISTIC-GUARANTEE-ORDER", "dst": "ATOM-RL-28-MSRL-TRANSFER-DOCK-STREAMING-PARTIAL-ROLLOUT", "kind": "excludes", "rule": "guarantee_order_excludes_partial_rollout_split"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/rl_config.py", "symbol": "RLConfig", "line": 6},
+        {"repo": "verl", "revision": "5b337616684d", "path": "utils/distributed/determinism.py", "symbol": "enable_full_determinism", "line": 39}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-RL-53-MSRL-MSPROBE-TOKEN-RANGE-FIRST-DIFF",
+      "layer": "graph",
+      "applies": ["mindspeed_rl", "verl", "mindspeed_rl_910b2", "verl_910b2_rl", "rl", "R01", "R02", "R03", "R04"],
+      "triggers": ["msprobe", "msprobe_diag", "token_range_first_diff", "precision_debugger_rl", "kl_spike_layer_localization"],
+      "edits": [
+        {"field": "memory.msprobe_diag", "before": false, "after": true},
+        {"field": "rollout.aclgraph_capture", "before": true, "after": false}
+      ],
+      "guards": ["guard_rl_deterministic_order_and_msprobe", "guard_rl_no_hotloop_host_sync"],
+      "negatives": ["msprobe_full_step_unbounded_tensor_dump", "aclgraph_concurrent_msprobe_hook_stall"],
+      "links": [
+        {"src": "ATOM-RL-53-MSRL-MSPROBE-TOKEN-RANGE-FIRST-DIFF", "dst": "ATOM-RL-52-MSRL-NPU-DETERMINISTIC-GUARANTEE-ORDER", "kind": "binds", "rule": "reproducible_first_diff_isolation"}
+      ],
+      "sources": [
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "config_cls/mindstudio_config.py", "symbol": "MsprobeConfig", "line": 59},
+        {"repo": "mindspeed_rl", "revision": "adb494ad777e", "path": "utils/utils.py", "symbol": "MsProbe", "line": 384}
       ],
       "kir_ids": []
     }

@@ -25,10 +25,24 @@ class RequestSchedIR:
     short_first: bool = False
     batch_tokens: int = 8192
     max_sequences: int = 64
+    batch_invariant: bool = False
+    cpu_binding: bool = False
+    multi_lora: bool = False
 
     def __post_init__(self):
         if min(self.batch_tokens, self.max_sequences) < 1 or self.chunk_tokens < 0:
             raise ValueError("invalid scheduler budget")
+        if not all(
+            isinstance(x, bool)
+            for x in (
+                self.continuous,
+                self.short_first,
+                self.batch_invariant,
+                self.cpu_binding,
+                self.multi_lora,
+            )
+        ):
+            raise ValueError("invalid scheduler flag")
 
 
 @dataclass(frozen=True)
@@ -36,12 +50,19 @@ class BatchGraphIR:
     capture: str = "eager"
     draft_tokens: int = 0
     acceptance: float = 0.7
+    npugraph_ex: bool = False
+    block_verify_size: int = 0
+    jit_warmup: bool = False
 
     def __post_init__(self):
         if self.capture not in ("eager", "aclgraph", "piecewise"):
             raise ValueError("unknown capture mode")
         if not 0 <= self.acceptance <= 1 or not 0 <= self.draft_tokens <= 8:
             raise ValueError("invalid draft")
+        if self.block_verify_size != 0 and not 4 <= self.block_verify_size <= 16:
+            raise ValueError("invalid block verify size")
+        if not all(isinstance(x, bool) for x in (self.npugraph_ex, self.jit_warmup)):
+            raise ValueError("invalid graph flag")
 
 
 @dataclass(frozen=True)
@@ -49,10 +70,31 @@ class KVCacheIR:
     radix: bool = False
     conv_state: bool = False
     cache_entries: int = 64
+    slot_partitioned_radix: bool = False
+    kv_tier: str = "hbm"
+    kv_quant: str = "none"
+    non_contiguous_kv: bool = False
 
     def __post_init__(self):
         if self.cache_entries < 1:
             raise ValueError("invalid radix capacity")
+        if self.kv_tier not in (
+            "hbm",
+            "cpu_offload",
+            "hicache",
+            "lmcache",
+            "ascend_store",
+            "hisparse",
+            "kvpp",
+        ):
+            raise ValueError("unknown kv tier")
+        if self.kv_quant not in ("none", "int8_dsa"):
+            raise ValueError("unknown kv quant")
+        if not all(
+            isinstance(x, bool)
+            for x in (self.radix, self.conv_state, self.slot_partitioned_radix, self.non_contiguous_kv)
+        ):
+            raise ValueError("invalid kv flag")
 
 
 @dataclass(frozen=True)
@@ -60,17 +102,50 @@ class ParallelMoEIR:
     topology: str = "single"
     balance_experts: bool = False
     domain_skew: tuple[float, ...] = (0.06, 0.22, 0.43, 0.68)
+    disagg_mode: str = "colocated"
+    moe_dual_path_threshold: int = 0
+    fine_grained_tp: bool = False
+    cp_mode: str = "none"
+    pp_stages: int = 1
+    expert_offload: bool = False
 
     def __post_init__(self):
         if self.topology not in ("single", "dp2", "tp2", "ep2"):
             raise ValueError("unknown parallelism")
         if len(self.domain_skew) != 4 or not all(0 <= x <= 1 for x in self.domain_skew):
             raise ValueError("expected four domain skews")
+        if self.disagg_mode not in (
+            "colocated",
+            "pd_mooncake",
+            "pd_mooncake_v2_push",
+            "pd_memfabric",
+            "epd",
+        ):
+            raise ValueError("unknown disaggregation mode")
+        if self.moe_dual_path_threshold < 0:
+            raise ValueError("invalid moe dual-path threshold")
+        if self.cp_mode not in ("none", "pcp_zigzag", "dcp_mla"):
+            raise ValueError("unknown context parallel mode")
+        if self.pp_stages < 1:
+            raise ValueError("invalid pipeline stages")
+        if not all(
+            isinstance(x, bool)
+            for x in (self.balance_experts, self.fine_grained_tp, self.expert_offload)
+        ):
+            raise ValueError("invalid parallel flag")
 
 
 @dataclass(frozen=True)
 class ServingKirIR:
     qkv_rmsnorm_rope: bool = False
+    quant_mode: str = "bf16"
+    msprobe_diag: bool = False
+
+    def __post_init__(self):
+        if self.quant_mode not in ("bf16", "w8a8", "w4a8", "w8a16"):
+            raise ValueError("unknown quant mode")
+        if not all(isinstance(x, bool) for x in (self.qkv_rmsnorm_rope, self.msprobe_diag)):
+            raise ValueError("invalid kir flag")
 
 
 @dataclass(frozen=True)
@@ -87,7 +162,7 @@ class ServingFSIR:
 
     def validate(self, spec):
         topology = self.parallel.topology
-        if topology != "single" and spec.npus < 2:
+        if (topology != "single" or self.parallel.pp_stages > 1) and spec.npus < 2:
             raise ValueError("device cap")
         if topology == "ep2" and spec.code != "S11":
             raise ValueError("expert parallel requires MoE")

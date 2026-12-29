@@ -187,6 +187,237 @@
       "evidence_ids": [
         "REGR-HCCL-TUNER-SHADOW-008"
       ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-009",
+      "status": "validated",
+      "pitfall": "Applying Muon Newton-Schulz orthogonalization under FP16 precision, FSDP sharding on MindSpeed, VirtualOptimizer swap, or 1D norm/bias tensors causes divergence or assertion failure.",
+      "root_cause": "Quintic Newton-Schulz matrix iteration requires 2D matrix parameters in BF16/FP32 with scalar fallback for 1D vectors, and MindSpeed Muon requires layer-wise distributed optimizer rather than FSDP.",
+      "trigger_condition": "Setting sched.optimizer == muon with sched.dtype == fp16, virtual_optimizer == true, disable_expert_replication == true, MindSpeed FSDP enabled, or overlap_param_gather without overlap_grad_reduce.",
+      "fix": "Restrict Muon Newton-Schulz updates to 2D matrix weights under BF16/FP32, route 1D/embedding parameters to AdamW, disable virtual_optimizer and MindSpeed FSDP, and pair overlap_param_gather with overlap_grad_reduce.",
+      "guard": "guard_muon_newton_schulz_2d_matrix",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/optimizer/muon_optimizer_feature.py",
+        "symbol": "MuonOptimizerFeature",
+        "line": 43
+      },
+      "atom_ids": [
+        "ATOM-TRAIN-SCHED-MUON-OPTIMIZER"
+      ],
+      "evidence_ids": [
+        "REGR-MUON-NEWTON-SCHULZ-009"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-010",
+      "status": "validated",
+      "pitfall": "Enabling anticipatory MoE routing with PP > 1, EP == 1, or unbounded max_rollbacks exhausts host/device warmup queues or enters infinite loss-spike rollback loops.",
+      "root_cause": "AnticipatoryRoutingConfig prefetches microbatches and expert routing indices across delay_steps on a single pipeline stage and relies on bounded checkpoint rollback recovery when loss spikes occur.",
+      "trigger_condition": "Setting options.anticipatory == true or options.max_rollbacks > 0 when parallel.pp > 1, parallel.ep <= 1, experts == 0, or max_rollbacks > 16.",
+      "fix": "Enforce PP == 1, active MoE routing with EP > 1 dividing workload.experts, and bounded max_rollbacks in [0, 16] with full recovery checkpoint state enabled.",
+      "guard": "guard_tt_anticipatory_routing_bounds",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/experiment/anticipatory_routing/config.py",
+        "symbol": "validate_anticipatory_config",
+        "line": 61
+      },
+      "atom_ids": [
+        "ATOM-TT-SCHED-ANTICIPATORY-ROUTING"
+      ],
+      "evidence_ids": [
+        "REGR-TT-ANTICIPATORY-BOUNDS-010"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-011",
+      "status": "validated",
+      "pitfall": "Configuring double-ring, Ulysses, or hybrid context parallelism with cp_window_size >= CP, CP % cp_window_size != 0, odd 2*CP sequence remainder, or unaligned head counts crashes CP validation.",
+      "root_cause": "Double-ring CP partitions ring ranks into CP / cp_window_size sub-windows over 2*CP zigzag sequence chunks, while standard Ulysses AllToAll shards attention heads evenly across ulysses * TP ranks.",
+      "trigger_condition": "Setting parallel.cp_algo to double_ring, ulysses, hybrid, or kvallgather with CP == 1, invalid cp_window_size bounds, or heads % (ulysses * TP) != 0 without unaligned_ulysses.",
+      "fix": "Require CP > 1, enforce 1 <= cp_window_size < CP with CP % cp_window_size == 0 and seq_len % (2*CP) == 0 for double_ring, and use unaligned_ulysses when head counts do not divide ulysses * TP.",
+      "guard": "guard_cp_algo_window_and_ulysses_bounds",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/context_parallel/context_parallel_feature.py",
+        "symbol": "ContextParallelFeature",
+        "line": 21
+      },
+      "atom_ids": [
+        "ATOM-MS-PAR-ULYSSES-CP",
+        "ATOM-TT-PAR-UNALIGNED-ULYSSES-CP",
+        "ATOM-MS-PAR-KVALLGATHER-CP",
+        "ATOM-MS-PAR-DOUBLE-RING-CP"
+      ],
+      "evidence_ids": [
+        "REGR-CP-ALGO-WINDOW-BOUNDS-011"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-012",
+      "status": "validated",
+      "pitfall": "Combining host swap_attention or DeepSeek-V4 mHC selective save policy with uniform full activation recomputation or NovaSwap pinned async checkpointing corrupts buffers or wastes DMA.",
+      "root_cause": "Full recomputation discards intermediate attention activations that swap_attention and dsv4_mhc selectively preserve/offload, while async_with_pinned_mem races with NovaSwap live CPU swap views.",
+      "trigger_condition": "Enabling sched.swap_attention == true or sched.recompute_policy == dsv4_mhc alongside sched.recompute == full, LoRA, adaptive memory swap, or pinned async save with virtual_optimizer.",
+      "fix": "Pair swap_attention and dsv4_mhc exclusively with none or selective recomputation, forbid LoRA/adaptive swap conflicts, and use non-pinned CPU staging when virtual_optimizer is active.",
+      "guard": "guard_swap_attention_no_full_recompute",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/memory/swap_attention.py",
+        "symbol": "SwapAttentionFeature",
+        "line": 19
+      },
+      "atom_ids": [
+        "ATOM-MS-SCHED-SWAP-ATTENTION",
+        "ATOM-TT-SCHED-DSV4-MHC-MEMORY-POLICY",
+        "ATOM-TRAIN-SCHED-ASYNC-SAVE-ON-CPU"
+      ],
+      "evidence_ids": [
+        "REGR-SWAP-ATTN-RECOMP-CONFLICT-012"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-013",
+      "status": "validated",
+      "pitfall": "Packed TND documents whose lengths are not multiples of compression_alignment * CP leak tokens across document boundaries inside DeepSeek-V4 compressed KV pooling blocks.",
+      "root_cause": "Fused KV compressors pool R=128 consecutive tokens per compressed block and split each packed document across CP ranks without supporting partial trailing compression blocks.",
+      "trigger_condition": "Setting workload.per_doc_alignment > 1 or TND compressed KV packing when seq_len or micro_tokens is not divisible by per_doc_alignment or per_doc_alignment % CP != 0.",
+      "fix": "Pad packed documents to per_doc_alignment = lcm(compress_ratios) * CP (128 * CP for V4) and verify seq_len, micro_tokens, and GQA kv_heads divisibility before kernel launch.",
+      "guard": "guard_v4_compressed_kv_per_doc_alignment",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "models/common/alignment.py",
+        "symbol": "require_per_doc_alignment",
+        "line": 87
+      },
+      "atom_ids": [
+        "ATOM-TT-KIR-V4-COMPRESSED-KV-ALIGNMENT",
+        "ATOM-TRAIN-KIR-QK-NORM-GQA-YARN"
+      ],
+      "evidence_ids": [
+        "REGR-V4-COMPRESSED-KV-ALIGN-013"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-014",
+      "status": "validated",
+      "pitfall": "Lazy step-2 DDP gradient communication bucket allocation and unbounded HCCL Gloo-replacement checkpoint slices fragment the NPU caching allocator and trigger step-2 HBM OOM.",
+      "root_cause": "Allocating large contiguous FP32/BF16 gradient buckets lazily after step-1 activations and optimizer states fragments PTA memory pools, while unchunked HCCL DP-zero state gathers spike HBM.",
+      "trigger_condition": "Running multi-stage PP/DP distributed optimizer without eager_grad_bucket_alloc before step 1, or enabling comm.disable_gloo_group with zero or >2048 MB hccl_slice_size_mb.",
+      "fix": "Pre-allocate contiguous DDP gradient buckets eagerly during setup, retain PP multi-buckets under overlap_param_gather, and bound hccl_slice_size_mb within [1, 2048] MB.",
+      "guard": "guard_eager_grad_bucket_no_step2_oom",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/distributed/reset_bucket_group_order_feature.py",
+        "symbol": "ResetBucketGroupOrderFeature",
+        "line": 21
+      },
+      "atom_ids": [
+        "ATOM-MS-COMM-EAGER-GRAD-BUCKET-ALLOC",
+        "ATOM-MS-COMM-HCCL-REPLACE-GLOO",
+        "ATOM-MS-KIR-GRAD-ACCUM-FUSION"
+      ],
+      "evidence_ids": [
+        "REGR-T04-LAZY-BUCKET-OOM-014"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-015",
+      "status": "validated",
+      "pitfall": "Enabling options.npu_deterministic while keeping asynchronous anticipatory routing or non-deterministic atomic reductions breaks bitwise step reproducibility across NPU ranks.",
+      "root_cause": "Deterministic Ascend execution requires fixed HCCL reduction tree order, deterministic matmul/sorting kernels, and synchronous routing indices without speculative delay-queue rollbacks.",
+      "trigger_condition": "Setting options.npu_deterministic == true simultaneously with options.anticipatory == true or non-deterministic atomic/HCCL reduction passes.",
+      "fix": "Disable anticipatory routing and non-deterministic atomic passes whenever npu_deterministic is active so HCCL collectives and Cube/Vector kernels stay bitwise reproducible.",
+      "guard": "guard_npu_deterministic_comm_order",
+      "source": {
+        "repo": "mindspeed",
+        "revision": "b2d2e775865c",
+        "path": "features_manager/functional/npu_deterministic.py",
+        "symbol": "NPUDeterministicFeature",
+        "line": 18
+      },
+      "atom_ids": [
+        "ATOM-TRAIN-GRAPH-NPU-DETERMINISTIC"
+      ],
+      "evidence_ids": [
+        "REGR-NPU-DETERMINISTIC-ORDER-015"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-016",
+      "status": "validated",
+      "pitfall": "Enabling compiled Silent Data Corruption (SDC) detection or replay with PP > 1, non-inductor compile backend, or active NPU_ASD_ENABLE native hooks raises startup or checksum conflicts.",
+      "root_cause": "TorchTitan compiled FNV-64 gradient checksum verification instruments single-stage Inductor or GraphTrainer accumulation windows and conflicts with native torch_npu ASD hooks and replay mode.",
+      "trigger_condition": "Setting options.sdc_mode to detect or replay when parallel.pp > 1, graph.mode == compile with backend != inductor, or combining typed SDC with native NPU_ASD_ENABLE.",
+      "fix": "Gate sdc_mode detect/replay on PP == 1, require inductor backend for compiled mode, keep detect and replay mutually exclusive, and disable native NPU_ASD_ENABLE switches.",
+      "guard": "guard_sdc_detector_replay_exclusivity",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/components/sdc/sdc.py",
+        "symbol": "validate_sdc_replay_config",
+        "line": 203
+      },
+      "atom_ids": [
+        "ATOM-TT-GRAPH-SDC-REPLAYER"
+      ],
+      "evidence_ids": [
+        "REGR-TT-SDC-EXCLUSIVITY-016"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-017",
+      "status": "validated",
+      "pitfall": "Running TorchFT preemption and LastWords emergency checkpointing on a single rank or with precompiled static graph capture hangs quorum recovery or replays stale HCCL group handles.",
+      "root_cause": "FaultTolerantTrainerEx dynamically re-registers replica process groups on quorum shrink/preemption and requires LastWords dataloader state plus disabled static graph capture.",
+      "trigger_condition": "Enabling options.torchft_last_words without options.torchft_preemption, world_size < 2, options.precompiled == true, or static graph capture enabled.",
+      "fix": "Require torchft_preemption == true whenever torchft_last_words is enabled, enforce world_size >= 2, and disable precompiled static graph capture during fault-tolerant training.",
+      "guard": "guard_torchft_preemption_last_words_quorum",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "torchtitan_npu_recipes/torchft/deepseek_v4.py",
+        "symbol": "_torchft_flash_config",
+        "line": 27
+      },
+      "atom_ids": [
+        "ATOM-TT-SCHED-TORCHFT-LAST-WORDS"
+      ],
+      "evidence_ids": [
+        "REGR-TT-TORCHFT-QUORUM-017"
+      ]
+    },
+    {
+      "lesson_id": "LL-TRAIN-018",
+      "status": "validated",
+      "pitfall": "Enabling MXFP8 quantized states under FP16 loss scaling or interleaved VPP schedule with PP == 1 or layers < 2*PP fails block-scale quantization or virtual stage partitioning.",
+      "root_cause": "UE8M0 MXFP8 state quantization requires BF16/FP32/FP8 dynamic range without FP16 dynamic loss scaling, and interleaved VPP requires at least two non-empty virtual chunks per PP stage.",
+      "trigger_condition": "Setting sched.quant_states == mxfp8 with sched.dtype == fp16, sched.schedule == interleaved with PP <= 1 or layers < 2*PP, or automated_pipeline on PP == 1 without search.",
+      "fix": "Require BF16/FP32/FP8 dtype for mxfp8 state quantization and gate interleaved VPP on PP >= 2 with layers >= 2*PP and balanced virtual stage chunks.",
+      "guard": "guard_mxfp8_quant_states_and_vpp_bounds",
+      "source": {
+        "repo": "torchtitan_npu",
+        "revision": "c8990d9ad56f",
+        "path": "extensions/adaptor/torchao/param_swaps.py",
+        "symbol": "mxfp8_param_swap",
+        "line": 27
+      },
+      "atom_ids": [
+        "ATOM-TT-SCHED-QUANT-STATES-MXFP8",
+        "ATOM-MS-SCHED-VPP-INTERLEAVED",
+        "ATOM-MS-PAR-AUTOMATED-PIPELINE",
+        "ATOM-TRAIN-SCHED-CPU-AFFINITY-SYNC-GC"
+      ],
+      "evidence_ids": [
+        "REGR-MXFP8-VPP-BOUNDS-018"
+      ]
     }
   ]
 }

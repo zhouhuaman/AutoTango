@@ -4,818 +4,5014 @@
     {
       "atom_id": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S07", "S08", "S09", "S10", "S13"],
-      "triggers": ["S01", "S02", "S07", "S08", "S09", "S10", "S13", "aclgraph", "cudagraph", "batch_bucketing", "bucket_padding", "static_buffer_pad", "freeze_gc", "offline_decode_throughput", "host_dispatch_suppression"],
-      "edits": [
-        {"field": "serving.aclgraph.bucket_schedule", "before": "eager_per_step_kernel_dispatch", "after": "tiered_batch_buckets_1_2_4_8_16_24_32_48_64_static_pad"},
-        {"field": "serving.aclgraph.capture_gc_fence", "before": "unfrozen_gc_during_stream_capture", "after": "freeze_gc_and_persistent_io_slot_buffers"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S02",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S13"
       ],
-      "guards": ["guard_serving_aclgraph_bucket_and_breakable_capture"],
-      "negatives": ["aclgraph_unbounded_linear_buckets_256", "aclgraph_realloc_static_io_ptr", "aclgraph_eager_fallback_on_pad_mismatch"],
+      "triggers": [
+        "S01",
+        "S02",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S13",
+        "aclgraph",
+        "cudagraph",
+        "batch_bucketing",
+        "bucket_padding",
+        "static_buffer_pad",
+        "freeze_gc",
+        "offline_decode_throughput",
+        "host_dispatch_suppression"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.aclgraph.bucket_schedule",
+          "before": "eager_per_step_kernel_dispatch",
+          "after": "tiered_batch_buckets_1_2_4_8_16_24_32_48_64_static_pad"
+        },
+        {
+          "field": "serving.aclgraph.capture_gc_fence",
+          "before": "unfrozen_gc_during_stream_capture",
+          "after": "freeze_gc_and_persistent_io_slot_buffers"
+        }
+      ],
+      "guards": [
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "aclgraph_unbounded_linear_buckets_256",
+        "aclgraph_realloc_static_io_ptr",
+        "aclgraph_eager_fallback_on_pad_mismatch"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH", "kind": "binds", "rule": "aclgraph_capture"},
-        {"src": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "kind": "binds", "rule": "host_dispatch_overlap"}
+        {
+          "src": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "kind": "binds",
+          "rule": "aclgraph_capture"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "kind": "binds",
+          "rule": "host_dispatch_overlap"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/model_executor/runner/base_cuda_graph_runner.py", "symbol": "get_batch_sizes_to_capture", "line": 76},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S01", "line": 2062}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/model_executor/runner/base_cuda_graph_runner.py",
+          "symbol": "get_batch_sizes_to_capture",
+          "line": 76
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S01",
+          "line": 2062
+        }
       ],
-      "kir_ids": ["KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"]
+      "kir_ids": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S03", "S06", "S08", "S09"],
-      "triggers": ["S01", "S02", "S03", "S06", "S08", "S09", "breakable_cudagraph", "breakable_aclgraph", "piecewise_aclgraph", "breakable_npu_graph", "avoid_capture_fallback", "dynamic_attn_boundary"],
-      "edits": [
-        {"field": "serving.aclgraph.partition_mode", "before": "monolithic_full_model_stream_capture", "after": "breakable_piecewise_subgraphs_around_dynamic_paged_attn"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S01",
+        "S02",
+        "S03",
+        "S06",
+        "S08",
+        "S09"
       ],
-      "guards": ["guard_serving_aclgraph_bucket_and_breakable_capture"],
-      "negatives": ["aclgraph_monolithic_unsplit_pa", "host_item_nonzero_inside_capture", "triton_cudagraph_trees"],
+      "triggers": [
+        "S01",
+        "S02",
+        "S03",
+        "S06",
+        "S08",
+        "S09",
+        "breakable_cudagraph",
+        "breakable_aclgraph",
+        "piecewise_aclgraph",
+        "breakable_npu_graph",
+        "avoid_capture_fallback",
+        "dynamic_attn_boundary"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "serving.aclgraph.partition_mode",
+          "before": "monolithic_full_model_stream_capture",
+          "after": "breakable_piecewise_subgraphs_around_dynamic_paged_attn"
+        }
+      ],
+      "guards": [
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "aclgraph_monolithic_unsplit_pa",
+        "host_item_nonzero_inside_capture",
+        "triton_cudagraph_trees"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH", "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "kind": "binds", "rule": "aclgraph_capture"},
-        {"src": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH", "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "kind": "binds", "rule": "piecewise_attn_boundary"}
+        {
+          "src": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "aclgraph_capture"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "piecewise_attn_boundary"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/breakable_aclgraph.py", "symbol": "BreakableACLGraphWrapper", "line": 35},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/graph_runner/breakable_npu_graph_backend.py", "symbol": "BreakableNPUGraphBackend", "line": 41}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/breakable_aclgraph.py",
+          "symbol": "BreakableACLGraphWrapper",
+          "line": 35
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/graph_runner/breakable_npu_graph_backend.py",
+          "symbol": "BreakableNPUGraphBackend",
+          "line": 41
+        }
       ],
-      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+      "kir_ids": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S02", "S03", "S04", "S06", "S10"],
-      "triggers": ["S02", "S03", "S04", "S06", "S10", "npu_cudagraph_backend", "npu_graph_runner", "async_replay_update", "replay_metadata_overlap", "persistent_update_worker", "padded_seq_lens_binding"],
-      "edits": [
-        {"field": "serving.aclgraph.replay_metadata_update", "before": "serial_host_input_binding_before_graph_replay", "after": "reused_device_bound_worker_overlapping_metadata_update_with_replay"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S10"
       ],
-      "guards": ["guard_serving_async_replay_and_overlap_scheduler"],
-      "negatives": ["per_step_thread_spawn_graph_update", "undrained_async_graph_update_error"],
+      "triggers": [
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S10",
+        "npu_cudagraph_backend",
+        "npu_graph_runner",
+        "async_replay_update",
+        "replay_metadata_overlap",
+        "persistent_update_worker",
+        "padded_seq_lens_binding"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.aclgraph.replay_metadata_update",
+          "before": "serial_host_input_binding_before_graph_replay",
+          "after": "reused_device_bound_worker_overlapping_metadata_update_with_replay"
+        }
+      ],
+      "guards": [
+        "guard_serving_async_replay_and_overlap_scheduler"
+      ],
+      "negatives": [
+        "per_step_thread_spawn_graph_update",
+        "undrained_async_graph_update_error"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE", "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "kind": "binds", "rule": "replay_overlap"},
-        {"src": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE", "dst": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC", "kind": "requires", "rule": "host_length_authority"}
+        {
+          "src": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE",
+          "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "kind": "binds",
+          "rule": "replay_overlap"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE",
+          "dst": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC",
+          "kind": "requires",
+          "rule": "host_length_authority"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/graph_runner/npu_cudagraph_backend.py", "symbol": "NPUCudaGraphBackend", "line": 64},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S02", "line": 2083}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/graph_runner/npu_cudagraph_backend.py",
+          "symbol": "NPUCudaGraphBackend",
+          "line": 64
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S02",
+          "line": 2083
+        }
       ],
-      "kir_ids": ["KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+      "kir_ids": [
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S03", "S04", "S07", "S08", "S09"],
-      "triggers": ["S01", "S02", "S03", "S04", "S07", "S08", "S09", "zero_overhead_scheduler", "overlap_scheduler", "host_npu_decode_overlap", "future_token_slot", "online_saturation"],
-      "edits": [
-        {"field": "serving.scheduler.overlap_mode", "before": "synchronous_step_barrier_wait_for_token_id", "after": "zero_overhead_one_step_lookahead_device_token_forward"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S07",
+        "S08",
+        "S09"
       ],
-      "guards": ["guard_serving_async_replay_and_overlap_scheduler"],
-      "negatives": ["per_token_npu_synchronize_decode"],
+      "triggers": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S07",
+        "S08",
+        "S09",
+        "zero_overhead_scheduler",
+        "overlap_scheduler",
+        "host_npu_decode_overlap",
+        "future_token_slot",
+        "online_saturation"
+      ],
+      "edits": [
+        {
+          "field": "sched.cpu_binding",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.scheduler.overlap_mode",
+          "before": "synchronous_step_barrier_wait_for_token_id",
+          "after": "zero_overhead_one_step_lookahead_device_token_forward"
+        }
+      ],
+      "guards": [
+        "guard_serving_async_replay_and_overlap_scheduler"
+      ],
+      "negatives": [
+        "per_token_npu_synchronize_decode"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "kind": "binds", "rule": "host_dispatch_overlap"},
-        {"src": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "dst": "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING", "kind": "binds", "rule": "streaming_pipeline"}
+        {
+          "src": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "host_dispatch_overlap"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "dst": "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING",
+          "kind": "binds",
+          "rule": "streaming_pipeline"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/scheduler.py", "symbol": "Scheduler", "line": 613},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S02", "line": 2083}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/scheduler.py",
+          "symbol": "Scheduler",
+          "line": 613
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S02",
+          "line": 2083
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S03", "S04", "S06", "S08", "S10"],
-      "triggers": ["S03", "S04", "S06", "S08", "S10", "cpu_seq_len_mirror", "host_lengths", "elide_d2h_seqlen_sync", "inactive_slot_pad", "decode_metadata_mirror"],
-      "edits": [
-        {"field": "serving.metadata.seq_len_authority", "before": "per_step_d2h_tensor_tolist_sync", "after": "host_resident_seq_len_mirror_with_speculative_device_guard"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S03",
+        "S04",
+        "S06",
+        "S08",
+        "S10"
       ],
-      "guards": ["guard_serving_async_replay_and_overlap_scheduler"],
-      "negatives": ["cpu_mirror_override_spec_verify_len", "per_token_npu_synchronize_decode"],
+      "triggers": [
+        "S03",
+        "S04",
+        "S06",
+        "S08",
+        "S10",
+        "cpu_seq_len_mirror",
+        "host_lengths",
+        "elide_d2h_seqlen_sync",
+        "inactive_slot_pad",
+        "decode_metadata_mirror"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.metadata.seq_len_authority",
+          "before": "per_step_d2h_tensor_tolist_sync",
+          "after": "host_resident_seq_len_mirror_with_speculative_device_guard"
+        }
+      ],
+      "guards": [
+        "guard_serving_async_replay_and_overlap_scheduler"
+      ],
+      "negatives": [
+        "cpu_mirror_override_spec_verify_len",
+        "per_token_npu_synchronize_decode"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC", "dst": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE", "kind": "binds", "rule": "host_length_authority"},
-        {"src": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC", "dst": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK", "kind": "binds", "rule": "spec_length_safety"}
+        {
+          "src": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC",
+          "dst": "ATOM-SERVING-GRAPH-03-ASYNC-REPLAY-METADATA-UPDATE",
+          "kind": "binds",
+          "rule": "host_length_authority"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-05-CPU-SEQ-LEN-MIRROR-NO-SYNC",
+          "dst": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK",
+          "kind": "binds",
+          "rule": "spec_length_safety"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/model_runner.py", "symbol": "NPUModelRunner", "line": 201},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S04", "line": 2125}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/model_runner.py",
+          "symbol": "NPUModelRunner",
+          "line": 201
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S04",
+          "line": 2125
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-06-STATIC-BLOCK-TABLE-VIEW-CACHE",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S08", "S09", "S10"],
-      "triggers": ["S01", "S02", "S08", "S09", "S10", "block_table_cache", "slot_mapping_view", "static_block_table", "inplace_page_table_slice", "aclgraph_utils"],
-      "edits": [
-        {"field": "serving.kv.block_table_binding", "before": "per_step_fresh_block_table_tensor_alloc", "after": "persistent_static_block_table_and_slot_mapping_view_cache"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S01",
+        "S02",
+        "S08",
+        "S09",
+        "S10"
       ],
-      "guards": ["guard_serving_aclgraph_bucket_and_breakable_capture"],
-      "negatives": ["aclgraph_realloc_static_io_ptr"],
+      "triggers": [
+        "S01",
+        "S02",
+        "S08",
+        "S09",
+        "S10",
+        "block_table_cache",
+        "slot_mapping_view",
+        "static_block_table",
+        "inplace_page_table_slice",
+        "aclgraph_utils"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.kv.block_table_binding",
+          "before": "per_step_fresh_block_table_tensor_alloc",
+          "after": "persistent_static_block_table_and_slot_mapping_view_cache"
+        }
+      ],
+      "guards": [
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "aclgraph_realloc_static_io_ptr"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-06-STATIC-BLOCK-TABLE-VIEW-CACHE", "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "kind": "binds", "rule": "static_address_invariance"}
+        {
+          "src": "ATOM-SERVING-GRAPH-06-STATIC-BLOCK-TABLE-VIEW-CACHE",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "static_address_invariance"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/block_table.py", "symbol": "AscendBlockTables", "line": 31},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/aclgraph_utils.py", "symbol": "ModelAclGraphManager", "line": 91}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/block_table.py",
+          "symbol": "AscendBlockTables",
+          "line": 31
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/aclgraph_utils.py",
+          "symbol": "ModelAclGraphManager",
+          "line": 91
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-13-GET_KV_INDEX"]
+      "kir_ids": [
+        "KIR-ECO-DI-13-GET_KV_INDEX"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-07-STREAM-RESOURCE-CAPTURE-BUDGET",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S08", "S11", "S13"],
-      "triggers": ["S01", "S08", "S11", "S13", "stream_resource_budget", "acl_graph_wrapper", "capture_bucket_cap", "task_queue_depth_guard", "stream_exhaustion_recovery"],
-      "edits": [
-        {"field": "serving.aclgraph.stream_resource_budget", "before": "unbounded_bucket_count_exhausting_acl_streams", "after": "geometric_bucket_cap_with_stream_resource_guard"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S08",
+        "S11",
+        "S13"
       ],
-      "guards": ["guard_serving_aclgraph_bucket_and_breakable_capture"],
-      "negatives": ["aclgraph_unbounded_linear_buckets_256"],
+      "triggers": [
+        "S01",
+        "S08",
+        "S11",
+        "S13",
+        "stream_resource_budget",
+        "acl_graph_wrapper",
+        "capture_bucket_cap",
+        "task_queue_depth_guard",
+        "stream_exhaustion_recovery"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "serving.aclgraph.stream_resource_budget",
+          "before": "unbounded_bucket_count_exhausting_acl_streams",
+          "after": "geometric_bucket_cap_with_stream_resource_guard"
+        }
+      ],
+      "guards": [
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "aclgraph_unbounded_linear_buckets_256"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-07-STREAM-RESOURCE-CAPTURE-BUDGET", "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH", "kind": "binds", "rule": "aclgraph_capture"}
+        {
+          "src": "ATOM-SERVING-GRAPH-07-STREAM-RESOURCE-CAPTURE-BUDGET",
+          "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "kind": "binds",
+          "rule": "aclgraph_capture"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/acl_graph.py", "symbol": "ACLGraphWrapper", "line": 65},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S08", "line": 2209}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/acl_graph.py",
+          "symbol": "ACLGraphWrapper",
+          "line": 65
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S08",
+          "line": 2209
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S07", "S08", "S11", "S13"],
-      "triggers": ["S07", "S08", "S11", "S13", "graph_fusion_pass_manager", "add_rmsnorm_quant_fusion", "noop_view_elimination", "subgraph_pattern_rewrite"],
-      "edits": [
-        {"field": "serving.compiler.fusion_passes", "before": "unoptimized_fx_subgraph_with_view_noops", "after": "pattern_fused_add_rmsnorm_quant_qknorm_rope_noop_elision"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "open_build",
+        "serving",
+        "S07",
+        "S08",
+        "S11",
+        "S13"
       ],
-      "guards": ["guard_serving_aclgraph_bucket_and_breakable_capture", "guard_serving_fused_qkv_rmsnorm_rope_precision"],
-      "negatives": ["qknorm_bf16_variance_no_fp32"],
+      "triggers": [
+        "S07",
+        "S08",
+        "S11",
+        "S13",
+        "graph_fusion_pass_manager",
+        "add_rmsnorm_quant_fusion",
+        "noop_view_elimination",
+        "subgraph_pattern_rewrite"
+      ],
+      "edits": [
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.compiler.fusion_passes",
+          "before": "unoptimized_fx_subgraph_with_view_noops",
+          "after": "pattern_fused_add_rmsnorm_quant_qknorm_rope_noop_elision"
+        }
+      ],
+      "guards": [
+        "guard_serving_aclgraph_bucket_and_breakable_capture",
+        "guard_serving_fused_qkv_rmsnorm_rope_precision"
+      ],
+      "negatives": [
+        "qknorm_bf16_variance_no_fp32"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION", "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "kind": "fuses", "rule": "prolog_fusion"}
+        {
+          "src": "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION",
+          "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "kind": "fuses",
+          "rule": "prolog_fusion"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/graph_fusion_pass_manager.py", "symbol": "GraphFusionPassManager", "line": 28},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/passes/norm_quant_fusion_pass.py", "symbol": "AddRMSNormQuantPattern", "line": 30}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/graph_fusion_pass_manager.py",
+          "symbol": "GraphFusionPassManager",
+          "line": 28
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/passes/norm_quant_fusion_pass.py",
+          "symbol": "AddRMSNormQuantPattern",
+          "line": 30
+        }
       ],
-      "kir_ids": ["KIR-ECO-STORY-03-RMS_NORM_QUANT_STORY", "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+      "kir_ids": [
+        "KIR-ECO-STORY-03-RMS_NORM_QUANT_STORY",
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S03", "S04", "S06", "S07", "S08", "S09"],
-      "triggers": ["S01", "S02", "S03", "S04", "S06", "S07", "S08", "S09", "ascend_backend", "fia", "npu_fused_infer_attention_score", "paged_attention_dispatch", "kv_cache_runtime_shapes", "bnsd_bsh_tnd_dispatch"],
-      "edits": [
-        {"field": "serving.attn.fia_paged_dispatch", "before": "unconditional_generic_attention_kernel_and_repeated_shape_probe", "after": "regime_routed_fia_extend_vs_paged_decode_with_memoized_kv_shapes"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S08",
+        "S09"
       ],
-      "guards": ["guard_serving_fia_paged_attention_layout_and_shapes"],
-      "negatives": ["force_paged_decode_on_prefill_extend", "per_layer_d2h_pa_runtime_shape_sync", "fia_nz_nd_kv_layout_mismatch"],
+      "triggers": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "ascend_backend",
+        "fia",
+        "npu_fused_infer_attention_score",
+        "paged_attention_dispatch",
+        "kv_cache_runtime_shapes",
+        "bnsd_bsh_tnd_dispatch"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "serving.attn.fia_paged_dispatch",
+          "before": "unconditional_generic_attention_kernel_and_repeated_shape_probe",
+          "after": "regime_routed_fia_extend_vs_paged_decode_with_memoized_kv_shapes"
+        }
+      ],
+      "guards": [
+        "guard_serving_fia_paged_attention_layout_and_shapes"
+      ],
+      "negatives": [
+        "force_paged_decode_on_prefill_extend",
+        "per_layer_d2h_pa_runtime_shape_sync",
+        "fia_nz_nd_kv_layout_mismatch"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH", "kind": "binds", "rule": "piecewise_attn_boundary"},
-        {"src": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "kind": "binds", "rule": "attention_prolog"}
+        {
+          "src": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "kind": "binds",
+          "rule": "piecewise_attn_boundary"
+        },
+        {
+          "src": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "kind": "binds",
+          "rule": "attention_prolog"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py", "symbol": "AscendAttnBackend", "line": 417},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/attention/utils.py", "symbol": "KVCacheRuntimeShapes", "line": 86}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py",
+          "symbol": "AscendAttnBackend",
+          "line": 417
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/attention/utils.py",
+          "symbol": "KVCacheRuntimeShapes",
+          "line": 86
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE", "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"]
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE",
+        "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S03", "S06", "S07", "S08", "S09", "S13"],
-      "triggers": ["S01", "S03", "S06", "S07", "S08", "S09", "S13", "qkv_rmsnorm_rope", "fused_qknorm_rope", "qwen3_qk_norm", "neox_rope_tile", "split_qkv_fusion"],
-      "edits": [
-        {"field": "serving.prolog.qkv_rmsnorm_rope", "before": "separate_qkv_split_q_rmsnorm_k_rmsnorm_rotary_launches", "after": "single_launch_ub_tiled_qkv_split_fp32_rmsnorm_neox_rope"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S13"
       ],
-      "guards": ["guard_serving_fused_qkv_rmsnorm_rope_precision"],
-      "negatives": ["qknorm_bf16_variance_no_fp32", "rope_neox_interleaved_stride_mismatch", "unfused_qkv_split_3x_hbm_roundtrip"],
+      "triggers": [
+        "S01",
+        "S03",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S13",
+        "qkv_rmsnorm_rope",
+        "fused_qknorm_rope",
+        "qwen3_qk_norm",
+        "neox_rope_tile",
+        "split_qkv_fusion"
+      ],
+      "edits": [
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.prolog.qkv_rmsnorm_rope",
+          "before": "separate_qkv_split_q_rmsnorm_k_rmsnorm_rotary_launches",
+          "after": "single_launch_ub_tiled_qkv_split_fp32_rmsnorm_neox_rope"
+        }
+      ],
+      "guards": [
+        "guard_serving_fused_qkv_rmsnorm_rope_precision"
+      ],
+      "negatives": [
+        "qknorm_bf16_variance_no_fp32",
+        "rope_neox_interleaved_stride_mismatch",
+        "unfused_qkv_split_3x_hbm_roundtrip"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "kind": "binds", "rule": "attention_prolog"},
-        {"src": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "dst": "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG", "kind": "binds", "rule": "layer_norm_fusion"}
+        {
+          "src": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "attention_prolog"
+        },
+        {
+          "src": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "dst": "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG",
+          "kind": "binds",
+          "rule": "layer_norm_fusion"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/triton/step5/fused_qknorm_rope.py", "symbol": "fused_qknorm_rope", "line": 251},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/passes/qknorm_rope_fusion_pass.py", "symbol": "QKNormRopeFusionPass", "line": 293}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/triton/step5/fused_qknorm_rope.py",
+          "symbol": "fused_qknorm_rope",
+          "line": 251
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/passes/qknorm_rope_fusion_pass.py",
+          "symbol": "QKNormRopeFusionPass",
+          "line": 293
+        }
       ],
-      "kir_ids": ["KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC", "KIR-ECO-DI-01-FUSED_TRANSFORM", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+      "kir_ids": [
+        "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC",
+        "KIR-ECO-DI-01-FUSED_TRANSFORM",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S02", "S03", "S04", "S06", "S07", "S09"],
-      "triggers": ["S02", "S03", "S04", "S06", "S07", "S09", "allocator_npu", "boundary_only_page_alloc", "zero_fragmentation_kv", "host_extend_capacity_check", "npu_paged_allocator"],
-      "edits": [
-        {"field": "serving.kv.page_allocator", "before": "per_step_device_page_alloc_and_d2h_free_count_check", "after": "boundary_crossing_only_decode_alloc_and_cpu_capacity_gate"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S09"
       ],
-      "guards": ["guard_serving_npu_allocator_boundary_and_lazy_zero"],
-      "negatives": ["unconditional_decode_page_alloc_every_token", "alloc_kernel_launch_on_pool_exhaustion", "d2h_capacity_probe_inside_extend_alloc"],
+      "triggers": [
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S09",
+        "allocator_npu",
+        "boundary_only_page_alloc",
+        "zero_fragmentation_kv",
+        "host_extend_capacity_check",
+        "npu_paged_allocator"
+      ],
+      "edits": [
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 128
+        },
+        {
+          "field": "serving.kv.page_allocator",
+          "before": "per_step_device_page_alloc_and_d2h_free_count_check",
+          "after": "boundary_crossing_only_decode_alloc_and_cpu_capacity_gate"
+        }
+      ],
+      "guards": [
+        "guard_serving_npu_allocator_boundary_and_lazy_zero"
+      ],
+      "negatives": [
+        "unconditional_decode_page_alloc_every_token",
+        "alloc_kernel_launch_on_pool_exhaustion",
+        "d2h_capacity_probe_inside_extend_alloc"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY", "dst": "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO", "kind": "binds", "rule": "kv_pool_co_design"}
+        {
+          "src": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
+          "dst": "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO",
+          "kind": "binds",
+          "rule": "kv_pool_co_design"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/allocator_npu.py", "symbol": "NPUPagedTokenToKVPoolAllocator", "line": 23},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S07", "line": 2188}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/allocator_npu.py",
+          "symbol": "NPUPagedTokenToKVPoolAllocator",
+          "line": 23
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S07",
+          "line": 2188
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-03-STORE_KV_CACHE", "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+      "kir_ids": [
+        "KIR-ECO-DI-03-STORE_KV_CACHE",
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S03", "S04", "S06", "S07", "S09"],
-      "triggers": ["S01", "S03", "S04", "S06", "S07", "S09", "memory_pool_npu", "elide_redundant_zero_init", "kv_buffer_view_reuse", "coalesced_block_zeroer", "npu_mha_token_to_kv_pool"],
-      "edits": [
-        {"field": "serving.kv.memory_pool_init", "before": "eager_full_page_memset_zero_on_every_alloc_free", "after": "preallocated_page_views_with_seqlen_masked_lazy_zero_elision"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S01",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S09"
       ],
-      "guards": ["guard_serving_npu_allocator_boundary_and_lazy_zero"],
-      "negatives": ["eager_per_step_kv_page_zero_memset"],
+      "triggers": [
+        "S01",
+        "S03",
+        "S04",
+        "S06",
+        "S07",
+        "S09",
+        "memory_pool_npu",
+        "elide_redundant_zero_init",
+        "kv_buffer_view_reuse",
+        "coalesced_block_zeroer",
+        "npu_mha_token_to_kv_pool"
+      ],
+      "edits": [
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 128
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.memory_pool_init",
+          "before": "eager_full_page_memset_zero_on_every_alloc_free",
+          "after": "preallocated_page_views_with_seqlen_masked_lazy_zero_elision"
+        }
+      ],
+      "guards": [
+        "guard_serving_npu_allocator_boundary_and_lazy_zero"
+      ],
+      "negatives": [
+        "eager_per_step_kv_page_zero_memset"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO", "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY", "kind": "binds", "rule": "kv_pool_co_design"}
+        {
+          "src": "ATOM-SERVING-OPMEM-04-MEMORY-POOL-NPU-NO-REDUNDANT-ZERO",
+          "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
+          "kind": "binds",
+          "rule": "kv_pool_co_design"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py", "symbol": "NPUMHATokenToKVPool", "line": 153},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/utils.py", "symbol": "AscendV2KVBlockZeroer", "line": 18}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py",
+          "symbol": "NPUMHATokenToKVPool",
+          "line": 153
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/utils.py",
+          "symbol": "AscendV2KVBlockZeroer",
+          "line": 18
+        }
       ],
-      "kir_ids": ["KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS", "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+      "kir_ids": [
+        "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-05-MLA-ABSORBED-FIA-NZ-PREPROCESS",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S08", "S09", "S11"],
-      "triggers": ["S08", "S09", "S11", "mla_preprocess", "absorbed_mla_decode", "fia_nz_layout", "ascend_mla_backend", "compressed_kv_lora_cache"],
-      "edits": [
-        {"field": "serving.attn.mla_backend", "before": "decompressed_full_head_kv_cache_nd_decode", "after": "absorbed_w_uk_fused_mla_preprocess_fractal_nz_paged_fia"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S09",
+        "S11"
       ],
-      "guards": ["guard_serving_fia_paged_attention_layout_and_shapes"],
-      "negatives": ["fia_nz_nd_kv_layout_mismatch"],
+      "triggers": [
+        "S08",
+        "S09",
+        "S11",
+        "mla_preprocess",
+        "absorbed_mla_decode",
+        "fia_nz_layout",
+        "ascend_mla_backend",
+        "compressed_kv_lora_cache"
+      ],
+      "edits": [
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.non_contiguous_kv",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.attn.mla_backend",
+          "before": "decompressed_full_head_kv_cache_nd_decode",
+          "after": "absorbed_w_uk_fused_mla_preprocess_fractal_nz_paged_fia"
+        }
+      ],
+      "guards": [
+        "guard_serving_fia_paged_attention_layout_and_shapes"
+      ],
+      "negatives": [
+        "fia_nz_nd_kv_layout_mismatch"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-05-MLA-ABSORBED-FIA-NZ-PREPROCESS", "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "kind": "binds", "rule": "fia_nz_contract"}
+        {
+          "src": "ATOM-SERVING-OPMEM-05-MLA-ABSORBED-FIA-NZ-PREPROCESS",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "fia_nz_contract"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/attention/mla_v1.py", "symbol": "AscendMLABackend", "line": 135},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/attention/mla_preprocess.py", "symbol": "NPUFusedMLAPreprocess", "line": 80}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/attention/mla_v1.py",
+          "symbol": "AscendMLABackend",
+          "line": 135
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/attention/mla_preprocess.py",
+          "symbol": "NPUFusedMLAPreprocess",
+          "line": 80
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-05-FLASH_MLA_UTILS", "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"]
+      "kir_ids": [
+        "KIR-ECO-DI-05-FLASH_MLA_UTILS",
+        "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S03", "S07", "S08", "S10", "S13"],
-      "triggers": ["S01", "S03", "S07", "S08", "S10", "S13", "ascend_rmsnorm", "npu_add_rms_norm", "npu_swiglu", "residual_norm_fusion", "mlp_gate_up_swiglu"],
-      "edits": [
-        {"field": "serving.ops.residual_norm_act", "before": "unfused_residual_add_rmsnorm_silu_mul_chain", "after": "inplace_residual_npu_add_rms_norm_fp32_var_plus_npu_swiglu"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S10",
+        "S13"
       ],
-      "guards": ["guard_serving_fused_qkv_rmsnorm_rope_precision"],
-      "negatives": ["bf16_norm_variance_without_fp32_accum"],
+      "triggers": [
+        "S01",
+        "S03",
+        "S07",
+        "S08",
+        "S10",
+        "S13",
+        "ascend_rmsnorm",
+        "npu_add_rms_norm",
+        "npu_swiglu",
+        "residual_norm_fusion",
+        "mlp_gate_up_swiglu"
+      ],
+      "edits": [
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.ops.residual_norm_act",
+          "before": "unfused_residual_add_rmsnorm_silu_mul_chain",
+          "after": "inplace_residual_npu_add_rms_norm_fp32_var_plus_npu_swiglu"
+        }
+      ],
+      "guards": [
+        "guard_serving_fused_qkv_rmsnorm_rope_precision"
+      ],
+      "negatives": [
+        "bf16_norm_variance_without_fp32_accum"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG", "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "kind": "binds", "rule": "layer_norm_fusion"}
+        {
+          "src": "ATOM-SERVING-OPMEM-06-FUSED-ADD-RMSNORM-SWIGLU-PROLOG",
+          "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "kind": "binds",
+          "rule": "layer_norm_fusion"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/layernorm.py", "symbol": "AscendRMSNorm", "line": 47},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/models/qwen3.py", "symbol": "Qwen3DecoderLayer", "line": 543}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/layernorm.py",
+          "symbol": "AscendRMSNorm",
+          "line": 47
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/models/qwen3.py",
+          "symbol": "Qwen3DecoderLayer",
+          "line": 543
+        }
       ],
-      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION", "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"]
+      "kir_ids": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION",
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-07-REUSABLE-ATTN-MASK-WORKSPACE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S03", "S06", "S08", "S09"],
-      "triggers": ["S03", "S06", "S08", "S09", "ascend_attn_mask_builder", "compressed_causal_mask_2048", "shared_fia_workspace", "sliding_window_mask_reuse"],
-      "edits": [
-        {"field": "serving.attn.mask_and_workspace", "before": "per_step_dense_s_by_s_mask_and_ephemeral_workspace", "after": "singleton_2048_compressed_causal_mask_and_shared_fia_pa_workspace"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S03",
+        "S06",
+        "S08",
+        "S09"
       ],
-      "guards": ["guard_serving_fia_paged_attention_layout_and_shapes"],
-      "negatives": ["per_layer_dense_4d_causal_mask_alloc"],
+      "triggers": [
+        "S03",
+        "S06",
+        "S08",
+        "S09",
+        "ascend_attn_mask_builder",
+        "compressed_causal_mask_2048",
+        "shared_fia_workspace",
+        "sliding_window_mask_reuse"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.attn.mask_and_workspace",
+          "before": "per_step_dense_s_by_s_mask_and_ephemeral_workspace",
+          "after": "singleton_2048_compressed_causal_mask_and_shared_fia_pa_workspace"
+        }
+      ],
+      "guards": [
+        "guard_serving_fia_paged_attention_layout_and_shapes"
+      ],
+      "negatives": [
+        "per_layer_dense_4d_causal_mask_alloc"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-07-REUSABLE-ATTN-MASK-WORKSPACE", "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "kind": "binds", "rule": "shared_fia_workspace"}
+        {
+          "src": "ATOM-SERVING-OPMEM-07-REUSABLE-ATTN-MASK-WORKSPACE",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "shared_fia_workspace"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py", "symbol": "AscendAttnMaskBuilder", "line": 234},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/attention/attention_v1.py", "symbol": "AscendAttentionBackend", "line": 84}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py",
+          "symbol": "AscendAttnMaskBuilder",
+          "line": 234
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/attention/attention_v1.py",
+          "symbol": "AscendAttentionBackend",
+          "line": 84
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-15-SWA_INDEX", "KIR-GENE-G14_L2_CACHE_POLICY_SIZE_DISPATCH"]
+      "kir_ids": [
+        "KIR-ECO-DI-15-SWA_INDEX",
+        "KIR-GENE-G14_L2_CACHE_POLICY_SIZE_DISPATCH"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-OPMEM-08-DEVICE-SAMPLING-TOPK-TOPP",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S02", "S04", "S07", "S08", "S13"],
-      "triggers": ["S02", "S04", "S07", "S08", "S13", "apply_top_k_top_p", "device_greedy_argmax", "fused_npu_sampler", "elide_full_vocab_sort"],
-      "edits": [
-        {"field": "serving.sampler.topk_topp_dispatch", "before": "full_vocab_151936_fp32_sort_or_host_sampling", "after": "on_device_argmax_fastpath_and_radix_threshold_topk_topp"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S02",
+        "S04",
+        "S07",
+        "S08",
+        "S13"
       ],
-      "guards": ["guard_serving_async_replay_and_overlap_scheduler"],
-      "negatives": ["d2h_logit_copy_before_device_sample"],
+      "triggers": [
+        "S02",
+        "S04",
+        "S07",
+        "S08",
+        "S13",
+        "apply_top_k_top_p",
+        "device_greedy_argmax",
+        "fused_npu_sampler",
+        "elide_full_vocab_sort"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.sampler.topk_topp_dispatch",
+          "before": "full_vocab_151936_fp32_sort_or_host_sampling",
+          "after": "on_device_argmax_fastpath_and_radix_threshold_topk_topp"
+        }
+      ],
+      "guards": [
+        "guard_serving_async_replay_and_overlap_scheduler"
+      ],
+      "negatives": [
+        "d2h_logit_copy_before_device_sample"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-OPMEM-08-DEVICE-SAMPLING-TOPK-TOPP", "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "kind": "binds", "rule": "device_token_handoff"}
+        {
+          "src": "ATOM-SERVING-OPMEM-08-DEVICE-SAMPLING-TOPK-TOPP",
+          "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "kind": "binds",
+          "rule": "device_token_handoff"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/sample/apply_top_k_top_p.py", "symbol": "apply_top_k_top_p", "line": 45},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S08", "line": 2209}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/sample/apply_top_k_top_p.py",
+          "symbol": "apply_top_k_top_p",
+          "line": 45
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S08",
+          "line": 2209
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-09-FUSED_SAMPLE", "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT"]
+      "kir_ids": [
+        "KIR-ECO-DI-09-FUSED_SAMPLE",
+        "KIR-GENE-G08_UB_HISTOGRAM_RADIX_SELECT"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S02", "S03", "S04", "S05", "S09"],
-      "triggers": ["S02", "S03", "S04", "S05", "S09", "dynamic_chunk_sizer", "chunked_prefill_budget", "cube_aligned_chunk_2048", "itl_protection"],
-      "edits": [
-        {"field": "serving.slo.chunked_prefill_budget", "before": "static_16384_monolithic_or_tiny_128_prefill_chunk", "after": "adaptive_1024_to_2048_cube_tile_aligned_prefill_budget"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S09"
       ],
-      "guards": ["guard_serving_chunked_prefill_and_coalescer_bounds"],
-      "negatives": ["unbounded_prefill_chunk_16k", "micro_prefill_chunk_lt_256_cube_starve"],
+      "triggers": [
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S09",
+        "dynamic_chunk_sizer",
+        "chunked_prefill_budget",
+        "cube_aligned_chunk_2048",
+        "itl_protection"
+      ],
+      "edits": [
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 1024
+        },
+        {
+          "field": "serving.slo.chunked_prefill_budget",
+          "before": "static_16384_monolithic_or_tiny_128_prefill_chunk",
+          "after": "adaptive_1024_to_2048_cube_tile_aligned_prefill_budget"
+        }
+      ],
+      "guards": [
+        "guard_serving_chunked_prefill_and_coalescer_bounds"
+      ],
+      "negatives": [
+        "unbounded_prefill_chunk_16k",
+        "micro_prefill_chunk_lt_256_cube_starve"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET", "dst": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION", "kind": "binds", "rule": "mixed_wave_splitfuse"}
+        {
+          "src": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
+          "dst": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
+          "kind": "binds",
+          "rule": "mixed_wave_splitfuse"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/scheduler_components/dynamic_chunk_sizer.py", "symbol": "DynamicChunkSizer", "line": 38},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S05", "line": 2146}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/scheduler_components/dynamic_chunk_sizer.py",
+          "symbol": "DynamicChunkSizer",
+          "line": 38
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S05",
+          "line": 2146
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S03", "S05", "S09"],
-      "triggers": ["S03", "S05", "S09", "short_first_scheduling", "mixed_long_short_wave", "p90_ttft_reduction", "chunk_coadmission", "short_p95_e2e_floor", "defer_instead_of_fragment"],
-      "edits": [
-        {"field": "serving.slo.mixed_wave_queue_order", "before": "strict_fcfs_16k_head_of_line_blocking", "after": "short_prompt_priority_whole_admit_interleaved_with_16k_chunks"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S03",
+        "S05",
+        "S09"
       ],
-      "guards": ["guard_serving_s05_mixed_short_first_three_floors"],
-      "negatives": ["fifo_16k_hol_blocking_short_ttft", "split_tiny_short_prompt_into_fragments"],
+      "triggers": [
+        "S03",
+        "S05",
+        "S09",
+        "short_first_scheduling",
+        "mixed_long_short_wave",
+        "p90_ttft_reduction",
+        "chunk_coadmission",
+        "short_p95_e2e_floor",
+        "defer_instead_of_fragment"
+      ],
+      "edits": [
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 1024
+        },
+        {
+          "field": "sched.short_first",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.slo.mixed_wave_queue_order",
+          "before": "strict_fcfs_16k_head_of_line_blocking",
+          "after": "short_prompt_priority_whole_admit_interleaved_with_16k_chunks"
+        }
+      ],
+      "guards": [
+        "guard_serving_s05_mixed_short_first_three_floors"
+      ],
+      "negatives": [
+        "fifo_16k_hol_blocking_short_ttft",
+        "split_tiny_short_prompt_into_fragments"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION", "dst": "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP", "kind": "requires", "rule": "s05_three_floors"},
-        {"src": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION", "dst": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET", "kind": "binds", "rule": "mixed_wave_splitfuse"}
+        {
+          "src": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
+          "dst": "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP",
+          "kind": "requires",
+          "rule": "s05_three_floors"
+        },
+        {
+          "src": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
+          "dst": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
+          "kind": "binds",
+          "rule": "mixed_wave_splitfuse"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_policies/rankers/cache_agnostic.py", "symbol": "LofRanker", "line": 44},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S05", "line": 2146}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_policies/rankers/cache_agnostic.py",
+          "symbol": "LofRanker",
+          "line": 44
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S05",
+          "line": 2146
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S03", "S04", "S09"],
-      "triggers": ["S03", "S04", "S09", "prefill_coalescer", "prefill_delayer", "c64_slo_goodput", "burst_arrival_batching", "e2e_slo_attainment"],
-      "edits": [
-        {"field": "serving.slo.prefill_coalescer", "before": "immediate_1req_micro_prefill_dispatch_under_c64_burst", "after": "bounded_sub_ms_arrival_coalescing_gated_by_decode_itl_slack"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S03",
+        "S04",
+        "S09"
       ],
-      "guards": ["guard_serving_chunked_prefill_and_coalescer_bounds"],
-      "negatives": ["unbounded_prefill_coalescer_delay_slo_breach"],
+      "triggers": [
+        "S03",
+        "S04",
+        "S09",
+        "prefill_coalescer",
+        "prefill_delayer",
+        "c64_slo_goodput",
+        "burst_arrival_batching",
+        "e2e_slo_attainment"
+      ],
+      "edits": [
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 2048
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.slo.prefill_coalescer",
+          "before": "immediate_1req_micro_prefill_dispatch_under_c64_burst",
+          "after": "bounded_sub_ms_arrival_coalescing_gated_by_decode_itl_slack"
+        }
+      ],
+      "guards": [
+        "guard_serving_chunked_prefill_and_coalescer_bounds"
+      ],
+      "negatives": [
+        "unbounded_prefill_coalescer_delay_slo_breach"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT", "dst": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET", "kind": "binds", "rule": "c64_goodput"}
+        {
+          "src": "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT",
+          "dst": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
+          "kind": "binds",
+          "rule": "c64_goodput"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/prefill_delayer.py", "symbol": "CoalesceParams", "line": 93},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S04", "line": 2125}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/prefill_delayer.py",
+          "symbol": "CoalesceParams",
+          "line": 93
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S04",
+          "line": 2125
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S05", "S09"],
-      "triggers": ["S05", "S09", "forced_skip_max", "long_max_e2e_floor", "starvation_cap", "guaranteed_long_chunk_quota", "0p95_three_guardrails"],
-      "edits": [
-        {"field": "serving.slo.long_starvation_cap", "before": "unbounded_short_wave_preemption_stalling_16k_prefill", "after": "bounded_consecutive_skip_cap_with_reserved_long_chunk_quota"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S05",
+        "S09"
       ],
-      "guards": ["guard_serving_s05_mixed_short_first_three_floors"],
-      "negatives": ["unbounded_short_preempt_long_e2e_starvation"],
+      "triggers": [
+        "S05",
+        "S09",
+        "forced_skip_max",
+        "long_max_e2e_floor",
+        "starvation_cap",
+        "guaranteed_long_chunk_quota",
+        "0p95_three_guardrails"
+      ],
+      "edits": [
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 1024
+        },
+        {
+          "field": "serving.slo.long_starvation_cap",
+          "before": "unbounded_short_wave_preemption_stalling_16k_prefill",
+          "after": "bounded_consecutive_skip_cap_with_reserved_long_chunk_quota"
+        }
+      ],
+      "guards": [
+        "guard_serving_s05_mixed_short_first_three_floors"
+      ],
+      "negatives": [
+        "unbounded_short_preempt_long_e2e_starvation"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP", "dst": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION", "kind": "binds", "rule": "s05_three_floors"}
+        {
+          "src": "ATOM-SERVING-SLO-04-LONG-REQUEST-STARVATION-FLOOR-CAP",
+          "dst": "ATOM-SERVING-SLO-02-SHORT-FIRST-MIXED-WAVE-COADMISSION",
+          "kind": "binds",
+          "rule": "s05_three_floors"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_policies/planner.py", "symbol": "FORCED_SKIP_MAX_IN_A_ROW", "line": 69},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S05", "line": 2146}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_policies/planner.py",
+          "symbol": "FORCED_SKIP_MAX_IN_A_ROW",
+          "line": 69
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S05",
+          "line": 2146
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S01", "S02", "S03", "S04", "S05", "S06", "S09"],
-      "triggers": ["S09", "15_metric_zero_regression", "six_regime_generalist", "pareto_0p95_floor", "adaptive_regime_sensing", "multi_objective_serving"],
-      "edits": [
-        {"field": "serving.slo.generalist_pareto_policy", "before": "single_benchmark_overfit_regressing_peer_regimes", "after": "queue_telemetry_driven_aclgraph_chunk_radix_15metric_floor_gate"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S09"
       ],
-      "guards": ["guard_serving_s09_15metric_generalist_non_regression", "guard_serving_chunked_prefill_and_coalescer_bounds"],
-      "negatives": ["hardcoded_single_regime_knob_override", "s09_submetric_below_0p95_floor"],
+      "triggers": [
+        "S09",
+        "15_metric_zero_regression",
+        "six_regime_generalist",
+        "pareto_0p95_floor",
+        "adaptive_regime_sensing",
+        "multi_objective_serving"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.slo.generalist_pareto_policy",
+          "before": "single_benchmark_overfit_regressing_peer_regimes",
+          "after": "queue_telemetry_driven_aclgraph_chunk_radix_15metric_floor_gate"
+        }
+      ],
+      "guards": [
+        "guard_serving_s09_15metric_generalist_non_regression",
+        "guard_serving_chunked_prefill_and_coalescer_bounds"
+      ],
+      "negatives": [
+        "hardcoded_single_regime_knob_override",
+        "s09_submetric_below_0p95_floor"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO", "dst": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS", "kind": "requires", "rule": "s09_independent_floor"},
-        {"src": "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO", "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY", "kind": "binds", "rule": "s09_universal_gain"}
+        {
+          "src": "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO",
+          "dst": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
+          "kind": "requires",
+          "rule": "s09_independent_floor"
+        },
+        {
+          "src": "ATOM-SERVING-SLO-05-S09-15METRIC-GENERALIST-PARETO",
+          "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
+          "kind": "binds",
+          "rule": "s09_universal_gain"
+        }
       ],
       "sources": [
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S09", "line": 2230},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_policies/policy.py", "symbol": "SchedulePolicy", "line": 4}
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S09",
+          "line": 2230
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_policies/policy.py",
+          "symbol": "SchedulePolicy",
+          "line": 4
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S02", "S03", "S04", "S09", "S13"],
-      "triggers": ["S02", "S03", "S04", "S09", "S13", "detokenizer_manager", "async_sse_flush", "incremental_detokenize", "first_token_ttft_pipeline"],
-      "edits": [
-        {"field": "serving.io.detokenize_pipeline", "before": "inline_utf8_detokenize_and_json_pack_on_scheduler_thread", "after": "decoupled_ipc_batched_incremental_detokenizer_async_sse_emit"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "open_build",
+        "serving",
+        "S02",
+        "S03",
+        "S04",
+        "S09",
+        "S13"
       ],
-      "guards": ["guard_serving_s09_15metric_generalist_non_regression"],
-      "negatives": ["sync_blocking_detokenize_on_sched_loop"],
+      "triggers": [
+        "S02",
+        "S03",
+        "S04",
+        "S09",
+        "S13",
+        "detokenizer_manager",
+        "async_sse_flush",
+        "incremental_detokenize",
+        "first_token_ttft_pipeline"
+      ],
+      "edits": [
+        {
+          "field": "sched.cpu_binding",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.io.detokenize_pipeline",
+          "before": "inline_utf8_detokenize_and_json_pack_on_scheduler_thread",
+          "after": "decoupled_ipc_batched_incremental_detokenizer_async_sse_emit"
+        }
+      ],
+      "guards": [
+        "guard_serving_s09_15metric_generalist_non_regression"
+      ],
+      "negatives": [
+        "sync_blocking_detokenize_on_sched_loop"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING", "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER", "kind": "binds", "rule": "streaming_pipeline"}
+        {
+          "src": "ATOM-SERVING-SLO-06-ASYNC-DETOKENIZE-SSE-STREAMING",
+          "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "kind": "binds",
+          "rule": "streaming_pipeline"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/detokenizer_manager.py", "symbol": "DetokenizerManager", "line": 80},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S03", "line": 2104}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/detokenizer_manager.py",
+          "symbol": "DetokenizerManager",
+          "line": 80
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S03",
+          "line": 2104
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-SLO-07-KV-RETRACTION-WATERMARK-HYSTERESIS",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S04", "S05", "S09"],
-      "triggers": ["S04", "S05", "S09", "retract_decode", "kv_admission_watermark", "retraction_hysteresis", "avoid_recompute_thrash"],
-      "edits": [
-        {"field": "serving.slo.kv_admission_watermark", "before": "greedy_prefill_admission_triggering_repeated_decode_retraction", "after": "decode_growth_headroom_watermark_with_victim_hysteresis"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S04",
+        "S05",
+        "S09"
       ],
-      "guards": ["guard_serving_chunked_prefill_and_coalescer_bounds"],
-      "negatives": ["retract_thrash_no_headroom_watermark"],
+      "triggers": [
+        "S04",
+        "S05",
+        "S09",
+        "retract_decode",
+        "kv_admission_watermark",
+        "retraction_hysteresis",
+        "avoid_recompute_thrash"
+      ],
+      "edits": [
+        {
+          "field": "sched.chunk_tokens",
+          "before": 0,
+          "after": 2048
+        },
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 96
+        },
+        {
+          "field": "serving.slo.kv_admission_watermark",
+          "before": "greedy_prefill_admission_triggering_repeated_decode_retraction",
+          "after": "decode_growth_headroom_watermark_with_victim_hysteresis"
+        }
+      ],
+      "guards": [
+        "guard_serving_chunked_prefill_and_coalescer_bounds"
+      ],
+      "negatives": [
+        "retract_thrash_no_headroom_watermark"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-SLO-07-KV-RETRACTION-WATERMARK-HYSTERESIS", "dst": "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT", "kind": "binds", "rule": "c64_tail_stability"}
+        {
+          "src": "ATOM-SERVING-SLO-07-KV-RETRACTION-WATERMARK-HYSTERESIS",
+          "dst": "ATOM-SERVING-SLO-03-PREFILL-COALESCER-C64-GOODPUT",
+          "kind": "binds",
+          "rule": "c64_tail_stability"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_batch.py", "symbol": "retract_decode", "line": 305},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S04", "line": 2125}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_batch.py",
+          "symbol": "retract_decode",
+          "line": 305
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S04",
+          "line": 2125
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S06", "S09"],
-      "triggers": ["S06", "S09", "radix_cache", "radix_attention", "page_block_aligned_radix", "prefix_kv_reuse", "lru_leaf_eviction"],
-      "edits": [
-        {"field": "serving.radix.node_granularity", "before": "subpage_1token_radix_edge_fragmentation", "after": "npu_kv_page_block_aligned_radix_tree_with_hash_key"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09"
       ],
-      "guards": ["guard_serving_radix_prefix_alignment_and_independent_floor"],
-      "negatives": ["radix_subpage_unaligned_split_evict"],
+      "triggers": [
+        "S06",
+        "S09",
+        "radix_cache",
+        "radix_attention",
+        "page_block_aligned_radix",
+        "prefix_kv_reuse",
+        "lru_leaf_eviction"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.radix.node_granularity",
+          "before": "subpage_1token_radix_edge_fragmentation",
+          "after": "npu_kv_page_block_aligned_radix_tree_with_hash_key"
+        }
+      ],
+      "guards": [
+        "guard_serving_radix_prefix_alignment_and_independent_floor"
+      ],
+      "negatives": [
+        "radix_subpage_unaligned_split_evict"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE", "dst": "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER", "kind": "binds", "rule": "radix_locality"},
-        {"src": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE", "dst": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS", "kind": "requires", "rule": "s06_independent_floor"}
+        {
+          "src": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "dst": "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER",
+          "kind": "binds",
+          "rule": "radix_locality"
+        },
+        {
+          "src": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "dst": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
+          "kind": "requires",
+          "rule": "s06_independent_floor"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/mem_cache/radix_cache.py", "symbol": "RadixCache", "line": 374},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S06", "line": 2167}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/mem_cache/radix_cache.py",
+          "symbol": "RadixCache",
+          "line": 374
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S06",
+          "line": 2167
+        }
       ],
-      "kir_ids": ["KIR-GENE-G14_L2_CACHE_POLICY_SIZE_DISPATCH", "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"]
+      "kir_ids": [
+        "KIR-GENE-G14_L2_CACHE_POLICY_SIZE_DISPATCH",
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S06", "S09"],
-      "triggers": ["S06", "S09", "bounded_lpm", "cache_aware_scheduling", "longest_prefix_match", "subtree_cohort_grouping"],
-      "edits": [
-        {"field": "serving.radix.queue_ordering", "before": "unbounded_full_queue_lpm_rescan_every_step", "after": "window_bounded_lpm_cohort_grouping_preserving_warm_kv"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09"
       ],
-      "guards": ["guard_serving_radix_prefix_alignment_and_independent_floor"],
-      "negatives": ["radix_deep_scan_no_zero_hit_bypass"],
+      "triggers": [
+        "S06",
+        "S09",
+        "bounded_lpm",
+        "cache_aware_scheduling",
+        "longest_prefix_match",
+        "subtree_cohort_grouping"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 128
+        },
+        {
+          "field": "serving.radix.queue_ordering",
+          "before": "unbounded_full_queue_lpm_rescan_every_step",
+          "after": "window_bounded_lpm_cohort_grouping_preserving_warm_kv"
+        }
+      ],
+      "guards": [
+        "guard_serving_radix_prefix_alignment_and_independent_floor"
+      ],
+      "negatives": [
+        "radix_deep_scan_no_zero_hit_bypass"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER", "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE", "kind": "binds", "rule": "radix_locality"}
+        {
+          "src": "ATOM-SERVING-RADIX-02-BOUNDED-LPM-CACHE-AWARE-ORDER",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "radix_locality"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_policies/bounded_lpm.py", "symbol": "BoundedLpmAdmission", "line": 22},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S06", "line": 2167}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_policies/bounded_lpm.py",
+          "symbol": "BoundedLpmAdmission",
+          "line": 22
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S06",
+          "line": 2167
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S06", "S09"],
-      "triggers": ["S06", "S09", "independent_control_floor", "zero_hit_bypass", "lpm_opportunity_probe", "no_prefix_0p95_guardrail"],
-      "edits": [
-        {"field": "serving.radix.zero_hit_fastpath", "before": "always_on_deep_radix_lookup_and_lpm_sort_on_random_prompts", "after": "first_block_hash_probe_o1_fcfs_bypass_for_independent_traffic"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09"
       ],
-      "guards": ["guard_serving_radix_prefix_alignment_and_independent_floor", "guard_serving_s09_15metric_generalist_non_regression"],
-      "negatives": ["radix_deep_scan_no_zero_hit_bypass", "s09_submetric_below_0p95_floor"],
+      "triggers": [
+        "S06",
+        "S09",
+        "independent_control_floor",
+        "zero_hit_bypass",
+        "lpm_opportunity_probe",
+        "no_prefix_0p95_guardrail"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.radix.zero_hit_fastpath",
+          "before": "always_on_deep_radix_lookup_and_lpm_sort_on_random_prompts",
+          "after": "first_block_hash_probe_o1_fcfs_bypass_for_independent_traffic"
+        }
+      ],
+      "guards": [
+        "guard_serving_radix_prefix_alignment_and_independent_floor",
+        "guard_serving_s09_15metric_generalist_non_regression"
+      ],
+      "negatives": [
+        "radix_deep_scan_no_zero_hit_bypass",
+        "s09_submetric_below_0p95_floor"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS", "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE", "kind": "binds", "rule": "s06_independent_floor"}
+        {
+          "src": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "s06_independent_floor"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/schedule_policies/lpm_opportunity.py", "symbol": "PROBE_TOKENS", "line": 13},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S06", "line": 2167}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/schedule_policies/lpm_opportunity.py",
+          "symbol": "PROBE_TOKENS",
+          "line": 13
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S06",
+          "line": 2167
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-RADIX-04-SHARED-PREFIX-SUFFIX-EXTEND-ATTN",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S06", "S09", "S12"],
-      "triggers": ["S06", "S09", "S12", "prefix_suffix_extend", "shared_prefix_paged_fia", "zero_copy_prefix_pages", "gather_mla_cache_pages"],
-      "edits": [
-        {"field": "serving.radix.extend_kv_access", "before": "materialize_contiguous_prefix_plus_suffix_kv_scratch_copy", "after": "direct_paged_block_table_fia_over_shared_prefix_and_new_suffix"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09",
+        "S12"
       ],
-      "guards": ["guard_serving_radix_prefix_alignment_and_independent_floor", "guard_serving_fia_paged_attention_layout_and_shapes"],
-      "negatives": ["duplicate_shared_prefix_kv_on_extend"],
+      "triggers": [
+        "S06",
+        "S09",
+        "S12",
+        "prefix_suffix_extend",
+        "shared_prefix_paged_fia",
+        "zero_copy_prefix_pages",
+        "gather_mla_cache_pages"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.radix.extend_kv_access",
+          "before": "materialize_contiguous_prefix_plus_suffix_kv_scratch_copy",
+          "after": "direct_paged_block_table_fia_over_shared_prefix_and_new_suffix"
+        }
+      ],
+      "guards": [
+        "guard_serving_radix_prefix_alignment_and_independent_floor",
+        "guard_serving_fia_paged_attention_layout_and_shapes"
+      ],
+      "negatives": [
+        "duplicate_shared_prefix_kv_on_extend"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-RADIX-04-SHARED-PREFIX-SUFFIX-EXTEND-ATTN", "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH", "kind": "binds", "rule": "paged_extend_fia"}
+        {
+          "src": "ATOM-SERVING-RADIX-04-SHARED-PREFIX-SUFFIX-EXTEND-ATTN",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "paged_extend_fia"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py", "symbol": "_prefix_kv_rows", "line": 145},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/attention/mla_cache.py", "symbol": "gather_mla_cache_pages", "line": 30}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py",
+          "symbol": "_prefix_kv_rows",
+          "line": 145
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/attention/mla_cache.py",
+          "symbol": "gather_mla_cache_pages",
+          "line": 30
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"]
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-RADIX-05-REFCOUNT-LOCK-SAFE-EVICTION",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S06", "S09", "S12"],
-      "triggers": ["S06", "S09", "S12", "radix_lock_ref", "inflight_prefix_pin", "chunked_extend_eviction_fence", "tree_node_refcount"],
-      "edits": [
-        {"field": "serving.radix.eviction_lock_fence", "before": "unlock_prefix_between_chunked_extend_steps_or_async_replay", "after": "pin_lock_ref_across_multi_chunk_extend_until_decode_retirement"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09",
+        "S12"
       ],
-      "guards": ["guard_serving_radix_prefix_alignment_and_independent_floor"],
-      "negatives": ["radix_evict_locked_inflight_prefix"],
+      "triggers": [
+        "S06",
+        "S09",
+        "S12",
+        "radix_lock_ref",
+        "inflight_prefix_pin",
+        "chunked_extend_eviction_fence",
+        "tree_node_refcount"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.cache_entries",
+          "before": 64,
+          "after": 96
+        },
+        {
+          "field": "serving.radix.eviction_lock_fence",
+          "before": "unlock_prefix_between_chunked_extend_steps_or_async_replay",
+          "after": "pin_lock_ref_across_multi_chunk_extend_until_decode_retirement"
+        }
+      ],
+      "guards": [
+        "guard_serving_radix_prefix_alignment_and_independent_floor"
+      ],
+      "negatives": [
+        "radix_evict_locked_inflight_prefix"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-RADIX-05-REFCOUNT-LOCK-SAFE-EVICTION", "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE", "kind": "binds", "rule": "eviction_safety"}
+        {
+          "src": "ATOM-SERVING-RADIX-05-REFCOUNT-LOCK-SAFE-EVICTION",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "eviction_safety"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/mem_cache/radix_cache.py", "symbol": "TreeNode", "line": 343},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S06", "line": 2167}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/mem_cache/radix_cache.py",
+          "symbol": "TreeNode",
+          "line": 343
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S06",
+          "line": 2167
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S10"],
-      "triggers": ["S10", "qwen3_14b", "dp2_over_tp2", "dp2_vs_tp2", "2p64x_breakthrough", "elide_80_hccl_allreduce", "data_parallel_controller", "least_inflight_token_router"],
-      "edits": [
-        {"field": "serving.parallel.two_npu_14b_layout", "before": "tp2_single_worker_with_80_allreduces_per_decode_token", "after": "dp2_tp1_independent_64gb_replicas_with_inflight_token_router"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S10"
       ],
-      "guards": ["guard_serving_s10_2npu_14b_dp2_over_tp2"],
-      "negatives": ["force_tp2_qwen3_14b_on_2x64gb_910b", "unnecessary_2npu_pd_kv_xfer_for_14b_dense", "round_robin_blind_to_inflight_token_load"],
+      "triggers": [
+        "S10",
+        "qwen3_14b",
+        "dp2_over_tp2",
+        "dp2_vs_tp2",
+        "2p64x_breakthrough",
+        "elide_80_hccl_allreduce",
+        "data_parallel_controller",
+        "least_inflight_token_router"
+      ],
+      "edits": [
+        {
+          "field": "parallel.topology",
+          "before": "tp2",
+          "after": "dp2"
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.parallel.two_npu_14b_layout",
+          "before": "tp2_single_worker_with_80_allreduces_per_decode_token",
+          "after": "dp2_tp1_independent_64gb_replicas_with_inflight_token_router"
+        }
+      ],
+      "guards": [
+        "guard_serving_s10_2npu_14b_dp2_over_tp2"
+      ],
+      "negatives": [
+        "force_tp2_qwen3_14b_on_2x64gb_910b",
+        "unnecessary_2npu_pd_kv_xfer_for_14b_dense",
+        "round_robin_blind_to_inflight_token_load"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2", "dst": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P", "kind": "excludes", "rule": "s10_dp2_dominates_pd"},
-        {"src": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2", "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "kind": "binds", "rule": "per_replica_aclgraph"}
+        {
+          "src": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
+          "dst": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
+          "kind": "excludes",
+          "rule": "s10_dp2_dominates_pd"
+        },
+        {
+          "src": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "per_replica_aclgraph"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/managers/data_parallel_controller.py", "symbol": "DataParallelController", "line": 158},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S10", "line": 2251}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/managers/data_parallel_controller.py",
+          "symbol": "DataParallelController",
+          "line": 158
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S10",
+          "line": 2251
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S07", "S08"],
-      "triggers": ["S07", "S08", "qwen3_8b_saturation", "sglang_vs_vllm_ascend_8b", "single_910b_hbm_saturation", "prefill_vs_decode_route_split"],
-      "edits": [
-        {"field": "serving.single_npu.qwen3_8b_recipe", "before": "unmemoized_paged_attn_geometry_and_unfused_qk_norm_under_8b_bw_wall", "after": "memoized_paged_attn_geometry_fused_qkv_norm_rope_aclgraph_b64"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S07",
+        "S08"
       ],
-      "guards": ["guard_serving_fia_paged_attention_layout_and_shapes", "guard_serving_npu_allocator_boundary_and_lazy_zero"],
-      "negatives": ["per_layer_d2h_pa_runtime_shape_sync", "unconditional_decode_page_alloc_every_token"],
+      "triggers": [
+        "S07",
+        "S08",
+        "qwen3_8b_saturation",
+        "sglang_vs_vllm_ascend_8b",
+        "single_910b_hbm_saturation",
+        "prefill_vs_decode_route_split"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.single_npu.qwen3_8b_recipe",
+          "before": "unmemoized_paged_attn_geometry_and_unfused_qk_norm_under_8b_bw_wall",
+          "after": "memoized_paged_attn_geometry_fused_qkv_norm_rope_aclgraph_b64"
+        }
+      ],
+      "guards": [
+        "guard_serving_fia_paged_attention_layout_and_shapes",
+        "guard_serving_npu_allocator_boundary_and_lazy_zero"
+      ],
+      "negatives": [
+        "per_layer_d2h_pa_runtime_shape_sync",
+        "unconditional_decode_page_alloc_every_token"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION", "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE", "kind": "binds", "rule": "qwen3_8b_prolog"},
-        {"src": "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION", "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY", "kind": "binds", "rule": "qwen3_8b_kv_alloc"}
+        {
+          "src": "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION",
+          "dst": "ATOM-SERVING-OPMEM-02-FUSED-QKV-RMSNORM-ROPE",
+          "kind": "binds",
+          "rule": "qwen3_8b_prolog"
+        },
+        {
+          "src": "ATOM-SERVING-PAR-02-S07-S08-QWEN3-8B-SINGLE-CARD-SATURATION",
+          "dst": "ATOM-SERVING-OPMEM-03-ALLOCATOR-NPU-BOUNDARY-ONLY",
+          "kind": "binds",
+          "rule": "qwen3_8b_kv_alloc"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/attention/utils.py", "symbol": "has_requests_to_run_as_prefill", "line": 69},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S08", "line": 2209}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/attention/utils.py",
+          "symbol": "has_requests_to_run_as_prefill",
+          "line": 69
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S08",
+          "line": 2209
+        }
       ],
-      "kir_ids": ["KIR-ECO-FW-03-VLLM_SGLANG_ASCEND_PAGED_MOE_FUSION", "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC"]
+      "kir_ids": [
+        "KIR-ECO-FW-03-VLLM_SGLANG_ASCEND_PAGED_MOE_FUSION",
+        "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S11"],
-      "triggers": ["S11", "qwen3_30b_a3b", "moe_2npu_ep2", "dp_attn_ep_moe_hybrid", "60gb_moe_weight_shard", "ascend_moe_runner"],
-      "edits": [
-        {"field": "serving.moe.two_npu_30b_a3b_mesh", "before": "single_card_60gb_oom_or_unsharded_expert_allreduce", "after": "sharded_ep2_64experts_per_npu_with_dp_or_tp2_attn_kv_headroom"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
       ],
-      "guards": ["guard_serving_s11_moe_30b_ep_tp_dp_topology"],
-      "negatives": ["replicate_60gb_moe_dp2_single_card_oom", "moe_ep_non_divisible_expert_partition"],
+      "triggers": [
+        "S11",
+        "qwen3_30b_a3b",
+        "moe_2npu_ep2",
+        "dp_attn_ep_moe_hybrid",
+        "60gb_moe_weight_shard",
+        "ascend_moe_runner"
+      ],
+      "edits": [
+        {
+          "field": "parallel.topology",
+          "before": "tp2",
+          "after": "ep2"
+        },
+        {
+          "field": "serving.moe.two_npu_30b_a3b_mesh",
+          "before": "single_card_60gb_oom_or_unsharded_expert_allreduce",
+          "after": "sharded_ep2_64experts_per_npu_with_dp_or_tp2_attn_kv_headroom"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_moe_30b_ep_tp_dp_topology"
+      ],
+      "negatives": [
+        "replicate_60gb_moe_dp2_single_card_oom",
+        "moe_ep_non_divisible_expert_partition"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID", "dst": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE", "kind": "binds", "rule": "s11_moe_co_design"},
-        {"src": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID", "dst": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER", "kind": "binds", "rule": "ep_dispatcher"}
+        {
+          "src": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "dst": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+          "kind": "binds",
+          "rule": "s11_moe_co_design"
+        },
+        {
+          "src": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "dst": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER",
+          "kind": "binds",
+          "rule": "ep_dispatcher"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/fused_moe/fused_moe.py", "symbol": "AscendMoERunner", "line": 141},
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S11", "line": 2272}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/fused_moe/fused_moe.py",
+          "symbol": "AscendMoERunner",
+          "line": 141
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S11",
+          "line": 2272
+        }
       ],
-      "kir_ids": ["KIR-CB-160-MOE_GROUPED_GEMM_CONSTRAINTS", "KIR-ECO-FW-03-VLLM_SGLANG_ASCEND_PAGED_MOE_FUSION"]
+      "kir_ids": [
+        "KIR-CB-160-MOE_GROUPED_GEMM_CONSTRAINTS",
+        "KIR-ECO-FW-03-VLLM_SGLANG_ASCEND_PAGED_MOE_FUSION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S11"],
-      "triggers": ["S11", "eplb", "4_domain_shift", "domain_shift_robustness", "hot_expert_replication", "routing_skew_mitigation", "ascend_eplb_controller"],
-      "edits": [
-        {"field": "serving.moe.eplb_4domain_policy", "before": "static_rank_contiguous_expert_ids_under_domain_shift_skew", "after": "device_histogram_sliding_window_async_hot_expert_remap_and_replica"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
       ],
-      "guards": ["guard_serving_s11_eplb_4domain_shift_and_aiv_quota", "guard_serving_s11_moe_30b_ep_tp_dp_topology"],
-      "negatives": ["static_moe_placement_under_4domain_shift", "sync_host_blocking_per_step_eplb_copy"],
+      "triggers": [
+        "S11",
+        "eplb",
+        "4_domain_shift",
+        "domain_shift_robustness",
+        "hot_expert_replication",
+        "routing_skew_mitigation",
+        "ascend_eplb_controller"
+      ],
+      "edits": [
+        {
+          "field": "parallel.balance_experts",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.moe.eplb_4domain_policy",
+          "before": "static_rank_contiguous_expert_ids_under_domain_shift_skew",
+          "after": "device_histogram_sliding_window_async_hot_expert_remap_and_replica"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_eplb_4domain_shift_and_aiv_quota",
+        "guard_serving_s11_moe_30b_ep_tp_dp_topology"
+      ],
+      "negatives": [
+        "static_moe_placement_under_4domain_shift",
+        "sync_host_blocking_per_step_eplb_copy"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE", "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID", "kind": "binds", "rule": "s11_moe_co_design"},
-        {"src": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE", "dst": "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP", "kind": "binds", "rule": "balanced_overlap"}
+        {
+          "src": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "s11_moe_co_design"
+        },
+        {
+          "src": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+          "dst": "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP",
+          "kind": "binds",
+          "rule": "balanced_overlap"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/eplb.py", "symbol": "AscendEPLBController", "line": 57},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/eplb.py", "symbol": "migrate_expert_weights", "line": 57}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/eplb.py",
+          "symbol": "AscendEPLBController",
+          "line": 57
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/eplb.py",
+          "symbol": "migrate_expert_weights",
+          "line": 57
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-06-EPLB_SCHEDULE", "KIR-CB-155-CASE_MOE_ROUTING_PATTERNS", "KIR-ECO-STORY-08-MOE_INIT_ROUTING_STO"]
+      "kir_ids": [
+        "KIR-ECO-DI-06-EPLB_SCHEDULE",
+        "KIR-CB-155-CASE_MOE_ROUTING_PATTERNS",
+        "KIR-ECO-STORY-08-MOE_INIT_ROUTING_STO"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S11"],
-      "triggers": ["S11", "token_dispatcher_mc2", "alltoallv_grouped_matmul", "npu_moe_init_routing", "moe_comm_method", "decode_mc2_prefill_all2allv"],
-      "edits": [
-        {"field": "serving.moe.token_dispatcher", "before": "uniform_allgather_full_token_replication_across_ep_ranks", "after": "decode_mc2_fused_dispatch_combine_and_prefill_all2allv_grouped_gmm"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
       ],
-      "guards": ["guard_serving_s11_moe_30b_ep_tp_dp_topology"],
-      "negatives": ["allgather_full_tokens_every_moe_layer_prefill"],
+      "triggers": [
+        "S11",
+        "token_dispatcher_mc2",
+        "alltoallv_grouped_matmul",
+        "npu_moe_init_routing",
+        "moe_comm_method",
+        "decode_mc2_prefill_all2allv",
+        "le64_allgather_aclgraph",
+        "gt64_alltoallv"
+      ],
+      "edits": [
+        {
+          "field": "parallel.moe_dual_path_threshold",
+          "before": 0,
+          "after": 64
+        },
+        {
+          "field": "serving.moe.token_dispatcher",
+          "before": "unbucketed_allgather_at_large_prefill_or_cpu_split_alltoall_in_decode_graph",
+          "after": "le64_tokens_allgather_or_mc2_preserving_aclgraph_gt64_tokens_all2allv_grouped_gmm"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_moe_30b_ep_tp_dp_topology",
+        "guard_serving_s11_dual_path_aclgraph_and_parity"
+      ],
+      "negatives": [
+        "allgather_full_tokens_every_moe_layer_prefill"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER", "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID", "kind": "binds", "rule": "ep_dispatcher"}
+        {
+          "src": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "ep_dispatcher"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/fused_moe/token_dispatcher.py", "symbol": "TokenDispatcherWithMC2", "line": 113},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/moe/routing.py", "symbol": "npu_moe_init_routing", "line": 92}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/fused_moe/token_dispatcher.py",
+          "symbol": "TokenDispatcherWithMC2",
+          "line": 113
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/moe/routing.py",
+          "symbol": "npu_moe_init_routing",
+          "line": 92
+        }
       ],
-      "kir_ids": ["KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM", "KIR-ECO-STORY-02-GROUPED_MATMUL_STORY"]
+      "kir_ids": [
+        "KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM",
+        "KIR-ECO-STORY-02-GROUPED_MATMUL_STORY"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S11"],
-      "triggers": ["S11", "ffn_dual_overlap", "moe_microbatch_pipeline", "two_batch_overlap_tbo", "bounded_16_aiv_comm_quota"],
-      "edits": [
-        {"field": "serving.moe.dual_microbatch_overlap", "before": "serialized_ep_dispatch_gmm_combine_on_single_stream", "after": "pingpong_dual_microbatch_comm_stream_capped_16aiv_over_cube"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
       ],
-      "guards": ["guard_serving_s11_eplb_4domain_shift_and_aiv_quota"],
-      "negatives": ["aiv_64_busy_wait_comm"],
+      "triggers": [
+        "S11",
+        "ffn_dual_overlap",
+        "moe_microbatch_pipeline",
+        "two_batch_overlap_tbo",
+        "bounded_16_aiv_comm_quota"
+      ],
+      "edits": [
+        {
+          "field": "parallel.balance_experts",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.moe.dual_microbatch_overlap",
+          "before": "serialized_ep_dispatch_gmm_combine_on_single_stream",
+          "after": "pingpong_dual_microbatch_comm_stream_capped_16aiv_over_cube"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_eplb_4domain_shift_and_aiv_quota"
+      ],
+      "negatives": [
+        "aiv_64_busy_wait_comm"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP", "dst": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE", "kind": "binds", "rule": "balanced_overlap"}
+        {
+          "src": "ATOM-SERVING-PAR-06-MOE-DUAL-MICROBATCH-FFN-OVERLAP",
+          "dst": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+          "kind": "binds",
+          "rule": "balanced_overlap"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/fused_moe/ffn_dual_overlap.py", "symbol": "run_moe_microbatch_pipeline", "line": 109},
-        {"repo": "hccl", "revision": "3d8f1e57094f", "path": "examples/06_custom_ops_reduce_scatter/ccu/README.md", "symbol": "ccu_sched_offload", "line": 1}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/fused_moe/ffn_dual_overlap.py",
+          "symbol": "run_moe_microbatch_pipeline",
+          "line": 109
+        },
+        {
+          "repo": "hccl",
+          "revision": "3d8f1e57094f",
+          "path": "examples/06_custom_ops_reduce_scatter/ccu/README.md",
+          "symbol": "ccu_sched_offload",
+          "line": 1
+        }
       ],
-      "kir_ids": ["KIR-ECO-950HW-23"]
+      "kir_ids": [
+        "KIR-ECO-950HW-23"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S10", "S11"],
-      "triggers": ["S10", "S11", "mooncake_connector", "pd_disaggregation_p2p", "hccs_roce_kv_pull", "layerwise_kv_handoff"],
-      "edits": [
-        {"field": "serving.comm.pd_kv_connector", "before": "host_bounce_kv_transfer_or_blind_2npu_pd_split", "after": "aligned_hccs_roce_p2p_group_pull_gated_on_multi_node_skew"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S10",
+        "S11"
       ],
-      "guards": ["guard_serving_s10_2npu_14b_dp2_over_tp2"],
-      "negatives": ["unnecessary_2npu_pd_kv_xfer_for_14b_dense"],
+      "triggers": [
+        "S10",
+        "S11",
+        "mooncake_connector",
+        "pd_disaggregation_p2p",
+        "hccs_roce_kv_pull",
+        "layerwise_kv_handoff"
+      ],
+      "edits": [
+        {
+          "field": "parallel.disagg_mode",
+          "before": "colocated",
+          "after": "pd_mooncake"
+        },
+        {
+          "field": "serving.comm.pd_kv_connector",
+          "before": "host_bounce_kv_transfer_or_blind_2npu_pd_split",
+          "after": "aligned_hccs_roce_p2p_group_pull_gated_on_multi_node_skew"
+        }
+      ],
+      "guards": [
+        "guard_serving_s10_2npu_14b_dp2_over_tp2"
+      ],
+      "negatives": [
+        "unnecessary_2npu_pd_kv_xfer_for_14b_dense"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P", "dst": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2", "kind": "excludes", "rule": "s10_dp2_dominates_pd"}
+        {
+          "src": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
+          "dst": "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
+          "kind": "excludes",
+          "rule": "s10_dp2_dominates_pd"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py", "symbol": "MooncakeAgentMetadata", "line": 120},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/disaggregation.py", "symbol": "register_npu_indexer_state", "line": 26}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+          "symbol": "MooncakeAgentMetadata",
+          "line": 120
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/disaggregation.py",
+          "symbol": "register_npu_indexer_state",
+          "line": 26
+        }
       ],
       "kir_ids": []
     },
     {
       "atom_id": "ATOM-SERVING-PAR-08-TP-MM-REDUCE-SCATTER-COLLECTIVE",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S08", "S10", "S11"],
-      "triggers": ["S08", "S10", "S11", "mm_reduce_scatter_fusion", "npu_communicator", "pyhccl_tp_fusion", "large_model_tp_overlap"],
-      "edits": [
-        {"field": "serving.comm.tp_linear_collective", "before": "blocking_row_parallel_matmul_then_hccl_allreduce", "after": "tiled_matmul_reduce_scatter_mc2_when_tp_gt_1_mandatory"}
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S08",
+        "S10",
+        "S11"
       ],
-      "guards": ["guard_serving_s10_2npu_14b_dp2_over_tp2"],
-      "negatives": ["force_tp2_qwen3_14b_on_2x64gb_910b"],
+      "triggers": [
+        "S08",
+        "S10",
+        "S11",
+        "mm_reduce_scatter_fusion",
+        "npu_communicator",
+        "pyhccl_tp_fusion",
+        "large_model_tp_overlap"
+      ],
+      "edits": [
+        {
+          "field": "parallel.fine_grained_tp",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.comm.tp_linear_collective",
+          "before": "blocking_row_parallel_matmul_then_hccl_allreduce",
+          "after": "tiled_matmul_reduce_scatter_mc2_when_tp_gt_1_mandatory"
+        }
+      ],
+      "guards": [
+        "guard_serving_s10_2npu_14b_dp2_over_tp2"
+      ],
+      "negatives": [
+        "force_tp2_qwen3_14b_on_2x64gb_910b"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-PAR-08-TP-MM-REDUCE-SCATTER-COLLECTIVE", "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID", "kind": "binds", "rule": "tp2_attn_comm"}
+        {
+          "src": "ATOM-SERVING-PAR-08-TP-MM-REDUCE-SCATTER-COLLECTIVE",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "tp2_attn_comm"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/compilation/passes/mm_reduce_scatter_fusion_pass.py", "symbol": "_REDUCE_SCATTER_OP", "line": 30},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/distributed/device_communicators/npu_communicator.py", "symbol": "NPUCommunicator", "line": 153}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/compilation/passes/mm_reduce_scatter_fusion_pass.py",
+          "symbol": "_REDUCE_SCATTER_OP",
+          "line": 30
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/distributed/device_communicators/npu_communicator.py",
+          "symbol": "NPUCommunicator",
+          "line": 153
+        }
       ],
-      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+      "kir_ids": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S12"],
-      "triggers": ["S12", "lfm25", "lfm2_5_1p2b", "ascend_short_conv_backend", "short_conv_slot_pool", "10_short_conv_6_gqa", "gated_short_conv_decode"],
-      "edits": [
-        {"field": "serving.lfm25.short_conv_backend", "before": "eager_full_history_reconvolution_on_every_decode_token", "after": "dedicated_10layer_k_minus_1_conv_slot_pool_paired_with_6layer_paged_kv"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S12"
       ],
-      "guards": ["guard_serving_s12_lfm25_short_conv_state_isolation", "guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder"],
-      "negatives": ["lfm25_decode_full_seq_reconv_no_slot_pool", "lfm25_misroute_conv_vs_gqa_layer_cache"],
+      "triggers": [
+        "S12",
+        "lfm25",
+        "lfm2_5_1p2b",
+        "ascend_short_conv_backend",
+        "short_conv_slot_pool",
+        "10_short_conv_6_gqa",
+        "gated_short_conv_decode"
+      ],
+      "edits": [
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.lfm25.short_conv_backend",
+          "before": "eager_full_history_reconvolution_on_every_decode_token",
+          "after": "dedicated_10layer_k_minus_1_conv_slot_pool_paired_with_6layer_paged_kv"
+        }
+      ],
+      "guards": [
+        "guard_serving_s12_lfm25_short_conv_state_isolation",
+        "guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder"
+      ],
+      "negatives": [
+        "lfm25_decode_full_seq_reconv_no_slot_pool",
+        "lfm25_misroute_conv_vs_gqa_layer_cache"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND", "dst": "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION", "kind": "requires", "rule": "conv_boundary_safety"},
-        {"src": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND", "dst": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE", "kind": "binds", "rule": "lfm25_hybrid_layers"}
+        {
+          "src": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+          "dst": "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION",
+          "kind": "requires",
+          "rule": "conv_boundary_safety"
+        },
+        {
+          "src": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+          "dst": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE",
+          "kind": "binds",
+          "rule": "lfm25_hybrid_layers"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/models/lfm2.py", "symbol": "Lfm2ShortConv", "line": 264},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/layers/attention/linear/short_conv_backend.py", "symbol": "ShortConvAttnBackend", "line": 86}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/models/lfm2.py",
+          "symbol": "Lfm2ShortConv",
+          "line": 264
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/layers/attention/linear/short_conv_backend.py",
+          "symbol": "ShortConvAttnBackend",
+          "line": 86
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-17-STATE_CACHE", "KIR-CB-146-CONVOLUTION_CONVSTANDARD1D", "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE"]
+      "kir_ids": [
+        "KIR-ECO-DI-17-STATE_CACHE",
+        "KIR-CB-146-CONVOLUTION_CONVSTANDARD1D",
+        "KIR-GENE-G05_UB_MULTI_ITER_REGISTER_PERSISTENCE"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S12"],
-      "triggers": ["S12", "lfm25_varlen_extend", "conv_boundary_zero", "cow_conv_slot_clone", "init_npu_conv_state", "hybrid_linear_attn_isolation"],
-      "edits": [
-        {"field": "serving.lfm25.varlen_conv_isolation", "before": "sliding_conv1d_across_packed_requests_and_aliased_radix_slots", "after": "cu_seqlens_boundary_zero_clamp_and_copy_on_write_radix_conv_slot"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S12"
       ],
-      "guards": ["guard_serving_s12_lfm25_short_conv_state_isolation"],
-      "negatives": ["packed_no_conv_state_reset", "radix_prefix_share_mutable_conv_slot_without_clone"],
+      "triggers": [
+        "S12",
+        "lfm25_varlen_extend",
+        "conv_boundary_zero",
+        "cow_conv_slot_clone",
+        "init_npu_conv_state",
+        "hybrid_linear_attn_isolation"
+      ],
+      "edits": [
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.lfm25.varlen_conv_isolation",
+          "before": "sliding_conv1d_across_packed_requests_and_aliased_radix_slots",
+          "after": "cu_seqlens_boundary_zero_clamp_and_copy_on_write_radix_conv_slot"
+        }
+      ],
+      "guards": [
+        "guard_serving_s12_lfm25_short_conv_state_isolation"
+      ],
+      "negatives": [
+        "packed_no_conv_state_reset",
+        "radix_prefix_share_mutable_conv_slot_without_clone"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION", "dst": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND", "kind": "binds", "rule": "conv_boundary_safety"}
+        {
+          "src": "ATOM-SERVING-HYBRID-02-LFM25-VARLEN-EXTEND-ISOLATION",
+          "dst": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+          "kind": "binds",
+          "rule": "conv_boundary_safety"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py", "symbol": "_init_npu_conv_state", "line": 113},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_hybrid_linear_attn_backend.py", "symbol": "AscendHybridLinearAttnBackend", "line": 263}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/memory_pool_npu.py",
+          "symbol": "_init_npu_conv_state",
+          "line": 113
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/attention/ascend_hybrid_linear_attn_backend.py",
+          "symbol": "AscendHybridLinearAttnBackend",
+          "line": 263
+        }
       ],
-      "kir_ids": ["KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS", "KIR-ECO-DI-17-STATE_CACHE"]
+      "kir_ids": [
+        "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS",
+        "KIR-ECO-DI-17-STATE_CACHE"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S12"],
-      "triggers": ["S12", "lfm25_gqa_rope", "fused_rope_qk_gqa", "6_gqa_layers", "decode_slot_compaction_rne"],
-      "edits": [
-        {"field": "serving.lfm25.gqa_rope_and_slot_reorder", "before": "unfused_6layer_rotary_alloc_and_truncating_slot_gather", "after": "fused_qk_gqa_rope_with_rne_bf16_conv_slot_compaction"}
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S12"
       ],
-      "guards": ["guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder"],
-      "negatives": ["lfm25_decode_slot_reorder_non_rne_trunc", "naive_concat_in_proj_tp_split"],
+      "triggers": [
+        "S12",
+        "lfm25_gqa_rope",
+        "fused_rope_qk_gqa",
+        "6_gqa_layers",
+        "decode_slot_compaction_rne"
+      ],
+      "edits": [
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.lfm25.gqa_rope_and_slot_reorder",
+          "before": "unfused_6layer_rotary_alloc_and_truncating_slot_gather",
+          "after": "fused_qk_gqa_rope_with_rne_bf16_conv_slot_compaction"
+        }
+      ],
+      "guards": [
+        "guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder"
+      ],
+      "negatives": [
+        "lfm25_decode_slot_reorder_non_rne_trunc",
+        "naive_concat_in_proj_tp_split"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE", "dst": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND", "kind": "binds", "rule": "lfm25_hybrid_layers"}
+        {
+          "src": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE",
+          "dst": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+          "kind": "binds",
+          "rule": "lfm25_hybrid_layers"
+        }
       ],
       "sources": [
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/models/lfm2.py", "symbol": "Lfm2Attention", "line": 117},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/ops/rotary_embedding.py", "symbol": "set_cos_and_sin", "line": 68}
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/models/lfm2.py",
+          "symbol": "Lfm2Attention",
+          "line": 117
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/rotary_embedding.py",
+          "symbol": "set_cos_and_sin",
+          "line": 68
+        }
       ],
-      "kir_ids": ["KIR-ASCEND-INFRA-ROPE-CONST-CACHE-ZEROCOPY", "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"]
+      "kir_ids": [
+        "KIR-ASCEND-INFRA-ROPE-CONST-CACHE-ZEROCOPY",
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "open_build", "sglang", "vllm_ascend", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S13"],
-      "triggers": ["S13", "openbuild_qwen3_8b", "6_tier_serving_stack", "single_stream_plus_c64_saturation", "openai_sse_npu_engine", "all_regime_slo_balance"],
-      "edits": [
-        {"field": "serving.openbuild.six_tier_controller", "before": "static_single_mode_server_failing_either_b1_latency_or_c64_goodput", "after": "concurrency_adaptive_spec_decode_b1_4_to_aclgraph_splitfuse_c16_64"}
+      "applies": [
+        "open_build",
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S13"
       ],
-      "guards": ["guard_serving_s13_openbuild_6regime_offline_contract", "guard_serving_s13_speculative_concurrency_and_rollback"],
-      "negatives": ["openbuild_serial_http_request_lock", "openbuild_runtime_network_or_jit_stall", "truncate_max_tokens_or_alter_sampling_contract"],
+      "triggers": [
+        "S13",
+        "openbuild_qwen3_8b",
+        "6_tier_serving_stack",
+        "single_stream_plus_c64_saturation",
+        "openai_sse_npu_engine",
+        "all_regime_slo_balance"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "graph.draft_tokens",
+          "before": 0,
+          "after": 3
+        },
+        {
+          "field": "kir.qkv_rmsnorm_rope",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.openbuild.six_tier_controller",
+          "before": "static_single_mode_server_failing_either_b1_latency_or_c64_goodput",
+          "after": "concurrency_adaptive_spec_decode_b1_4_to_aclgraph_splitfuse_c16_64"
+        }
+      ],
+      "guards": [
+        "guard_serving_s13_openbuild_6regime_offline_contract",
+        "guard_serving_s13_speculative_concurrency_and_rollback"
+      ],
+      "negatives": [
+        "openbuild_serial_http_request_lock",
+        "openbuild_runtime_network_or_jit_stall",
+        "truncate_max_tokens_or_alter_sampling_contract"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK", "dst": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP", "kind": "binds", "rule": "low_batch_spec_tier"},
-        {"src": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK", "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING", "kind": "binds", "rule": "high_batch_aclgraph_tier"}
+        {
+          "src": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK",
+          "dst": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
+          "kind": "binds",
+          "rule": "low_batch_spec_tier"
+        },
+        {
+          "src": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "high_batch_aclgraph_tier"
+        }
       ],
       "sources": [
-        {"repo": "ascendinfrabench", "revision": "afef73292b92", "path": "leaderboard.json", "symbol": "S13", "line": 2314},
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/model_runner.py", "symbol": "NPUModelRunner", "line": 201}
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S13",
+          "line": 2314
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/model_runner.py",
+          "symbol": "NPUModelRunner",
+          "line": 201
+        }
       ],
-      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+      "kir_ids": [
+        "KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "open_build", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S13"],
-      "triggers": ["S13", "speculative_decoding", "speculative_draft", "ngram_suffix_draft", "eagle_mtp_proposer", "rejection_sample", "low_batch_latency_acceleration"],
-      "edits": [
-        {"field": "serving.spec_decode.proposer_gate", "before": "single_token_autoregressive_b1_or_always_on_high_batch_draft", "after": "low_concurrency_b_le_4_draft_propose_single_fia_verify_auto_bypass_c16"}
+      "applies": [
+        "open_build",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S13"
       ],
-      "guards": ["guard_serving_s13_speculative_concurrency_and_rollback"],
-      "negatives": ["unconditional_spec_decode_at_high_batch_c64"],
+      "triggers": [
+        "S13",
+        "speculative_decoding",
+        "speculative_draft",
+        "ngram_suffix_draft",
+        "eagle_mtp_proposer",
+        "rejection_sample",
+        "low_batch_latency_acceleration"
+      ],
+      "edits": [
+        {
+          "field": "graph.draft_tokens",
+          "before": 0,
+          "after": 3
+        },
+        {
+          "field": "serving.spec_decode.proposer_gate",
+          "before": "single_token_autoregressive_b1_or_always_on_high_batch_draft",
+          "after": "low_concurrency_b_le_4_draft_propose_single_fia_verify_auto_bypass_c16"
+        }
+      ],
+      "guards": [
+        "guard_serving_s13_speculative_concurrency_and_rollback"
+      ],
+      "negatives": [
+        "unconditional_spec_decode_at_high_batch_c64"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP", "dst": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK", "kind": "requires", "rule": "spec_verify_rollback"},
-        {"src": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP", "dst": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK", "kind": "binds", "rule": "low_batch_spec_tier"}
+        {
+          "src": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
+          "dst": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK",
+          "kind": "requires",
+          "rule": "spec_verify_rollback"
+        },
+        {
+          "src": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
+          "dst": "ATOM-SERVING-HYBRID-04-S13-OPENBUILD-6TIER-SERVING-STACK",
+          "kind": "binds",
+          "rule": "low_batch_spec_tier"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/v2/spec_decode/rejection_sampler_utils.py", "symbol": "rejection_sample", "line": 339},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/speculative/ngram_worker.py", "symbol": "NGRAMWorker", "line": 80}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/v2/spec_decode/rejection_sampler_utils.py",
+          "symbol": "rejection_sample",
+          "line": 339
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/speculative/ngram_worker.py",
+          "symbol": "NGRAMWorker",
+          "line": 80
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-18-DFLASH", "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"]
+      "kir_ids": [
+        "KIR-ECO-DI-18-DFLASH",
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ]
     },
     {
       "atom_id": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "open_build", "vllm_ascend", "sglang", "ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "S12", "S13"],
-      "triggers": ["S12", "S13", "optimistic_seq_len_rollback", "spec_verify_kv_rewind", "shortconv_target_verify", "spec_acceptance_detector", "bonus_token_pos_sync"],
-      "edits": [
-        {"field": "serving.spec_decode.verify_state_commit", "before": "unrolled_rejected_draft_kv_slots_or_stale_conv_history", "after": "atomic_accepted_prefix_seqlen_commit_and_kv_or_conv_checkpoint_rewind"}
+      "applies": [
+        "open_build",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S12",
+        "S13"
       ],
-      "guards": ["guard_serving_s13_speculative_concurrency_and_rollback"],
-      "negatives": ["spec_reject_missing_optimistic_seqlen_rollback", "spec_verify_corrupt_accepted_bonus_token_pos"],
+      "triggers": [
+        "S12",
+        "S13",
+        "optimistic_seq_len_rollback",
+        "spec_verify_kv_rewind",
+        "shortconv_target_verify",
+        "spec_acceptance_detector",
+        "bonus_token_pos_sync"
+      ],
+      "edits": [
+        {
+          "field": "graph.draft_tokens",
+          "before": 0,
+          "after": 3
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.spec_decode.verify_state_commit",
+          "before": "unrolled_rejected_draft_kv_slots_or_stale_conv_history",
+          "after": "atomic_accepted_prefix_seqlen_commit_and_kv_or_conv_checkpoint_rewind"
+        }
+      ],
+      "guards": [
+        "guard_serving_s13_speculative_concurrency_and_rollback"
+      ],
+      "negatives": [
+        "spec_reject_missing_optimistic_seqlen_rollback",
+        "spec_verify_corrupt_accepted_bonus_token_pos"
+      ],
       "links": [
-        {"src": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK", "dst": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP", "kind": "binds", "rule": "spec_verify_rollback"}
+        {
+          "src": "ATOM-SERVING-HYBRID-06-SPEC-VERIFY-OPTIMISTIC-LEN-ROLLBACK",
+          "dst": "ATOM-SERVING-HYBRID-05-SPECULATIVE-DRAFT-NGRAM-EAGLE-MTP",
+          "kind": "binds",
+          "rule": "spec_verify_rollback"
+        }
       ],
       "sources": [
-        {"repo": "vllm-ascend", "revision": "6aa48276c242", "path": "vllm_ascend/worker/spec_decode_utils.py", "symbol": "correct_optimistic_seq_lens_cpu", "line": 8},
-        {"repo": "sglang-npu", "revision": "32ebd0747971", "path": "python/sglang/srt/models/lfm2.py", "symbol": "shortconv_target_verify", "line": 225}
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/worker/spec_decode_utils.py",
+          "symbol": "correct_optimistic_seq_lens_cpu",
+          "line": 8
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/models/lfm2.py",
+          "symbol": "shortconv_target_verify",
+          "line": 225
+        }
       ],
-      "kir_ids": ["KIR-ECO-DI-17-STATE_CACHE", "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"]
+      "kir_ids": [
+        "KIR-ECO-DI-17-STATE_CACHE",
+        "KIR-GENE-AP01_DIRTY_OUTPUT_BUFFER_ACROSS_INVOCATIONS"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-06-S06-SLOT-PARTITIONED-RADIX",
+      "layer": "kir",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S09"
+      ],
+      "triggers": [
+        "S06",
+        "slot_partitioned_radix",
+        "slot_partitioned_radix_cache",
+        "physical_batch_slot_radix",
+        "bf16_cross_slot_drift_cure",
+        "lane3_1024_exact_parity",
+        "2p41x_s06_radix"
+      ],
+      "edits": [
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "kv.slot_partitioned_radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.radix.physical_slot_partition",
+          "before": "cross_slot_prefix_kv_sharing_triggering_bf16_reduction_drift",
+          "after": "per_physical_slot_128tok_raw_byte_radix_copy_into_private_static_slot"
+        }
+      ],
+      "guards": [
+        "guard_serving_s06_slot_partitioned_radix_parity",
+        "guard_serving_radix_prefix_alignment_and_independent_floor"
+      ],
+      "negatives": [
+        "s06_cross_slot_unpartitioned_radix_bf16_drift",
+        "slot_partitioned_radix_without_page_alignment"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-06-S06-SLOT-PARTITIONED-RADIX",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "slot_aligned_radix"
+        },
+        {
+          "src": "ATOM-SERVING-RADIX-06-S06-SLOT-PARTITIONED-RADIX",
+          "dst": "ATOM-SERVING-RADIX-03-ZERO-HIT-INDEPENDENT-FAST-BYPASS",
+          "kind": "requires",
+          "rule": "s06_independent_floor"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/mem_cache/radix_cache.py",
+          "symbol": "RadixCache",
+          "line": 374
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S06",
+          "line": 2167
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-09-S11-DUAL-PATH-ALLGATHER-ALLTOALL-ACLGRAPH",
+      "layer": "comm",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
+      ],
+      "triggers": [
+        "S11",
+        "s11_dual_path_allgather_alltoall_aclgraph",
+        "dual_path_le64_allgather_aclgraph",
+        "moe_dual_path_threshold_64",
+        "allgather_comm_impl_decode_graph",
+        "gt64_alltoall_prefill"
+      ],
+      "edits": [
+        {
+          "field": "parallel.topology",
+          "before": "tp2",
+          "after": "ep2"
+        },
+        {
+          "field": "parallel.moe_dual_path_threshold",
+          "before": 0,
+          "after": 64
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.moe.s11_dual_path_aclgraph",
+          "before": "alltoall_dynamic_cpu_split_breaking_decode_aclgraph_capture",
+          "after": "le64_static_allgather_aclgraph_replay_gt64_alltoallv_prefill"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_dual_path_aclgraph_and_parity",
+        "guard_serving_s11_moe_30b_ep_tp_dp_topology"
+      ],
+      "negatives": [
+        "alltoall_dynamic_cpu_split_inside_aclgraph",
+        "cross_topology_unchecked_bf16_drift"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-09-S11-DUAL-PATH-ALLGATHER-ALLTOALL-ACLGRAPH",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "s11_ep2_dual_path"
+        },
+        {
+          "src": "ATOM-SERVING-PAR-09-S11-DUAL-PATH-ALLGATHER-ALLTOALL-ACLGRAPH",
+          "dst": "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER",
+          "kind": "binds",
+          "rule": "dual_path_dispatcher"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "vllm_ascend/ops/fused_moe/moe_comm_method.py",
+          "symbol": "AllGatherCommImpl",
+          "line": 228
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S11",
+          "line": 2272
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-HYBRID-07-S12-BLOCK8-CAUSAL-VERIFY-ROLLBACK",
+      "layer": "graph",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S12"
+      ],
+      "triggers": [
+        "S12",
+        "s12_block8_causal_verify_rollback",
+        "block8_causal_verify_rollback",
+        "tile8_causal_target_verify",
+        "conv_snapshot_rewind_3p79x",
+        "lfm25_100pct_token_parity"
+      ],
+      "edits": [
+        {
+          "field": "kv.conv_state",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.block_verify_size",
+          "before": 0,
+          "after": 8
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.lfm25.block8_causal_verify",
+          "before": "unverified_incremental_conv_decode_bf16_drift_or_full_seq_recompute",
+          "after": "tile8_incremental_propose_right_padded_causal_verify_and_conv_snapshot_rollback"
+        }
+      ],
+      "guards": [
+        "guard_serving_s12_block_causal_verify_rollback",
+        "guard_serving_s12_lfm25_short_conv_state_isolation"
+      ],
+      "negatives": [
+        "lfm25_unverified_incremental_conv_drift",
+        "block_causal_verify_missing_conv_snapshot_rewind"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-HYBRID-07-S12-BLOCK8-CAUSAL-VERIFY-ROLLBACK",
+          "dst": "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+          "kind": "requires",
+          "rule": "conv_slot_snapshot"
+        },
+        {
+          "src": "ATOM-SERVING-HYBRID-07-S12-BLOCK8-CAUSAL-VERIFY-ROLLBACK",
+          "dst": "ATOM-SERVING-HYBRID-03-LFM25-GQA-6LAYER-FUSED-ROPE",
+          "kind": "binds",
+          "rule": "s12_hybrid_3p79x"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/models/lfm2.py",
+          "symbol": "shortconv_target_verify",
+          "line": 225
+        },
+        {
+          "repo": "ascendinfrabench",
+          "revision": "afef73292b92",
+          "path": "leaderboard.json",
+          "symbol": "S12",
+          "line": 2293
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-17-STATE_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-GRAPH-09-NPUGRAPH-EX-STATIC-INPLACE-COMPILE",
+      "layer": "graph",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S11",
+        "S13"
+      ],
+      "triggers": [
+        "npugraph_ex",
+        "enable_npugraph_ex",
+        "torchair_fx_inplace_reinplace",
+        "ascend_compilation_config",
+        "elide_fx_copy_back"
+      ],
+      "edits": [
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "graph.npugraph_ex",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.compiler.npugraph_ex",
+          "before": "functionalized_fx_per_layer_tensor_copy_back_overhead",
+          "after": "torchair_npugraph_ex_inplace_reinplace_and_op_fusion_with_aclgraph"
+        }
+      ],
+      "guards": [
+        "guard_serving_npugraph_ex_breakable_exclusivity",
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "npugraph_ex_with_breakable_piecewise",
+        "npugraph_ex_with_enforce_eager_none"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-GRAPH-09-NPUGRAPH-EX-STATIC-INPLACE-COMPILE",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "static_aclgraph_compile"
+        },
+        {
+          "src": "ATOM-SERVING-GRAPH-09-NPUGRAPH-EX-STATIC-INPLACE-COMPILE",
+          "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "kind": "excludes",
+          "rule": "breakable_disables_npugraph_ex"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/developer_guide/Design_Documents/npugraph_ex.md",
+          "symbol": "npugraph_ex",
+          "line": 11
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-GRAPH-10-TRITON-TILELANG-JIT-WARMUP",
+      "layer": "graph",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "open_build",
+        "serving",
+        "S01",
+        "S08",
+        "S13"
+      ],
+      "triggers": [
+        "triton_jit_warmup",
+        "tilelang_jit_warmup",
+        "register_warmup",
+        "get_warmup_keys",
+        "precompile_specialization_keys"
+      ],
+      "edits": [
+        {
+          "field": "graph.jit_warmup",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "aclgraph"
+        },
+        {
+          "field": "serving.jit.triton_tilelang_warmup",
+          "before": "cold_first_request_jit_specialization_stall_inside_capture",
+          "after": "deduplicated_register_warmup_key_precompilation_before_graph_capture"
+        }
+      ],
+      "guards": [
+        "guard_serving_s13_openbuild_6regime_offline_contract",
+        "guard_serving_aclgraph_bucket_and_breakable_capture"
+      ],
+      "negatives": [
+        "openbuild_runtime_network_or_jit_stall"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-GRAPH-10-TRITON-TILELANG-JIT-WARMUP",
+          "dst": "ATOM-SERVING-GRAPH-01-ACLGRAPH-BUCKET-PADDING",
+          "kind": "binds",
+          "rule": "pre_capture_jit_warmup"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/developer_guide/Design_Documents/triton_jit_warmup.md",
+          "symbol": "register_warmup",
+          "line": 19
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/developer_guide/Design_Documents/tilelang_jit_warmup.md",
+          "symbol": "register_warmup",
+          "line": 19
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-G01_SUBWAVE_DYNAMIC_LOW_GRID"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-07-KV-CACHE-CPU-OFFLOAD-CONNECTOR",
+      "layer": "sched",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S08"
+      ],
+      "triggers": [
+        "kv_cache_cpu_offload",
+        "offloading_connector",
+        "cpu_offloading_spec",
+        "preempt_offload_connector",
+        "blocks_per_chunk_host_dram"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "cpu_offload"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.cpu_offload_connector",
+          "before": "evict_and_recompute_long_prefixes_on_hbm_capacity_wall",
+          "after": "chunk_grouped_async_cpu_dram_offloading_connector_with_generation_check"
+        }
+      ],
+      "guards": [
+        "guard_serving_kv_tier_and_connector_exclusivity"
+      ],
+      "negatives": [
+        "kv_offload_reload_slower_than_recompute"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-07-KV-CACHE-CPU-OFFLOAD-CONNECTOR",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "host_tier_prefix_blocks"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/kv_cache_cpu_offload.md",
+          "symbol": "OffloadingConnector",
+          "line": 3
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-03-STORE_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S10",
+        "S11"
+      ],
+      "triggers": [
+        "kvpp",
+        "enable_kvpp",
+        "layerwise_and_sparse_kv_cache_offloading",
+        "layerwise_shared_kv_buffers",
+        "tp_layer_owner_kv_broadcast"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "kvpp"
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "serving.kv.kvpp_layerwise_partition",
+          "before": "duplicated_mla_kv_history_across_all_tp_ranks_and_layers",
+          "after": "per_layer_tp_owner_kvpp_with_double_buffered_piecewise_prefetch"
+        }
+      ],
+      "guards": [
+        "guard_serving_kvpp_pp_and_capture_exclusivity"
+      ],
+      "negatives": [
+        "kvpp_with_serving_pp_or_dcp_conflict",
+        "kvpp_with_monolithic_full_aclgraph"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+          "dst": "ATOM-SERVING-PAR-16-SERVING-PIPELINE-PARALLEL-STAGES",
+          "kind": "excludes",
+          "rule": "kvpp_excludes_serving_pp"
+        },
+        {
+          "src": "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+          "dst": "ATOM-SERVING-GRAPH-02-BREAKABLE-PIECEWISE-CUDAGRAPH",
+          "kind": "requires",
+          "rule": "kvpp_requires_piecewise_or_eager"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/kvpp.md",
+          "symbol": "enable_kvpp",
+          "line": 66
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/layerwise_and_sparse_kv_cache_offloading.md",
+          "symbol": "use_layerwise",
+          "line": 106
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-09-LMCACHE-MP-CONNECTOR",
+      "layer": "sched",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S08"
+      ],
+      "triggers": [
+        "lmcache",
+        "lmcache_mp_connector",
+        "external_prefix_cache_mp",
+        "cross_process_kv_sharing"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "lmcache"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.lmcache_mp_connector",
+          "before": "isolated_per_process_kv_cache_recomputing_shared_2k_prompts",
+          "after": "standalone_mp_lmcache_server_connector_sharing_128tok_kv_chunks"
+        }
+      ],
+      "guards": [
+        "guard_serving_kv_tier_and_connector_exclusivity"
+      ],
+      "negatives": [
+        "unverified_multiconnector_race"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-09-LMCACHE-MP-CONNECTOR",
+          "dst": "ATOM-SERVING-RADIX-07-KV-CACHE-CPU-OFFLOAD-CONNECTOR",
+          "kind": "binds",
+          "rule": "external_host_kv_pool"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/lmcache_deployment.md",
+          "symbol": "LMCacheMPConnector",
+          "line": 7
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-10-HICACHE-KERNEL-ASCEND",
+      "layer": "kir",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S06",
+        "S07",
+        "S09"
+      ],
+      "triggers": [
+        "hicache",
+        "kernel_ascend",
+        "enable_hierarchical_cache",
+        "hicache_io_backend_kernel_ascend",
+        "l1_npu_l2_host_radix"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "hicache"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.hicache_kernel_ascend",
+          "before": "single_tier_hbm_radix_evicting_warm_multi_turn_branches",
+          "after": "three_tier_hicache_with_kernel_ascend_io_and_write_through_backup"
+        }
+      ],
+      "guards": [
+        "guard_serving_kv_tier_and_connector_exclusivity",
+        "guard_serving_radix_prefix_alignment_and_independent_floor"
+      ],
+      "negatives": [
+        "dsa_int8_kv_with_hicache_or_standard_gqa"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-10-HICACHE-KERNEL-ASCEND",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "binds",
+          "rule": "hierarchical_radix_pool"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/advanced_features/hicache.mdx",
+          "symbol": "HiCache",
+          "line": 2
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/advanced_features/hicache_best_practices.mdx",
+          "symbol": "kernel_ascend",
+          "line": 36
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-11-HISPARSE-CONNECTOR-HOST-MIRROR",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S08",
+        "S11"
+      ],
+      "triggers": [
+        "hisparse",
+        "hisparse_connector",
+        "eager_host_mirror",
+        "sparse_row_gather_kv",
+        "resident_hot_sparse_kv"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "hisparse"
+        },
+        {
+          "field": "serving.kv.hisparse_row_gather",
+          "before": "full_128row_page_reload_for_sparse_topk_attention_history",
+          "after": "deduplicated_resident_plus_hot_row_cache_with_eager_host_mirror_gather"
+        }
+      ],
+      "guards": [
+        "guard_serving_hisparse_radix_exclusivity"
+      ],
+      "negatives": [
+        "hisparse_with_radix_cache_enabled",
+        "hisparse_evict_before_layer_index_dedup"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-11-HISPARSE-CONNECTOR-HOST-MIRROR",
+          "dst": "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+          "kind": "excludes",
+          "rule": "hisparse_excludes_radix_cache"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/hisparse.md",
+          "symbol": "HiSparseConnector",
+          "line": 126
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/arg_groups/hisparse_hook.py",
+          "symbol": "validate_hisparse_feature_combos",
+          "line": 101
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-13-GET_KV_INDEX"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-OPMEM-09-NON-CONTIGUOUS-KV-CACHE",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S10",
+        "S11"
+      ],
+      "triggers": [
+        "non_contiguous_kv_cache",
+        "strided_kv_page_view",
+        "zero_copy_non_contiguous_kv",
+        "elide_kv_repack_copy"
+      ],
+      "edits": [
+        {
+          "field": "kv.non_contiguous_kv",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.non_contiguous_strided_views",
+          "before": "intermediate_contiguous_staging_repack_for_split_k_rope_views",
+          "after": "direct_strided_non_contiguous_kv_descriptor_binding_in_fia_pa"
+        }
+      ],
+      "guards": [
+        "guard_serving_fia_paged_attention_layout_and_shapes"
+      ],
+      "negatives": [
+        "fia_nz_nd_kv_layout_mismatch"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-OPMEM-09-NON-CONTIGUOUS-KV-CACHE",
+          "dst": "ATOM-SERVING-OPMEM-01-FIA-PAGED-ATTENTION-DISPATCH",
+          "kind": "binds",
+          "rule": "strided_kv_descriptor"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/developer_guide/Design_Documents/non_contiguous_kv_cache.md",
+          "symbol": "KV",
+          "line": 1
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-G03_CONTRACT_INPLACE_2N_ELISION"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-RADIX-12-ASCEND-STORE-KV-CACHE-POOL",
+      "layer": "comm",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S06",
+        "S08",
+        "S11"
+      ],
+      "triggers": [
+        "ascend_store_connector",
+        "kv_cache_pool_ascend_store",
+        "layerwise_prefetch_layers",
+        "cross_replica_remote_kv_pool"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_tier",
+          "before": "hbm",
+          "after": "ascend_store"
+        },
+        {
+          "field": "kv.radix",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.kv.ascend_store_layerwise_pool",
+          "before": "local_eviction_loss_without_cross_instance_kv_reuse",
+          "after": "ascend_store_connector_contiguous_prefix_lookup_with_2layer_prefetch"
+        }
+      ],
+      "guards": [
+        "guard_serving_kv_tier_and_connector_exclusivity"
+      ],
+      "negatives": [
+        "kv_offload_reload_slower_than_recompute"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-RADIX-12-ASCEND-STORE-KV-CACHE-POOL",
+          "dst": "ATOM-SERVING-RADIX-07-KV-CACHE-CPU-OFFLOAD-CONNECTOR",
+          "kind": "binds",
+          "rule": "layerwise_pool_tiering"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/kv_cache_pool_ascend_store.md",
+          "symbol": "AscendStoreConnector",
+          "line": 5
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-04-LOAD_PAGED_KV_CACHE"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-10-MOONCAKE-V2-LAYERWISE-PUSH",
+      "layer": "comm",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S11"
+      ],
+      "triggers": [
+        "mooncake_connector_v2",
+        "pd_mooncake_v2_push",
+        "layerwise_kv_push",
+        "waiting_for_remote_kvs"
+      ],
+      "edits": [
+        {
+          "field": "parallel.disagg_mode",
+          "before": "colocated",
+          "after": "pd_mooncake_v2_push"
+        },
+        {
+          "field": "graph.capture",
+          "before": "eager",
+          "after": "piecewise"
+        },
+        {
+          "field": "serving.comm.mooncake_v2_layerwise_push",
+          "before": "end_of_prefill_monolithic_kv_pull_blocking_second_token",
+          "after": "mooncake_v2_per_layer_p2p_push_with_generation_fenced_inflight_pages"
+        }
+      ],
+      "guards": [
+        "guard_serving_pd_disagg_overlap_and_epd_contract"
+      ],
+      "negatives": [
+        "mooncake_v2_unprotected_inflight_push"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-10-MOONCAKE-V2-LAYERWISE-PUSH",
+          "dst": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
+          "kind": "binds",
+          "rule": "mooncake_v2_push_upgrade"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/tutorials/features/pd_disaggregation_mooncake_multi_node.md",
+          "symbol": "MooncakeConnectorV2",
+          "line": 153
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-11-SGLANG-MEMFABRIC-PD-DISAGG",
+      "layer": "comm",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S07",
+        "S10"
+      ],
+      "triggers": [
+        "memfabric",
+        "pd_memfabric",
+        "disaggregation_transfer_backend_ascend",
+        "disable_overlap_schedule_prefill",
+        "ascend_mf_store_url"
+      ],
+      "edits": [
+        {
+          "field": "parallel.disagg_mode",
+          "before": "colocated",
+          "after": "pd_memfabric"
+        },
+        {
+          "field": "serving.comm.sglang_memfabric_pd",
+          "before": "prefill_overlap_schedule_out_of_order_kv_delivery_on_npu_pd",
+          "after": "memfabric_ascend_p2p_transfer_with_prefill_overlap_schedule_disabled"
+        }
+      ],
+      "guards": [
+        "guard_serving_pd_disagg_overlap_and_epd_contract"
+      ],
+      "negatives": [
+        "sglang_memfabric_prefill_overlap_schedule_race"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-11-SGLANG-MEMFABRIC-PD-DISAGG",
+          "dst": "ATOM-SERVING-PAR-07-PD-DISAGGREGATION-MOONCAKE-P2P",
+          "kind": "binds",
+          "rule": "sglang_npu_pd_transport"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/hardware-platforms/ascend-npus/faq.mdx",
+          "symbol": "disable-overlap-schedule",
+          "line": 32
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/hardware_backend/npu/disaggregation.py",
+          "symbol": "register_npu_indexer_state",
+          "line": 26
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-12-EPD-DISAGGREGATION-EC-MOONCAKE",
+      "layer": "comm",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S08",
+        "S13"
+      ],
+      "triggers": [
+        "epd_disaggregation",
+        "ec_mooncake_connector",
+        "encoder_prefill_decode_split",
+        "vision_embedding_cache_handoff"
+      ],
+      "edits": [
+        {
+          "field": "parallel.disagg_mode",
+          "before": "colocated",
+          "after": "epd"
+        },
+        {
+          "field": "serving.comm.epd_ec_mooncake",
+          "before": "colocated_vision_encoder_stalling_text_prefill_and_decode_queues",
+          "after": "disaggregated_ec_mooncake_embedding_handoff_with_versioned_image_cache_key"
+        }
+      ],
+      "guards": [
+        "guard_serving_pd_disagg_overlap_and_epd_contract"
+      ],
+      "negatives": [
+        "epd_confuse_vision_embed_with_llm_kv_bytes"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-12-EPD-DISAGGREGATION-EC-MOONCAKE",
+          "dst": "ATOM-SERVING-PAR-10-MOONCAKE-V2-LAYERWISE-PUSH",
+          "kind": "binds",
+          "rule": "epd_three_stage_pipeline"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/epd_disaggregation.md",
+          "symbol": "ECMooncakeConnector",
+          "line": 3
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-OPMEM-10-MODELSLIM-W8A8-QUANT",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S07",
+        "S08",
+        "S10"
+      ],
+      "triggers": [
+        "modelslim_w8a8",
+        "w8a8_quantization",
+        "ascend_modelslim_config",
+        "quant_model_description",
+        "int8_cube_gemm_decode"
+      ],
+      "edits": [
+        {
+          "field": "kir.quant_mode",
+          "before": "bf16",
+          "after": "w8a8"
+        },
+        {
+          "field": "serving.quant.modelslim_w8a8",
+          "before": "full_bf16_weight_hbm_bandwidth_wall_on_dense_decode",
+          "after": "modelslim_calibrated_w8a8_int8_gemm_with_outlier_layer_bf16_fallback"
+        }
+      ],
+      "guards": [
+        "guard_serving_quant_and_dsa_kv_compatibility"
+      ],
+      "negatives": [
+        "mxfp4_w4a8_on_910b2_int_kernel"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-OPMEM-10-MODELSLIM-W8A8-QUANT",
+          "dst": "ATOM-SERVING-GRAPH-08-PASS-MANAGER-GRAPH-FUSION",
+          "kind": "fuses",
+          "rule": "add_rmsnorm_quant_fusion"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/quantization.md",
+          "symbol": "W8A8",
+          "line": 10
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/layers/quantization/modelslim/modelslim.py",
+          "symbol": "ModelSlimConfig",
+          "line": 184
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-STORY-03-RMS_NORM_QUANT_STORY"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-OPMEM-11-MODELSLIM-W4A8-MOE-QUANT",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S11"
+      ],
+      "triggers": [
+        "modelslim_w4a8",
+        "w4a8_moe_dynamic",
+        "modelslim_w4a8_int8_moe",
+        "4bit_packed_expert_weights"
+      ],
+      "edits": [
+        {
+          "field": "kir.quant_mode",
+          "before": "bf16",
+          "after": "w4a8"
+        },
+        {
+          "field": "serving.quant.modelslim_w4a8_moe",
+          "before": "60gb_bf16_routed_expert_footprint_exhausting_64gb_910b2_hbm",
+          "after": "packed_int4_expert_weights_with_dynamic_int8_activation_grouped_matmul"
+        }
+      ],
+      "guards": [
+        "guard_serving_quant_and_dsa_kv_compatibility"
+      ],
+      "negatives": [
+        "mxfp4_w4a8_on_910b2_int_kernel"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-OPMEM-11-MODELSLIM-W4A8-MOE-QUANT",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "moe_hbm_compression"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/layers/quantization/modelslim/modelslim.py",
+          "symbol": "ModelSlimConfig",
+          "line": 184
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-STORY-02-GROUPED_MATMUL_STORY"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-OPMEM-12-GPTQ-AWQ-W8A16-WEIGHT-QUANT",
+      "layer": "kir",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S07",
+        "S08",
+        "S10"
+      ],
+      "triggers": [
+        "w8a16",
+        "gptq_awq_w8a16",
+        "weight_only_int8_bf16_act",
+        "fused_on_the_fly_dequant"
+      ],
+      "edits": [
+        {
+          "field": "kir.quant_mode",
+          "before": "bf16",
+          "after": "w8a16"
+        },
+        {
+          "field": "serving.quant.gptq_awq_w8a16",
+          "before": "activation_outlier_clipping_in_int8_or_eager_load_time_fp_expansion",
+          "after": "int8_resident_weights_with_tile_fused_bf16_activation_dequant_matmul"
+        }
+      ],
+      "guards": [
+        "guard_serving_quant_and_dsa_kv_compatibility"
+      ],
+      "negatives": [
+        "mxfp4_w4a8_on_910b2_int_kernel"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-OPMEM-12-GPTQ-AWQ-W8A16-WEIGHT-QUANT",
+          "dst": "ATOM-SERVING-OPMEM-10-MODELSLIM-W8A8-QUANT",
+          "kind": "binds",
+          "rule": "outlier_safe_weight_quant"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/quantization.md",
+          "symbol": "W8A8",
+          "line": 10
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-OPMEM-13-DSA-INT8-656B-KV-QUANT",
+      "layer": "kir",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S08",
+        "S11"
+      ],
+      "triggers": [
+        "int8_dsa",
+        "dsa_int8_656b_kv",
+        "kv_cache_dtype_int8",
+        "mla_512b_int8_16b_scale_128b_rope"
+      ],
+      "edits": [
+        {
+          "field": "kv.kv_quant",
+          "before": "none",
+          "after": "int8_dsa"
+        },
+        {
+          "field": "serving.quant.dsa_int8_656b_kv",
+          "before": "1152b_bf16_mla_kv_record_or_misbudgeted_576b_naive_int8_assumption",
+          "after": "656b_dsa_kv_record_4x128_int8_latent_fp32_scales_plus_64d_bf16_rope"
+        }
+      ],
+      "guards": [
+        "guard_serving_quant_and_dsa_kv_compatibility"
+      ],
+      "negatives": [
+        "dsa_int8_kv_with_hicache_or_standard_gqa"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-OPMEM-13-DSA-INT8-656B-KV-QUANT",
+          "dst": "ATOM-SERVING-OPMEM-05-MLA-ABSORBED-FIA-NZ-PREPROCESS",
+          "kind": "binds",
+          "rule": "mla_dsa_kv_record"
+        },
+        {
+          "src": "ATOM-SERVING-OPMEM-13-DSA-INT8-656B-KV-QUANT",
+          "dst": "ATOM-SERVING-RADIX-10-HICACHE-KERNEL-ASCEND",
+          "kind": "excludes",
+          "rule": "dsa_int8_excludes_hicache"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/advanced_features/quantized_kv_cache.mdx",
+          "symbol": "int8",
+          "line": 40
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "python/sglang/srt/layers/quantization/modelslim/modelslim.py",
+          "symbol": "ModelSlimKVCacheMethod",
+          "line": 1117
+        }
+      ],
+      "kir_ids": [
+        "KIR-ECO-DI-05-FLASH_MLA_UTILS"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-SLO-08-BATCH-INVARIANCE-DETERMINISTIC",
+      "layer": "sched",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S06",
+        "S10",
+        "S11"
+      ],
+      "triggers": [
+        "batch_invariance",
+        "vllm_batch_invariant",
+        "enable_deterministic_inference",
+        "batch_shape_invariant_reduction"
+      ],
+      "edits": [
+        {
+          "field": "sched.batch_invariant",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.determinism.batch_invariance",
+          "before": "batch_size_dependent_gemm_and_attention_reduction_tree_bf16_drift",
+          "after": "fixed_tile_batch_invariant_custom_ops_with_chunk_preempt_disabled"
+        }
+      ],
+      "guards": [
+        "guard_serving_batch_invariance_and_multi_lora_isolation"
+      ],
+      "negatives": [
+        "batch_invariant_with_chunked_prefill_preempt"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-SLO-08-BATCH-INVARIANCE-DETERMINISTIC",
+          "dst": "ATOM-SERVING-RADIX-06-S06-SLOT-PARTITIONED-RADIX",
+          "kind": "binds",
+          "rule": "bf16_parity_reproducibility"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/batch_invariance.md",
+          "symbol": "VLLM_BATCH_INVARIANT",
+          "line": 10
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/advanced_features/deterministic_inference.mdx",
+          "symbol": "enable-deterministic-inference",
+          "line": 76
+        }
+      ],
+      "kir_ids": [
+        "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-SLO-09-NUMA-CPU-BINDING-JITTER-CONTROL",
+      "layer": "sched",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "open_build",
+        "serving",
+        "S02",
+        "S04",
+        "S08",
+        "S13"
+      ],
+      "triggers": [
+        "cpu_binding",
+        "enable_cpu_binding",
+        "numa_local_core_pinning",
+        "host_dispatch_p99_jitter"
+      ],
+      "edits": [
+        {
+          "field": "sched.cpu_binding",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.host.numa_cpu_binding",
+          "before": "unpinned_scheduler_tokenizer_hccl_threads_migrating_across_numa_nodes",
+          "after": "npu_topo_aligned_numa_core_partition_reserving_irq_cores"
+        }
+      ],
+      "guards": [
+        "guard_serving_async_replay_and_overlap_scheduler"
+      ],
+      "negatives": [
+        "per_step_thread_spawn_graph_update"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-SLO-09-NUMA-CPU-BINDING-JITTER-CONTROL",
+          "dst": "ATOM-SERVING-GRAPH-04-ZERO-OVERHEAD-OVERLAP-SCHEDULER",
+          "kind": "binds",
+          "rule": "host_jitter_suppression"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/cpu_binding.md",
+          "symbol": "enable_cpu_binding",
+          "line": 6
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-SLO-10-MULTI-LORA-ASCEND-PREFIX-KEY",
+      "layer": "sched",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S03",
+        "S07",
+        "S08"
+      ],
+      "triggers": [
+        "multi_lora",
+        "lora_backend_ascend",
+        "enable_lora",
+        "adapter_version_prefix_key_isolation"
+      ],
+      "edits": [
+        {
+          "field": "sched.multi_lora",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.lora.multi_lora_ascend_slot",
+          "before": "duplicate_8b_base_deployments_or_unkeyed_lora_prefix_cache_bleed",
+          "after": "grouped_ascend_lora_slots_with_adapter_versioned_prefix_keys_and_reader_drain"
+        }
+      ],
+      "guards": [
+        "guard_serving_batch_invariance_and_multi_lora_isolation"
+      ],
+      "negatives": [
+        "multi_lora_unkeyed_radix_prefix_bleed"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-SLO-10-MULTI-LORA-ASCEND-PREFIX-KEY",
+          "dst": "ATOM-SERVING-RADIX-05-REFCOUNT-LOCK-SAFE-EVICTION",
+          "kind": "binds",
+          "rule": "adapter_slot_reader_fence"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/lora.md",
+          "symbol": "enable-lora",
+          "line": 28
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-13-FINE-GRAINED-TP-MOE-DENSE-SHARD",
+      "layer": "parallel",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S11"
+      ],
+      "triggers": [
+        "fine_grained_tp",
+        "finegrained_tp_config",
+        "embedding_tensor_parallel_size",
+        "lmhead_tensor_parallel_size"
+      ],
+      "edits": [
+        {
+          "field": "parallel.fine_grained_tp",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.parallel.fine_grained_tp_embed_lmhead",
+          "before": "replicated_593mib_moe_vocab_and_lmhead_across_dp_ranks",
+          "after": "cross_dp_sharded_embedding_and_lmhead_with_fixed_capacity_collective"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_moe_30b_ep_tp_dp_topology"
+      ],
+      "negatives": [
+        "replicate_60gb_moe_dp2_single_card_oom"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-13-FINE-GRAINED-TP-MOE-DENSE-SHARD",
+          "dst": "ATOM-SERVING-PAR-03-S11-MOE-30B-A3B-DP-TP-EP-HYBRID",
+          "kind": "binds",
+          "rule": "moe_dense_component_sharding"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/Fine_grained_TP.md",
+          "symbol": "finegrained_tp_config",
+          "line": 5
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-14-PCP-ZIGZAG-PREFILL-CONTEXT-PARALLEL",
+      "layer": "parallel",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S05",
+        "S10"
+      ],
+      "triggers": [
+        "pcp_zigzag",
+        "prefill_context_parallel_size",
+        "zigzag_causal_chunk_pairing",
+        "16k_prefill_cp_balance"
+      ],
+      "edits": [
+        {
+          "field": "parallel.cp_mode",
+          "before": "none",
+          "after": "pcp_zigzag"
+        },
+        {
+          "field": "serving.parallel.pcp_zigzag_causal_balance",
+          "before": "contiguous_half_split_16k_prefill_causing_3x_causal_triangle_skew",
+          "after": "four_chunk_head_tail_zigzag_pcp_balancing_visible_kv_work_per_rank"
+        }
+      ],
+      "guards": [
+        "guard_serving_cp_pp_and_expert_offload_bounds"
+      ],
+      "negatives": [
+        "unbounded_prefill_chunk_16k"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-14-PCP-ZIGZAG-PREFILL-CONTEXT-PARALLEL",
+          "dst": "ATOM-SERVING-SLO-01-DYNAMIC-CHUNKED-PREFILL-BUDGET",
+          "kind": "binds",
+          "rule": "long_prefill_balance"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/context_parallel.md",
+          "symbol": "prefill-context-parallel-size",
+          "line": 81
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/advanced_features/prefill_cp.mdx",
+          "symbol": "Zigzag",
+          "line": 23
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-15-DCP-MLA-DECODE-HISTORY-SHARD",
+      "layer": "parallel",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S10",
+        "S11"
+      ],
+      "triggers": [
+        "dcp_mla",
+        "decode_context_parallel_size",
+        "mla_history_shard_lse_merge",
+        "dcp_log_sum_exp_rescaling"
+      ],
+      "edits": [
+        {
+          "field": "parallel.cp_mode",
+          "before": "none",
+          "after": "dcp_mla"
+        },
+        {
+          "field": "serving.parallel.dcp_mla_lse_merge",
+          "before": "replicated_mla_kv_history_bandwidth_read_across_every_tp_rank",
+          "after": "position_sharded_mla_decode_kv_with_exact_max_lse_weighted_merge"
+        }
+      ],
+      "guards": [
+        "guard_serving_cp_pp_and_expert_offload_bounds",
+        "guard_serving_kvpp_pp_and_capture_exclusivity"
+      ],
+      "negatives": [
+        "kvpp_with_serving_pp_or_dcp_conflict"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-15-DCP-MLA-DECODE-HISTORY-SHARD",
+          "dst": "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+          "kind": "excludes",
+          "rule": "dcp_excludes_kvpp"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/context_parallel.md",
+          "symbol": "decode-context-parallel-size",
+          "line": 93
+        }
+      ],
+      "kir_ids": [
+        "KIR-CB-085-MLA_PAGED_ATTENTION_OPTIMIZA"
+      ]
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-16-SERVING-PIPELINE-PARALLEL-STAGES",
+      "layer": "parallel",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S10"
+      ],
+      "triggers": [
+        "serving_pipeline_parallel",
+        "pipeline_parallel_size",
+        "serving_pp_microbatch_fill",
+        "inter_stage_residual_p2p"
+      ],
+      "edits": [
+        {
+          "field": "parallel.topology",
+          "before": "tp2",
+          "after": "single"
+        },
+        {
+          "field": "parallel.pp_stages",
+          "before": 1,
+          "after": 2
+        },
+        {
+          "field": "serving.parallel.serving_pp_stage_microbatch",
+          "before": "per_layer_cross_card_tp_allreduce_on_bandwidth_limited_links",
+          "after": "layer_partitioned_serving_pp_with_multi_microbatch_stage_pipelining"
+        }
+      ],
+      "guards": [
+        "guard_serving_kvpp_pp_and_capture_exclusivity",
+        "guard_serving_cp_pp_and_expert_offload_bounds"
+      ],
+      "negatives": [
+        "serving_pp_with_kvpp_intermittent_drift"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-16-SERVING-PIPELINE-PARALLEL-STAGES",
+          "dst": "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+          "kind": "excludes",
+          "rule": "serving_pp_excludes_kvpp"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/pipeline_parallel.md",
+          "symbol": "pipeline-parallel-size",
+          "line": 6
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-PAR-17-MOE-EXPERT-OFFLOAD-PAGED-EXPERTS",
+      "layer": "parallel",
+      "applies": [
+        "sglang",
+        "sglang_910b2",
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "serving",
+        "S11"
+      ],
+      "triggers": [
+        "moe_expert_offload",
+        "enable_paged_experts",
+        "expert_offload_config",
+        "paged_experts_num_resident"
+      ],
+      "edits": [
+        {
+          "field": "parallel.expert_offload",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.moe.paged_expert_offload",
+          "before": "all_128_cold_experts_pinned_in_hbm_starving_active_kv_pool",
+          "after": "nd_format_host_paged_experts_with_reader_fenced_lru_device_slots"
+        }
+      ],
+      "guards": [
+        "guard_serving_cp_pp_and_expert_offload_bounds"
+      ],
+      "negatives": [
+        "expert_offload_with_ep_eplb_or_cudagraph"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-PAR-17-MOE-EXPERT-OFFLOAD-PAGED-EXPERTS",
+          "dst": "ATOM-SERVING-PAR-04-EPLB-4DOMAIN-SHIFT-EXPERT-BALANCE",
+          "kind": "excludes",
+          "rule": "expert_offload_excludes_eplb"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/feature_guide/moe_expert_offload.md",
+          "symbol": "expert_offload_config",
+          "line": 75
+        },
+        {
+          "repo": "sglang-npu",
+          "revision": "32ebd0747971",
+          "path": "docs/docs/hardware-platforms/ascend-npus/optimization/paged_experts.mdx",
+          "symbol": "enable-paged-experts",
+          "line": 35
+        }
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-SERVING-HYBRID-08-MSPROBE-SERVICE-METRIC-DIAG",
+      "layer": "kir",
+      "applies": [
+        "vllm_ascend",
+        "vllm_ascend_910b2",
+        "sglang",
+        "sglang_910b2",
+        "serving",
+        "S10",
+        "S11",
+        "S12"
+      ],
+      "triggers": [
+        "msprobe",
+        "ms_service_metric",
+        "first_divergence_layer_dump",
+        "cross_topology_parity_ablation"
+      ],
+      "edits": [
+        {
+          "field": "kir.msprobe_diag",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "serving.diag.msprobe_and_service_metric",
+          "before": "opaque_end_to_end_token_mismatch_under_multi_knob_topology_change",
+          "after": "frozen_prefix_msprobe_layerwise_first_diff_and_ms_service_metric_telemetry"
+        }
+      ],
+      "guards": [
+        "guard_serving_s11_dual_path_aclgraph_and_parity"
+      ],
+      "negatives": [
+        "cross_topology_unchecked_bf16_drift"
+      ],
+      "links": [
+        {
+          "src": "ATOM-SERVING-HYBRID-08-MSPROBE-SERVICE-METRIC-DIAG",
+          "dst": "ATOM-SERVING-PAR-09-S11-DUAL-PATH-ALLGATHER-ALLTOALL-ACLGRAPH",
+          "kind": "binds",
+          "rule": "s11_parity_localization"
+        }
+      ],
+      "sources": [
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/developer_guide/performance_and_debug/msprobe_guide.md",
+          "symbol": "msprobe",
+          "line": 5
+        },
+        {
+          "repo": "vllm-ascend",
+          "revision": "6aa48276c242",
+          "path": "docs/source/user_guide/ms_service_metric.md",
+          "symbol": "ms_service_metric",
+          "line": 16
+        }
+      ],
+      "kir_ids": []
     }
   ]
 }

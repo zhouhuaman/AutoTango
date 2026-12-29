@@ -50,6 +50,15 @@ class Workload:
     seq_len: Positive
     step_tokens: Positive
     useful_flops: Positive
+    kv_heads: Unsigned = 0
+    qk_norm: bool = False
+    mla_latent_dim: Unsigned = 0
+    rope_scaling: ID = "none"
+    mtp_layers: Unsigned = 0
+    hybrid_conv_layers: Unsigned = 0
+    tied_embeddings: bool = False
+    varlen_layout: Literal['bsh', 'thd', 'tnd'] = "bsh"
+    per_doc_alignment: Positive = 1
 
 
 @dataclass(frozen=True)
@@ -61,6 +70,12 @@ class SchedIR:
     optimizer: Literal['adam', 'adamw', 'muon']
     dtype: Literal['bf16', 'fp16', 'fp32', 'fp8']
     pipeline_stages: Tuple[Tuple[Unsigned, ...], ...]
+    recompute_policy: Literal['uniform', 'block', 'dsv4_mhc'] = "uniform"
+    swap_attention: bool = False
+    async_save_on_cpu: bool = False
+    quant_states: Literal['none', 'mxfp8'] = "none"
+    chunk_loss_size: Unsigned = 0
+    zerobubble: Literal['none', 'zb_h1', 'zb_h2', 'zb_v'] = "none"
 
 
 @dataclass(frozen=True)
@@ -77,6 +92,10 @@ class ParallelIR:
     mesh: Literal['dense', 'ms_cp_ep', 'tt_expert', 'explicit']
     rank_order: Tuple[Unsigned, ...]
     groups: Tuple[Group, ...]
+    cp_algo: Literal['ring', 'double_ring', 'ulysses', 'unaligned_ulysses', 'hybrid', 'kvallgather'] = "ring"
+    cp_window_size: Unsigned = 0
+    automated_pipeline: bool = False
+    dynamic_expert_placement: bool = False
 
 
 @dataclass(frozen=True)
@@ -111,6 +130,13 @@ class Node:
 class CommIR:
     dispatcher: Literal['none', 'alltoall', 'alltoall_seq', 'allgather', 'deepep', 'moonep', 'hmc']
     ops: Tuple[Op, ...]
+    disable_gloo_group: bool = False
+    hccl_slice_size_mb: Unsigned = 0
+    aiqos_schedule: ID = "none"
+    async_log_allreduce: bool = False
+    overlap_grad_reduce: bool = False
+    overlap_param_gather: bool = False
+    eager_grad_bucket_alloc: bool = False
 
 
 @dataclass(frozen=True)
@@ -482,6 +508,15 @@ class Options:
     precompiled: bool = False
     enable_passes: bool = False
     max_rollbacks: Unsigned = 0
+    grad_accum_fusion: bool = False
+    npu_vocab_ce: bool = False
+    npu_deterministic: bool = False
+    sdc_mode: Literal['none', 'detect', 'replay'] = "none"
+    torchft_preemption: bool = False
+    torchft_last_words: bool = False
+    cpu_affinity: bool = False
+    sync_gc_interval: Unsigned = 0
+    auto_parallel_search: bool = False
 
 
 @dataclass(frozen=True)
@@ -570,7 +605,8 @@ def loads(data):
 def encode(record):
     if is_dataclass(record):
         return {f.name: encode(getattr(record, f.name)) for f in fields(record)
-                if type(record) not in (Options, Snapshot) or getattr(record, f.name) != f.default}
+                if type(record) not in (Workload, SchedIR, ParallelIR, CommIR, Options, Snapshot)
+                or getattr(record, f.name) != f.default}
     if isinstance(record, (list, tuple)):
         return [encode(x) for x in record]
     if isinstance(record, dict):

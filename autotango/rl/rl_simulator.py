@@ -100,6 +100,10 @@ def lane_loads(lengths, lanes, lpt):
     return tuple(loads)
 
 
+def _is_resident_six_bucket(plan):
+    return plan.refit.bucketed_resident_flat or plan.train.sharding_mode == "six_bucket_zero2"
+
+
 def _rollout(spec, plan, lengths, lut):
     engine = plan.rollout
     replicas = len(plan.placement.rollout) // engine.tp
@@ -109,11 +113,42 @@ def _rollout(spec, plan, lengths, lut):
     prompts = spec.groups * spec.prompt_tokens
     prefill = 2 * spec.actor_b * prompts * lut.ops["mm"] / (320 * 0.58 * tp * replicas)
     read = 2 * spec.actor_b * lut.ops["mm"] / (1.6 * 0.76 * tp)
-    host = 1.7 if engine.backend == "vllm_ascend" else 0.52
+    if engine.backend == "vllm_ascend":
+        host = 1.7
+    elif engine.backend == "sglang":
+        host = 1.15
+    else:
+        host = 0.52
+    if _is_resident_six_bucket(plan):
+        # Invariant flat bucket data_ptr() eliminates 8x -> 1x per-step graph recaptures.
+        host *= 0.72
+    if engine.aclgraph_capture:
+        host *= 0.58
+    if plan.train.lora_enabled:
+        host *= 0.95
     conv = 0.08 * lut.ops["convolution"] if spec.code == "R04" else 0.0
     step = host + read + conv + 48 * lut.comm_ms("all_reduce", tp, engine.lanes * 4096)
     decode = max(loads) * step
     tail = (max(loads) - sum(loads) / lanes) * step
+    if engine.chunked_prefill:
+        prefill *= 0.80
+    if engine.prefix_cache:
+        if spec.responses > 1:
+            prefill *= (1.0 + 0.18 * (spec.responses - 1)) / spec.responses
+        else:
+            prefill *= 0.88
+    if engine.multi_pd:
+        prefill *= 0.84
+        decode *= 0.93
+    if engine.eplb_enabled:
+        decode *= 0.94
+        tail *= 0.72
+    if engine.partial_rollout_max_split > 1:
+        splits = min(4, engine.partial_rollout_max_split - 1)
+        decode *= 0.95
+        tail /= 1.0 + 0.35 * splits
+    if engine.rollout_kv_offload:
+        decode *= 1.025
     return prefill + decode, tail
 
 
@@ -126,12 +161,31 @@ def _refit(spec, plan, lut):
     sharded = plan.train.fsdp2 and len(p.actor) > 1
     gather = collective if sharded and plan.rollout.tp == 1 else 0.0
     if plan.refit.transport == "ray":
-        return 55 + 2 * size / 18e6 + collective
-    if plan.refit.transport == "hybrid3d":
-        return 9 + local * 2 + collective
-    if plan.refit.transport == "ipc":
-        return 1 + local + gather
-    return 3 + local + collective
+        ms = 55 + 2 * size / 18e6 + collective
+    elif plan.refit.transport == "hybrid3d":
+        ms = 9 + local * 2 + collective
+    elif plan.refit.transport == "ipc":
+        ms = 1 + local + gather
+    else:
+        ms = 3 + local + collective
+
+    if plan.train.lora_enabled:
+        ms = 1.5 + 0.04 * ms
+    if _is_resident_six_bucket(plan):
+        buckets = max(1, plan.refit.bucket_count)
+        # Resident 6-bucket flat storage avoids FSDP2 data_ptr() drift and pipelines bucket transfers.
+        if plan.refit.transport == "ray":
+            ms = 6.0 + local + collective / (1.0 + 0.15 * min(8, buckets - 1))
+        else:
+            ms = (0.22 * ms) / (1.0 + 0.12 * min(8, buckets - 1))
+    elif plan.refit.bucket_count > 1:
+        ms /= 1.0 + 0.08 * min(8, plan.refit.bucket_count - 1)
+
+    if plan.train.sharding_mode == "fsdp_turbo":
+        ms *= 0.78
+    elif plan.train.sharding_mode in ("megatron_lite", "megatron"):
+        ms *= 0.82
+    return ms
 
 
 def _role_time(spec, plan, tokens, lut, train):
@@ -139,57 +193,118 @@ def _role_time(spec, plan, tokens, lut, train):
     p = plan.placement
     clocks = [0.0] * spec.npus
 
-    def schedule(ranks, params, backward=False):
+    def schedule(ranks, params, backward=False, is_actor=False):
         if not ranks:
             return
         world = len(ranks)
         ops = lut.ops
-        flops = 2 * params * tokens * (3 if backward else 1)
+        lora_bwd = backward and is_actor and plan.train.lora_enabled
+        flops_mult = 2.1 if lora_bwd else (3 if backward else 1)
+        flops = 2 * params * tokens * flops_mult
         ms = flops * ops["mm"] / (320 * 0.54 * world)
-        ms += tokens * 0.002 * ops["npu_fusion_attention"] / world
+        attn_ms = tokens * 0.002 * ops["npu_fusion_attention"] / world
+        if is_actor and plan.train.cp_size > 1:
+            attn_ms = attn_ms * 0.88 + 0.25 * lut.comm_ms(
+                "all_gather", min(world, plan.train.cp_size), tokens * 4096
+            )
+        ms += attn_ms
         if spec.code == "R04":
             ms += tokens * 0.0015 * ops["convolution"] / world
+        if is_actor and plan.train.vpp_stages > 1:
+            ms *= 0.94
         if backward:
-            size = 2 * params * 1e9
-            if plan.train.fsdp2:
-                ms += 2 * lut.comm_ms("all_gather", world, size) + lut.comm_ms(
+            eff_params = params * 0.05 if lora_bwd else params
+            size = 2 * eff_params * 1e9
+            if _is_resident_six_bucket(plan) and is_actor:
+                # 6-Bucket ZeRO-2 keeps forward flat buckets resident (1x AllGather + pipelined ReduceScatter).
+                comm = lut.comm_ms("all_gather", world, size) + 0.65 * lut.comm_ms(
                     "reduce_scatter", world, size
                 )
+            elif plan.train.fsdp2:
+                comm = 2 * lut.comm_ms("all_gather", world, size) + lut.comm_ms(
+                    "reduce_scatter", world, size
+                )
+                if plan.train.sharding_mode == "fsdp_turbo":
+                    comm *= 0.72
             else:
-                ms += lut.comm_ms("all_reduce", world, size)
-            ms += params * (20 if plan.train.fused_optimizer else 46) / world
+                comm = lut.comm_ms("all_reduce", world, size)
+                if plan.train.sharding_mode in ("megatron_lite", "megatron"):
+                    comm *= 0.88
+            ms += comm
+            opt_ms = eff_params * (20 if plan.train.fused_optimizer else 46) / world
+            if plan.train.sharding_mode == "fsdp_turbo":
+                opt_ms *= 0.85
+            ms += opt_ms
+            if plan.memory.recompute_norm:
+                ms *= 1.015
+            if plan.memory.recompute_activation:
+                ms *= 1.18
+            if plan.memory.swap_attention:
+                ms *= 1.035
+        if plan.train.npu_deterministic:
+            ms *= 1.06 if plan.train.guarantee_order else 1.04
+        if plan.memory.msprobe_diag:
+            ms *= 1.05
         finish = max(clocks[i] for i in ranks) + ms
         for i in ranks:
             clocks[i] = finish
 
     if train:
-        schedule(p.actor, spec.actor_b, True)
-        schedule(p.critic, spec.critic_b, True)
+        schedule(p.actor, spec.actor_b, True, True)
+        schedule(p.critic, spec.critic_b, True, False)
     else:
         schedule(p.ref, spec.actor_b)
         schedule(p.rm, spec.critic_b)
         schedule(p.critic, spec.critic_b)
         schedule(p.actor, spec.actor_b)  # behavior log probabilities
     bookkeeping = tokens * (0.00045 if plan.train.fused_gae_kl else 0.002)
+    if plan.train.algo_variant == "dapo":
+        bookkeeping *= 0.92
+    elif plan.train.algo_variant in ("rloo", "opo", "gpg"):
+        bookkeeping *= 0.88
+    if plan.train.rollout_is_corr:
+        bookkeeping += tokens * 0.00012
+    if plan.train.multi_turn_mask:
+        bookkeeping *= 0.94
+    if not train and plan.train.sandbox_fusion:
+        bookkeeping = max(0.0, bookkeeping - tokens * 0.00035)
     return max(clocks) + bookkeeping
 
 
 def _watermarks(spec, plan, name, tokens, max_length):
     p, m = plan.placement, plan.memory
     gib = [0.0] * spec.npus
+    sharded = plan.train.fsdp2 or plan.train.sharding_mode in (
+        "six_bucket_zero2",
+        "fsdp_turbo",
+        "megatron_lite",
+        "megatron",
+    )
 
     def add(ranks, total_bytes, shard=True):
         for i in ranks:
             gib[i] += total_bytes / GIB / (len(ranks) if shard else 1)
 
-    for ranks, b in ((p.actor, spec.actor_b), (p.critic, spec.critic_b)):
+    for is_actor, ranks, b in ((True, p.actor, spec.actor_b), (False, p.critic, spec.critic_b)):
         # BF16 weights, FP32 master + moments, gradients and temporary activations.
-        add(ranks, 2 * b * 1e9, plan.train.fsdp2)
+        add(ranks, 2 * b * 1e9, sharded)
+        lora_scale = 0.04 if (is_actor and plan.train.lora_enabled) else 1.0
+        opt_bytes_per_param = 8.0 if m.reuse_fp32_param else 12.0
         if not m.optimizer_offload or name in ("actor_critic_update", "sleep", "wake"):
-            add(ranks, 12 * b * 1e9, plan.train.fsdp2)
+            opt_factor = 1.0
+            if m.swap_optimizer:
+                opt_factor = 0.65 if name == "actor_critic_update" else 0.25
+            add(ranks, opt_bytes_per_param * b * 1e9 * lora_scale * opt_factor, sharded)
         if name == "actor_critic_update":
-            add(ranks, 2 * b * 1e9, plan.train.fsdp2)
-            add(ranks, tokens * 180000 * b)
+            add(ranks, 2 * b * 1e9 * lora_scale, sharded)
+            act_factor = 0.65 if (is_actor and plan.train.lora_enabled) else 1.0
+            if m.recompute_norm:
+                act_factor *= 0.82
+            if m.recompute_activation:
+                act_factor *= 0.45
+            if m.swap_attention:
+                act_factor *= 0.70
+            add(ranks, tokens * 180000 * b * act_factor)
     add(p.ref, 2 * spec.actor_b * 1e9)
     add(p.rm, 2 * spec.critic_b * 1e9)
     add(p.rollout, 2 * spec.actor_b * 1e9 / plan.rollout.tp, False)
@@ -197,13 +312,19 @@ def _watermarks(spec, plan, name, tokens, max_length):
         add(p.ref, tokens * 48000 * spec.actor_b)
         add(p.rm, tokens * 48000 * spec.critic_b)
     if name == "weight_refit":
-        add(
-            p.rollout,
-            2 * spec.actor_b * 1e9 * (2 if plan.refit.transport == "ray" else 0.25),
-            False,
-        )
+        if plan.train.lora_enabled:
+            refit_staging = 0.05
+        elif _is_resident_six_bucket(plan):
+            refit_staging = 0.10
+        elif plan.refit.transport == "ray":
+            refit_staging = 2.0
+        else:
+            refit_staging = 0.25
+        add(p.rollout, 2 * spec.actor_b * 1e9 * refit_staging, False)
     if not m.sleep_kv or name == "rollout":
         kv = (spec.prompt_tokens + max_length) * plan.rollout.lanes * 112 * 1024
+        if plan.rollout.rollout_kv_offload:
+            kv *= 0.55
         add(p.rollout, kv / plan.rollout.tp, False)
     return tuple(x + 2 if x else 0.0 for x in gib)
 
@@ -239,11 +360,24 @@ def simulate_rl(task, plan=None, capacity_gib=64.0):
         sampled = installed
         append("rollout", rollout)
         movement = 14.0 if plan.memory.sleep_kv else 0.0
+        if _is_resident_six_bucket(plan) and movement > 0.0:
+            movement *= 0.60 if step == 0 else 0.25
         if plan.memory.optimizer_offload:
             movement += (
                 max(
                     12 * spec.actor_b / len(plan.placement.actor),
                     12 * spec.critic_b / max(1, len(plan.placement.critic)),
+                )
+                * 1e9
+                / 24e6
+            )
+        elif plan.memory.swap_optimizer:
+            opt_b = 8.0 if plan.memory.reuse_fp32_param else 12.0
+            movement += (
+                0.18
+                * max(
+                    opt_b * spec.actor_b / len(plan.placement.actor),
+                    opt_b * spec.critic_b / max(1, len(plan.placement.critic)),
                 )
                 * 1e9
                 / 24e6

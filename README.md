@@ -31,8 +31,8 @@ AutoTango v5.0 将全栈文档重构为 **7 大篇 40 章开源工程教科书�
 ## v5.0 核心能力与实证摘要
 
 1. **统一全栈知识库与跨框架无污染检索（`TrainingHGR` + `Tango-KIR`）**
-   - 离线全栈训练/Serving/RL 知识库包含 **155 条形式化原子**（开启上游源码 AST 校验共 **209 条**）、**70 条 7-Slot 经验教训**与 **70 条可执行 FSIR 安全护栏**，外加底层 **627 条 `Tango-KIR` 算子原子**。
-   - 覆盖 `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL` 与主流 GPU 生态，严格执行 `LL-TRAIN-004` 虚拟证据成熟度封顶（`V0/V1 <= L1_PATTERN`）与按 `ctx.profile.capabilities` 的跨框架检索隔离。
+   - 离线全栈训练/Serving/RL 知识库包含 **231 条形式化原子**（开启上游源码 AST 校验共 **285 条**）、**103 条 7-Slot 经验教训**、**102 条双目标可执行安全护栏**与 **7 组硬件画像（含 4 组 910B2 原生 Serving/RL Profile）**，外加底层 **627 条 `Tango-KIR` 算子原子**。
+   - 覆盖 `MindSpeed-LLM`、`TorchTitan-NPU`、`HCCL`、`vLLM-Ascend`、`SGLang-NPU`、`verl-Ascend`、`MindSpeed-RL` 与主流 GPU 生态，三域进化引擎（`EvoTrain` / `evolve_serving` / `evolve_rl`）均已闭环接入 `TrainingHGR` 检索、可执行 `xxIR` Edit 映射、双目标护栏硬否决与严格遵循 `LL-TRAIN-004` 的 V1 后验回写。
 2. **三域短闭环虚拟验证 + Ascend 910B2 真实硬件校准**
    - **Pre-Training V1.5**：`VirtualNPUShim` + `FakeTensorMode` + `FakeHCCLContext` + `NPUCachingAllocatorReplay` + `TinyNumericalGate`，在无 NPU 环境下以全 36 层深度拦截追踪上游真实框架。
    - **Serving V1 DES (`autotango/serving/`)**：事件驱动连续合批、Chunked Prefill、RadixTree、MoE 4-Domain 漂移与 `S09` 15 维 `0.95×` 帕累托护栏硬否决。
@@ -72,4 +72,5 @@ python3 -B -m autotango studio --host 127.0.0.1 --port 8765
 | `v4.3.0-upstream-rsi` | V1.5 执行拦截虚拟运行时与上游真实 `MindSpeed-LLM` / `TorchTitan-NPU` 36L RSI |
 | `v4.4.0-pretrain-rsi` | `AscendInfraBench` 预训练 `T01–T06` V1.5 闭环优化与 15 项引擎自进化 |
 | `v4.5.0-910b-v2-calibrated` | 真实 Ascend 910B2 86 样本 LUT 校准与 `T01–T06` 真机成对实测 |
-| **`v5.0.0-fullstack-rsi`** | **推理 Serving + 在线 RL 全栈扩展、155/209 原子知识库、24 题 910B2 实测与 23 章交互式教科书网站** |
+| `v5.0.0-fullstack-rsi` | 推理 Serving + 在线 RL 全栈扩展、155/209 原子知识库、24 题 910B2 实测与 40 章交互式教科书网站 |
+| **`v5.1.0-fullstack-kb-closedloop`** | **三域 xxIR（FSIR/ServingFSIR/RLFSIR）全量补齐至 231/285 原子与 102 双目标护栏、TrainingHGR 阶段隔离与 7 Profile、`EvoTrain`/`evolve_serving`/`evolve_rl` 全闭环 KB 检索与后验回写** |

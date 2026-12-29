@@ -91,10 +91,10 @@ class TestRLEcosystemSeedsContractsAndLiveAnchors(unittest.TestCase):
         atoms = self.ingestor.ingest(None)
         lessons = self.ingestor.lessons(None)
         self.assertGreaterEqual(len(atoms), 28)
-        self.assertEqual(len(atoms), 30)
+        self.assertEqual(len(atoms), 53)
         self.assertGreaterEqual(len(lessons), 12)
-        self.assertEqual(len(lessons), 19)
-        self.assertGreaterEqual(len(RL_ECOSYSTEM_GUARDS), 19)
+        self.assertEqual(len(lessons), 30)
+        self.assertGreaterEqual(len(RL_ECOSYSTEM_GUARDS), 30)
 
         # Strict idempotence
         self.assertEqual(atoms, self.ingestor.ingest(None))
@@ -254,7 +254,7 @@ class TestRLEcosystemSeedsContractsAndLiveAnchors(unittest.TestCase):
 
 class TestRLEcosystemGuardsExecution(unittest.TestCase):
     def test_all_nineteen_rl_guards_pass_valid_baselines_and_reject_antipatterns(self) -> None:
-        self.assertEqual(len(RL_ECOSYSTEM_GUARDS), 19)
+        self.assertEqual(len(RL_ECOSYSTEM_GUARDS), 30)
         f_pair, _ = pair()
         ms_fsir = MindSpeedAdapter().normalize({}, _make_ctx(load_profile("ms_v3_moe"), world_size=16))
         tt_fsir = TorchTitanNPUAdapter().normalize({}, _make_ctx(load_profile("tt_v4_graph"), world_size=16))

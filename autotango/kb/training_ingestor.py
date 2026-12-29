@@ -119,6 +119,151 @@ def _guard_hccl_tuner_first_match(fsir: FSIR) -> bool:
     return len(fsir.comm.ops) <= 2000
 
 
+def _guard_muon_newton_schulz_2d_matrix(fsir: FSIR) -> bool:
+    if "muon_1d_bias_or_norm_newton_schulz" in fsir.graph.passes:
+        return False
+    if fsir.sched.optimizer != "muon":
+        return True
+    if fsir.sched.dtype == "fp16":
+        return False
+    if fsir.options.virtual_optimizer or fsir.options.disable_expert_replication:
+        return False
+    w = fsir.workload
+    if w.hidden < 2 or w.heads < 1 or w.hidden % max(1, fsir.parallel.tp) != 0:
+        return False
+    if fsir.framework == "mindspeed":
+        if fsir.parallel.fsdp != "none":
+            return False
+        if fsir.comm.overlap_param_gather and not fsir.comm.overlap_grad_reduce:
+            return False
+    return True
+
+
+def _guard_tt_anticipatory_routing_bounds(fsir: FSIR) -> bool:
+    o = fsir.options
+    if not o.anticipatory and o.max_rollbacks == 0:
+        return True
+    if not o.anticipatory or fsir.parallel.pp != 1:
+        return False
+    if fsir.workload.experts <= 0 or fsir.parallel.ep <= 1:
+        return False
+    if fsir.workload.experts % fsir.parallel.ep != 0:
+        return False
+    return 0 <= o.max_rollbacks <= 16
+
+
+def _guard_cp_algo_window_and_ulysses_bounds(fsir: FSIR) -> bool:
+    p = fsir.parallel
+    o = fsir.options
+    w = fsir.workload
+    if p.cp == 1 and (p.cp_algo != "ring" or p.cp_window_size > 0 or o.ulysses > 1):
+        return False
+    if o.ulysses > 1:
+        if p.cp < o.ulysses or p.cp % o.ulysses != 0:
+            return False
+        if p.cp_algo != "unaligned_ulysses" and w.heads % (o.ulysses * p.tp) != 0:
+            return False
+    if p.cp_algo == "double_ring" or p.cp_window_size > 0:
+        win = p.cp_window_size if p.cp_window_size > 0 else 1
+        if p.cp <= 1 or not (1 <= win < p.cp) or p.cp % win != 0:
+            return False
+        if w.seq_len % (2 * p.cp) != 0:
+            return False
+    if p.cp_algo == "hybrid" and p.cp > 1:
+        if o.ulysses <= 1 or p.cp <= o.ulysses or p.cp % o.ulysses != 0:
+            return False
+    return True
+
+
+def _guard_swap_attention_no_full_recompute(fsir: FSIR) -> bool:
+    s = fsir.sched
+    passes = set(fsir.graph.passes)
+    if s.swap_attention:
+        if s.recompute == "full":
+            return False
+        if {"adaptive_recompute_device_swap", "lora_target_modules", "adaptive_memory_optimization"} & passes:
+            return False
+    if s.recompute_policy == "dsv4_mhc" and s.recompute == "full":
+        return False
+    if s.async_save_on_cpu and "async_with_pinned_mem_novaswap_conflict" in passes:
+        return False
+    return True
+
+
+def _guard_v4_compressed_kv_per_doc_alignment(fsir: FSIR) -> bool:
+    w = fsir.workload
+    p = fsir.parallel
+    if w.per_doc_alignment > 1:
+        if w.seq_len % w.per_doc_alignment != 0 or fsir.sched.micro_tokens % w.per_doc_alignment != 0:
+            return False
+        if p.cp > 1 and w.per_doc_alignment % p.cp != 0:
+            return False
+    if w.kv_heads > 0 and w.heads % w.kv_heads != 0:
+        return False
+    return True
+
+
+def _guard_eager_grad_bucket_no_step2_oom(fsir: FSIR) -> bool:
+    passes = set(fsir.graph.passes)
+    if "lazy_step2_grad_bucket_fragmentation_oom" in passes:
+        return False
+    if fsir.comm.eager_grad_bucket_alloc:
+        if fsir.comm.overlap_param_gather and "ddp_disable_bucketing_pp_gt_0_with_param_gather" in passes:
+            return False
+    if fsir.comm.disable_gloo_group:
+        if not (1 <= fsir.comm.hccl_slice_size_mb <= 2048):
+            return False
+    return True
+
+
+def _guard_npu_deterministic_comm_order(fsir: FSIR) -> bool:
+    if not fsir.options.npu_deterministic:
+        return True
+    if fsir.options.anticipatory:
+        return False
+    forbidden = {"nondeterministic_atomic_add", "unseeded_hccl_allreduce_order"}
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_sdc_detector_replay_exclusivity(fsir: FSIR) -> bool:
+    mode = fsir.options.sdc_mode
+    if mode == "none":
+        return True
+    if fsir.parallel.pp > 1:
+        return False
+    if fsir.graph.mode == "compile" and fsir.graph.backend != "inductor":
+        return False
+    forbidden = {"native_npu_asd_conflict", "sdc_detect_and_replay_simultaneous"}
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_torchft_preemption_last_words_quorum(fsir: FSIR) -> bool:
+    o = fsir.options
+    if not o.torchft_preemption and not o.torchft_last_words:
+        return True
+    if o.torchft_last_words and not o.torchft_preemption:
+        return False
+    if fsir.parallel.world_size < 2 or o.precompiled:
+        return False
+    forbidden = {"torchft_cuda_graph_capture_enabled", "torchft_missing_dataloader_state"}
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_mxfp8_quant_states_and_vpp_bounds(fsir: FSIR) -> bool:
+    s = fsir.sched
+    p = fsir.parallel
+    passes = set(fsir.graph.passes)
+    if s.quant_states == "mxfp8":
+        if s.dtype == "fp16" or "ascend_910b_unemulated_mxfp8_state_mmad" in passes:
+            return False
+    if s.schedule == "interleaved":
+        if p.pp <= 1 or fsir.workload.layers < 2 * p.pp:
+            return False
+    if p.automated_pipeline and p.pp <= 1 and not fsir.options.auto_parallel_search:
+        return False
+    return True
+
+
 TRAINING_GUARD_REGISTRY: Dict[str, Callable[[FSIR], bool]] = {
     "guard_ep_mesh_coverage": _guard_ep_mesh_coverage,
     "guard_ep_dual_chunk_pass_order": _guard_ep_dual_chunk_pass_order,
@@ -128,6 +273,16 @@ TRAINING_GUARD_REGISTRY: Dict[str, Callable[[FSIR], bool]] = {
     "guard_ms_dualpipev_bounds": _guard_ms_dualpipev_bounds,
     "guard_tt_hmc_megakernel_ownership": _guard_tt_hmc_megakernel_ownership,
     "guard_hccl_tuner_first_match": _guard_hccl_tuner_first_match,
+    "guard_muon_newton_schulz_2d_matrix": _guard_muon_newton_schulz_2d_matrix,
+    "guard_tt_anticipatory_routing_bounds": _guard_tt_anticipatory_routing_bounds,
+    "guard_cp_algo_window_and_ulysses_bounds": _guard_cp_algo_window_and_ulysses_bounds,
+    "guard_swap_attention_no_full_recompute": _guard_swap_attention_no_full_recompute,
+    "guard_v4_compressed_kv_per_doc_alignment": _guard_v4_compressed_kv_per_doc_alignment,
+    "guard_eager_grad_bucket_no_step2_oom": _guard_eager_grad_bucket_no_step2_oom,
+    "guard_npu_deterministic_comm_order": _guard_npu_deterministic_comm_order,
+    "guard_sdc_detector_replay_exclusivity": _guard_sdc_detector_replay_exclusivity,
+    "guard_torchft_preemption_last_words_quorum": _guard_torchft_preemption_last_words_quorum,
+    "guard_mxfp8_quant_states_and_vpp_bounds": _guard_mxfp8_quant_states_and_vpp_bounds,
 }
 
 
@@ -144,12 +299,17 @@ def _ascend_infra_top_kb():
 
 
 def _serving_kb():
+    import autotango.serving  # noqa: F401
     from .serving_ecosystem_ingestor import SERVING_ECOSYSTEM_GUARDS, ServingEcosystemIngestor
     TRAINING_GUARD_REGISTRY.update(SERVING_ECOSYSTEM_GUARDS)
     return ServingEcosystemIngestor()
 
 
 def _rl_kb():
+    try:
+        import autotango.rl  # noqa: F401
+    except ImportError:
+        pass
     from .rl_ecosystem_ingestor import RL_ECOSYSTEM_GUARDS, RLEcosystemIngestor
     TRAINING_GUARD_REGISTRY.update(RL_ECOSYSTEM_GUARDS)
     return RLEcosystemIngestor()

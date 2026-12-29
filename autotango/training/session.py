@@ -68,7 +68,7 @@ def _retriever(store, scope, include_history=True):
                 new, post, ll = _knowledge(store, loads(pointer.read_bytes()))
                 atoms.update({a.atom_id: a for a in new})
                 lessons.update({x.lesson_id: x for x in ll})
-                stats.update({(p.atom_id, p.level): p for p in post})
+                stats.update({(p.atom_id, p.scope_id, p.level): p for p in post})
     hgr = TrainingHGR(list(atoms.values()), list(lessons.values()), KIRKnowledgeBase.load_or_default())
     if stats:
         hgr.refresh(list(atoms.values()), list(stats.values()))
@@ -299,10 +299,12 @@ class Runtime:
             self.v15_gate.publish(m)
         self.store.commit(ctx.run_id, generation, m)
         self.last = m
-        if draft or lessons:
+        if draft or lessons or post:
             self.store.write(("virtual", ctx.context_id, "knowledge"), canonical(knowledge))
             if self.hgr:
-                self.hgr = _retriever(self.store, ctx.context_id)
+                if lessons:
+                    self.hgr = _retriever(self.store, ctx.context_id)
+                self.hgr.refresh(draft, post)
                 self.pending.clear()
 
 

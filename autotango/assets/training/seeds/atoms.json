@@ -430,6 +430,470 @@
         "KIR-GENE-AP01_UB_248KB_OVERFLOW_GUARD",
         "KIR-GENE-AP02_BF16_FP16_CANCELLATION_FP32_ACCUM"
       ]
+    },
+    {
+      "atom_id": "ATOM-TRAIN-SCHED-MUON-OPTIMIZER",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["muon_optimizer", "muon", "newton_schulz", "orthogonal_update", "2d_matrix", "spectral_norm"],
+      "edits": [
+        {"field": "sched.optimizer", "before": "adamw", "after": "muon"}
+      ],
+      "guards": ["guard_muon_newton_schulz_2d_matrix"],
+      "negatives": ["fp16", "virtual_optimizer", "disable_expert_replication"],
+      "links": [
+        {"src": "ATOM-TRAIN-SCHED-MUON-OPTIMIZER", "dst": "ATOM-TT-SCHED-VIRTUAL-OPTIM", "kind": "excludes", "rule": "tt_virtual_optimizer"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/optimizer/muon_optimizer_feature.py", "symbol": "MuonOptimizerFeature", "line": 43},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "patches/torchtitan/distributed/flex_shard/dist_muon.py", "symbol": "_zeropower_via_newtonschulz", "line": 348}
+      ],
+      "kir_ids": ["KIR-GENE-G06_AIV_TO_32AIC_CUBE_OFFLOAD_CV_PIPE"]
+    },
+    {
+      "atom_id": "ATOM-TT-SCHED-ANTICIPATORY-ROUTING",
+      "layer": "sched",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["anticipatory_routing", "anticipatory", "stale_routing_indices", "loss_spike_rollback", "ep_prefetch", "moe"],
+      "edits": [
+        {"field": "options.anticipatory", "before": false, "after": true},
+        {"field": "options.max_rollbacks", "before": 0, "after": 3}
+      ],
+      "guards": ["guard_tt_anticipatory_routing_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["pp_gt_1", "ep_eq_1", "npu_deterministic"],
+      "links": [
+        {"src": "ATOM-TT-SCHED-ANTICIPATORY-ROUTING", "dst": "ATOM-TT-COMM-DEEPEP", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/experiment/anticipatory_routing/config.py", "symbol": "AnticipatoryRoutingConfig", "line": 17}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-ULYSSES-CP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["ulysses_cp", "ulysses", "context_parallel", "alltoall_head_shard", "long_seq"],
+      "edits": [
+        {"field": "parallel.cp", "before": 1, "after": 2},
+        {"field": "parallel.cp_algo", "before": "ring", "after": "ulysses"},
+        {"field": "options.ulysses", "before": 1, "after": 2}
+      ],
+      "guards": ["guard_cp_algo_window_and_ulysses_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["dualpipev", "unaligned_heads"],
+      "links": [
+        {"src": "ATOM-MS-PAR-ULYSSES-CP", "dst": "ATOM-MS-SCHED-DUALPIPEV", "kind": "excludes", "rule": "ms_dualpipev"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/context_parallel/ulysses_context_parallel.py", "symbol": "UlyssesContextParallelFeature", "line": 20}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-PAR-UNALIGNED-ULYSSES-CP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["unaligned_ulysses_cp", "unaligned_ulysses", "ulysses_cp", "uneven_head_gather", "long_seq", "cp"],
+      "edits": [
+        {"field": "parallel.cp", "before": 1, "after": 2},
+        {"field": "parallel.cp_algo", "before": "ring", "after": "unaligned_ulysses"},
+        {"field": "options.ulysses", "before": 1, "after": 2}
+      ],
+      "guards": ["guard_cp_algo_window_and_ulysses_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["dualpipev"],
+      "links": [
+        {"src": "ATOM-TT-PAR-UNALIGNED-ULYSSES-CP", "dst": "ATOM-TT-GRAPH-CP-OVERLAP", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/deepseek_v4/cp_metadata.py", "symbol": "DocumentCPLoadBalancer", "line": 19}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-KVALLGATHER-CP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["kvallgather_cp", "kvallgather", "context_parallel_kv_cache", "gqa_kv_gather", "long_seq"],
+      "edits": [
+        {"field": "parallel.cp", "before": 1, "after": 2},
+        {"field": "parallel.cp_algo", "before": "ring", "after": "kvallgather"}
+      ],
+      "guards": ["guard_cp_algo_window_and_ulysses_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["dualpipev"],
+      "links": [],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/context_parallel/context_parallel_kv_cache.py", "symbol": "ContextParallelKvCacheFeature", "line": 20}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-DOUBLE-RING-CP",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["double_ring_cp", "double_ring", "cp_window_size", "ring_attention", "zig_zag_cp", "long_seq"],
+      "edits": [
+        {"field": "parallel.cp", "before": 1, "after": 4},
+        {"field": "parallel.cp_algo", "before": "ring", "after": "double_ring"},
+        {"field": "parallel.cp_window_size", "before": 0, "after": 2}
+      ],
+      "guards": ["guard_cp_algo_window_and_ulysses_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["dualpipev", "alibi_non_causal"],
+      "links": [
+        {"src": "ATOM-MS-PAR-DOUBLE-RING-CP", "dst": "ATOM-MS-SCHED-DUALPIPEV", "kind": "excludes", "rule": "ms_dualpipev"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/context_parallel/context_parallel_feature.py", "symbol": "ContextParallelFeature", "line": 21}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-SCHED-VPP-INTERLEAVED",
+      "layer": "sched",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["vpp_interleaved", "vpp", "interleaved", "virtual_pipeline", "pp_bubble", "chunks"],
+      "edits": [
+        {"field": "parallel.pp", "before": 1, "after": 2},
+        {"field": "sched.schedule", "before": "serial", "after": "interleaved"},
+        {"field": "options.chunks", "before": [], "after": ["0:0,1", "1:2,3", "0:4,5", "1:6,7"]}
+      ],
+      "guards": ["guard_mxfp8_quant_states_and_vpp_bounds"],
+      "negatives": ["dualpipev", "layers_lt_2pp"],
+      "links": [
+        {"src": "ATOM-MS-SCHED-VPP-INTERLEAVED", "dst": "ATOM-MS-SCHED-DUALPIPEV", "kind": "excludes", "rule": "ms_dualpipev"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/pipeline_model_parallel_layout_feature.py", "symbol": "PipelineModelParallelLayoutFeature", "line": 22}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-AUTOMATED-PIPELINE",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["automated_pipeline", "unaligned_pipeline", "stage_layer_balance", "pp_bubble", "pipeline_layout"],
+      "edits": [
+        {"field": "parallel.pp", "before": 1, "after": 2},
+        {"field": "parallel.automated_pipeline", "before": false, "after": true}
+      ],
+      "guards": ["guard_mxfp8_quant_states_and_vpp_bounds", "guard_ep_mesh_coverage"],
+      "negatives": ["pp_eq_1_no_search"],
+      "links": [
+        {"src": "ATOM-MS-PAR-AUTOMATED-PIPELINE", "dst": "ATOM-MS-SCHED-VPP-INTERLEAVED", "kind": "binds", "rule": "work"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/pipeline_parallel/unaligned_pineline_feature.py", "symbol": "UnalignedPipelineFeature", "line": 45}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-SCHED-SWAP-ATTENTION",
+      "layer": "sched",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["swap_attention", "host_activation_swap", "hbm_oom", "attention_offload", "hbm_pressure"],
+      "edits": [
+        {"field": "sched.swap_attention", "before": false, "after": true},
+        {"field": "sched.recompute", "before": "full", "after": "selective"}
+      ],
+      "guards": ["guard_swap_attention_no_full_recompute"],
+      "negatives": ["full_recompute", "lora_enabled", "adaptive_memory_optimization"],
+      "links": [
+        {"src": "ATOM-MS-SCHED-SWAP-ATTENTION", "dst": "ATOM-SCHED-SELECTIVE-RECOMPUTE", "kind": "binds", "rule": "recompute_closure"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/memory/swap_attention.py", "symbol": "SwapAttentionFeature", "line": 19}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TRAIN-SCHED-ASYNC-SAVE-ON-CPU",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["async_save_on_cpu", "async_checkpoint", "ckpt_acceleration", "dcp_async_save", "checkpoint_stall"],
+      "edits": [
+        {"field": "sched.async_save_on_cpu", "before": false, "after": true}
+      ],
+      "guards": ["guard_swap_attention_no_full_recompute"],
+      "negatives": ["pinned_async_with_novaswap"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/torchtitan/components/checkpoint.py", "symbol": "CheckpointManager", "line": 68},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/ckpt_acceleration/ckpt_acceleration.py", "symbol": "CkptAccelerationFeature", "line": 24}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-SCHED-DSV4-MHC-MEMORY-POLICY",
+      "layer": "sched",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["dsv4_mhc_memory_policy", "dsv4_mhc", "recompute_policy", "mhc_sinkhorn_remat", "w13_save_policy", "hbm_pressure"],
+      "edits": [
+        {"field": "sched.recompute", "before": "none", "after": "selective"},
+        {"field": "sched.recompute_policy", "before": "uniform", "after": "dsv4_mhc"}
+      ],
+      "guards": ["guard_swap_attention_no_full_recompute"],
+      "negatives": ["full_recompute"],
+      "links": [
+        {"src": "ATOM-TT-SCHED-DSV4-MHC-MEMORY-POLICY", "dst": "ATOM-TT-GRAPH-AUTO-OVERLAP", "kind": "binds", "rule": "tt_graph_trainer"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/deepseek_v4/memory_policy.py", "symbol": "_make_dsv4_mhc_policy", "line": 198}
+      ],
+      "kir_ids": ["KIR-GENE-G04_EXACT_TAIL_SPLIT_L2_MULTIBUFFER"]
+    },
+    {
+      "atom_id": "ATOM-TT-SCHED-QUANT-STATES-MXFP8",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["quant_states_mxfp8", "quant_states", "mxfp8", "low_precision_optimizer", "ue8m0_block_scale", "optimizer_memory"],
+      "edits": [
+        {"field": "sched.quant_states", "before": "none", "after": "mxfp8"}
+      ],
+      "guards": ["guard_mxfp8_quant_states_and_vpp_bounds"],
+      "negatives": ["fp16", "ascend_910b_no_mxfp8"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "override/deepseek_v4_1/engram/mxfp8.py", "symbol": "MXFP8HostOffloadEngramTable", "line": 61},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/optimizer/low_precision_optimizer_feature.py", "symbol": "LowPrecisionOptimizerFeature", "line": 22}
+      ],
+      "kir_ids": ["KIR-ECO-950HW-02"]
+    },
+    {
+      "atom_id": "ATOM-TT-KIR-V4-COMPRESSED-KV-ALIGNMENT",
+      "layer": "kir",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["v4_compressed_kv_alignment", "per_doc_alignment", "compressed_sparse_attention", "tnd_varlen", "pooling_ratio_128", "packed_doc"],
+      "edits": [
+        {"field": "workload.per_doc_alignment", "before": 1, "after": 128},
+        {"field": "workload.varlen_layout", "before": "bsh", "after": "tnd"}
+      ],
+      "guards": ["guard_v4_compressed_kv_per_doc_alignment"],
+      "negatives": ["unaligned_doc_boundary_bleed"],
+      "links": [
+        {"src": "ATOM-TT-KIR-V4-COMPRESSED-KV-ALIGNMENT", "dst": "ATOM-TT-PAR-UNALIGNED-ULYSSES-CP", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/common/alignment.py", "symbol": "compression_alignment", "line": 33}
+      ],
+      "kir_ids": ["KIR-CB-020-P61_L2_CACHE_OPTIMIZATION"]
+    },
+    {
+      "atom_id": "ATOM-TRAIN-KIR-QK-NORM-GQA-YARN",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["qk_norm_gqa_yarn", "qk_norm", "yarn", "rope_scaling", "gqa", "unit_scale_rmsnorm"],
+      "edits": [
+        {"field": "workload.qk_norm", "before": false, "after": true},
+        {"field": "workload.rope_scaling", "before": "none", "after": "yarn"}
+      ],
+      "guards": ["guard_v4_compressed_kv_per_doc_alignment"],
+      "negatives": ["unscaled_extrapolation_entropy_collapse"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "models/deepseek_v4/attention.py", "symbol": "UnitScaleRMSNorm", "line": 42},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/fusions/fused_rope.py", "symbol": "FusedRoPEFeature", "line": 19}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-DYNAMIC-EXPERT-PLACEMENT",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["dynamic_expert_placement", "experts_placement", "eplb_pretrain", "routing_skew", "hot_expert_rebalance"],
+      "edits": [
+        {"field": "parallel.dynamic_expert_placement", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["ep_eq_1"],
+      "links": [
+        {"src": "ATOM-MS-PAR-DYNAMIC-EXPERT-PLACEMENT", "dst": "ATOM-COMM-EP-HD-DISPATCH", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/moe/experts_placement.py", "symbol": "ExpertsPlacementFeature", "line": 19}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-HCCL-REPLACE-GLOO",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["hccl_replace_gloo", "disable_gloo_group", "hccl_slice_size", "dist_opt_ckpt", "gloo_timeout", "large_world"],
+      "edits": [
+        {"field": "comm.disable_gloo_group", "before": false, "after": true},
+        {"field": "comm.hccl_slice_size_mb", "before": 0, "after": 64}
+      ],
+      "guards": ["guard_eager_grad_bucket_no_step2_oom"],
+      "negatives": ["unbounded_hccl_slice_oom"],
+      "links": [
+        {"src": "ATOM-MS-COMM-HCCL-REPLACE-GLOO", "dst": "ATOM-TRAIN-SCHED-ASYNC-SAVE-ON-CPU", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/disable_gloo_group/disable_gloo_group_feature.py", "symbol": "DisableGlooGroupFeature", "line": 17}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-ASYNC-LOG-ALLREDUCE",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["async_log_allreduce", "async_metric_allreduce", "host_sync_stall", "step_logging_jitter"],
+      "edits": [
+        {"field": "comm.async_log_allreduce", "before": false, "after": true}
+      ],
+      "guards": ["guard_hccl_tuner_first_match"],
+      "negatives": ["blocking_per_step_item_sync"],
+      "links": [],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/data_parallel/async_log_allreduce.py", "symbol": "AsyncLogAllreduceFeature", "line": 27}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-AIQOS-SCHEDULE",
+      "layer": "comm",
+      "applies": ["mindspeed", "ms_v3_moe", "ms_v3_moe_survey36"],
+      "triggers": ["aiqos_schedule", "aiqos", "roce_qos", "traffic_class", "clos_congestion", "cross_plane"],
+      "edits": [
+        {"field": "comm.aiqos_schedule", "before": "none", "after": "adaptive"}
+      ],
+      "guards": ["guard_hccl_tuner_first_match"],
+      "negatives": ["manual_qos_without_schedule"],
+      "links": [
+        {"src": "ATOM-MS-COMM-AIQOS-SCHEDULE", "dst": "ATOM-COMM-HCCL-TUNER-BUCKET", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/qos/qos_feature.py", "symbol": "QosFeature", "line": 19}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-COMM-EAGER-GRAD-BUCKET-ALLOC",
+      "layer": "comm",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["t04_lazy_grad_bucket_oom", "eager_grad_bucket_alloc", "lazy_grad_bucket", "step2_bucket_oom", "pta_allocator_fragmentation"],
+      "edits": [
+        {"field": "comm.eager_grad_bucket_alloc", "before": false, "after": true},
+        {"field": "comm.overlap_grad_reduce", "before": false, "after": true}
+      ],
+      "guards": ["guard_eager_grad_bucket_no_step2_oom"],
+      "negatives": ["lazy_step2_bucket_alloc_fragmentation"],
+      "links": [
+        {"src": "ATOM-MS-COMM-EAGER-GRAD-BUCKET-ALLOC", "dst": "ATOM-MS-COMM-HCCL-ADAPTIVE", "kind": "binds", "rule": "domain"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/distributed/reset_bucket_group_order_feature.py", "symbol": "ResetBucketGroupOrderFeature", "line": 21}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-KIR-GRAD-ACCUM-FUSION",
+      "layer": "kir",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["grad_accum_fusion", "fused_weight_gradient_mlp", "main_grad_accum", "dw_gemm_accum_fusion"],
+      "edits": [
+        {"field": "options.grad_accum_fusion", "before": false, "after": true}
+      ],
+      "guards": ["guard_eager_grad_bucket_no_step2_oom"],
+      "negatives": ["unallocated_main_grad_buffer"],
+      "links": [
+        {"src": "ATOM-MS-KIR-GRAD-ACCUM-FUSION", "dst": "ATOM-MS-COMM-EAGER-GRAD-BUCKET-ALLOC", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/megatron_basic/megatron_basic.py", "symbol": "MegatronBasicFeature", "line": 18},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/distributed/grad_accum.py", "symbol": "_AccumPipeline", "line": 105}
+      ],
+      "kir_ids": ["KIR-GENE-G02_MULTI_KERNEL_SINGLE_LAUNCH_FUSION"]
+    },
+    {
+      "atom_id": "ATOM-TRAIN-GRAPH-NPU-DETERMINISTIC",
+      "layer": "graph",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["npu_deterministic", "deterministic_algorithms", "hccl_deterministic", "bitwise_reproducibility", "seed_alignment"],
+      "edits": [
+        {"field": "options.npu_deterministic", "before": false, "after": true}
+      ],
+      "guards": ["guard_npu_deterministic_comm_order"],
+      "negatives": ["anticipatory", "nondeterministic_atomic_reduce"],
+      "links": [
+        {"src": "ATOM-TRAIN-GRAPH-NPU-DETERMINISTIC", "dst": "ATOM-TT-SCHED-ANTICIPATORY-ROUTING", "kind": "excludes", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/functional/npu_deterministic.py", "symbol": "NPUDeterministicFeature", "line": 18},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "patches/torch_npu/determinism.py", "symbol": "patched_use_deterministic_algorithms", "line": 33}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-GRAPH-SDC-REPLAYER",
+      "layer": "graph",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["sdc_replayer", "sdc_mode", "silent_data_corruption", "fnv64_grad_checksum", "sdc_detect"],
+      "edits": [
+        {"field": "options.sdc_mode", "before": "none", "after": "detect"}
+      ],
+      "guards": ["guard_sdc_detector_replay_exclusivity"],
+      "negatives": ["pp_gt_1", "native_npu_asd_enabled"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "patches/torchtitan/observability/sdc_replayer.py", "symbol": "_npu_signature", "line": 52},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/components/sdc/sdc.py", "symbol": "SDC", "line": 23}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TT-SCHED-TORCHFT-LAST-WORDS",
+      "layer": "sched",
+      "applies": ["torchtitan_npu", "tt_v4_graph"],
+      "triggers": ["torchft_preemption_last_words", "torchft", "torchft_preemption", "torchft_last_words", "fault_tolerance", "emergency_checkpoint"],
+      "edits": [
+        {"field": "options.torchft_preemption", "before": false, "after": true},
+        {"field": "options.torchft_last_words", "before": false, "after": true}
+      ],
+      "guards": ["guard_torchft_preemption_last_words_quorum"],
+      "negatives": ["precompiled", "single_rank_no_replica"],
+      "links": [
+        {"src": "ATOM-TT-SCHED-TORCHFT-LAST-WORDS", "dst": "ATOM-TRAIN-SCHED-ASYNC-SAVE-ON-CPU", "kind": "binds", "rule": "safety"}
+      ],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "torchtitan_npu_recipes/torchft/deepseek_v4.py", "symbol": "_torchft_flash_config", "line": 27},
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "patches/torchft/accelerator.py", "symbol": "_register_process_group", "line": 67}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-TRAIN-SCHED-CPU-AFFINITY-SYNC-GC",
+      "layer": "sched",
+      "applies": ["mindspeed", "torchtitan_npu", "ms_v3_moe", "tt_v4_graph"],
+      "triggers": ["cpu_affinity_sync_gc", "cpu_affinity", "sync_gc_interval", "numa_bind", "host_dispatch_jitter"],
+      "edits": [
+        {"field": "options.cpu_affinity", "before": false, "after": true},
+        {"field": "options.sync_gc_interval", "before": 0, "after": 50}
+      ],
+      "guards": ["guard_mxfp8_quant_states_and_vpp_bounds"],
+      "negatives": ["cross_numa_unbound_workers"],
+      "links": [],
+      "sources": [
+        {"repo": "torchtitan_npu", "revision": "c8990d9ad56f", "path": "extensions/affinity/binder.py", "symbol": "bind_all", "line": 134},
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/affinity/affinity.py", "symbol": "AffinityFeature", "line": 17}
+      ],
+      "kir_ids": []
+    },
+    {
+      "atom_id": "ATOM-MS-PAR-AUTO-PARALLEL-SEARCH",
+      "layer": "parallel",
+      "applies": ["mindspeed", "ms_v3_moe"],
+      "triggers": ["auto_parallel_search", "auto_settings", "comm_perf_predictor", "memory_cost_search", "parallel_grid_search"],
+      "edits": [
+        {"field": "options.auto_parallel_search", "before": false, "after": true}
+      ],
+      "guards": ["guard_ep_mesh_coverage"],
+      "negatives": ["fixed_single_card"],
+      "links": [
+        {"src": "ATOM-MS-PAR-AUTO-PARALLEL-SEARCH", "dst": "ATOM-MS-PAR-AUTOMATED-PIPELINE", "kind": "binds", "rule": "mesh"}
+      ],
+      "sources": [
+        {"repo": "mindspeed", "revision": "b2d2e775865c", "path": "features_manager/auto_settings/auto_settings_feature.py", "symbol": "AutoSettingsFeature", "line": 21}
+      ],
+      "kir_ids": []
     }
   ]
 }

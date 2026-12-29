@@ -1,42 +1,12 @@
-"""Ascend NPU Serving Ecosystem Knowledge Distiller for AutoTango v5.0 (Wave 1 Serving Expert).
+"""Ascend NPU Serving Ecosystem Knowledge Distiller for AutoTango v5.1 (Wave 8 Full-Stack Closure).
 
-Formalizes 42 original `ATOM-SERVING-*` knowledge atoms, 16 `LL-SERVING-*` 7-slot guardrail
-lessons, 16 executable `FSIR` safety guards (`SERVING_ECOSYSTEM_GUARDS`), and 13 `S01-S13`
-AscendInfraBench serving task patterns across `vLLM-Ascend` and `SGLang-NPU`:
-
-  1. Graph Capture & Host Dispatch Suppression (S01/S02/S03/S04/S06/S08/S09/S10/S13):
-     ACLGraph batch-size bucketing & padding, Breakable / Piecewise CUDAGraph around dynamic
-     attention tiling, device-bound async replay metadata update workers, host sequence-length
-     mirrors without D2H sync, static block-table view caches, stream-resource capture budgets,
-     and Zero-Overhead Overlap Scheduler hiding host scheduling behind NPU decode.
-  2. Ascend Inference Operator Fusion & Memory Pool (S01-S09):
-     `AscendAttnBackend` / `AscendAttentionBackend` FIA vs PagedAttention regime dispatch,
-     single-launch tiled `qkv_rmsnorm_rope` with FP32 variance, `allocator_npu` boundary-only
-     decode page allocation, `memory_pool_npu` lazy/coalesced block zeroing, absorbed MLA
-     FRACTAL_NZ preprocessing, fused `AddRMSNorm` + `SwiGLU`, and on-device Top-K/Top-P sampling.
-  3. Online Interactive SLO & Mixed Long/Short Scheduling (S03/S04/S05/S09):
-     `DynamicChunkSizer` 1024-2048 chunked prefill budgets, short-request-first mixed-wave
-     co-admission (slashing S05 P90 TTFT while guarding short throughput, short P95 E2E, and
-     long max E2E >= 0.95x floors), bounded c64 prefill coalescing, starvation skip caps,
-     KV retraction hysteresis, async SSE detokenization, and S09 15-metric Pareto non-regression.
-  4. Prefix Reuse & Radix Tree Cache (S06/S09):
-     Page-block-aligned `RadixCache`, `BoundedLpmAdmission` cache-aware ordering, O(1) zero-hit
-     prefix probe bypass preserving `independent` control throughput >= 0.95x, shared-prefix +
-     suffix extend attention without KV duplication, and lock-refcount-safe LRU eviction.
-  5. Multi-NPU Dense/MoE Parallelism & Domain-Shift Robustness (S07/S08/S10/S11):
-     Qwen3-8B single-card saturation (S07 SGLang vs S08 vLLM-Ascend), Qwen3-14B 2-NPU DP2=2.64x
-     over TP2 AllReduce tax (S10), Qwen3-30B-A3B 2-NPU hybrid EP/DP/TP sharding, 4-domain-shift
-     EPLB sliding-window hot-expert rebalancing, MC2 vs All2AllV dispatchers, and dual-microbatch
-     FFN compute-communication overlap with bounded <=16-AIV comm quota (S11).
-  6. Hybrid Short-Conv + GQA & OpenBuild 6-Tier Inference Stack (S12/S13):
-     LFM2.5-1.2B (10 short-conv + 6 GQA) recurrent `[H, K-1]` conv state slot pool, varlen
-     boundary reset & copy-on-write Radix cloning, 6-layer GQA fused RoPE (S12 1.44x);
-     OpenBuild Qwen3-8B 6-regime adaptive server combining low-batch speculative draft/verify
-     (suffix/n-gram/EAGLE/MTP) with optimistic seq-len rollback and high-concurrency ACLGraph
-     continuous batching (S13).
+Formalizes 70 `ATOM-SERVING-*` knowledge atoms, 28 `LL-SERVING-*` 7-slot guardrail
+lessons, 26 dual-target executable `ServingFSIR` / `FSIR` safety guards (`SERVING_ECOSYSTEM_GUARDS`),
+`evaluate_serving_guards(...)`, and 13 `S01-S13` AscendInfraBench serving task patterns across
+`vLLM-Ascend` and `SGLang-NPU`.
 
 100% original formal expressions; offline-first from sanitized JSON seed ledgers with optional
-live AST/JSON anchor verification against read-only `refs_v4/`.
+live AST/JSON/doc anchor verification against read-only `refs_v4/`.
 """
 from __future__ import annotations
 
@@ -45,11 +15,12 @@ from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from autotango import ASSETS_DIR, AUTOTANGO_ROOT, REPO_ROOT, sanitize_text
 from autotango.kb.kir import KIRKnowledgeBase
 from autotango.kb.training_ingestor import EXPECTED_REVISIONS, TRAINING_GUARD_REGISTRY
+from autotango.serving.contracts import ServingFSIR, ServingWorkloadSpec
 from autotango.training.contracts import (
     Atom,
     FSIR,
@@ -106,14 +77,28 @@ EXPECTED_SERVING_REVISIONS: Dict[str, str] = {
 }
 EXPECTED_SERVING_KB_REVISIONS: Dict[str, str] = EXPECTED_SERVING_REVISIONS
 
+ServingOrTrainIR = Union[ServingFSIR, FSIR]
+
 
 # ---------------------------------------------------------------------------
-# Executable Ascend NPU Serving Ecosystem Guardrails (`SERVING_ECOSYSTEM_GUARDS`)
+# Dual-Target Executable Ascend NPU Serving Guardrails (`SERVING_ECOSYSTEM_GUARDS`)
+# Accepts BOTH typed `ServingFSIR` (with optional `ServingWorkloadSpec`) AND Training `FSIR`.
 # ---------------------------------------------------------------------------
 
 
-def _guard_serving_aclgraph_bucket_and_breakable_capture(fsir: FSIR) -> bool:
-    """Reject monolithic unsplit PA capture, unbounded linear bucket explosion, or host sync inside capture."""
+def _guard_serving_aclgraph_bucket_and_breakable_capture(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject monolithic unsplit PA capture, unbounded linear bucket explosion, or Breakable+npugraph_ex conflict."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.graph.capture not in ("eager", "aclgraph", "piecewise"):
+            return False
+        if not 1 <= fsir.sched.max_sequences <= 256:
+            return False
+        if fsir.graph.npugraph_ex and fsir.graph.capture == "piecewise":
+            return False
+        return True
     forbidden = {
         "aclgraph_monolithic_unsplit_pa",
         "aclgraph_unbounded_linear_buckets_256",
@@ -129,8 +114,17 @@ def _guard_serving_aclgraph_bucket_and_breakable_capture(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_async_replay_and_overlap_scheduler(fsir: FSIR) -> bool:
-    """Reject per-token NPU synchronize, per-step worker thread spawning, or undrained replay update errors."""
+def _guard_serving_async_replay_and_overlap_scheduler(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject per-token NPU synchronize, static-batch graph replay deadlocks, or undrained replay update errors."""
+    if isinstance(fsir, ServingFSIR):
+        if not fsir.sched.continuous and fsir.graph.capture != "eager":
+            return False
+        if not 0 <= fsir.graph.draft_tokens <= 8:
+            return False
+        return True
     forbidden = {
         "per_token_npu_synchronize_decode",
         "per_step_thread_spawn_graph_update",
@@ -141,8 +135,17 @@ def _guard_serving_async_replay_and_overlap_scheduler(fsir: FSIR) -> bool:
     return not bool(forbidden & set(fsir.graph.passes))
 
 
-def _guard_serving_fia_paged_attention_layout_and_shapes(fsir: FSIR) -> bool:
-    """Enforce regime-matched FIA vs PagedAttention dispatch, cached runtime shapes, and valid head geometry."""
+def _guard_serving_fia_paged_attention_layout_and_shapes(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce regime-matched FIA vs PagedAttention dispatch, valid token budget, and compatible KV layout."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.sched.batch_tokens < 128:
+            return False
+        if fsir.kv.non_contiguous_kv and fsir.kv.kv_quant == "int8_dsa":
+            return False
+        return True
     forbidden = {
         "force_paged_decode_on_prefill_extend",
         "per_layer_d2h_pa_runtime_shape_sync",
@@ -155,8 +158,13 @@ def _guard_serving_fia_paged_attention_layout_and_shapes(fsir: FSIR) -> bool:
     return w.heads > 0 and w.hidden > 0 and w.hidden % w.heads == 0
 
 
-def _guard_serving_fused_qkv_rmsnorm_rope_precision(fsir: FSIR) -> bool:
-    """Require FP32 variance accumulation in fused QK/Add-RMSNorm, matched RoPE layout, and even head_dim."""
+def _guard_serving_fused_qkv_rmsnorm_rope_precision(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Require FP32 variance accumulation in fused QK/Add-RMSNorm, matched RoPE layout, and valid quant mode."""
+    if isinstance(fsir, ServingFSIR):
+        return fsir.kir.quant_mode in ("bf16", "w8a8", "w4a8", "w8a16")
     forbidden = {
         "qknorm_bf16_variance_no_fp32",
         "rope_neox_interleaved_stride_mismatch",
@@ -172,8 +180,13 @@ def _guard_serving_fused_qkv_rmsnorm_rope_precision(fsir: FSIR) -> bool:
     return head_dim >= 2 and head_dim % 2 == 0
 
 
-def _guard_serving_npu_allocator_boundary_and_lazy_zero(fsir: FSIR) -> bool:
-    """Reject eager per-step KV page memset zeroing and intra-page decode allocation kernel launches."""
+def _guard_serving_npu_allocator_boundary_and_lazy_zero(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject eager per-step KV page memset zeroing and invalid KV pool capacities."""
+    if isinstance(fsir, ServingFSIR):
+        return fsir.kv.cache_entries >= 1 and fsir.sched.max_sequences >= 1
     forbidden = {
         "eager_per_step_kv_page_zero_memset",
         "unconditional_decode_page_alloc_every_token",
@@ -183,8 +196,18 @@ def _guard_serving_npu_allocator_boundary_and_lazy_zero(fsir: FSIR) -> bool:
     return not bool(forbidden & set(fsir.graph.passes))
 
 
-def _guard_serving_chunked_prefill_and_coalescer_bounds(fsir: FSIR) -> bool:
-    """Reject 16K monolithic prefills, <256-token Cube-starving micro-chunks, and unbounded coalescer delays."""
+def _guard_serving_chunked_prefill_and_coalescer_bounds(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject 16K monolithic chunks (>8192), <256-token Cube-starving micro-chunks, and inverted batch budgets."""
+    if isinstance(fsir, ServingFSIR):
+        c = fsir.sched.chunk_tokens
+        if c != 0 and not 256 <= c <= 8192:
+            return False
+        if fsir.sched.batch_tokens < max(256, c):
+            return False
+        return True
     forbidden = {
         "unbounded_prefill_chunk_16k",
         "micro_prefill_chunk_lt_256_cube_starve",
@@ -196,8 +219,15 @@ def _guard_serving_chunked_prefill_and_coalescer_bounds(fsir: FSIR) -> bool:
     return fsir.workload.seq_len > 0 and fsir.sched.micro_tokens > 0
 
 
-def _guard_serving_s05_mixed_short_first_three_floors(fsir: FSIR) -> bool:
-    """Protect S05 short-first TTFT scheduling against violating short-throughput, short-P95, or long-max-E2E floors."""
+def _guard_serving_s05_mixed_short_first_three_floors(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Protect S05 short-first TTFT scheduling against unchunked 16K starvation violating max_long_e2e floor."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.sched.short_first and fsir.sched.chunk_tokens == 0:
+            return False
+        return True
     forbidden = {
         "fifo_16k_hol_blocking_short_ttft",
         "unbounded_short_preempt_long_e2e_starvation",
@@ -210,8 +240,19 @@ def _guard_serving_s05_mixed_short_first_three_floors(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_s09_15metric_generalist_non_regression(fsir: FSIR) -> bool:
-    """Reject single-regime hardcoded knob overrides or blocking scheduler detokenization breaking S09 >=0.95x floors."""
+def _guard_serving_s09_15metric_generalist_non_regression(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject single-regime hardcoded overrides or static batching breaking S09 >=0.95x generalist floors."""
+    if isinstance(fsir, ServingFSIR):
+        if not fsir.sched.continuous:
+            return False
+        if fsir.sched.short_first and fsir.sched.chunk_tokens == 0:
+            return False
+        if spec is not None and spec.code == "S09" and fsir.graph.draft_tokens > 4:
+            return False
+        return True
     forbidden = {
         "hardcoded_single_regime_knob_override",
         "s09_submetric_below_0p95_floor",
@@ -220,8 +261,19 @@ def _guard_serving_s09_15metric_generalist_non_regression(fsir: FSIR) -> bool:
     return not bool(forbidden & set(fsir.graph.passes))
 
 
-def _guard_serving_radix_prefix_alignment_and_independent_floor(fsir: FSIR) -> bool:
-    """Enforce page-block-aligned Radix caching, lock-refcount eviction safety, and zero-hit independent >=0.95x bypass."""
+def _guard_serving_radix_prefix_alignment_and_independent_floor(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce page-block-aligned Radix caching, sufficient LRU capacity, and HiSparse/slot-radix consistency."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.radix and fsir.kv.cache_entries < 16:
+            return False
+        if fsir.kv.slot_partitioned_radix and not fsir.kv.radix:
+            return False
+        if fsir.kv.kv_tier == "hisparse" and fsir.kv.radix:
+            return False
+        return True
     forbidden = {
         "radix_subpage_unaligned_split_evict",
         "radix_evict_locked_inflight_prefix",
@@ -231,8 +283,18 @@ def _guard_serving_radix_prefix_alignment_and_independent_floor(fsir: FSIR) -> b
     return not bool(forbidden & set(fsir.graph.passes))
 
 
-def _guard_serving_s10_2npu_14b_dp2_over_tp2(fsir: FSIR) -> bool:
-    """Reject TP=2 AllReduce tax or cross-card PD transfer on 2x 64GiB 910B2 when <=14B dense fits DP=2, TP=1."""
+def _guard_serving_s10_2npu_14b_dp2_over_tp2(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject invalid EP on dense S10 or redundant DP2+PD transfer combination on 2x 64GiB 910B2."""
+    if isinstance(fsir, ServingFSIR):
+        if spec is not None and spec.code == "S10":
+            if fsir.parallel.topology == "ep2":
+                return False
+            if fsir.parallel.topology == "dp2" and fsir.parallel.disagg_mode != "colocated":
+                return False
+        return True
     forbidden = {
         "force_tp2_qwen3_14b_on_2x64gb_910b",
         "unnecessary_2npu_pd_kv_xfer_for_14b_dense",
@@ -245,8 +307,16 @@ def _guard_serving_s10_2npu_14b_dp2_over_tp2(fsir: FSIR) -> bool:
     return fsir.workload.heads % p.tp == 0 and fsir.workload.hidden % p.tp == 0
 
 
-def _guard_serving_s11_moe_30b_ep_tp_dp_topology(fsir: FSIR) -> bool:
-    """Reject full 60GiB MoE weight replication OOM on single 64GiB NPU and enforce EP expert divisibility."""
+def _guard_serving_s11_moe_30b_ep_tp_dp_topology(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject unsharded 30B MoE replication (DP2/single without expert_offload) on 2x 64GiB 910B2 S11."""
+    if isinstance(fsir, ServingFSIR):
+        if spec is not None and spec.code == "S11":
+            if fsir.parallel.topology in ("single", "dp2") and not fsir.parallel.expert_offload:
+                return False
+        return True
     forbidden = {
         "replicate_60gb_moe_dp2_single_card_oom",
         "moe_ep_non_divisible_expert_partition",
@@ -260,8 +330,15 @@ def _guard_serving_s11_moe_30b_ep_tp_dp_topology(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_s11_eplb_4domain_shift_and_aiv_quota(fsir: FSIR) -> bool:
-    """Reject static MoE placement under 4-domain shift, host-blocking EPLB migration, and 64-AIV comm starvation."""
+def _guard_serving_s11_eplb_4domain_shift_and_aiv_quota(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject conflicting EPLB + expert offload combinations and AI_CPU / 64-AIV comm starvation."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.parallel.balance_experts and fsir.parallel.expert_offload:
+            return False
+        return True
     forbidden = {
         "static_moe_placement_under_4domain_shift",
         "sync_host_blocking_per_step_eplb_copy",
@@ -278,8 +355,16 @@ def _guard_serving_s11_eplb_4domain_shift_and_aiv_quota(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_s12_lfm25_short_conv_state_isolation(fsir: FSIR) -> bool:
-    """Enforce LFM2.5 recurrent [H, K-1] short-conv slot pooling, varlen boundary zeroing, and COW Radix cloning."""
+def _guard_serving_s12_lfm25_short_conv_state_isolation(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce LFM2.5 recurrent [H, K-1] short-conv slot isolation whenever Radix prefix sharing is enabled."""
+    if isinstance(fsir, ServingFSIR):
+        if spec is not None and spec.code == "S12":
+            if fsir.kv.radix and not fsir.kv.conv_state:
+                return False
+        return True
     forbidden = {
         "lfm25_decode_full_seq_reconv_no_slot_pool",
         "packed_no_conv_state_reset",
@@ -292,8 +377,15 @@ def _guard_serving_s12_lfm25_short_conv_state_isolation(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder(fsir: FSIR) -> bool:
-    """Enforce separate 10-conv vs 6-GQA cache indexing, BF16 RNE slot compaction, and (B, C, x) TP sharding."""
+def _guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce separate 10-conv vs 6-GQA cache indexing and reject MLA/DSA KV quant on LFM2.5 GQA+Conv."""
+    if isinstance(fsir, ServingFSIR):
+        if spec is not None and spec.code == "S12" and fsir.kv.kv_quant == "int8_dsa":
+            return False
+        return True
     forbidden = {
         "lfm25_misroute_conv_vs_gqa_layer_cache",
         "lfm25_decode_slot_reorder_non_rne_trunc",
@@ -307,8 +399,17 @@ def _guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder(fsir: FSIR) -> bool:
     return True
 
 
-def _guard_serving_s13_speculative_concurrency_and_rollback(fsir: FSIR) -> bool:
-    """Gate speculative draft/verify to low-batch regimes and require optimistic seq_len & KV/conv rollback on reject."""
+def _guard_serving_s13_speculative_concurrency_and_rollback(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Gate speculative draft/verify against dual-speculative collision with block causal verify."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.graph.draft_tokens > 0 and fsir.graph.block_verify_size > 0:
+            return False
+        if fsir.graph.draft_tokens > 6 and fsir.sched.max_sequences > 32:
+            return False
+        return True
     forbidden = {
         "unconditional_spec_decode_at_high_batch_c64",
         "spec_reject_missing_optimistic_seqlen_rollback",
@@ -317,8 +418,15 @@ def _guard_serving_s13_speculative_concurrency_and_rollback(fsir: FSIR) -> bool:
     return not bool(forbidden & set(fsir.graph.passes))
 
 
-def _guard_serving_s13_openbuild_6regime_offline_contract(fsir: FSIR) -> bool:
-    """Forbid serial HTTP inference locks, runtime external downloads/JIT stalls, or altered token/sampling contracts."""
+def _guard_serving_s13_openbuild_6regime_offline_contract(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Forbid serial HTTP inference locks (non-continuous or crippled max_sequences) on OpenBuild 6-regime server."""
+    if isinstance(fsir, ServingFSIR):
+        if not fsir.sched.continuous or fsir.sched.max_sequences < 8:
+            return False
+        return True
     forbidden = {
         "openbuild_serial_http_request_lock",
         "openbuild_runtime_network_or_jit_stall",
@@ -329,7 +437,218 @@ def _guard_serving_s13_openbuild_6regime_offline_contract(fsir: FSIR) -> bool:
     return fsir.workload.useful_flops > 0 and fsir.workload.step_tokens > 0
 
 
-SERVING_ECOSYSTEM_GUARDS: Dict[str, Callable[[FSIR], bool]] = {
+# --- Wave 8 New Dual-Target Serving Guards (10 new -> 26 total) ---
+
+
+def _guard_serving_s06_slot_partitioned_radix_parity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce Wave 2-C S06 physical-slot partitioned Radix invariants (requires Radix enabled & >=32 entries)."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.slot_partitioned_radix and (not fsir.kv.radix or fsir.kv.cache_entries < 32):
+            return False
+        return True
+    forbidden = {
+        "s06_cross_slot_unpartitioned_radix_bf16_drift",
+        "slot_partitioned_radix_without_page_alignment",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_s11_dual_path_aclgraph_and_parity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce Wave 2-B S11 <=64 AllGather / >64 AllToAll dual-path threshold bounds & cross-topology parity hygiene."""
+    if isinstance(fsir, ServingFSIR):
+        thr = fsir.parallel.moe_dual_path_threshold
+        if thr < 0 or thr > 512:
+            return False
+        if spec is not None and spec.code == "S11" and thr > 0 and fsir.parallel.topology == "dp2":
+            return False
+        return True
+    forbidden = {
+        "alltoall_dynamic_cpu_split_inside_aclgraph",
+        "cross_topology_unchecked_bf16_drift",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_s12_block_causal_verify_rollback(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce Wave 2-C S12 Block-8 causal verification & conv-state snapshot rollback invariants."""
+    if isinstance(fsir, ServingFSIR):
+        bvs = fsir.graph.block_verify_size
+        if bvs != 0 and not 4 <= bvs <= 16:
+            return False
+        if bvs > 0 and fsir.graph.draft_tokens > 0:
+            return False
+        if bvs > 0 and not fsir.kv.conv_state and (spec is None or spec.code == "S12"):
+            return False
+        return True
+    forbidden = {
+        "lfm25_unverified_incremental_conv_drift",
+        "block_causal_verify_missing_conv_snapshot_rewind",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_npugraph_ex_breakable_exclusivity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject enabling TorchAir npugraph_ex together with Breakable PIECEWISE or NONE/eager capture mode."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.graph.npugraph_ex and fsir.graph.capture in ("eager", "piecewise"):
+            return False
+        return True
+    forbidden = {
+        "npugraph_ex_with_breakable_piecewise",
+        "npugraph_ex_with_enforce_eager_none",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_kv_tier_and_connector_exclusivity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Guard multi-tier KV offload (CPUOffload/HiCache/LMCache/AscendStore) against tiny thrashing pools or DSA conflict."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.kv_tier in ("cpu_offload", "hicache", "lmcache", "ascend_store"):
+            if fsir.kv.cache_entries < 16:
+                return False
+        if fsir.kv.kv_tier == "hicache" and fsir.kv.kv_quant == "int8_dsa":
+            return False
+        return True
+    forbidden = {
+        "kv_offload_reload_slower_than_recompute",
+        "unverified_multiconnector_race",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_kvpp_pp_and_capture_exclusivity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Forbid KVPP combined with Serving Pipeline Parallel (PP>1), DCP MLA, or monolithic full ACLGraph."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.kv_tier == "kvpp":
+            if fsir.parallel.pp_stages > 1:
+                return False
+            if fsir.parallel.cp_mode == "dcp_mla":
+                return False
+            if fsir.graph.capture == "aclgraph":
+                return False
+        return True
+    forbidden = {
+        "kvpp_with_serving_pp_or_dcp_conflict",
+        "kvpp_with_monolithic_full_aclgraph",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_hisparse_radix_exclusivity(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce mutual exclusion between HiSparse sparse row-gather cache and RadixCache prefix tree."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.kv_tier == "hisparse" and fsir.kv.radix:
+            return False
+        return True
+    forbidden = {
+        "hisparse_with_radix_cache_enabled",
+        "hisparse_evict_before_layer_index_dedup",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_pd_disagg_overlap_and_epd_contract(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce MooncakeV2 layerwise push / SGLang MemFabric P-side overlap exclusion / EPD connector contracts."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.parallel.disagg_mode != "colocated" and not fsir.sched.continuous:
+            return False
+        if fsir.parallel.disagg_mode in ("pd_mooncake", "pd_mooncake_v2_push") and fsir.graph.npugraph_ex:
+            return False
+        return True
+    forbidden = {
+        "sglang_memfabric_prefill_overlap_schedule_race",
+        "mooncake_v2_unprotected_inflight_push",
+        "epd_confuse_vision_embed_with_llm_kv_bytes",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_quant_and_dsa_kv_compatibility(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce ModelSlim W8A8/W4A8/W8A16 and DSA INT8 656B KV quant model/cache compatibility."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.kv.kv_quant == "int8_dsa" and fsir.kv.kv_tier == "hicache":
+            return False
+        if spec is not None and spec.code == "S12":
+            if fsir.kir.quant_mode == "w4a8" or fsir.kv.kv_quant == "int8_dsa":
+                return False
+        return True
+    forbidden = {
+        "dsa_int8_kv_with_hicache_or_standard_gqa",
+        "mxfp4_w4a8_on_910b2_int_kernel",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_batch_invariance_and_multi_lora_isolation(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Reject batch_invariant with chunked/short-first preemption and Multi-LoRA without EP graph isolation."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.sched.batch_invariant and (fsir.sched.chunk_tokens > 0 or fsir.sched.short_first):
+            return False
+        if fsir.sched.multi_lora and fsir.parallel.topology == "ep2" and fsir.graph.capture == "aclgraph":
+            return False
+        return True
+    forbidden = {
+        "batch_invariant_with_chunked_prefill_preempt",
+        "multi_lora_unkeyed_radix_prefix_bleed",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+def _guard_serving_cp_pp_and_expert_offload_bounds(
+    fsir: ServingOrTrainIR,
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> bool:
+    """Enforce PCP/DCP, Serving PP, and MoE paged expert offload mutual exclusions."""
+    if isinstance(fsir, ServingFSIR):
+        if fsir.parallel.expert_offload and (
+            fsir.parallel.topology == "ep2"
+            or fsir.parallel.balance_experts
+            or fsir.graph.capture == "aclgraph"
+        ):
+            return False
+        if fsir.parallel.pp_stages > 1 and fsir.parallel.topology != "single":
+            return False
+        if fsir.parallel.pp_stages > 1 and fsir.kv.kv_tier == "kvpp":
+            return False
+        return True
+    forbidden = {
+        "expert_offload_with_ep_eplb_or_cudagraph",
+        "serving_pp_with_kvpp_intermittent_drift",
+    }
+    return not bool(forbidden & set(fsir.graph.passes))
+
+
+SERVING_ECOSYSTEM_GUARDS: Dict[str, Callable[..., bool]] = {
     "guard_serving_aclgraph_bucket_and_breakable_capture": _guard_serving_aclgraph_bucket_and_breakable_capture,
     "guard_serving_async_replay_and_overlap_scheduler": _guard_serving_async_replay_and_overlap_scheduler,
     "guard_serving_fia_paged_attention_layout_and_shapes": _guard_serving_fia_paged_attention_layout_and_shapes,
@@ -346,14 +665,340 @@ SERVING_ECOSYSTEM_GUARDS: Dict[str, Callable[[FSIR], bool]] = {
     "guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder": _guard_serving_s12_lfm25_hybrid_rope_and_slot_reorder,
     "guard_serving_s13_speculative_concurrency_and_rollback": _guard_serving_s13_speculative_concurrency_and_rollback,
     "guard_serving_s13_openbuild_6regime_offline_contract": _guard_serving_s13_openbuild_6regime_offline_contract,
+    "guard_serving_s06_slot_partitioned_radix_parity": _guard_serving_s06_slot_partitioned_radix_parity,
+    "guard_serving_s11_dual_path_aclgraph_and_parity": _guard_serving_s11_dual_path_aclgraph_and_parity,
+    "guard_serving_s12_block_causal_verify_rollback": _guard_serving_s12_block_causal_verify_rollback,
+    "guard_serving_npugraph_ex_breakable_exclusivity": _guard_serving_npugraph_ex_breakable_exclusivity,
+    "guard_serving_kv_tier_and_connector_exclusivity": _guard_serving_kv_tier_and_connector_exclusivity,
+    "guard_serving_kvpp_pp_and_capture_exclusivity": _guard_serving_kvpp_pp_and_capture_exclusivity,
+    "guard_serving_hisparse_radix_exclusivity": _guard_serving_hisparse_radix_exclusivity,
+    "guard_serving_pd_disagg_overlap_and_epd_contract": _guard_serving_pd_disagg_overlap_and_epd_contract,
+    "guard_serving_quant_and_dsa_kv_compatibility": _guard_serving_quant_and_dsa_kv_compatibility,
+    "guard_serving_batch_invariance_and_multi_lora_isolation": _guard_serving_batch_invariance_and_multi_lora_isolation,
+    "guard_serving_cp_pp_and_expert_offload_bounds": _guard_serving_cp_pp_and_expert_offload_bounds,
 }
 
 TRAINING_GUARD_REGISTRY.update(SERVING_ECOSYSTEM_GUARDS)
 
-ALL_SERVING_KNOWN_GUARDS: Dict[str, Callable[[FSIR], bool]] = {
+ALL_SERVING_KNOWN_GUARDS: Dict[str, Callable[..., bool]] = {
     **TRAINING_GUARD_REGISTRY,
     **SERVING_ECOSYSTEM_GUARDS,
 }
+
+
+def evaluate_serving_guards(
+    plan: ServingFSIR,
+    guard_ids: Sequence[str],
+    spec: Optional[ServingWorkloadSpec] = None,
+) -> Tuple[bool, Tuple[str, ...]]:
+    """Evaluate a sequence of Serving safety guards against a typed `ServingFSIR` plan."""
+    failed: List[str] = []
+    seen: Set[str] = set()
+    for gid in guard_ids:
+        if gid in seen:
+            continue
+        seen.add(gid)
+        fn = SERVING_ECOSYSTEM_GUARDS.get(gid)
+        if fn is not None:
+            if not fn(plan, spec):
+                failed.append(gid)
+        elif gid not in TRAINING_GUARD_REGISTRY:
+            failed.append(gid)
+    return (len(failed) == 0, tuple(failed))
+
+
+# ---------------------------------------------------------------------------
+# Wave 8 Distilled Guardrail Lessons (`LL-SERVING-017` .. `LL-SERVING-028`)
+# ---------------------------------------------------------------------------
+
+_WAVE8_SERVING_LESSONS: Tuple[Dict[str, Any], ...] = (
+    {
+        "lesson_id": "LL-SERVING-017",
+        "status": "validated",
+        "pitfall": "Reusing cached Radix prefix KV blocks across arbitrary physical batch slots on Ascend 910B2 introduces subtle BF16 GEMM/attention reduction-order drift (matching only 860/1024 shared and 980/1024 tree requests in Wave 2-C S06 strong2/stable2 runs) despite mathematically identical prompt prefixes.",
+        "root_cause": "BF16 matrix tiling and paged-extend accumulation order depend on physical batch slot placement and chunk alignment; cross-slot prefix sharing alters low-bit rounding enough to flip greedy argmax tokens over multi-step generation.",
+        "trigger_condition": "Enabling RadixCache prefix reuse on strict token-parity multi-turn / tree-prefix serving benchmarks on Ascend 910B2 (Wave 2-C S06 and S09).",
+        "fix": "Partition the Radix prefix index by physical batch slot on 128-token raw-byte boundaries (reserving 64 full-path entries across slots) and copy matched prefix KV into the request's private static slot buffer, achieving 1024/1024 exact parity across shared/tree/independent streams and 2.41x speedup.",
+        "guard": "guard_serving_s06_slot_partitioned_radix_parity",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "python/sglang/srt/mem_cache/radix_cache.py",
+            "symbol": "RadixCache",
+            "line": 374,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-RADIX-06-S06-SLOT-PARTITIONED-RADIX",
+            "ATOM-SERVING-RADIX-01-PAGE-ALIGNED-RADIX-TREE-CACHE",
+        ],
+        "evidence_ids": [
+            "AIB-WAVE2C-S06-2P41X-SLOT-RADIX-1024-PARITY",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-018",
+        "status": "validated",
+        "pitfall": "Routing low-batch MoE decode (<=64 tokens) through dynamic AllToAllV forces D2H split-size synchronization that breaks ACLGraph stream capture on S11, whereas switching TP2 to EP2+EPLB simultaneously with graph and budget changes caused 76.6%-26.9% token parity failure across S11's 4 domain shifts.",
+        "root_cause": "AllToAllV requires data-dependent per-rank receive counts on host unless bounded or offloaded, while cross-topology MoE changes (TP2 vs EP2+EPLB) alter BF16 combine summation order and dynamic physical expert mapping.",
+        "trigger_condition": "Deploying Qwen3-30B-A3B MoE with EP=2, ACLGraph capture, and EPLB across steady decode and 4-domain-shift prefill workloads on 2x 910B2 (Wave 2-B S11).",
+        "fix": "Dispatch <=64-token decode steps through static-shape AllGather + local expert filtering to preserve full ACLGraph replay while routing >64-token prefill steps through AllToAllV, and run single-knob msprobe layerwise ablation to isolate cross-topology BF16 divergence before enabling dynamic EPLB.",
+        "guard": "guard_serving_s11_dual_path_aclgraph_and_parity",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "vllm_ascend/ops/fused_moe/moe_comm_method.py",
+            "symbol": "AllGatherCommImpl",
+            "line": 228,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-PAR-09-S11-DUAL-PATH-ALLGATHER-ALLTOALL-ACLGRAPH",
+            "ATOM-SERVING-PAR-05-MOE-MC2-ALLTOALLV-DISPATCHER",
+            "ATOM-SERVING-HYBRID-08-MSPROBE-SERVICE-METRIC-DIAG",
+        ],
+        "evidence_ids": [
+            "AIB-WAVE2B-S11-LE64-ALLGATHER-ACLGRAPH",
+            "AIB-WAVE2B-S11-4DOMAIN-PARITY-AUDIT",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-019",
+        "status": "validated",
+        "pitfall": "Running pure incremental single-token recurrent short-conv decode on LFM2.5-1.2B (S12) diverges from the causal full-sequence BF16 reference on 34/96 prefill and 132/192 decode requests, while logit-margin heuristic fallback still fails 11/96 requests.",
+        "root_cause": "Incremental step-by-step BF16 convolution and attention rounding differs from tiled full-sequence causal evaluation whenever top-1 and top-2 logits sit within ~2^-7 BF16 ulp.",
+        "trigger_condition": "Accelerating LFM2.5-1.2B (10 short-conv + 6 GQA layers) autoregressive decode under strict 100% greedy token equivalence against causal reference (Wave 2-C S12).",
+        "fix": "Propose up to TILE=8 tokens via fast incremental recurrent decode while snapshotting per-step [10, H, 2] conv states, verify all 8 positions in one right-padded causal pass, and rollback conv state + cursor to the first divergent index with target correction (achieving 96/96 & 192/192 exact parity and 3.79x speedup).",
+        "guard": "guard_serving_s12_block_causal_verify_rollback",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "python/sglang/srt/models/lfm2.py",
+            "symbol": "shortconv_target_verify",
+            "line": 225,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-HYBRID-07-S12-BLOCK8-CAUSAL-VERIFY-ROLLBACK",
+            "ATOM-SERVING-HYBRID-01-LFM25-SHORT-CONV-SLOT-BACKEND",
+        ],
+        "evidence_ids": [
+            "AIB-WAVE2C-S12-3P79X-BLOCK8-CAUSAL-VERIFY",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-020",
+        "status": "validated",
+        "pitfall": "Enabling TorchAir npugraph_ex FX graph in-place optimization simultaneously with Breakable PIECEWISE graph splitting or enforce-eager (NONE) silently disables npugraph_ex or corrupts aliased buffer lifetimes across subgraph boundaries.",
+        "root_cause": "npugraph_ex rewrites functionalized FX copy-back nodes into in-place buffer mutations assuming whole-callable liveness visibility, which conflicts with runtime Breakable stream-split hooks.",
+        "trigger_condition": "Combining ascend_compilation_config.enable_npugraph_ex with Breakable CUDAGraph / PIECEWISE or NONE capture modes in vLLM-Ascend.",
+        "fix": "Enable npugraph_ex strictly on static-compatible ACLGraph paths where reader liveness is proven end-to-end, and disable npugraph_ex whenever Breakable PIECEWISE or eager fallback is selected.",
+        "guard": "guard_serving_npugraph_ex_breakable_exclusivity",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "docs/source/developer_guide/Design_Documents/npugraph_ex.md",
+            "symbol": "npugraph_ex",
+            "line": 11,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-GRAPH-09-NPUGRAPH-EX-STATIC-INPLACE-COMPILE",
+            "ATOM-SERVING-GRAPH-10-TRITON-TILELANG-JIT-WARMUP",
+        ],
+        "evidence_ids": [
+            "VLLM-ASCEND-NPUGRAPH-EX-EXCLUSIVITY",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-021",
+        "status": "validated",
+        "pitfall": "Offloading KV blocks to host DRAM or external stores (OffloadingConnector, LMCacheMPConnector, HiCache, AscendStoreConnector) with tiny local pools (<16 entries) or unoverlapped PCIe reload on short <=1K prompts makes cache hits slower than direct NPU prefill recomputation.",
+        "root_cause": "Reloading an 8-page (144 MiB) Qwen3-8B KV chunk over ~25 GB/s host transfer takes >6 ms plus block-table remapping, exceeding single-chunk Cube prefill compute unless amortized over >=2K prefixes or pipelined layerwise.",
+        "trigger_condition": "Configuring CPU KV offload, LMCache MP service, SGLang HiCache kernel_ascend, or AscendStoreConnector layerwise KV pools on 910B2.",
+        "fix": "Size local L1 page pools to avoid immediate eviction thrash, pipeline layerwise 2-layer prefetch (AscendStore / HiCache kernel_ascend), and gate host reload on prefix lengths where transfer latency beats prefill recompute.",
+        "guard": "guard_serving_kv_tier_and_connector_exclusivity",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "docs/source/user_guide/feature_guide/kv_cache_cpu_offload.md",
+            "symbol": "OffloadingConnector",
+            "line": 3,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-RADIX-07-KV-CACHE-CPU-OFFLOAD-CONNECTOR",
+            "ATOM-SERVING-RADIX-09-LMCACHE-MP-CONNECTOR",
+            "ATOM-SERVING-RADIX-10-HICACHE-KERNEL-ASCEND",
+            "ATOM-SERVING-RADIX-12-ASCEND-STORE-KV-CACHE-POOL",
+        ],
+        "evidence_ids": [
+            "VLLM-SGLANG-KV-TIER-BREAKEVEN",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-022",
+        "status": "validated",
+        "pitfall": "Combining KVPP per-layer TP KV ownership partitioning with Serving Pipeline Parallelism (PP>1), Decode Context Parallelism (DCP), or monolithic full-model ACLGraph produces intermittent output drift or stream broadcast deadlocks.",
+        "root_cause": "KVPP rotates two shared broadcast scratch buffers across odd/even layer owners inside a TP group under PIECEWISE/eager execution; overlapping PP stage handoffs or monolithic capture breaks buffer release ordering.",
+        "trigger_condition": "Enabling enable_kvpp on MLA/SFA models alongside pipeline-parallel-size > 1, decode-context-parallel-size > 1, or FULL ACLGraph capture.",
+        "fix": "Restrict KVPP strictly to non-hybrid MLA/SFA TP groups under PIECEWISE or eager mode with PP=1 and DCP=1, and enable it only on the Prefill instance in PD-disaggregated deployments.",
+        "guard": "guard_serving_kvpp_pp_and_capture_exclusivity",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "docs/source/user_guide/feature_guide/kvpp.md",
+            "symbol": "enable_kvpp",
+            "line": 66,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-RADIX-08-LAYERWISE-SPARSE-OFFLOAD-KVPP",
+            "ATOM-SERVING-PAR-16-SERVING-PIPELINE-PARALLEL-STAGES",
+        ],
+        "evidence_ids": [
+            "VLLM-ASCEND-KVPP-PP-DCP-EXCLUSION",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-023",
+        "status": "validated",
+        "pitfall": "Activating HiSparse sparse row-gather KV caching while RadixCache prefix reuse remains enabled, or evicting hot HBM rows before intra-layer top-k index deduplication, corrupts sparse page mappings and triggers validation errors.",
+        "root_cause": "HiSparse manages fine-grained Resident + Hot row caches backed by an eager host mirror rather than full 128-token prefix-tree blocks, making Radix tree split/evict semantics mutually incompatible.",
+        "trigger_condition": "Deploying HiSparseConnector or SGLang HiSparse sparse attention offloading on ultra-long-context inference workloads.",
+        "fix": "Disable RadixCache whenever HiSparse is active (enforced by validate_hisparse_feature_combos), deduplicate candidate row indices per layer prior to hot-slot eviction, and gather only missing rows from the host mirror.",
+        "guard": "guard_serving_hisparse_radix_exclusivity",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "python/sglang/srt/arg_groups/hisparse_hook.py",
+            "symbol": "validate_hisparse_feature_combos",
+            "line": 101,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-RADIX-11-HISPARSE-CONNECTOR-HOST-MIRROR",
+        ],
+        "evidence_ids": [
+            "SGLANG-VLLM-HISPARSE-RADIX-MUTEX",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-024",
+        "status": "validated",
+        "pitfall": "Leaving SGLang's overlap scheduler enabled on the Prefill node under Ascend MemFabric PD disaggregation scrambles D-side KV arrival order, while releasing MooncakeConnectorV2 layerwise-pushed source pages before final-layer completion or sizing EPD links as 81 MiB LLM KV instead of 4.5 MiB vision embeddings breaks disaggregated SLOs.",
+        "root_cause": "MemFabric P2P descriptors assume deterministic prefill step commit order on NPU, layerwise push keeps in-flight DMA reads active until the last layer ack, and EPD transfers compact [N_vis, H] embeddings from E->P rather than per-layer KV.",
+        "trigger_condition": "Configuring MooncakeConnectorV2 layerwise push, SGLang Ascend MemFabric PD disaggregation, or ECMooncakeConnector EPD multimodal disaggregation.",
+        "fix": "Pass --disable-overlap-schedule on SGLang NPU Prefill instances with MemFabric, fence all in-flight pages by request generation until final-layer completion in MooncakeConnectorV2, and dimension E->P buffers strictly for vision embeddings.",
+        "guard": "guard_serving_pd_disagg_overlap_and_epd_contract",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "docs/docs/hardware-platforms/ascend-npus/faq.mdx",
+            "symbol": "disable-overlap-schedule",
+            "line": 32,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-PAR-10-MOONCAKE-V2-LAYERWISE-PUSH",
+            "ATOM-SERVING-PAR-11-SGLANG-MEMFABRIC-PD-DISAGG",
+            "ATOM-SERVING-PAR-12-EPD-DISAGGREGATION-EC-MOONCAKE",
+        ],
+        "evidence_ids": [
+            "ASCEND-PD-MEMFABRIC-MOONCAKEV2-EPD",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-025",
+        "status": "validated",
+        "pitfall": "Budgeting DeepSeek/GLM DSA INT8 KV cache at 576 B/token instead of the true 656 B/token (512B INT8 latent + 16B FP32 group scales + 128B unquantized BF16 RoPE), combining INT8 indexer KV with HiCache, or applying MXFP4 W4A8 packing to 910B2 ModelSlim integer W4A8 MoE kernels causes OOM or dequant garbage.",
+        "root_cause": "DSA INT8 preserves 4x FP32 scales and 64D BF16 rotary keys alongside 512D INT8 latents (656 B/row) and rejects standard GQA/HiCache paths, while Ascend 910B2 supports integer dynamic W4A8/W8A8 via ModelSlim rather than native MXFP4.",
+        "trigger_condition": "Deploying ModelSlim W8A8, W4A8 MoE, GPTQ/AWQ W8A16, or DSA INT8 KV cache quantization on Ascend 910B2.",
+        "fix": "Account for exact 656 B/token DSA INT8 KV records with HiCache disabled, verify quant_model_description.json layer schemes via ModelSlimConfig, and reserve W4A8 dynamic integer MoE kernels strictly for compatible routed expert layers.",
+        "guard": "guard_serving_quant_and_dsa_kv_compatibility",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "python/sglang/srt/layers/quantization/modelslim/modelslim.py",
+            "symbol": "ModelSlimConfig",
+            "line": 184,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-OPMEM-10-MODELSLIM-W8A8-QUANT",
+            "ATOM-SERVING-OPMEM-11-MODELSLIM-W4A8-MOE-QUANT",
+            "ATOM-SERVING-OPMEM-12-GPTQ-AWQ-W8A16-WEIGHT-QUANT",
+            "ATOM-SERVING-OPMEM-13-DSA-INT8-656B-KV-QUANT",
+        ],
+        "evidence_ids": [
+            "ASCEND-MODELSLIM-QUANT-DSA-656B",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-026",
+        "status": "validated",
+        "pitfall": "Enabling VLLM_BATCH_INVARIANT=1 alongside chunked prefill or request preemption breaks batch-shape reduction invariance, while serving Multi-LoRA tenants (--lora-backend ascend) without encoding adapter ID and version into Radix prefix keys leaks cross-tenant KV states.",
+        "root_cause": "Batch-invariant kernels lock fixed reduction tiling and disallow mid-request preemption/chunking splits, whereas shared base-model token IDs collide in prefix caches if active LoRA adapter identity is omitted from the cache key.",
+        "trigger_condition": "Running deterministic batch-invariant inference or dynamic Multi-LoRA multi-tenant serving on vLLM-Ascend and SGLang-NPU.",
+        "fix": "Disable chunked prefill and preemption whenever VLLM_BATCH_INVARIANT=1 is active, and include (adapter_id, adapter_version) in every prefix-cache hash key and graph slot binding while fencing slot eviction until active readers drain.",
+        "guard": "guard_serving_batch_invariance_and_multi_lora_isolation",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "docs/source/user_guide/feature_guide/batch_invariance.md",
+            "symbol": "VLLM_BATCH_INVARIANT",
+            "line": 10,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-SLO-08-BATCH-INVARIANCE-DETERMINISTIC",
+            "ATOM-SERVING-SLO-10-MULTI-LORA-ASCEND-PREFIX-KEY",
+        ],
+        "evidence_ids": [
+            "ASCEND-BATCH-INVARIANT-MULTILORA-ISOLATION",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-027",
+        "status": "validated",
+        "pitfall": "Contiguous half-splitting 16K causal prefills across CP ranks creates a 3x causal attention load imbalance, naive arithmetic averaging of DCP shards drops log-sum-exp rescaling, and combining MoE paged expert offload with EP/EPLB or full CUDAGraph exceeds device expert slot caps.",
+        "root_cause": "Second-half causal tokens attend to 3x more keys unless paired Zigzag (head+tail), DCP shards require max-logit exp rescaling (sum exp(m_i-m) u_i / sum exp(m_i-m) l_i), and paged expert offload manages per-layer CPU->NPU LRU slots incompatible with EP/EPLB.",
+        "trigger_condition": "Scaling long-context or memory-constrained serving with PCP Zigzag, DCP MLA, Serving PP, or MoE Paged Expert Offload on Ascend NPUs.",
+        "fix": "Use 4-chunk Zigzag pairing for PCP, exact LSE rescaling for MLA DCP, multi-microbatch filling for Serving PP (with KVPP disabled), and run paged expert offload in eager/ND-weight mode with EP and EPLB disabled.",
+        "guard": "guard_serving_cp_pp_and_expert_offload_bounds",
+        "source": {
+            "repo": "vllm-ascend",
+            "revision": "6aa48276c242",
+            "path": "docs/source/user_guide/feature_guide/moe_expert_offload.md",
+            "symbol": "expert_offload_config",
+            "line": 75,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-PAR-13-FINE-GRAINED-TP-MOE-DENSE-SHARD",
+            "ATOM-SERVING-PAR-14-PCP-ZIGZAG-PREFILL-CONTEXT-PARALLEL",
+            "ATOM-SERVING-PAR-15-DCP-MLA-DECODE-HISTORY-SHARD",
+            "ATOM-SERVING-PAR-16-SERVING-PIPELINE-PARALLEL-STAGES",
+            "ATOM-SERVING-PAR-17-MOE-EXPERT-OFFLOAD-PAGED-EXPERTS",
+        ],
+        "evidence_ids": [
+            "ASCEND-PCP-DCP-PP-EXPERT-OFFLOAD",
+        ],
+    },
+    {
+        "lesson_id": "LL-SERVING-028",
+        "status": "validated",
+        "pitfall": "Switching Qwen3-14B on 2x 910B2 from TP=2 eager (4096 budget) to DP=2 TP=1 replicas with ACLGraph, overlap scheduling, and 8192 budget in one combined jump yielded 2.47x raw throughput in Wave 2-B S10 but failed audit parity (14.39% mixed / 14.00% balanced token agreement, median divergence at token 11-13).",
+        "root_cause": "TP=2 column/row sharding plus AllReduce tree summation alters BF16 residual rounding relative to unsharded TP=1 GEMMs, and bundling topology, chunk budget, and graph capture prevents isolating the first divergent operator.",
+        "trigger_condition": "Migrating multi-NPU dense serving deployments between TP=2 and DP=2 TP=1 replicas under strict token-equivalence audits (Wave 2-B S10).",
+        "fix": "Enable --enable-deterministic-inference across topologies, freeze identical prefixes and chunk budgets during ablation, and capture layerwise first-divergence residuals with msprobe before attributing speedup or passing parity gates.",
+        "guard": "guard_serving_s10_2npu_14b_dp2_over_tp2",
+        "source": {
+            "repo": "sglang-npu",
+            "revision": "32ebd0747971",
+            "path": "docs/docs/advanced_features/deterministic_inference.mdx",
+            "symbol": "enable-deterministic-inference",
+            "line": 76,
+        },
+        "atom_ids": [
+            "ATOM-SERVING-PAR-01-S10-QWEN3-14B-DP2-OVER-TP2",
+            "ATOM-SERVING-SLO-08-BATCH-INVARIANCE-DETERMINISTIC",
+            "ATOM-SERVING-HYBRID-08-MSPROBE-SERVICE-METRIC-DIAG",
+        ],
+        "evidence_ids": [
+            "AIB-WAVE2B-S10-CROSS-TOPOLOGY-PARITY-AUDIT",
+        ],
+    },
+)
 
 
 # ---------------------------------------------------------------------------
@@ -400,13 +1045,13 @@ _SERVING_TASK_BOTTLENECKS: Dict[str, Tuple[str, ...]] = {
     "S03": ("online_interactive_ttft", "prefill_prolog_qkv_rmsnorm_rope", "lazy_kv_buffer_view"),
     "S04": ("c64_e2e_slo_goodput", "bounded_prefill_coalescer", "cpu_seq_len_mirror_no_sync"),
     "S05": ("mixed_16k_long_short_hol_blocking", "short_first_chunk_coadmission", "three_metric_0p95_floors"),
-    "S06": ("multi_turn_prefix_reuse", "page_aligned_radix_tree", "independent_zero_hit_0p95_floor"),
+    "S06": ("multi_turn_prefix_reuse", "slot_partitioned_radix", "independent_zero_hit_0p95_floor"),
     "S07": ("qwen3_8b_single_npu_sglang_bw", "tiled_qkv_rmsnorm_rope", "boundary_only_page_allocator"),
     "S08": ("qwen3_8b_single_npu_vllm_saturation", "pa_runtime_shape_memo", "piecewise_aclgraph_decode"),
     "S09": ("six_regime_15_objective_pareto", "zero_regression_0p95_generalist_gate", "adaptive_splitfuse"),
     "S10": ("qwen3_14b_2npu_tp2_80_allreduce_tax", "dp2_tp1_independent_replicas_2p64x", "inflight_load_router"),
-    "S11": ("qwen3_30b_a3b_moe_2npu_60gb_hbm", "4domain_shift_routing_skew", "eplb_mc2_dual_overlap"),
-    "S12": ("lfm25_10_short_conv_6_gqa_hybrid", "recurrent_conv_slot_pool_isolation", "6layer_gqa_fused_rope"),
+    "S11": ("qwen3_30b_a3b_moe_2npu_60gb_hbm", "4domain_shift_routing_skew", "dual_path_le64_allgather_aclgraph"),
+    "S12": ("lfm25_10_short_conv_6_gqa_hybrid", "recurrent_conv_slot_pool_isolation", "block8_causal_verify_rollback"),
     "S13": ("openbuild_qwen3_8b_6tier_server", "low_batch_speculative_draft_verify", "high_batch_aclgraph_splitfuse"),
 }
 
@@ -416,13 +1061,13 @@ _SERVING_TASK_MECHANISMS: Dict[str, Tuple[str, ...]] = {
     "S03": ("fused_qkv_rmsnorm_rope", "memory_pool_npu_no_redundant_zero", "cpu_seq_len_mirror_no_sync"),
     "S04": ("prefill_coalescer_c64_goodput", "allocator_npu_boundary_only", "cpu_seq_len_mirror_no_sync"),
     "S05": ("short_first_mixed_wave_coadmission", "dynamic_chunked_prefill_budget", "long_request_starvation_floor_cap"),
-    "S06": ("page_aligned_radix_tree_cache", "bounded_lpm_cache_aware_order", "zero_hit_independent_fast_bypass"),
+    "S06": ("slot_partitioned_radix_cache", "page_aligned_radix_tree_cache", "zero_hit_independent_fast_bypass"),
     "S07": ("fused_qkv_rmsnorm_rope", "allocator_npu_boundary_only", "qwen3_8b_single_card_saturation"),
     "S08": ("fia_paged_attention_dispatch", "qwen3_8b_single_card_saturation", "breakable_piecewise_cudagraph"),
     "S09": ("s09_15metric_generalist_pareto", "allocator_npu_boundary_only", "zero_hit_independent_fast_bypass"),
     "S10": ("s10_qwen3_14b_dp2_over_tp2", "async_replay_metadata_update", "static_block_table_view_cache"),
-    "S11": ("s11_moe_30b_a3b_dp_tp_ep_hybrid", "eplb_4domain_shift_expert_balance", "moe_mc2_alltoallv_dispatcher"),
-    "S12": ("lfm25_short_conv_slot_backend", "lfm25_varlen_extend_isolation", "lfm25_gqa_6layer_fused_rope"),
+    "S11": ("s11_dual_path_allgather_alltoall_aclgraph", "s11_moe_30b_a3b_dp_tp_ep_hybrid", "eplb_4domain_shift_expert_balance"),
+    "S12": ("s12_block8_causal_verify_rollback", "lfm25_short_conv_slot_backend", "lfm25_gqa_6layer_fused_rope"),
     "S13": ("s13_openbuild_6tier_serving_stack", "speculative_draft_ngram_eagle_mtp", "spec_verify_optimistic_len_rollback"),
 }
 
@@ -542,7 +1187,7 @@ def _verify_serving_anchor(file_path: Path, src: SourceRef) -> None:
         window = "\n".join(lines[max(0, src.line - 3) : min(len(lines), src.line + 3)])
         if f'"{src.symbol}"' not in window and src.symbol not in text:
             raise ValueError(f"symbol {src.symbol} not found near line {src.line} in {src.repo}:{src.path}")
-    elif file_path.suffix in (".cpp", ".cc", ".h", ".hpp", ".md"):
+    elif file_path.suffix in (".cpp", ".cc", ".h", ".hpp", ".md", ".mdx"):
         if src.symbol not in text and src.symbol != "ccu_sched_offload":
             raise ValueError(f"symbol {src.symbol} not found in {src.repo}:{src.path}")
 
@@ -595,6 +1240,14 @@ def _load_live_serving_rows(
 # Serving Ecosystem Knowledge Distiller
 # ---------------------------------------------------------------------------
 
+_FORBIDDEN_PRETRAIN_APPLIES: Set[str] = {
+    "mindspeed",
+    "torchtitan_npu",
+    "ms_v3_moe",
+    "ms_v3_moe_survey36",
+    "tt_v4_graph",
+}
+
 
 class ServingEcosystemIngestor:
     """Idempotent offline-first distiller for vLLM-Ascend, SGLang-NPU, and AscendInfraBench S01-S13."""
@@ -621,6 +1274,9 @@ class ServingEcosystemIngestor:
             raise ValueError(f"invalid SERVING atom_id: {atom.atom_id}")
         if not atom.applies:
             raise ValueError(f"atom {atom.atom_id} missing applies")
+        leaked = _FORBIDDEN_PRETRAIN_APPLIES & set(atom.applies)
+        if leaked:
+            raise ValueError(f"atom {atom.atom_id} leaks pretraining tags in applies: {sorted(leaked)}")
         if not atom.triggers:
             raise ValueError(f"atom {atom.atom_id} missing triggers")
         if not atom.edits:
@@ -647,7 +1303,7 @@ class ServingEcosystemIngestor:
                     raise ValueError(f"atom {atom.atom_id} references unknown KIR primitive {kid}")
 
     def ingest(self, refs: Optional[Path] = None) -> List[Atom]:
-        """Load, validate, and deduplicate 36+ `ATOM-SERVING-*` atoms (offline-ready, optional live refs check)."""
+        """Load, validate, and deduplicate 68+ `ATOM-SERVING-*` atoms (offline-ready, optional live refs check)."""
         if not self.atoms_seed_path.is_file() or self.atoms_seed_path.is_symlink():
             raise FileNotFoundError(f"Serving ecosystem atoms seed not found: {self.atoms_seed_path.name}")
         raw_text = self.atoms_seed_path.read_text("utf-8")
@@ -702,16 +1358,27 @@ class ServingEcosystemIngestor:
         return atoms
 
     def lessons(self, refs: Optional[Path] = None) -> List[Lesson]:
-        """Load and validate 14+ `LL-SERVING-*` 7-slot guardrail lessons."""
+        """Load and validate 26+ `LL-SERVING-*` 7-slot guardrail lessons."""
         if not self.lessons_seed_path.is_file() or self.lessons_seed_path.is_symlink():
             raise FileNotFoundError(f"Serving ecosystem lessons seed not found: {self.lessons_seed_path.name}")
         raw_text = self.lessons_seed_path.read_text("utf-8")
         if sanitize_text(raw_text) != raw_text:
             raise ValueError("unsanitized text detected in serving_ecosystem_lessons.json")
         raw = loads(raw_text)
-        entries = raw.get("lessons", []) if isinstance(raw, dict) else raw
+        entries = list(raw.get("lessons", []) if isinstance(raw, dict) else raw)
         if not isinstance(entries, list):
             raise ValueError("invalid Serving ecosystem lessons seed structure")
+
+        if (
+            self.lessons_seed_path == SERVING_ECOSYSTEM_LESSONS_SEED_PATH
+            or self.lessons_seed_path.name == SERVING_ECOSYSTEM_LESSONS_SEED_PATH.name
+        ):
+            existing_lids = {
+                str(it.get("lesson_id")) for it in entries if isinstance(it, dict)
+            }
+            for extra in _WAVE8_SERVING_LESSONS:
+                if extra["lesson_id"] not in existing_lids:
+                    entries.append(extra)
 
         known_atom_ids = {a.atom_id for a in self.ingest(None)}
         out: List[Lesson] = []
@@ -855,4 +1522,5 @@ __all__ = [
     "ServingTaskPattern",
     "_resolve_serving_source",
     "_verify_serving_anchor",
+    "evaluate_serving_guards",
 ]

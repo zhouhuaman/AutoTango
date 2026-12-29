@@ -26,6 +26,15 @@ from autotango.training.contracts import (
 )
 from autotango.training.ports import RunContext
 
+_SERVING_FRAMEWORKS: Set[str] = {"vllm_ascend", "sglang", "serving"}
+_RL_FRAMEWORKS: Set[str] = {"verl", "mindspeed_rl", "rl"}
+_TRAIN_FRAMEWORKS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl"}
+_STRICT_STACK_REV_REPOS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl"}
+
+_TRAIN_PROFILES: Set[str] = {"ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph"}
+_SERVING_PROFILES: Set[str] = {"vllm_ascend_910b2", "sglang_910b2"}
+_RL_PROFILES: Set[str] = {"verl_910b2_rl", "mindspeed_rl_910b2", "verl_910b_rl", "msrl_950dt_rl"}
+
 _TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "incast": ("skew", "alltoall", "alltoallv", "ep", "hccl", "buffer", "adaptive", "hd", "deepep"),
     "skew": ("incast", "alltoallv", "deepep", "routing", "ep", "async", "permute"),
@@ -40,6 +49,57 @@ _TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "vocab": ("cross", "entropy", "npu", "loss", "log", "softmax"),
     "gc": ("collect", "manual", "cyclic", "jitter", "straggler"),
     "zstd": ("checkpoint", "codec", "byte", "shuffle", "open", "build"),
+    # Serving terms
+    "radix": ("prefix", "cache", "tree", "lpm", "page", "bypass"),
+    "aclgraph": ("npugraph", "piecewise", "capture", "bucketing", "static"),
+    "offload": ("cpu", "pinned", "swap", "async", "numa", "hicache", "kv"),
+    "hicache": ("offload", "kv", "host", "tier", "prefetch", "radix", "lmcache"),
+    "lmcache": ("hicache", "kv", "offload", "connector", "prefix", "transfer"),
+    "hisparse": ("sparse", "kv", "attention", "index", "topk", "page"),
+    "kvpp": ("kv", "pipeline", "chunked", "prefill", "handoff"),
+    "quant": ("w8a8", "w4a8", "w8a16", "mxfp8", "int8", "fp8", "dequant"),
+    "w8a8": ("quant", "int8", "dynamic", "grouped", "gemm", "smoothquant"),
+    "w4a8": ("quant", "int4", "int8", "group", "moe", "gemm"),
+    "w8a16": ("quant", "int8", "weight", "decode", "dequant", "gemm"),
+    "pd": ("disaggregation", "prefill", "decode", "kv", "transfer", "mooncake"),
+    "mooncake": ("pd", "kv", "transfer", "rdma", "roce", "hccs", "urma"),
+    "epd": ("encoder", "prefill", "decode", "disaggregation", "multimodal"),
+    "speculative": ("mtp", "eagle", "ngram", "draft", "verify", "rollback"),
+    "npugraph": ("aclgraph", "torchair", "piecewise", "capture", "bucketing", "static"),
+    "lora": ("adapter", "punica", "sgmv", "bgmv", "multi", "rank"),
+    "invariant": ("batch", "deterministic", "reproducible", "audit", "continuity"),
+    "pcp": ("prefill", "context", "parallel", "ulysses", "ring", "kv"),
+    "dcp": ("decode", "context", "parallel", "kv", "allgather", "paged"),
+    # RL terms
+    "dapo": ("grpo", "clip", "dynamic", "sampling", "token", "overlong"),
+    "grpo": ("rlvr", "group", "advantage", "kl", "logprob", "rmpad", "rollout"),
+    "ppo": ("actor", "critic", "gae", "ref", "reward", "clip", "rollout"),
+    "rloo": ("leave", "one", "out", "baseline", "advantage", "rl"),
+    "refit": ("reshard", "weight", "sync", "transfer", "hccl", "ipc", "hybrid"),
+    "resident": ("worker", "ray", "objstore", "bypass", "persistent", "zero", "pickle"),
+    "zero2": ("shard", "bucket", "optimizer", "reduce", "scatter", "allgather", "adamw"),
+    "six_bucket": ("bucket", "weight", "transfer", "hccl", "ipc", "policy"),
+    "rollout": ("vllm", "sglang", "decode", "trajectory", "lpt", "generation"),
+    "eplb": ("expert", "load", "balance", "domain", "shift", "hot", "replica"),
+    "sandbox": ("verifier", "reward", "tool", "execution", "async", "env"),
+    "multi_turn": ("turn", "trajectory", "conversation", "prefix", "mask", "tool"),
+    "sleep": ("wake", "level1", "allocator", "release", "kv", "colocated"),
+    "wake": ("sleep", "flush", "prefix", "rebind", "weight", "sync"),
+    "swap": ("offload", "pinned", "cpu", "optimizer", "activation", "hbm"),
+    "deterministic": ("seed", "reproducible", "rne", "fp32", "invariant", "msprobe"),
+    "msprobe": ("deterministic", "dump", "precision", "overflow", "audit", "numeric"),
+    # Pre-training terms
+    "muon": ("newton", "schulz", "orthogonal", "optimizer", "momentum"),
+    "ulysses": ("context", "parallel", "alltoall", "sequence", "sp", "cp"),
+    "kvallgather": ("cp", "context", "allgather", "kv", "ring", "attention"),
+    "vpp": ("interleaved", "virtual", "pipeline", "chunks", "pp", "schedule"),
+    "anticipatory": ("routing", "prefetch", "moe", "lookahead", "rollback"),
+    "aiqos": ("qos", "bandwidth", "traffic", "priority", "hccs", "roce"),
+    "gloo": ("cpu", "control", "group", "barrier", "bootstrap", "host"),
+    "torchft": ("fault", "tolerance", "replica", "recover", "quorum", "step"),
+    "sdc": ("silent", "data", "corruption", "checksum", "nan", "msprobe"),
+    "affinity": ("numa", "cpu", "bind", "kunpeng", "core", "pcie"),
+    "yarn": ("rope", "rotary", "context", "scaling", "extrapolation", "mscale"),
 }
 
 _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
@@ -49,15 +109,28 @@ _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
     ("ep", "alltoall", "alltoallv", "incast", "skew", "deepep", "moonep", "routing", "buffer"),
     ("mc2", "hmc", "megakernel", "mega", "fuse", "grouped", "gemm", "launch", "ascendc", "tilelang", "vocab"),
     ("pp", "bubble", "dualpipev", "pipeline", "detach", "accum", "micro", "bucketing"),
+    (
+        "aclgraph", "piecewise", "npugraph", "radix", "hicache", "lmcache", "hisparse",
+        "kvpp", "w8a8", "w4a8", "w8a16", "mooncake", "epd", "speculative", "lora", "pcp", "dcp",
+    ),
+    (
+        "verl", "mindspeed_rl", "grpo", "ppo", "dapo", "rloo", "refit", "resident",
+        "zero2", "rollout", "sleep", "wake", "sandbox", "eplb", "multi_turn", "is_corr",
+    ),
+    (
+        "torchft", "sdc", "deterministic", "aiqos", "gloo", "ulysses", "kvallgather",
+        "muon", "anticipatory", "affinity", "msprobe",
+    ),
 )
 
 
 def _expand_training_tokens(texts: Sequence[str]) -> List[str]:
     joined = " ".join(t for t in texts if t)
     base = tokenize_ascend(joined, expand_synonyms=True)
+    raw_snake = [tok for tok in re.findall(r"[a-z0-9_]+", joined.lower()) if "_" in tok]
     out = list(base)
     seen = set(base)
-    for tok in list(base):
+    for tok in [*base, *raw_snake]:
         for syn in _TRAINING_SYNONYMS.get(tok, ()):
             if syn not in seen:
                 out.append(syn)
@@ -70,7 +143,11 @@ def _train_hw_vec(tokens: Sequence[str]) -> Tuple[float, ...]:
     joined = " " + " ".join(tokens) + " "
     tr_raw: List[float] = []
     for kws in _TRAIN_HW_AXES:
-        hits = sum(1.0 for kw in kws if kw in joined)
+        hits = sum(
+            1.0
+            for kw in kws
+            if (f" {kw} " in joined or kw in joined or f" {kw.replace('_', ' ')} " in joined)
+        )
         tr_raw.append(math.log1p(hits))
     combined = list(op_vec) + tr_raw
     norm = math.sqrt(sum(v * v for v in combined))
@@ -293,6 +370,18 @@ class TrainingHGR:
             score += idf * ((tf_w * (self.K1 + 1.0)) / (tf_w + self.K1 * denom_norm))
         return score
 
+    @staticmethod
+    def _bare_catalogue_codes(query: Query) -> Set[str]:
+        if query.signals or query.layer is not None or not query.terms:
+            return set()
+        codes = {t.upper() for t in query.terms if re.fullmatch(r"[TRStrs][0-9]{2}", t)}
+        if not codes:
+            return set()
+        explicit = set(tokenize_ascend(" ".join(query.terms), expand_synonyms=False))
+        if explicit == {c.lower() for c in codes}:
+            return codes
+        return set()
+
     def _is_compatible(self, atom: Atom, query: Query, ctx: RunContext, dead_set: Set[str]) -> bool:
         # Hard taboo / dead-end check
         if ("revoked_numeric_failure" in atom.negatives
@@ -303,47 +392,143 @@ class TrainingHGR:
         if any(f"hard:{neg}" in dead_set for neg in atom.negatives):
             return False
 
+        applies = set(atom.applies)
+        caps_set = set(ctx.profile.capabilities)
+        bare_codes = self._bare_catalogue_codes(query)
+        is_catalogue_lookup = (
+            bool(bare_codes)
+            and query.framework == "mindspeed"
+            and atom.atom_id.startswith("ATOM-GPU2ASCEND-")
+            and bool(bare_codes & applies)
+        )
+        is_direct_id_lookup = (
+            len(query.terms) == 1
+            and query.terms[0] == atom.atom_id
+            and atom.atom_id.startswith("ATOM-GPU2ASCEND-")
+        )
+
+        # Strict phase isolation across Pre-Training, Serving, and RL
+        if not (is_catalogue_lookup or is_direct_id_lookup):
+            if query.framework in _TRAIN_FRAMEWORKS:
+                if atom.atom_id.startswith((
+                    "ATOM-SERVING-",
+                    "ATOM-RL-",
+                    "ATOM-GPU2ASCEND-SERVE-",
+                    "ATOM-GPU2ASCEND-RL-",
+                )):
+                    return False
+            elif query.framework in _SERVING_FRAMEWORKS:
+                if atom.atom_id.startswith((
+                    "ATOM-RL-",
+                    "ATOM-GPU2ASCEND-RL-",
+                    "ATOM-TRAIN-",
+                    "ATOM-MS-",
+                    "ATOM-TT-",
+                    "ATOM-COMM-",
+                    "ATOM-SCHED-",
+                    "ATOM-KIR-",
+                    "ATOM-ASCEND-INFRA-",
+                    "ATOM-GPU2ASCEND-MCORE-",
+                    "ATOM-GPU2ASCEND-TITAN-",
+                    "ATOM-GPU2ASCEND-ZEROPP-",
+                    "FSIR-SRC-",
+                    "FSIR-RSI-",
+                )):
+                    return False
+            elif query.framework in _RL_FRAMEWORKS:
+                if atom.atom_id.startswith((
+                    "ATOM-SERVING-",
+                    "ATOM-GPU2ASCEND-SERVE-",
+                    "ATOM-TRAIN-",
+                    "ATOM-MS-",
+                    "ATOM-TT-",
+                    "ATOM-COMM-",
+                    "ATOM-SCHED-",
+                    "ATOM-KIR-",
+                    "ATOM-ASCEND-INFRA-",
+                    "ATOM-GPU2ASCEND-MCORE-",
+                    "ATOM-GPU2ASCEND-ZEROPP-",
+                    "FSIR-SRC-",
+                    "FSIR-RSI-",
+                )):
+                    return False
+
         # Framework & profile applicability: only fall back to ctx.profile.id when
         # query.framework is unset or matches ctx.profile's declared framework capability,
         # preventing training-only atoms from polluting explicit Serving/RL framework queries.
-        applies = set(atom.applies)
-        caps_set = set(ctx.profile.capabilities)
+        profile_fws = {c.split(".", 1)[1] for c in caps_set if c.startswith("framework.")}
         ctx_profile_match = (
             (not query.framework or f"framework.{query.framework}" in caps_set)
             and ctx.profile.id in applies
         )
+        fw_aliases: Set[str] = {query.framework} if query.framework else set(profile_fws)
+        if query.framework == "serving":
+            fw_aliases |= {"vllm_ascend", "sglang"}
+        elif query.framework == "rl":
+            fw_aliases |= {"verl", "mindspeed_rl"}
+
+        foreign_profiles: Set[str] = set()
+        if query.framework in _SERVING_FRAMEWORKS:
+            foreign_profiles = _TRAIN_PROFILES | _RL_PROFILES
+        elif query.framework in _RL_FRAMEWORKS:
+            foreign_profiles = _TRAIN_PROFILES | _SERVING_PROFILES
+        elif query.framework in _TRAIN_FRAMEWORKS:
+            foreign_profiles = _SERVING_PROFILES | _RL_PROFILES
+
+        query_profile_match = (
+            bool(query.profile)
+            and query.profile not in foreign_profiles
+            and query.profile in applies
+        )
+
         if applies and not (
-            "all" in applies
-            or query.framework in applies
-            or query.profile in applies
+            is_catalogue_lookup
+            or is_direct_id_lookup
+            or "all" in applies
+            or bool(fw_aliases & applies)
+            or query_profile_match
             or ctx_profile_match
         ):
             return False
 
-        # Source revision check for active framework
-        for src in atom.sources:
-            if src.repo == query.framework and ctx.profile.stack_rev and src.revision != ctx.profile.stack_rev:
-                return False
+        # Source revision check: only enforce when ctx.profile owns the active framework
+        # and src.repo is a strict pinned pre-training/comm stack.
+        if (
+            query.framework
+            and f"framework.{query.framework}" in caps_set
+            and ctx.profile.stack_rev
+        ):
+            for src in atom.sources:
+                if (
+                    src.repo == query.framework
+                    and src.repo in _STRICT_STACK_REV_REPOS
+                    and src.revision != ctx.profile.stack_rev
+                ):
+                    return False
 
-        # Profile capability check
-        caps = set(ctx.profile.capabilities)
-        if caps:
+        # Profile capability check (enforced when ctx.profile owns query.framework)
+        owns_framework = (
+            not query.framework
+            or not profile_fws
+            or f"framework.{query.framework}" in caps_set
+        )
+        if caps_set and owns_framework:
             for ed in atom.edits:
                 if ed.field.startswith("options.") and ed.after is True:
                     opt_name = ed.field.split(".", 1)[1]
-                    if f"opt.{opt_name}" not in caps:
+                    if f"opt.{opt_name}" not in caps_set:
                         return False
                 elif ed.field == "comm.dispatcher" and isinstance(ed.after, str):
-                    if f"comm.{ed.after}" not in caps:
+                    if f"comm.{ed.after}" not in caps_set:
                         return False
                 elif ed.field == "sched.schedule" and isinstance(ed.after, str):
-                    if f"sched.{ed.after}" not in caps:
+                    if f"sched.{ed.after}" not in caps_set:
                         return False
                 elif ed.field == "graph.mode" and isinstance(ed.after, str):
-                    if f"graph.{ed.after}" not in caps:
+                    if f"graph.{ed.after}" not in caps_set:
                         return False
                 elif ed.field == "parallel.fsdp" and isinstance(ed.after, str):
-                    if f"fsdp.{ed.after}" not in caps:
+                    if f"fsdp.{ed.after}" not in caps_set:
                         return False
         return True
 
@@ -392,25 +577,73 @@ class TrainingHGR:
         q_term_set = set(q_terms)
         q_hw = _train_hw_vec(q_terms)
 
-        # Collect mandatory guards independently of top_k truncation!
+        # Collect phase-scoped mandatory guards independently of top_k truncation!
+        bare_codes = self._bare_catalogue_codes(query)
+        is_special_catalogue = (
+            query.framework == "mindspeed"
+            and (
+                bool(bare_codes & {*(f"R{i:02d}" for i in range(1, 6)), *(f"S{i:02d}" for i in range(1, 14)), "T05"})
+                or (
+                    len(query.terms) == 1
+                    and query.terms[0].startswith(("ATOM-GPU2ASCEND-RL-", "ATOM-GPU2ASCEND-SERVE-"))
+                )
+            )
+        )
+        pool_ids = {a.atom_id for a in pool}
+
+        def _guard_allowed(guard_id: str, from_pool_atom: bool = False) -> bool:
+            if query.framework in _TRAIN_FRAMEWORKS and not is_special_catalogue:
+                return not guard_id.startswith(("guard_serving_", "guard_rl_"))
+            if query.framework in _SERVING_FRAMEWORKS:
+                if guard_id.startswith(("guard_ms_", "guard_tt_", "guard_infra_")):
+                    return False
+                if guard_id.startswith("guard_rl_") and not from_pool_atom:
+                    return False
+                return True
+            if query.framework in _RL_FRAMEWORKS:
+                return not guard_id.startswith(("guard_serving_", "guard_ms_", "guard_tt_", "guard_infra_"))
+            return True
+
         mandatory_guards: Set[str] = set()
         for a in pool:
             for g in a.guards:
-                mandatory_guards.add(g)
+                if _guard_allowed(g, from_pool_atom=True):
+                    mandatory_guards.add(g)
+            for bound_lesson in self._atom_to_lessons.get(a.atom_id, []):
+                if _guard_allowed(bound_lesson.guard, from_pool_atom=True):
+                    mandatory_guards.add(bound_lesson.guard)
+
         for lesson in self._lessons:
             if lesson.status != "validated":
                 continue
+            if not _guard_allowed(lesson.guard, from_pool_atom=False):
+                continue
+            intersects_pool = any(aid in pool_ids for aid in lesson.atom_ids)
             l_toks = set(
                 tokenize_ascend(
                     f"{lesson.pitfall} {lesson.trigger_condition} {lesson.guard} {lesson.source.repo}",
                     expand_synonyms=False,
                 )
             )
-            if (
-                lesson.source.repo in (query.framework, "hccl", "autotango", "ascendinfrabench")
-                and (not q_term_set or bool(l_toks & q_term_set) or any(aid in {a.atom_id for a in pool} for aid in lesson.atom_ids))
-            ):
-                mandatory_guards.add(lesson.guard)
+            term_overlap = not q_term_set or bool(l_toks & q_term_set)
+            if query.framework in _TRAIN_FRAMEWORKS and not is_special_catalogue:
+                if lesson.lesson_id.startswith(("LL-TRAIN-", "LL-GPU2ASCEND-", "LL-ASCEND-INFRA-")) and (
+                    intersects_pool
+                    or (
+                        lesson.source.repo in (query.framework, "hccl", "autotango", "ascendinfrabench")
+                        and term_overlap
+                    )
+                ):
+                    mandatory_guards.add(lesson.guard)
+            elif query.framework in _SERVING_FRAMEWORKS:
+                if intersects_pool or (lesson.lesson_id.startswith("LL-SERVING-") and term_overlap):
+                    mandatory_guards.add(lesson.guard)
+            elif query.framework in _RL_FRAMEWORKS:
+                if intersects_pool or (lesson.lesson_id.startswith("LL-RL-") and term_overlap):
+                    mandatory_guards.add(lesson.guard)
+            else:
+                if intersects_pool or (lesson.source.repo == query.framework and term_overlap):
+                    mandatory_guards.add(lesson.guard)
 
         if dense:
             pool = [a for a in pool if not re.search(r"(?:^|[-_])(GRPO|MTP)(?:[-_]|$)", a.atom_id, re.I)]
@@ -590,9 +823,11 @@ class TrainingHGR:
             aid = a.atom_id
             bound_ll = tuple(sorted({l.lesson_id for l in self._atom_to_lessons.get(aid, [])}))
             for g in a.guards:
-                mandatory_guards.add(g)
+                if _guard_allowed(g, from_pool_atom=True):
+                    mandatory_guards.add(g)
             for l in self._atom_to_lessons.get(aid, []):
-                mandatory_guards.add(l.guard)
+                if _guard_allowed(l.guard, from_pool_atom=True):
+                    mandatory_guards.add(l.guard)
             hits.append(
                 Hit(
                     atom_id=aid,

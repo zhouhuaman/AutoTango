@@ -70,7 +70,7 @@ AutoTango 把框架配置和算子改动写入中间表示（IR），检索相�
 | 3.6 | [MindSpeed-RL 深度剖析](03-rl/06-mindspeed-rl-deep-dive.md) | MindSpeed-RL 原生 ACLGraph、EPLB、去填充与 msprobe 怎么用？ |
 | 3.7 | [LFM2.5 混合架构 RL 与官方文档总表](03-rl/07-hybrid-lfm25-rl-and-docs.md) | 混合短卷积如何跨轨迹隔离并重切 TP2，去哪查 RL 官方文档？ |
 | 4.1 | [总体架构与全栈统一 IR](04-rsi-architecture/01-overview-and-fullstack-ir.md) | 如何用统一 IR 表达算子、训练、推理与 RL 并双向回读？ |
-| 4.2 | [全栈知识库、Atom 与 7-Slot 护栏](04-rsi-architecture/02-knowledge-base-and-guards.md) | 155/209 条原子与 70 条可执行护栏如何入库、去重并验证？ |
+| 4.2 | [全栈知识库、Atom 与 7-Slot 护栏](04-rsi-architecture/02-knowledge-base-and-guards.md) | 231/285 条原子与 102 条双目标可执行护栏如何入库、去重并验证？ |
 | 4.3 | [Tango-HGR 四通道检索与治理](04-rsi-architecture/03-tango-hgr-retrieval.md) | 四路检索、多样性重排与 LL-TRAIN-004 成熟度封顶怎样工作？ |
 | 4.4 | [帕累托进化、MAP-Elites 与三层记忆](04-rsi-architecture/04-evolution-and-memory.md) | 多目标搜索、软硬惩罚与三层记忆怎样持续沉淀经验？ |
 | 4.5 | [V1/V1.5 虚拟拦截与 Sim2Real 校准](04-rsi-architecture/05-virtual-runtime-and-sim2real.md) | 无卡全真拦截与 86 样本 910B2 LUT 校准如何收窄预测误差？ |

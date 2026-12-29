@@ -593,7 +593,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-01-3D-HYBRID-ENGINE-ZERO-REDUNDANCY",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R01", "R02", "R03", "R04"],
       "triggers": ["verl", "openrlhf", "3d_hybrid_engine", "hybrid_engine", "zero_redundancy_reshard", "colocated_rl", "fsdp2_to_tp", "grpo", "R01", "R04"],
       "edits": [
         {"field": "rl.hybrid_engine_reshard", "before": "full_cpu_gather_duplicate_actor_rollout", "after": "bucketed_device_allgather_transient_tp_projection"}
@@ -612,7 +612,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-02-ACTOR-ROLLOUT-DISAGG-ASYNC-PIPE",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R02", "R03", "R05"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R02", "R03", "R05"],
       "triggers": ["verl", "openrlhf", "actor_rollout_disagg", "heterogeneous_placement", "async_pipeline", "grpo", "ppo", "joint_rl", "16x_speedup", "R02", "R03", "R05"],
       "edits": [
         {"field": "rl.placement_topology", "before": "serial_colocated_tp2_rollout_then_fsdp2", "after": "disagg_or_dual_tp1_rollout_pipelined_ref_rm_overlap"},
@@ -633,7 +633,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-03-PPO-4ROLE-COLOC-MICROBATCH-FUSION",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "ms_v3_moe", "tt_v4_graph", "R03"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R03"],
       "triggers": ["verl", "openrlhf", "ppo", "4_role_ppo", "actor_ref_critic_rm", "gae", "multi_model_orchestration", "16x_speedup", "R03"],
       "edits": [
         {"field": "rl.ppo_4role_schedule", "before": "serial_4model_padded_ray_rpc", "after": "parallel_rm_ref_infer_mode_rmpad_concurrent_actor_critic_2npu"}
@@ -651,7 +651,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-04-VLLM-SGLANG-SLEEP-WAKE-HCCL-SYNC",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["verl", "openrlhf", "sleep_mode", "wake_up", "weight_sync", "vllm_ascend", "sglang", "policy_refresh", "hccl_broadcast", "R01", "R02", "R04", "R05"],
       "edits": [
         {"field": "rl.weight_sync_transport", "before": "cpu_state_dict_reload", "after": "acl_pluggable_sleep_wake_hccl_direct_tensor_sync"},
@@ -671,7 +671,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "T05", "R04", "S12"],
+      "applies": ["verl", "mindspeed_rl", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "T05", "R04"],
       "triggers": ["lfm2.5", "lfm25", "short_conv", "hybrid_conv_attn", "packed_doc", "state_reset", "boundary_bleed", "document_leaks", "T05", "R04", "S12"],
       "edits": [
         {"field": "lfm25.packed_conv_boundary", "before": "continuous_1d_conv_across_cu_seqlens", "after": "segment_masked_zero_k_minus_1_state_at_doc_starts"},
@@ -693,7 +693,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-06-LFM25-TP-VLLM-WEIGHT-SHARD-MAP",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "T05", "R04"],
+      "applies": ["verl", "mindspeed_rl", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "T05", "R04"],
       "triggers": ["lfm2.5", "lfm25", "weight_conversion", "hf_to_mcore", "fsdp2_to_tp2", "gated_short_conv", "depthwise_conv_tp", "T05", "R04"],
       "edits": [
         {"field": "lfm25.tp_conv_proj_mapping", "before": "naive_half_slice_fused_bcx_in_proj", "after": "deinterleave_b_c_x_per_tp_rank_aligned_depthwise_conv_groups"}
@@ -712,7 +712,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-07-GRPO-RMPAD-PACKED-LOGPROB-CE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "open_build", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["verl", "openrlhf", "grpo", "rlvr", "rmpad", "logprob", "selective_log_softmax", "vocab_logits_oom", "kl_cancellation", "R01", "R02", "R03", "R05"],
       "edits": [
         {"field": "rl.logprob_kernel", "before": "padded_full_vocab_fp32_log_softmax", "after": "rmpad_1d_chunked_target_gather_fp32_lse"}
@@ -729,7 +729,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-08-ROLLOUT-LONGTAIL-DYNAMIC-BATCH",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["verl", "openrlhf", "rollout_longtail", "group_responses", "token_budget_microbatch", "length_bucketing", "R01", "R02", "R05"],
       "edits": [
         {"field": "rl.update_microbatching", "before": "fixed_seq_count_padded_batches", "after": "dynamic_max_token_budget_sorted_pack_exact_grad_scale"}
@@ -747,7 +747,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-09-OPENBUILD-RLVR-LOOP-ENGINE",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "open_build", "ms_v3_moe", "tt_v4_graph", "R05"],
+      "applies": ["verl", "mindspeed_rl", "open_build", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R05"],
       "triggers": ["open_build", "rlvr", "grpo_system", "standalone_rollout_trainer", "in_process_weight_view", "R05"],
       "edits": [
         {"field": "rl.openbuild_architecture", "before": "external_http_subprocess_reload", "after": "in_process_2npu_paged_aclgraph_rollout_zero2_adamw_loop"}
@@ -765,7 +765,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-RL-10-RL-SOURCE-AUDIT-INVARIANT",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "verl", "openrlhf", "open_build", "ms_v3_moe", "tt_v4_graph", "R01", "R02", "R03", "R04", "R05"],
+      "applies": ["verl", "mindspeed_rl", "openrlhf", "open_build", "rl", "verl_910b2_rl", "mindspeed_rl_910b2", "R01", "R02", "R03", "R04", "R05"],
       "triggers": ["source_rejection", "source_audit", "anti_cheat", "policy_freshness", "256_trajectories", "reward_oracle", "R02", "R03", "R05"],
       "edits": [
         {"field": "rl.audit_contract", "before": "unverified_async_shortcut", "after": "strict_256traj_per_step_policy_refresh_live_verifier"}
@@ -782,7 +782,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-01-RADIX-ATTENTION-PREFIX-CACHE",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S06", "S09"],
+      "applies": ["sglang", "vllm_ascend", "serving", "vllm_ascend_910b2", "sglang_910b2", "S06", "S09"],
       "triggers": ["sglang", "radix_attention", "prefix_cache", "prefix_reuse", "tree_context", "shared_prefix", "independent_control_floor", "S06", "S09"],
       "edits": [
         {"field": "serving.radix_cache", "before": "token_granular_python_tree_scan", "after": "npu_page_block_aligned_radix_with_zero_hit_fast_bypass"}
@@ -801,7 +801,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-02-CHUNKED-PREFILL-MIXED-WAVE",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S02", "S03", "S04", "S05", "S07", "S08", "S09"],
+      "applies": ["sglang", "vllm_ascend", "serving", "vllm_ascend_910b2", "sglang_910b2", "S02", "S03", "S04", "S05", "S07", "S08", "S09"],
       "triggers": ["sglang", "vllm_ascend", "chunked_prefill", "splitfuse", "ttft", "mixed_traffic", "slo_goodput", "16k_long_prompt", "S03", "S04", "S05", "S09"],
       "edits": [
         {"field": "serving.chunked_prefill_tokens", "before": 16384, "after": 2048},
@@ -821,7 +821,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-03-PD-DISAGGREGATION-KV-XFER",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S10", "S11"],
+      "applies": ["sglang", "vllm_ascend", "serving", "vllm_ascend_910b2", "sglang_910b2", "S10", "S11"],
       "triggers": ["sglang", "vllm_ascend", "pd_disaggregation", "prefill_decode_disagg", "kv_transfer", "mooncake", "llmdatadist", "hccs_urma_kv"],
       "edits": [
         {"field": "serving.pd_architecture", "before": "colocated_prefill_decode_interference", "after": "disagg_prefill_decode_async_hccs_urma_paged_kv_handoff"}
@@ -841,7 +841,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-04-TWO-NPU-DP2-VS-TP2-JOINT",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S10"],
+      "applies": ["sglang", "vllm_ascend", "serving", "vllm_ascend_910b2", "sglang_910b2", "S10"],
       "triggers": ["sglang", "qwen3_14b", "two_npu_serving", "dp2_vs_tp2", "joint_serving", "tp_allreduce_elision", "2p64x_speedup", "S10"],
       "edits": [
         {"field": "serving.two_npu_topology", "before": "tp2_single_instance_80_allreduce_per_token", "after": "dp2_tp1_dual_replicas_inflight_token_load_router"}
@@ -859,7 +859,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-05-EPLB-MOE-DOMAIN-SHIFT",
       "layer": "parallel",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "applies": ["vllm_ascend", "sglang", "serving", "vllm_ascend_910b2", "sglang_910b2", "S11"],
       "triggers": ["vllm_ascend", "sglang", "eplb", "expert_load_balance", "domain_shift", "qwen3_30b_a3b", "moe_serving", "hot_expert_replica", "S11"],
       "edits": [
         {"field": "serving.moe_eplb", "before": "static_uniform_expert_partition", "after": "sliding_window_device_histogram_hot_expert_remap_grouped_gmm"}
@@ -878,7 +878,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-06-TWO-BATCH-OVERLAP-TBO",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "deepseek_infra", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "applies": ["sglang", "vllm_ascend", "serving", "deepseek_infra", "vllm_ascend_910b2", "sglang_910b2", "S11"],
       "triggers": ["sglang", "vllm_ascend", "deepseek_v3", "tbo", "two_batch_overlap", "dual_microbatch_serving", "aiv_contention", "S11"],
       "edits": [
         {"field": "serving.tbo_schedule", "before": "single_batch_exposed_ep_alltoall", "after": "dual_microbatch_pingpong_attn_cube_over_ccu_ep_comm"}
@@ -897,7 +897,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-07-ACLGRAPH-PIECEWISE-CAPTURE",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "R01", "R05"],
+      "applies": ["vllm_ascend", "sglang", "serving", "open_build", "vllm_ascend_910b2", "sglang_910b2", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S10", "S11", "S12", "S13"],
       "triggers": ["aclgraph", "npugraph", "cudagraph_migration", "piecewise_capture", "decode_launch_tax", "batch_bucketing", "S01", "S02", "S07", "S08", "S13"],
       "edits": [
         {"field": "serving.graph_capture", "before": "eager_or_monolithic_cudagraph", "after": "piecewise_aclgraph_padded_buckets_static_attn_meta_buf"}
@@ -916,7 +916,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-08-ASYNC-SCHEDULER-HOST-OVERLAP",
       "layer": "sched",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S13"],
+      "applies": ["sglang", "vllm_ascend", "serving", "open_build", "vllm_ascend_910b2", "sglang_910b2", "S01", "S02", "S03", "S04", "S07", "S08", "S09", "S13"],
       "triggers": ["sglang", "vllm_ascend", "overlap_scheduler", "host_dispatch_bubble", "async_sampling", "offline_batch", "online_saturation", "S01", "S02", "S07", "S08", "S09"],
       "edits": [
         {"field": "serving.host_scheduler", "before": "sync_step_wait_npu_synchronize", "after": "one_step_lookahead_async_cpu_sched_device_token_forward"}
@@ -935,7 +935,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-09-FUSED-NPU-PROLOG-KV-PAGED",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S01", "S02", "S03", "S07", "S08", "S09", "S10", "S13"],
+      "applies": ["sglang", "vllm_ascend", "serving", "open_build", "vllm_ascend_910b2", "sglang_910b2", "S01", "S02", "S03", "S07", "S08", "S09", "S10", "S13"],
       "triggers": ["npu_add_rms_norm", "npu_rotary_mul", "npu_swiglu", "paged_attention", "kv_cache_append", "prolog_fusion", "S01", "S07", "S08", "S13"],
       "edits": [
         {"field": "serving.op_fusion_pack", "before": "unfused_pytorch_norm_rope_cat_silu", "after": "fused_add_rmsnorm_rope_paged_kv_scatter_swiglu_l2_normal_fv"}
@@ -954,7 +954,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL",
       "layer": "kir",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "ms_v3_moe", "tt_v4_graph", "S12", "R04"],
+      "applies": ["sglang", "vllm_ascend", "serving", "vllm_ascend_910b2", "sglang_910b2", "S12"],
       "triggers": ["lfm2.5", "lfm25", "sglang", "hybrid_serving", "short_conv_cache", "recurrent_state_pool", "S12", "R04"],
       "edits": [
         {"field": "serving.lfm25_state_pool", "before": "missing_conv_state_or_full_seq_reconv_on_decode", "after": "dual_paged_kv_plus_per_req_k_minus_1_conv_slot_inplace_step"}
@@ -972,7 +972,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-11-OPENBUILD-OPENAI-NPU-SERVER",
       "layer": "graph",
-      "applies": ["mindspeed", "torchtitan_npu", "sglang", "vllm_ascend", "open_build", "ms_v3_moe", "tt_v4_graph", "S13"],
+      "applies": ["sglang", "vllm_ascend", "serving", "open_build", "vllm_ascend_910b2", "sglang_910b2", "S13"],
       "triggers": ["open_build", "openai_server", "qwen3_8b", "serving_stack", "single_and_saturation_slo", "S13"],
       "edits": [
         {"field": "serving.openbuild_stack", "before": "naive_hf_generate_serial_http", "after": "async_sse_continuous_batch_paged_kv_aclgraph_splitfuse_server"}
@@ -990,7 +990,7 @@
     {
       "atom_id": "ATOM-GPU2ASCEND-SERVE-12-950DT-ONESHOT-DECODE-MOE",
       "layer": "comm",
-      "applies": ["mindspeed", "torchtitan_npu", "vllm_ascend", "sglang", "deepseek_infra", "ms_v3_moe", "tt_v4_graph", "S11"],
+      "applies": ["vllm_ascend", "sglang", "serving", "deepseek_infra", "vllm_ascend_910b2", "sglang_910b2", "S11"],
       "triggers": ["950dt", "nvlink_onesided_migration", "aclshmem", "symbuffer", "small_batch_decode_moe", "metadata_free_dispatch", "sentinel_sync", "S11"],
       "edits": [
         {"field": "serving.decode_moe_comm", "before": "two_phase_metadata_barrier_alltoallv", "after": "ub2_symbuffer_onesided_put_sentinel_inplace_gmm"}

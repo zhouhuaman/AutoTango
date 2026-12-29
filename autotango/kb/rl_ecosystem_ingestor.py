@@ -1,40 +1,38 @@
-"""Ascend RL Ecosystem Knowledge Distiller for AutoTango v5.0 (verl + MindSpeed-RL + R01..R05).
+"""Ascend RL Ecosystem Knowledge Distiller for AutoTango v5.1 (verl + MindSpeed-RL + R01..R05).
 
-Formalizes 30 high-impact Ascend 910B2 / 950DT Reinforcement Learning (GRPO / PPO / RLVR)
-architectural and kernel-level optimizations across five full-stack pillars into 100% original
-structured `ATOM-RL-*` atoms, 19 `LL-RL-*` guardrail lessons, and 19 executable `FSIR` guards:
+Formalizes 53 high-impact Ascend 910B2 / 950DT Reinforcement Learning (GRPO / PPO / DAPO / RLOO /
+OPO / GPG / RLVR) architectural and kernel-level optimizations across five full-stack pillars into
+100% original structured `ATOM-RL-*` atoms with executable `RLFSIR` edits, 30 `LL-RL-*` guardrail
+lessons, and 30 dual-target executable safety guards (`RLFSIR` + Training `FSIR`):
 
   1. Single-NPU Colocated GRPO & NPU Fused Kernels / Optimizers (R01 2.21x):
      FSDP2 Actor + TP1 vLLM-Ascend Rollout colocated `VLLM_SLEEP_LEVEL=1` switching,
      `npu_flash_attention` 1D `TND` variable-length `rmpad` unpadding, chunked fused LM-head
      target-token FP32 online LogSumExp logprob extraction, grouped multi-tensor fused AdamW
-     with persistent FP32 master shards, persistent Paged KV pool reuse, and zero hot-loop
-     host-device synchronization.
+     with persistent FP32 master shards, persistent Paged KV pool reuse, zero hot-loop
+     host-device synchronization, FSDP-Turbo FP32 projection, and LoRA RL fast adapter refits.
   2. Dual-NPU Online GRPO / PPO Order-of-Magnitude Architectural Breakthroughs
-     (R02 5.99x & R03 16.43x):
-     Long-lived resident Actor/Rollout workers bypassing Ray ObjectStore CPU tensor pickling,
-     bucketed direct HCCL / NPU IPC (with POSIX shared-memory fallback) `policy_transfer`,
-     3D-HybridEngine zero-redundancy resharding, intra-step microbatch pipelining under a
-     strict `policy_lag == 0` step-boundary freshness barrier, lightweight custom
-     `ascend_decoder` (`ACLGraph` static decode capture + on-device Top-K/Top-P batch
-     generation), and 4-role PPO (1.7B Actor/Ref + 0.6B Critic/RM) cooperative 2-NPU
-     placement with `inference_mode` Ref/RM isolation and fused FP32 GAE + KL reverse scan.
-  3. Variable-Length Rollout Load Balancing & LFM2.5 Hybrid Architecture Adaptation (R04 1.49x):
-     Dynamic `rollout_load_balancer` LPT sequence-length scheduling, Karmarkar-Karp variable-
-     length microbatch token balancing with exact global response-token loss normalization,
-     LFM2.5 packed-sequence `K-1` causal short-conv state zeroing (`LL-RL-001`), de-interleaved
-     `(B, C, x)` FSDP2-to-TP2 gated conv resharding, and Sleep-Mode hybrid KV + conv-slot caps.
+     (R02 5.99x & R03 16.43x & Wave 2-A SixBucketResidentUpdater 1.801x / 1.745x):
+     Wave 2-A 6-Bucket ZeRO-2 Resident Flat Storage curing FSDP2 `data_ptr()` drift and cutting
+     ACLGraph recaptures `8x -> 1x`, long-lived resident Actor/Rollout workers bypassing Ray
+     ObjectStore CPU tensor pickling, bucketed direct HCCL / NPU IPC `policy_transfer`,
+     3D-HybridEngine zero-redundancy resharding, Megatron-Lite & SGLang / Multi-PD / Mooncake
+     KV-offload rollout workers, custom `ascend_decoder`, and 4-role PPO cooperative placement.
+  3. Variable-Length Rollout Load Balancing, Online RL Spectrum & LFM2.5 Hybrid Adaptation (R04 1.49x):
+     Dynamic `rollout_load_balancer` LPT scheduling, Karmarkar-Karp variable-length microbatch
+     balancing, Full DAPO (`clip_ratio_low/high`, `overlong_buffer`, `token-mean` PG), Rollout
+     Correction IS (`rollout_corr`), critic-free `RLOO` / `OPO` / `GPG`, Multi-Turn Agentic RL
+     loss masking, Sandbox Fusion, and LFM2.5 packed-sequence `K-1` short-conv state zeroing.
   4. OpenBuild Zero-Ray In-Process GRPO Engine (R05 3.00x):
-     Direct `torchrun + HCCL` zero-Ray dual-NPU engine, in-process zero-copy weight view sharing
-     eliminating 100% cross-process weight transfer and duplicate inference weights, pre-warmed
-     `StaticCache + ACLGraph` fused generation-training loop, per-step `policy_version` refresh
-     verification with 5-tuple deterministic seed provenance, and workload-invariant continuity.
+     Direct `torchrun + HCCL` zero-Ray dual-NPU engine, in-process zero-copy weight view sharing,
+     pre-warmed `StaticCache + ACLGraph` fused generation-training loop, per-step `policy_version`
+     refresh verification with 5-tuple deterministic seed provenance, and workload invariance.
   5. MindSpeed-RL Ascend-Native Mechanisms:
-     Static Weight Resharding Table (`MegatronShardingManager` + `MegatronStyleVllmWeightContainer`
-     + `WeightAdaptor` + contiguous aligned `ModelWeightBuffer`), `tp_size`-aligned Dynamic
-     Packing (`preprocess_packed_seqs` + `balanced_bin_packing`), persistent cross-step HCCL
-     process-group reuse, `GRPOTransferDock` / `TransferQueueManager` column-streaming partial
-     rollouts, and `IntegratedWorker` shared-backbone double-buffered async offload.
+     Static Weight Resharding Table, `tp_size`-aligned Dynamic Packing, persistent cross-step HCCL
+     process-group reuse, `GRPOTransferDock` streaming partial rollouts, `IntegratedWorker`
+     offload, Native ACLGraph (`TASK_QUEUE_ENABLE=1`), Chunked Prefill, vLLM Prefix Cache sharing,
+     Rollout EPLB, `swap_optimizer` + `reuse_fp32_param`, `swap_attention` + `recompute_norm` /
+     `recompute_activation`, Actor CP/VPP, `npu_deterministic + guarantee_order`, and `msprobe`.
 
 Remains 100% offline-ready from sanitized JSON seeds while supporting live AST and SHA-256
 anchor verification against `refs_v4/verl`, `refs_v4/MindSpeed-RL`, and `refs_v4/ascendinfrabench`.
@@ -46,11 +44,12 @@ from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
-from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from autotango import ASSETS_DIR, AUTOTANGO_ROOT, REPO_ROOT, sanitize_text
 from autotango.kb.kir import KIRKnowledgeBase
 from autotango.kb.training_ingestor import EXPECTED_REVISIONS, TRAINING_GUARD_REGISTRY
+from autotango.rl.contracts import RLFSIR, RLWorkloadSpec
 from autotango.training.contracts import (
     Atom,
     FSIR,
@@ -72,6 +71,16 @@ DEFAULT_RL_SUMMARY_PATH: Path = (
 RL_ATOM_ID_RE = re.compile(r"^ATOM-RL-[0-9]{2}-[A-Z0-9-]+$")
 RL_LESSON_ID_RE = re.compile(r"^LL-RL-[0-9]{3,}$")
 
+FORBIDDEN_NON_RL_APPLIES: Set[str] = {
+    "mindspeed",
+    "torchtitan_npu",
+    "ms_v3_moe",
+    "ms_v3_moe_survey36",
+    "tt_v4_graph",
+    "vllm_ascend",
+    "sglang",
+}
+
 EXPECTED_RL_REVISIONS: Dict[str, str] = {
     **EXPECTED_REVISIONS,
     "verl": "5b337616684d",
@@ -89,7 +98,7 @@ RL_ECOSYSTEM_FAMILIES: Tuple[str, ...] = (
 )
 
 # Cross-ecosystem atom references preserved on LL-RL-001 so unified session lesson maps
-# retain both v4.1 GPU2ASCEND and v5.0 RL ecosystem bindings seamlessly.
+# retain both v4.1 GPU2ASCEND and v5.0/v5.1 RL ecosystem bindings seamlessly.
 KNOWN_CROSS_ECOSYSTEM_RL_ATOMS: Tuple[str, ...] = (
     "ATOM-GPU2ASCEND-RL-05-PACKED-DOC-LFM25-CONV-STATE-RESET",
     "ATOM-GPU2ASCEND-SERVE-10-LFM25-HYBRID-CONV-KV-POOL",
@@ -354,197 +363,776 @@ RL_TECHNIQUE_SPECS: Tuple[RLTechniqueSpec, ...] = (
         "guard_rl_workload_invariance_and_probe_continuity",
         ("R01", "R02", "R04"),
     ),
+    # Wave 8 Full-Stack RL Ecosystem Closure (ATOM-RL-31 .. ATOM-RL-53)
+    RLTechniqueSpec(
+        31,
+        "r02_r03_online_grpo_ppo_breakthrough",
+        "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT",
+        "LL-RL-027",
+        "guard_rl_six_bucket_resident_flat_ptr",
+        ("R01", "R02", "R03", "R04", "R05"),
+    ),
+    RLTechniqueSpec(
+        32,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-32-DAPO-ASYMMETRIC-CLIP-OVERLONG-TOKEN-MEAN",
+        "LL-RL-028",
+        "guard_rl_dapo_clip_and_overlong_invariance",
+        ("R01", "R02", "R04"),
+    ),
+    RLTechniqueSpec(
+        33,
+        "r01_colocated_grpo_npu_fusion",
+        "ATOM-RL-33-ROLLOUT-CORRECTION-TRUNCATED-IS-MASK",
+        "LL-RL-029",
+        "guard_rl_rollout_is_correction_bounds",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        34,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-34-ONLINE-RL-RLOO-LEAVE-ONE-OUT-ADVANTAGE",
+        "LL-RL-030",
+        "guard_rl_critic_free_estimator_baseline",
+        ("R01", "R02", "R04"),
+    ),
+    RLTechniqueSpec(
+        35,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-35-ONLINE-RL-OPO-ORTHOGONAL-POLICY-BASELINE",
+        "LL-RL-030",
+        "guard_rl_critic_free_estimator_baseline",
+        ("R01", "R02", "R04"),
+    ),
+    RLTechniqueSpec(
+        36,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-36-ONLINE-RL-GPG-GROUP-POLICY-GRADIENT",
+        "LL-RL-030",
+        "guard_rl_critic_free_estimator_baseline",
+        ("R01", "R02", "R04"),
+    ),
+    RLTechniqueSpec(
+        37,
+        "r01_colocated_grpo_npu_fusion",
+        "ATOM-RL-37-LORA-RL-LOW-RANK-ADAPTER-FAST-REFIT",
+        "LL-RL-031",
+        "guard_rl_lora_rank_and_adapter_refit",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        38,
+        "r01_colocated_grpo_npu_fusion",
+        "ATOM-RL-38-VERL-FSDP-TURBO-FP32-PROJECTION-ENGINE",
+        "LL-RL-012",
+        "guard_rl_fp32_master_and_fused_optim",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        39,
+        "r02_r03_online_grpo_ppo_breakthrough",
+        "ATOM-RL-39-VERL-MEGATRON-LITE-PACKED-ENGINE",
+        "LL-RL-024",
+        "guard_rl_msrl_resharding_table_alignment",
+        ("R02", "R03"),
+    ),
+    RLTechniqueSpec(
+        40,
+        "r02_r03_online_grpo_ppo_breakthrough",
+        "ATOM-RL-40-VERL-SGLANG-RADIX-ROLLOUT-WORKER",
+        "LL-RL-032",
+        "guard_rl_sglang_and_multi_pd_rollout",
+        ("R02", "R03"),
+    ),
+    RLTechniqueSpec(
+        41,
+        "r02_r03_online_grpo_ppo_breakthrough",
+        "ATOM-RL-41-VERL-VLLM-MULTI-PD-DISAGG-ROLLOUT",
+        "LL-RL-032",
+        "guard_rl_sglang_and_multi_pd_rollout",
+        ("R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        42,
+        "r02_r03_online_grpo_ppo_breakthrough",
+        "ATOM-RL-42-VERL-ROLLOUT-KV-OFFLOAD-MOONCAKE-POOL",
+        "LL-RL-032",
+        "guard_rl_sglang_and_multi_pd_rollout",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        43,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-43-AGENTIC-MULTI-TURN-RESPONSE-LOSS-MASK",
+        "LL-RL-033",
+        "guard_rl_multi_turn_mask_and_sandbox",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        44,
+        "r04_varlen_balance_lfm25_hybrid",
+        "ATOM-RL-44-SANDBOX-FUSION-ASYNC-REWARD-EXECUTION",
+        "LL-RL-033",
+        "guard_rl_multi_turn_mask_and_sandbox",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        45,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-45-MSRL-NATIVE-ACLGRAPH-TASK-QUEUE-ROLLOUT",
+        "LL-RL-034",
+        "guard_rl_msrl_aclgraph_and_chunked_prefill",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        46,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-46-MSRL-CHUNKED-PREFILL-GENERATE-BUDGET",
+        "LL-RL-034",
+        "guard_rl_msrl_aclgraph_and_chunked_prefill",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        47,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-47-MSRL-VLLM-PREFIX-CACHE-INTRA-STEP-SHARE",
+        "LL-RL-009",
+        "guard_rl_sleep_level1_and_kv_reuse",
+        ("R01", "R02", "R04"),
+    ),
+    RLTechniqueSpec(
+        48,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-48-MSRL-EPLB-EXPERT-REBALANCE-ROLLOUT",
+        "LL-RL-035",
+        "guard_rl_msrl_eplb_and_cp_vpp",
+        ("R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        49,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-49-MSRL-SWAP-OPTIMIZER-REUSE-FP32-PARAM",
+        "LL-RL-036",
+        "guard_rl_msrl_memory_swap_and_reuse_fp32",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        50,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-50-MSRL-SWAP-ATTENTION-SELECTIVE-NORM-RECOMPUTE",
+        "LL-RL-036",
+        "guard_rl_msrl_memory_swap_and_reuse_fp32",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        51,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-51-MSRL-ACTOR-CP-AND-VPP-INTERLEAVED",
+        "LL-RL-035",
+        "guard_rl_msrl_eplb_and_cp_vpp",
+        ("R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        52,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-52-MSRL-NPU-DETERMINISTIC-GUARANTEE-ORDER",
+        "LL-RL-037",
+        "guard_rl_deterministic_order_and_msprobe",
+        ("R01", "R02", "R03", "R04"),
+    ),
+    RLTechniqueSpec(
+        53,
+        "mindspeed_rl_ascend_native",
+        "ATOM-RL-53-MSRL-MSPROBE-TOKEN-RANGE-FIRST-DIFF",
+        "LL-RL-037",
+        "guard_rl_deterministic_order_and_msprobe",
+        ("R01", "R02", "R03", "R04"),
+    ),
+)
+
+
+# 11 Wave 8 structured 7-slot Ascend RL guardrail lessons (LL-RL-027 .. LL-RL-037)
+_WAVE8_RL_LESSONS: Tuple[Dict[str, Any], ...] = (
+    {
+        "lesson_id": "LL-RL-027",
+        "status": "validated",
+        "pitfall": "Standard FSDP2 dynamically frees and reallocates unsharded parameter buffers on every RL update step so weight data_ptr() addresses drift across steps, forcing 8x ACLGraph recaptures on rollout wake-up and stalling R02 and R03 handoffs.",
+        "root_cause": "Ephemeral FSDP2 AllGather staging tensors obtain fresh CANN caching-allocator blocks per iteration, invalidating static device weight pointers bound inside captured rollout ACLGraphs.",
+        "trigger_condition": "Running multi-step online GRPO or PPO on Ascend 910B2 with ACLGraph-captured rollout decode and per-step Actor-to-Rollout weight refits (Wave 2-A R02 1.801x and R03 1.745x).",
+        "fix": "Adopt SixBucketResidentUpdater 6-Bucket ZeRO-2 resident flat storage (sharding_mode=six_bucket_zero2, bucketed_resident_flat=True, bucket_count=6) so parameter data_ptr() stays invariant and ACLGraph captures drop from 8x to 1x.",
+        "guard": "guard_rl_six_bucket_resident_flat_ptr",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "workers/rollout/vllm/utils/weight_update_utils.py",
+            "symbol": "apply_buffer_updates",
+            "line": 40,
+        },
+        "atom_ids": [
+            "ATOM-RL-31-WAVE2A-SIX-BUCKET-ZERO2-RESIDENT-FLAT"
+        ],
+        "evidence_ids": [
+            "REGR-RL-WAVE2A-SIX-BUCKET-RESIDENT-027",
+            "AIB-WAVE2A-R02-1P801X-R03-1P745X",
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-028",
+        "status": "validated",
+        "pitfall": "Applying symmetric PPO clip ratios on long-chain RLVR causes premature entropy collapse, whereas dropping zero-variance prompt groups via filter_groups on locked-count benchmarks or using sequence-mean PG skews length gradients and fails audit.",
+        "root_cause": "Symmetric upper clipping suppresses low-probability exploration tokens, sequence-level averaging penalizes long valid reasoning traces, and unfiltered group rejection alters audited trajectory counts.",
+        "trigger_condition": "Training reasoning policies with DAPO (clip_ratio_low/high, overlong_buffer, token-mean policy gradient, and FilterGroupsConfig) in verl or MindSpeed-RL.",
+        "fix": "Decouple clip_ratio_low and clip_ratio_high (Clip-Higher) with token-mean loss reduction and soft overlong_buffer reward shaping, while gating filter_groups group dropping off on fixed-trajectory benchmarks and Critic PPO.",
+        "guard": "guard_rl_dapo_clip_and_overlong_invariance",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "trainer/config/algorithm.py",
+            "symbol": "FilterGroupsConfig",
+            "line": 44,
+        },
+        "atom_ids": [
+            "ATOM-RL-32-DAPO-ASYMMETRIC-CLIP-OVERLONG-TOKEN-MEAN"
+        ],
+        "evidence_ids": [
+            "REGR-RL-DAPO-CLIP-OVERLONG-028"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-029",
+        "status": "validated",
+        "pitfall": "Ignoring kernel numerical discrepancies between vLLM-Ascend rollout sampling logprobs and FSDP/Megatron training logprobs or applying unclamped importance ratios causes policy gradient variance spikes and sudden KL divergence collapse.",
+        "root_cause": "Paged-attention BF16 decode kernels and packed TND training kernels differ slightly in softmax tail rounding, so raw exp(logp_train - logp_rollout) ratios can explode on rare tail tokens.",
+        "trigger_condition": "Enabling rollout importance-sampling correction (rollout_corr / RolloutCorrectionConfig) across heterogeneous rollout and training engines on Ascend NPUs.",
+        "fix": "Compute rollout_corr importance weights and outlier rejection masks in FP32 under explicit truncation safety bounds while enforcing synchronous refresh_every=1 policy version alignment.",
+        "guard": "guard_rl_rollout_is_correction_bounds",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "trainer/ppo/rollout_corr_helper.py",
+            "symbol": "compute_rollout_correction_and_rejection_mask",
+            "line": 815,
+        },
+        "atom_ids": [
+            "ATOM-RL-33-ROLLOUT-CORRECTION-TRUNCATED-IS-MASK"
+        ],
+        "evidence_ids": [
+            "REGR-RL-ROLLOUT-IS-CORR-029"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-030",
+        "status": "validated",
+        "pitfall": "Selecting critic-free group outcome estimators (RLOO, OPO, or GPG) when responses_per_prompt is 1 or on 4-role Critic PPO tasks triggers K-1 division-by-zero NaNs or discards learned value-function baselines.",
+        "root_cause": "Leave-one-out (RLOO), orthogonal length-weighted (OPO), and group policy gradient (GPG) baselines construct unbiased counterfactuals strictly from G >= 2 peer completions per prompt.",
+        "trigger_condition": "Configuring algo_variant in (rloo, opo, gpg) for online RL policy optimization without a learned Critic network.",
+        "fix": "Restrict RLOO, OPO, and GPG strictly to critic-free multi-sample group workloads with responses >= 2 and critic_b == 0, accumulating group baselines and token denominators in FP32.",
+        "guard": "guard_rl_critic_free_estimator_baseline",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "trainer/ppo/core_algos.py",
+            "symbol": "compute_rloo_vectorized_outcome_advantage",
+            "line": 866,
+        },
+        "atom_ids": [
+            "ATOM-RL-34-ONLINE-RL-RLOO-LEAVE-ONE-OUT-ADVANTAGE",
+            "ATOM-RL-35-ONLINE-RL-OPO-ORTHOGONAL-POLICY-BASELINE",
+            "ATOM-RL-36-ONLINE-RL-GPG-GROUP-POLICY-GRADIENT",
+        ],
+        "evidence_ids": [
+            "REGR-RL-CRITIC-FREE-SPECTRUM-030"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-031",
+        "status": "validated",
+        "pitfall": "Broadcasting full backbone state dicts during LoRA RL (ppo_lora / grpo_lora) or configuring rollout max_lora_rank smaller than the Actor adapter rank wastes >95% of refit bandwidth or crashes TensorLoRARequest weight loading.",
+        "root_cause": "LoRA freezes base BF16 backbone weights and updates only compact low-rank A/B adapter matrices; mismatched PEFT base_layer prefixes or rank caps prevent vLLM-Ascend from binding updated adapters.",
+        "trigger_condition": "Running memory-constrained online PPO-LoRA or GRPO-LoRA with per-step adapter weight refit to vLLM-Ascend or SGLang rollout workers.",
+        "fix": "Validate rollout max_lora_rank >= actor_lora_rank at startup, strip PEFT wrapper key prefixes cleanly, keep FP32 master precision on LoRA adapters, and stream only low-rank adapter deltas via TensorLoRARequest.",
+        "guard": "guard_rl_lora_rank_and_adapter_refit",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "workers/rollout/vllm/patch/lora_patch.py",
+            "symbol": "TensorLoRARequest",
+            "line": 28,
+        },
+        "atom_ids": [
+            "ATOM-RL-37-LORA-RL-LOW-RANK-ADAPTER-FAST-REFIT"
+        ],
+        "evidence_ids": [
+            "REGR-RL-LORA-FAST-REFIT-031"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-032",
+        "status": "validated",
+        "pitfall": "Enabling disaggregated Multi-PD rollout (vLLMPDReplica) on a single rollout rank, retaining stale SGLang RadixAttention prefix trees across policy refits, or leaking Mooncake Ascend KV pool regions causes deadlock or off-policy KV corruption.",
+        "root_cause": "Prefill-Decode disaggregation requires distinct prefill and decode worker ranks connected via Mooncake KV connectors, and cached radix/offloaded KV blocks become invalid as soon as Actor weights update.",
+        "trigger_condition": "Deploying SGLangHttpServer rollout workers, vllm_multi_pd Prefill-Decode disaggregation, or Mooncake rollout_kv_offload pools in verl on Ascend NPUs.",
+        "fix": "Require at least two rollout ranks before activating multi_pd, flush SGLang RadixAttention and Mooncake KV pool logical hashes immediately after every policy weight refit, and honor locked benchmark engine rules.",
+        "guard": "guard_rl_sglang_and_multi_pd_rollout",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "workers/rollout/vllm/vllm_pd_replica.py",
+            "symbol": "vLLMPDReplica",
+            "line": 47,
+        },
+        "atom_ids": [
+            "ATOM-RL-40-VERL-SGLANG-RADIX-ROLLOUT-WORKER",
+            "ATOM-RL-41-VERL-VLLM-MULTI-PD-DISAGG-ROLLOUT",
+            "ATOM-RL-42-VERL-ROLLOUT-KV-OFFLOAD-MOONCAKE-POOL",
+        ],
+        "evidence_ids": [
+            "REGR-RL-SGLANG-MULTIPD-KVPOOL-032"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-033",
+        "status": "validated",
+        "pitfall": "Re-tokenizing concatenated multi-turn tool transcripts without continuous-token boundary verification leaks policy gradients into environment observation spans, while serial synchronous code-execution rewards stall rollout workers.",
+        "root_cause": "BPE token merges across assistant-to-tool turn boundaries shift token alignments relative to rollout token IDs, and CPU-bound unit-test verifiers block NPU rollout pipelines if unbatched.",
+        "trigger_condition": "Training multi-turn agentic tool-use policies (ToolAgentLoop) with code/math execution verifiers (SandboxFusionTool / SandboxFusionConfig) in verl or MindSpeed-RL.",
+        "fix": "Preserve exact rollout token IDs across turns with continuous_token_check, zero loss_mask strictly on all user/tool observation spans, and batch live reward verification asynchronously through SandboxFusion worker pools.",
+        "guard": "guard_rl_multi_turn_mask_and_sandbox",
+        "source": {
+            "repo": "verl",
+            "revision": "5b337616684d",
+            "path": "experimental/agent_loop/tool_agent_loop.py",
+            "symbol": "ToolAgentLoop",
+            "line": 107,
+        },
+        "atom_ids": [
+            "ATOM-RL-43-AGENTIC-MULTI-TURN-RESPONSE-LOSS-MASK",
+            "ATOM-RL-44-SANDBOX-FUSION-ASYNC-REWARD-EXECUTION",
+        ],
+        "evidence_ids": [
+            "REGR-RL-MULTITURN-MASK-SANDBOX-033"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-034",
+        "status": "validated",
+        "pitfall": "Capturing MindSpeed-RL native vLLM ACLGraphs under incompatible TASK_QUEUE_ENABLE=2 or simultaneous msprobe tensor hooks crashes stream capture, while enabling chunked_prefill with under-sized max_num_batched_tokens triggers GenerateConfig errors.",
+        "root_cause": "Ascend ACLGraph capture requires TASK_QUEUE_ENABLE=1 deterministic stream submission without host callback hooks, and chunked prefill requires batched token budgets aligned to GenerateConfig constraints.",
+        "trigger_condition": "Activating native ACLGraph decode capture and chunked prefill inside MindSpeed-RL VLLMInferEngine and GenerateConfig.",
+        "fix": "Pin TASK_QUEUE_ENABLE=1 when rollout aclgraph_capture=True, disable msprobe per-op tensor dumping during graph capture, and validate GenerateConfig chunked_prefill token budgets via validate_rl_args.",
+        "guard": "guard_rl_msrl_aclgraph_and_chunked_prefill",
+        "source": {
+            "repo": "mindspeed_rl",
+            "revision": "adb494ad777e",
+            "path": "models/rollout/vllm_engine.py",
+            "symbol": "VLLMInferEngine",
+            "line": 32,
+        },
+        "atom_ids": [
+            "ATOM-RL-45-MSRL-NATIVE-ACLGRAPH-TASK-QUEUE-ROLLOUT",
+            "ATOM-RL-46-MSRL-CHUNKED-PREFILL-GENERATE-BUDGET",
+        ],
+        "evidence_ids": [
+            "REGR-RL-MSRL-ACLGRAPH-CHUNK-034"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-035",
+        "status": "validated",
+        "pitfall": "Enabling rollout Expert Parallel Load Balancing (EPLB) without refreshing redundant expert weight mappings on reshard, or setting Actor Context Parallelism cp_size indivisible by Actor rank count, corrupts MoE routing or crashes HCCL ring setup.",
+        "root_cause": "Hierarchical EPLB replicates hot experts onto physical EP slots whose weights change every RL step, and Actor CP / VPP requires exact rank divisibility and VPP-aware resharding table indexing.",
+        "trigger_condition": "Using EPLB (rebalance_experts_hierarchical) in MoE rollout or configuring cp_size > 1 and vpp_stages > 1 on RL Actor workers.",
+        "fix": "Synchronize EPLB logical-to-physical expert placement tables during every Megatron-to-vLLM weight reshard, and enforce len(placement.actor) % train.cp_size == 0 with VPP-aligned WeightAdaptor tables.",
+        "guard": "guard_rl_msrl_eplb_and_cp_vpp",
+        "source": {
+            "repo": "mindspeed_rl",
+            "revision": "adb494ad777e",
+            "path": "workers/eplb/eplb.py",
+            "symbol": "rebalance_experts_hierarchical",
+            "line": 80,
+        },
+        "atom_ids": [
+            "ATOM-RL-48-MSRL-EPLB-EXPERT-REBALANCE-ROLLOUT",
+            "ATOM-RL-51-MSRL-ACTOR-CP-AND-VPP-INTERLEAVED",
+        ],
+        "evidence_ids": [
+            "REGR-RL-MSRL-EPLB-CP-VPP-035"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-036",
+        "status": "validated",
+        "pitfall": "Activating MindSpeed-RL layerwise swap_optimizer simultaneously with full synchronous optimizer_offload double-swaps FP32 optimizer states and corrupts reuse_fp32_param storage aliases on 64 GiB Ascend 910B2 cards.",
+        "root_cause": "MegatronOffLoader.reuse_storage_of_distributed_optimizer aliases BF16 parameter views into the FP32 distributed optimizer buffer; concurrent full-state CPU offload invalidates layerwise pinned swap pointers.",
+        "trigger_condition": "Combining MindSpeed-RL swap_optimizer, reuse_fp32_param, swap_attention, recompute_norm, and recompute_activation under tight 64 GiB HBM caps.",
+        "fix": "Keep swap_optimizer and full synchronous optimizer_offload mutually exclusive, pair reuse_fp32_param with pinned async swap_optimizer, and layer swap_attention with selective recompute_norm before full recompute_activation.",
+        "guard": "guard_rl_msrl_memory_swap_and_reuse_fp32",
+        "source": {
+            "repo": "mindspeed_rl",
+            "revision": "adb494ad777e",
+            "path": "workers/resharding/megatron_off_loader.py",
+            "symbol": "MegatronOffLoader",
+            "line": 32,
+        },
+        "atom_ids": [
+            "ATOM-RL-49-MSRL-SWAP-OPTIMIZER-REUSE-FP32-PARAM",
+            "ATOM-RL-50-MSRL-SWAP-ATTENTION-SELECTIVE-NORM-RECOMPUTE",
+        ],
+        "evidence_ids": [
+            "REGR-RL-MSRL-SWAP-REUSE-FP32-036"
+        ],
+    },
+    {
+        "lesson_id": "LL-RL-037",
+        "status": "validated",
+        "pitfall": "Enabling npu_deterministic with guarantee_order=True while partial_rollout_max_split > 1 deadlocks or scrambles TransferDock trajectory ordering, and running unbounded msprobe dumps across captured ACLGraphs stalls RL steps.",
+        "root_cause": "Partial rollout splitting re-queues incomplete long-tail segments asynchronously across sub-batches, directly conflicting with strict arrival-order reduction barriers required by guarantee_order.",
+        "trigger_condition": "Debugging bit-exact RL reproducibility with npu_deterministic + guarantee_order or localizing first-diff token ranges via MsprobeConfig in MindSpeed-RL and verl.",
+        "fix": "Enforce strict mutual exclusion forbidding partial_rollout_max_split > 1 whenever npu_deterministic and guarantee_order are both active, and scope msprobe diagnostics to eager token-range first-diff windows.",
+        "guard": "guard_rl_deterministic_order_and_msprobe",
+        "source": {
+            "repo": "mindspeed_rl",
+            "revision": "adb494ad777e",
+            "path": "config_cls/rl_config.py",
+            "symbol": "RLConfig",
+            "line": 6,
+        },
+        "atom_ids": [
+            "ATOM-RL-52-MSRL-NPU-DETERMINISTIC-GUARANTEE-ORDER",
+            "ATOM-RL-53-MSRL-MSPROBE-TOKEN-RANGE-FIRST-DIFF",
+        ],
+        "evidence_ids": [
+            "REGR-RL-DETERMINISTIC-MSPROBE-037"
+        ],
+    },
 )
 
 
 # ---------------------------------------------------------------------------
-# Executable Ascend 910B2 / 950DT Reinforcement Learning Safety Guardrails
+# Dual-Target Executable Safety Guardrails (RLFSIR + Training FSIR)
 # ---------------------------------------------------------------------------
 
+GuardTarget = Union[FSIR, RLFSIR]
 
-def _guard_rl_lfm25_packed_conv_boundary_reset(fsir: FSIR) -> bool:
+
+def _fsir_passes(fsir: FSIR) -> Set[str]:
+    graph = getattr(fsir, "graph", None)
+    return set(getattr(graph, "passes", ()) or ())
+
+
+def _guard_rl_lfm25_packed_conv_boundary_reset(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce causal short-conv K-1 state zeroing across packed trajectory boundaries (LL-RL-001)."""
+    if isinstance(target, RLFSIR):
+        if target.train.packed_rmpad and not target.train.reset_conv_state:
+            if spec is None or spec.code == "R04" or "lfm" in spec.model.lower():
+                return False
+        return True
     forbidden = {
         "packed_no_conv_state_reset",
         "radix_prefix_share_mutable_conv_slot_without_clone",
         "lfm25_rmpad_no_cu_seqlens_conv_zero",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if fsir.options.routing_bucket == "conv_bleed_across_docs":
+    if target.options.routing_bucket == "conv_bleed_across_docs":
         return False
     return True
 
 
-def _guard_rl_sleep_level1_and_kv_reuse(fsir: FSIR) -> bool:
+def _guard_rl_sleep_level1_and_kv_reuse(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce NPU VLLM_SLEEP_LEVEL=1, persistent Paged KV pool reuse, and post-wake prefix flush."""
+    if isinstance(target, RLFSIR):
+        if target.rollout.lanes < 1 or target.rollout.tp not in (1, 2):
+            return False
+        if (
+            spec is not None
+            and spec.code in ("R01", "R04")
+            and target.placement.colocated
+            and not target.memory.sleep_kv
+            and target.rollout.prefix_cache
+        ):
+            return False
+        return True
     forbidden = {
         "vllm_ascend_sleep_level2_unsupported",
         "rebuild_kv_cache_every_rl_step",
         "wake_without_kv_prefix_flush",
         "uncapped_sleep_kv_blocks_oom",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_npu_rmpad_tnd_flash_attn(fsir: FSIR) -> bool:
+def _guard_rl_npu_rmpad_tnd_flash_attn(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject 4D padded RL attention masks and host Python unpadding loops in TND rmpad execution."""
+    if isinstance(target, RLFSIR):
+        if target.train.cp_size < 1:
+            return False
+        if spec is not None and (spec.prompt_tokens <= 0 or spec.batch_size <= 0):
+            return False
+        return True
     forbidden = {
         "dense_4d_rl_padding_mask",
         "host_python_loop_rmpad_unpad",
         "missing_actual_seq_qkvlen_tnd",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    return fsir.workload.seq_len > 0 and fsir.sched.micro_tokens > 0
+    return target.workload.seq_len > 0 and target.sched.micro_tokens > 0
 
 
-def _guard_rl_fused_lm_head_fp32_logprob(fsir: FSIR) -> bool:
+def _guard_rl_fused_lm_head_fp32_logprob(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject full-vocab padded FP32 logit materialization, BF16 KL cancellation, and double label shifts."""
+    if isinstance(target, RLFSIR):
+        return target.train.cp_size >= 1 and len(target.placement.actor) % target.train.cp_size == 0
     forbidden = {
         "full_padded_fp32_vocab_logits",
         "bf16_kl_accum",
         "bf16_logprob_ratio_cancellation",
         "ulysses_double_roll_shift_labels",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_fp32_master_and_fused_optim(fsir: FSIR) -> bool:
+def _guard_rl_fp32_master_and_fused_optim(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce persistent FP32 master weights across sleep/reshard transitions and batched fused AdamW."""
+    if isinstance(target, RLFSIR):
+        if target.memory.optimizer_offload and target.memory.swap_optimizer:
+            return False
+        if spec is not None and spec.code in ("R01", "R04") and not target.train.fsdp2:
+            return False
+        return True
     forbidden = {
         "drop_fp32_master_on_rollout_sleep",
         "bf16_master_overwrite_on_ckpt",
         "per_param_unbatched_rl_adamw",
         "hybrid_reshard_duplicate_full_weights",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if fsir.options.virtual_optimizer and fsir.sched.optimizer == "muon":
+    if target.options.virtual_optimizer and target.sched.optimizer == "muon":
         return False
     return True
 
 
-def _guard_rl_no_hotloop_host_sync(fsir: FSIR) -> bool:
+def _guard_rl_no_hotloop_host_sync(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject per-microbatch .item()/stream-sync stalls and cold Ray worker reimports inside RL hot loops."""
+    if isinstance(target, RLFSIR):
+        return not (target.memory.msprobe_diag and target.rollout.aclgraph_capture)
     forbidden = {
         "per_microbatch_host_item_sync",
         "per_step_npu_stream_synchronize_hotloop",
         "eager_cold_ray_worker_reimport",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_zero_ray_objstore_pickle(fsir: FSIR) -> bool:
+def _guard_rl_zero_ray_objstore_pickle(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject Ray Plasma ObjectStore CPU tensor pickling and per-step rollout worker teardown/respawn."""
+    if isinstance(target, RLFSIR):
+        return target.refit.refresh_every >= 1 and target.rollout.lanes >= 1
     forbidden = {
         "ray_objstore_cpu_tensor_pickle",
         "per_step_worker_teardown_respawn",
         "driver_cpu_state_dict_gather",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_bucketed_policy_transfer_completeness(fsir: FSIR) -> bool:
+def _guard_rl_bucketed_policy_transfer_completeness(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce aligned bucket views, oversized tensor fallback, and NPU IPC-to-SHM safety in policy_transfer."""
+    if isinstance(target, RLFSIR):
+        if target.refit.bucket_count < 1:
+            return False
+        if target.refit.transport == "ipc" and set(target.placement.actor) != set(target.placement.rollout):
+            return False
+        return True
     forbidden = {
         "unaligned_bucket_dtype_view",
         "drop_oversized_bucket_parameter",
         "force_unsupported_npu_cuda_ipc_no_shm_fallback",
         "partial_tensor_refresh_skip",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_strict_on_policy_version_barrier(fsir: FSIR) -> bool:
+def _guard_rl_strict_on_policy_version_barrier(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Forbid cross-step stale policy rollouts (policy_lag > 0) when online policy freshness is required."""
+    if isinstance(target, RLFSIR):
+        return target.refit.refresh_every == 1
     forbidden = {
         "async_stale_policy_lag_gt_0",
         "rollout_before_policy_barrier",
         "unverified_policy_version_drift",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if fsir.options.anticipatory and fsir.parallel.pp > 1:
+    if target.options.anticipatory and target.parallel.pp > 1:
         return False
     return True
 
 
-def _guard_rl_ascend_decoder_graph_and_sampling(fsir: FSIR) -> bool:
+def _guard_rl_ascend_decoder_graph_and_sampling(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject stale ACLGraph decode KV/weight bindings, off-by-one Top-P sampling, and heavy server bloat."""
+    if isinstance(target, RLFSIR):
+        if spec is not None and spec.code == "R05" and target.rollout.backend != "ascend_decoder":
+            return False
+        if target.rollout.backend == "ascend_decoder" and target.rollout.multi_pd:
+            return False
+        return True
     forbidden = {
         "heavy_http_server_for_short_2npu_ppo",
         "graphed_decode_stale_kv_position_ptr",
         "nucleus_top_p_boundary_off_by_one",
         "wake_stale_aclgraph_ptr",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if fsir.options.precompiled and fsir.graph.ep_overlap != "off":
+    if target.options.precompiled and target.graph.ep_overlap != "off":
         return False
     return True
 
 
-def _guard_rl_ppo_4role_isolation_and_no_thrash(fsir: FSIR) -> bool:
+def _guard_rl_ppo_4role_isolation_and_no_thrash(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce inference_mode isolation on frozen Ref/RM, distinct Actor/Critic buffers, and zero CPU thrash."""
+    if isinstance(target, RLFSIR):
+        if target.memory.optimizer_offload and target.memory.swap_optimizer:
+            return False
+        if spec is not None and spec.critic_b > 0:
+            if not target.placement.critic or not target.placement.rm:
+                return False
+        return True
     forbidden = {
         "ref_rm_autograd_enabled",
         "shared_actor_critic_optim_buf",
         "four_role_sequential_cpu_offload_thrash",
         "mutable_ppo_frozen_observation",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_fp32_gae_kl_eos_mask(fsir: FSIR) -> bool:
+def _guard_rl_fp32_gae_kl_eos_mask(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce FP32 GAE (gamma=1.0, lam=0.95) + KL reverse scan with terminal EOS included and pad masked."""
+    if isinstance(target, RLFSIR):
+        if spec is not None and spec.algorithm == "PPO":
+            if target.train.algo_variant in ("dapo", "rloo", "opo", "gpg"):
+                return False
+        return True
     forbidden = {
         "bf16_gae_reverse_scan",
         "gae_leak_post_eos_padding",
         "gae_exclude_terminal_eos_token",
         "unmasked_advantage_whitening",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_lpt_load_balance_and_global_token_norm(fsir: FSIR) -> bool:
+def _guard_rl_lpt_load_balance_and_global_token_norm(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Reject skewed FIFO rollout routing and biased per-microbatch local token-mean loss denominators."""
+    if isinstance(target, RLFSIR):
+        return target.rollout.lanes >= 1 and len(target.placement.rollout) % target.rollout.tp == 0
     forbidden = {
         "fifo_skewed_longtail_rollout_routing",
         "per_microbatch_local_token_mean_loss_bias",
         "unbalanced_varlen_dp_straggler",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_lfm25_tp2_bcx_and_hybrid_cache(fsir: FSIR) -> bool:
+def _guard_rl_lfm25_tp2_bcx_and_hybrid_cache(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce de-interleaved (B, C, x) TP sharding and capped Sleep-Mode hybrid conv/KV pools on LFM2.5."""
+    if isinstance(target, RLFSIR):
+        if spec is not None and spec.code == "R04":
+            if target.rollout.tp != 2 or len(target.placement.rollout) % 2 != 0:
+                return False
+            if target.train.packed_rmpad and not target.train.reset_conv_state:
+                return False
+        return True
     forbidden = {
         "naive_concat_in_proj_tp_split",
         "unsharded_conv_groups_mismatch",
         "uncapped_hybrid_conv_kv_sleep_blocks",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if "lfm" in fsir.workload.model.lower() and fsir.parallel.tp > 1:
-        if fsir.workload.hidden % (2 * fsir.parallel.tp) != 0:
+    if "lfm" in target.workload.model.lower() and target.parallel.tp > 1:
+        if target.workload.hidden % (2 * target.parallel.tp) != 0:
             return False
     return True
 
 
-def _guard_rl_openbuild_inproc_zero_ray_version_sync(fsir: FSIR) -> bool:
+def _guard_rl_openbuild_inproc_zero_ray_version_sync(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce in-process weight refresh version checks, deterministic 5-tuple seeding, and 0-var stability."""
+    if isinstance(target, RLFSIR):
+        if target.refit.refresh_every != 1:
+            return False
+        if spec is not None and spec.code == "R05" and target.rollout.backend != "ascend_decoder":
+            return False
+        return True
     forbidden = {
         "openbuild_stale_inproc_weight_view",
         "openbuild_unseeded_nondeterministic_rollout",
         "zero_variance_group_nan_or_drop_momentum",
         "openbuild_external_ray_http_daemon",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_workload_invariance_and_probe_continuity(fsir: FSIR) -> bool:
+def _guard_rl_workload_invariance_and_probe_continuity(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce exact step-token conservation, live reward verification, and lossless FP32 restart probes."""
+    if isinstance(target, RLFSIR):
+        if target.refit.refresh_every != 1:
+            return False
+        if spec is not None and (spec.prompt_tokens <= 0 or spec.updates < 1 or spec.batch_size < 1):
+            return False
+        return True
     forbidden = {
         "truncate_rollout_trajs",
         "cached_reward_bypass",
@@ -552,38 +1140,77 @@ def _guard_rl_workload_invariance_and_probe_continuity(fsir: FSIR) -> bool:
         "drop_zero_var_groups_on_locked_benchmark",
         "probe_drop_fp32_adam_moments",
     }
-    if forbidden & set(fsir.graph.passes):
+    if forbidden & _fsir_passes(target):
         return False
-    if fsir.workload.useful_flops <= 0:
+    if target.workload.useful_flops <= 0:
         return False
-    dp_degree = fsir.parallel.dp_shard * fsir.parallel.dp_replicate
-    return fsir.workload.step_tokens == fsir.sched.micro_tokens * dp_degree * fsir.sched.accum
+    dp_degree = target.parallel.dp_shard * target.parallel.dp_replicate
+    return target.workload.step_tokens == target.sched.micro_tokens * dp_degree * target.sched.accum
 
 
-def _guard_rl_msrl_resharding_table_alignment(fsir: FSIR) -> bool:
+def _guard_rl_msrl_resharding_table_alignment(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce aligned ModelWeightBuffer resharding, QKV/Gate-Up adaptation, and moe_tp_extend_ep rules."""
+    if isinstance(target, RLFSIR):
+        if len(target.placement.rollout) % target.rollout.tp != 0:
+            return False
+        if len(target.placement.actor) % target.train.cp_size != 0:
+            return False
+        if (
+            spec is not None
+            and spec.code in ("R01", "R04")
+            and target.train.sharding_mode in ("megatron_lite", "megatron")
+        ):
+            return False
+        return True
     forbidden = {
         "msrl_unpadded_fragmented_weight_reshard",
         "msrl_infer_ep_not_divisible_by_train_ep",
         "msrl_ep_without_moe_tp_extend_ep",
         "msrl_unadapted_qkv_gate_up_layout",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_msrl_persistent_hccl_group_reuse(fsir: FSIR) -> bool:
+def _guard_rl_msrl_persistent_hccl_group_reuse(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Forbid per-iteration HCCL communicator rebuild/teardown leaks during RL weight resharding & sync."""
+    if isinstance(target, RLFSIR):
+        if target.refit.refresh_every < 1:
+            return False
+        if target.refit.transport == "ipc" and set(target.placement.actor) != set(target.placement.rollout):
+            return False
+        return True
     forbidden = {
         "msrl_per_step_hccl_new_group_leak",
         "hccl_ckpt_engine_rebuild_group_every_step",
         "destroy_reshard_allgather_group_per_iter",
     }
-    return not bool(forbidden & set(fsir.graph.passes))
+    return not bool(forbidden & _fsir_passes(target))
 
 
-def _guard_rl_msrl_packing_dock_and_offload(fsir: FSIR) -> bool:
+def _guard_rl_msrl_packing_dock_and_offload(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
     """Enforce tp_size-aligned sequence packing, ordered TransferDock stage reads, and pinned async offload."""
-    passes = set(fsir.graph.passes)
+    if isinstance(target, RLFSIR):
+        if target.rollout.partial_rollout_max_split < 1:
+            return False
+        if len(target.placement.rollout) % target.rollout.tp != 0:
+            return False
+        if (
+            target.train.npu_deterministic
+            and target.train.guarantee_order
+            and target.rollout.partial_rollout_max_split > 1
+        ):
+            return False
+        return True
+    passes = _fsir_passes(target)
     forbidden = {
         "msrl_packed_seq_unaligned_to_tp_size",
         "msrl_transfer_dock_premature_column_read",
@@ -592,12 +1219,226 @@ def _guard_rl_msrl_packing_dock_and_offload(fsir: FSIR) -> bool:
     if forbidden & passes:
         return False
     if "msrl_require_tp_aligned_pack" in passes:
-        if fsir.sched.micro_tokens % max(1, fsir.parallel.tp) != 0:
+        if target.sched.micro_tokens % max(1, target.parallel.tp) != 0:
             return False
     return True
 
 
-RL_ECOSYSTEM_GUARDS: Dict[str, Callable[[FSIR], bool]] = {
+def _guard_rl_six_bucket_resident_flat_ptr(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce SixBucketResidentUpdater flat bucket invariants curing FSDP2 data_ptr() drift (LL-RL-027)."""
+    if isinstance(target, RLFSIR):
+        if target.refit.bucket_count < 1:
+            return False
+        if target.train.sharding_mode == "six_bucket_zero2" and not target.train.fsdp2:
+            return False
+        if target.refit.transport == "ipc" and set(target.placement.actor) != set(target.placement.rollout):
+            return False
+        return True
+    forbidden = {
+        "fsdp2_ephemeral_unshard_data_ptr_drift",
+        "per_step_aclgraph_recapture_8x",
+        "unaligned_bucket_dtype_view",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_dapo_clip_and_overlong_invariance(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce DAPO asymmetric clip/overlong safety and reject group-filter trajectory drops or PPO misuse."""
+    if isinstance(target, RLFSIR):
+        if target.train.algo_variant == "dapo" and spec is not None:
+            if spec.responses < 2 or spec.algorithm == "PPO":
+                return False
+        return True
+    forbidden = {
+        "dapo_inverted_clip_bounds",
+        "drop_zero_var_groups_on_locked_benchmark",
+        "sequence_level_mean_length_bias",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_rollout_is_correction_bounds(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce truncated FP32 rollout importance-sampling weights and on-policy version freshness (LL-RL-029)."""
+    if isinstance(target, RLFSIR):
+        if target.train.rollout_is_corr and target.refit.refresh_every != 1:
+            return False
+        return True
+    forbidden = {
+        "unbounded_rollout_is_weight_explosion",
+        "bf16_rollout_is_ratio_overflow",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_critic_free_estimator_baseline(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce responses >= 2 and critic_b == 0 for critic-free RLOO, OPO, and GPG estimators (LL-RL-030)."""
+    if isinstance(target, RLFSIR):
+        if target.train.algo_variant in ("rloo", "opo", "gpg") and spec is not None:
+            if spec.responses < 2 or spec.critic_b > 0 or spec.algorithm == "PPO":
+                return False
+        return True
+    forbidden = {
+        "single_response_rloo_div_by_zero",
+        "rloo_on_four_role_critic_ppo",
+        "single_response_opo_degenerate_baseline",
+        "opo_on_four_role_critic_ppo",
+        "single_response_gpg_zero_signal",
+        "gpg_on_four_role_critic_ppo",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_lora_rank_and_adapter_refit(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce valid LoRA adapter rank alignment and non-conflicting FP32 master storage (LL-RL-031)."""
+    if isinstance(target, RLFSIR):
+        if target.train.lora_enabled and target.memory.optimizer_offload and target.memory.swap_optimizer:
+            return False
+        return True
+    forbidden = {
+        "vllm_max_lora_rank_below_actor_lora",
+        "lora_refit_full_backbone_copy",
+        "unmerged_lora_base_layer_key_mismatch",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_sglang_and_multi_pd_rollout(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce >= 2 rollout ranks for Multi-PD disaggregation and locked benchmark engine compatibility."""
+    if isinstance(target, RLFSIR):
+        if target.rollout.multi_pd:
+            if len(target.placement.rollout) < 2 or target.rollout.backend == "ascend_decoder":
+                return False
+        if spec is not None and spec.code in ("R01", "R04", "R05") and target.rollout.backend == "sglang":
+            return False
+        return True
+    forbidden = {
+        "sglang_stale_radix_tree_post_refit",
+        "sglang_on_locked_vllm_benchmark",
+        "multi_pd_on_single_rollout_rank",
+        "multi_pd_mixed_policy_version_kv_transfer",
+        "kv_pool_cross_step_stale_hash_reuse",
+        "unreleased_mooncake_ascend_region",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_multi_turn_mask_and_sandbox(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce observation-span loss masking and live async SandboxFusion execution (LL-RL-033)."""
+    if isinstance(target, RLFSIR):
+        if target.refit.refresh_every != 1:
+            return False
+        if spec is not None and spec.prompt_tokens <= 0:
+            return False
+        return True
+    forbidden = {
+        "tool_output_unmasked_policy_gradient_leak",
+        "retokenized_multi_turn_bpe_boundary_drift",
+        "blocking_serial_code_sandbox_eval",
+        "cached_reward_bypass",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_msrl_aclgraph_and_chunked_prefill(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce TASK_QUEUE_ENABLE=1 ACLGraph stream safety and chunked-prefill token budget bounds (LL-RL-034)."""
+    if isinstance(target, RLFSIR):
+        if target.rollout.aclgraph_capture and target.memory.msprobe_diag:
+            return False
+        return target.rollout.lanes >= 1
+    forbidden = {
+        "aclgraph_with_task_queue_level2_conflict",
+        "aclgraph_concurrent_msprobe_hook_stall",
+        "chunked_prefill_batched_tokens_below_chunk_floor",
+        "unbounded_prefill_wave_oom",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_msrl_eplb_and_cp_vpp(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce Actor CP rank divisibility, VPP stage validity, and EPLB reshard sync (LL-RL-035)."""
+    if isinstance(target, RLFSIR):
+        if target.train.cp_size < 1 or target.train.vpp_stages < 1:
+            return False
+        if len(target.placement.actor) % target.train.cp_size != 0:
+            return False
+        return True
+    forbidden = {
+        "eplb_stale_routing_map_after_reshard",
+        "unbalanced_moe_rollout_all2all_straggler",
+        "actor_cp_exceeds_actor_world_size",
+        "vpp_reshard_stage_order_mismatch",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_msrl_memory_swap_and_reuse_fp32(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Forbid conflicting full optimizer_offload with layerwise swap_optimizer + reuse_fp32_param (LL-RL-036)."""
+    if isinstance(target, RLFSIR):
+        return not (target.memory.optimizer_offload and target.memory.swap_optimizer)
+    forbidden = {
+        "double_optimizer_offload_and_swap_conflict",
+        "reuse_fp32_param_alias_corruption",
+        "msrl_unpinned_sync_offload_stall",
+        "full_recompute_without_norm_selectivity",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+def _guard_rl_deterministic_order_and_msprobe(
+    target: GuardTarget,
+    spec: Optional[RLWorkloadSpec] = None,
+) -> bool:
+    """Enforce mutual exclusion between npu_deterministic + guarantee_order and partial_rollout_max_split > 1."""
+    if isinstance(target, RLFSIR):
+        if (
+            target.train.npu_deterministic
+            and target.train.guarantee_order
+            and target.rollout.partial_rollout_max_split > 1
+        ):
+            return False
+        if target.memory.msprobe_diag and target.rollout.aclgraph_capture:
+            return False
+        return True
+    forbidden = {
+        "guarantee_order_with_partial_rollout_split_gt_1",
+        "nondeterministic_hccl_allreduce_order",
+        "msprobe_full_step_unbounded_tensor_dump",
+        "aclgraph_concurrent_msprobe_hook_stall",
+    }
+    return not bool(forbidden & _fsir_passes(target))
+
+
+RL_ECOSYSTEM_GUARDS: Dict[str, Callable[..., bool]] = {
     "guard_rl_lfm25_packed_conv_boundary_reset": _guard_rl_lfm25_packed_conv_boundary_reset,
     "guard_rl_sleep_level1_and_kv_reuse": _guard_rl_sleep_level1_and_kv_reuse,
     "guard_rl_npu_rmpad_tnd_flash_attn": _guard_rl_npu_rmpad_tnd_flash_attn,
@@ -617,9 +1458,46 @@ RL_ECOSYSTEM_GUARDS: Dict[str, Callable[[FSIR], bool]] = {
     "guard_rl_msrl_resharding_table_alignment": _guard_rl_msrl_resharding_table_alignment,
     "guard_rl_msrl_persistent_hccl_group_reuse": _guard_rl_msrl_persistent_hccl_group_reuse,
     "guard_rl_msrl_packing_dock_and_offload": _guard_rl_msrl_packing_dock_and_offload,
+    "guard_rl_six_bucket_resident_flat_ptr": _guard_rl_six_bucket_resident_flat_ptr,
+    "guard_rl_dapo_clip_and_overlong_invariance": _guard_rl_dapo_clip_and_overlong_invariance,
+    "guard_rl_rollout_is_correction_bounds": _guard_rl_rollout_is_correction_bounds,
+    "guard_rl_critic_free_estimator_baseline": _guard_rl_critic_free_estimator_baseline,
+    "guard_rl_lora_rank_and_adapter_refit": _guard_rl_lora_rank_and_adapter_refit,
+    "guard_rl_sglang_and_multi_pd_rollout": _guard_rl_sglang_and_multi_pd_rollout,
+    "guard_rl_multi_turn_mask_and_sandbox": _guard_rl_multi_turn_mask_and_sandbox,
+    "guard_rl_msrl_aclgraph_and_chunked_prefill": _guard_rl_msrl_aclgraph_and_chunked_prefill,
+    "guard_rl_msrl_eplb_and_cp_vpp": _guard_rl_msrl_eplb_and_cp_vpp,
+    "guard_rl_msrl_memory_swap_and_reuse_fp32": _guard_rl_msrl_memory_swap_and_reuse_fp32,
+    "guard_rl_deterministic_order_and_msprobe": _guard_rl_deterministic_order_and_msprobe,
 }
 
 TRAINING_GUARD_REGISTRY.update(RL_ECOSYSTEM_GUARDS)
+
+
+def evaluate_rl_guards(
+    plan: RLFSIR,
+    guard_ids: Sequence[str],
+    spec: Optional[RLWorkloadSpec] = None,
+) -> Tuple[bool, Tuple[str, ...]]:
+    """Evaluate named RL safety guards on a typed RLFSIR plan, returning (passed, failed_guard_ids)."""
+    if not isinstance(plan, RLFSIR):
+        raise TypeError("evaluate_rl_guards expects an RLFSIR plan")
+    failed: List[str] = []
+    for gid in guard_ids:
+        fn = RL_ECOSYSTEM_GUARDS.get(gid)
+        if fn is None:
+            if gid in TRAINING_GUARD_REGISTRY:
+                # Non-RL training guards operate exclusively on pretraining FSIR.
+                continue
+            failed.append(gid)
+            continue
+        try:
+            ok = bool(fn(plan, spec))
+        except TypeError:
+            ok = bool(fn(plan))
+        if not ok:
+            failed.append(gid)
+    return (not failed, tuple(failed))
 
 
 # ---------------------------------------------------------------------------
@@ -659,9 +1537,10 @@ _RL_BREAKTHROUGH_META: Dict[str, Tuple[int, str, str, str, Tuple[str, ...]]] = {
         2,
         "Joint",
         "Qwen3-1.7B",
-        "resident_actor_rollout_zero_ray_pickle_bucketed_hccl_policy_transfer_onpolicy_pipeline",
+        "resident_actor_rollout_six_bucket_zero2_flat_hccl_policy_transfer_onpolicy_pipeline",
         (
             "ray_objectstore_cpu_tensor_pickling_and_worker_respawn_overhead",
+            "fsdp2_data_ptr_drift_forcing_per_step_aclgraph_recaptures",
             "cpu_state_dict_serialization_during_per_step_policy_sync",
             "fixed_batch_padding_waste_and_local_microbatch_token_norm_bias",
             "stale_policy_lag_source_rejection_hazard",
@@ -671,10 +1550,10 @@ _RL_BREAKTHROUGH_META: Dict[str, Tuple[int, str, str, str, Tuple[str, ...]]] = {
         2,
         "Joint",
         "Qwen3-1.7B + 0.6B RM/Critic",
-        "custom_aclgraph_ascend_decoder_dual_npu_4role_cooperative_ppo_fused_fp32_gae_kl",
+        "custom_aclgraph_ascend_decoder_six_bucket_zero2_dual_npu_4role_cooperative_ppo",
         (
             "heavyweight_general_http_inference_server_startup_and_ipc_tax",
-            "four_role_sequential_cpu_offload_reload_pcie_thrashing",
+            "fsdp2_data_ptr_drift_and_four_role_cpu_offload_reload_pcie_thrashing",
             "autograd_activation_tracking_on_frozen_ref_and_reward_models",
             "ray_rpc_serialization_and_bf16_gae_kl_eos_mask_drift",
         ),
@@ -859,10 +1738,18 @@ class RLEcosystemIngestor:
             raise ValueError(f"invalid RL ecosystem atom_id: {atom.atom_id}")
         if not atom.applies:
             raise ValueError(f"atom {atom.atom_id} missing applies scope")
+        leaked_tags = FORBIDDEN_NON_RL_APPLIES & set(atom.applies)
+        if leaked_tags:
+            raise ValueError(f"atom {atom.atom_id} leaks non-RL applies tags: {sorted(leaked_tags)}")
         if not atom.triggers:
             raise ValueError(f"atom {atom.atom_id} missing triggers")
         if not atom.edits:
             raise ValueError(f"atom {atom.atom_id} missing edits")
+        if not any(
+            e.field.startswith(("placement.", "refit.", "rollout.", "train.", "memory."))
+            for e in atom.edits
+        ):
+            raise ValueError(f"atom {atom.atom_id} missing executable RLFSIR edit")
         if not atom.guards:
             raise ValueError(f"atom {atom.atom_id} missing executable RL safety guards")
         if not atom.sources:
@@ -883,7 +1770,7 @@ class RLEcosystemIngestor:
                     raise ValueError(f"atom {atom.atom_id} references unknown KIR primitive {kid}")
 
     def ingest(self, refs: Optional[Path] = None) -> List[Atom]:
-        """Load, validate, and deduplicate 30 `ATOM-RL-*` atoms (offline-ready, optional live refs check)."""
+        """Load, validate, and deduplicate 53 `ATOM-RL-*` atoms (offline-ready, optional live refs check)."""
         if not self.atoms_seed_path.is_file() or self.atoms_seed_path.is_symlink():
             raise FileNotFoundError(f"RL ecosystem atoms seed not found: {self.atoms_seed_path.name}")
         raw_text = self.atoms_seed_path.read_text("utf-8")
@@ -937,7 +1824,7 @@ class RLEcosystemIngestor:
         return atoms
 
     def lessons(self, refs: Optional[Path] = None) -> List[Lesson]:
-        """Load and validate 19 `LL-RL-*` 7-slot Ascend RL guardrail lessons."""
+        """Load and validate 30 `LL-RL-*` 7-slot Ascend RL guardrail lessons."""
         if not self.lessons_seed_path.is_file() or self.lessons_seed_path.is_symlink():
             raise FileNotFoundError(f"RL ecosystem lessons seed not found: {self.lessons_seed_path.name}")
         raw_text = self.lessons_seed_path.read_text("utf-8")
@@ -950,10 +1837,18 @@ class RLEcosystemIngestor:
 
         known_rl_atoms = {a.atom_id for a in self.ingest(None)}
         allowed_atoms = known_rl_atoms | set(KNOWN_CROSS_ECOSYSTEM_RL_ATOMS)
+        seed_ids = {item.get("lesson_id") for item in entries if isinstance(item, dict)}
+        combined_entries: List[Dict[str, Any]] = list(entries)
+        for extra in _WAVE8_RL_LESSONS:
+            if extra["lesson_id"] not in seed_ids and all(
+                aid in allowed_atoms for aid in extra["atom_ids"]
+            ):
+                combined_entries.append(extra)
+
         out: List[Lesson] = []
         seen_ids: Set[str] = set()
 
-        for item in entries:
+        for item in combined_entries:
             lesson = decode(Lesson, item)
             safe_payload(lesson)
             if not RL_LESSON_ID_RE.fullmatch(lesson.lesson_id):
@@ -1051,6 +1946,7 @@ class RLEcosystemIngestor:
 __all__ = [
     "DEFAULT_RL_SUMMARY_PATH",
     "EXPECTED_RL_REVISIONS",
+    "FORBIDDEN_NON_RL_APPLIES",
     "KNOWN_CROSS_ECOSYSTEM_RL_ATOMS",
     "RLBestRunBreakthroughPattern",
     "RLTechniqueSpec",
@@ -1064,4 +1960,5 @@ __all__ = [
     "RLEcosystemIngestor",
     "_resolve_rl_source",
     "_verify_rl_anchor",
+    "evaluate_rl_guards",
 ]
