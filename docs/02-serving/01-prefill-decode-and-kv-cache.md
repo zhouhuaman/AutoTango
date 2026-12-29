@@ -18,6 +18,10 @@ flowchart LR
     F -->|"立即结束"| R
 ```
 
+以 `vllm serve Qwen/Qwen3-8B --max-model-len 8192 --max-num-seqs 32` 为例，4096 输入、128 输出会产生 1 次末位采样和 127 轮单步更新。切块会把前一阶段拆成多次前向。下文的命令以两仓快照为准，模型名可替换成已备好的本地目录。标为参数片段的选项需并入各自服务，实机结果沿用报告记录的历史版本。
+
+> **官方参考文档**：[启动服务](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/quick_start.md) · [昇腾快速入门](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/getting-started/quick_start.mdx)
+
 ### 线性层复用同一块权重
 
 设一次前向处理 $T$ 行，输入和输出宽度为 $K,N$，每元素 $d$ 字节，按每份输入读一次、输出写一次计。
@@ -31,7 +35,19 @@ Prefill 的 $T$ 是本轮所有提示分块行数之和。普通 Decode 中 $T$ 
 
 910B2 的标称模型用 320 TFLOP/s 和 1.6 TB/s，交点为 200 FLOP/B。若按 198.4 TFLOP/s 和 1.2 TB/s 做有效速率算例，交点为 165.33。前者来自仓内解析模型，后者是效率假设。4B GateUp 在 2048 行上的实测约 276.48 TFLOP/s，只适用于该形状。
 
-以 [Qwen3-14B 配置](https://huggingface.co/Qwen/Qwen3-14B/blob/main/config.json)为例，GateUp 的 $K=5120,N=34816$。解 $I=200$ 得 $T=1/(1/200-1/5120-1/34816)\approx209.38$，整数至少取 210。32 路解码的理想强度仅 31.77。继续增加并发虽能摊薄权重读取，却会增加每轮等待和历史 KV 读取。
+以 [报告 B 的 Qwen3-14B 配置](../06-benchmarks/04-serving-s01-s13.md)为例，GateUp 的 $K=5120,N=34816$。解 $I=200$ 得 $T=1/(1/200-1/5120-1/34816)\approx209.38$，整数至少取 210。32 路解码的理想强度仅 31.77。继续增加并发虽能摊薄权重读取，却会增加每轮等待和历史 KV 读取。
+
+```mermaid
+flowchart LR
+    W["一次读入 GateUp 权重"] --> D["Decode 32 行复用"]
+    W --> P["Prefill 2048 行复用"]
+    D --> M["31.77 FLOP/B"]
+    P --> C["约 1404 FLOP/B"]
+```
+
+把 `--max-num-batched-tokens` 从 2048 增到 4096 只提高了行数上限。若流量始终只有 32 路单步解码，投影实际仍只有 32 行。采集时间线时按实际行数聚合，避免把预算变化误判成算子加速。
+
+> **官方参考文档**：[性能调优](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/performance_and_debug/optimization_and_tuning.md) · [批量与显存](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hyperparameter_tuning.mdx)
 
 ### GQA 的历史属于各自的请求
 
@@ -66,6 +82,19 @@ $$
 
 8B 在 BF16 下约 4 FLOP/B。若 32 条请求各有 4096 个历史位置，每轮读取 $32\times4096\times144$ KiB，即 18 GiB。在有效带宽 1.2 TB/s 假设下，仅这部分就约 16.11 ms。批量翻倍时计算与读取一起增长。共享物理页可以节省容量，只有实际跨请求复用读入的数据才能省去这部分带宽。
 
+```mermaid
+flowchart LR
+    T["8B 每层 32 个 Q 头"] --> G["每 4 个 Q 组成一组"]
+    G --> K["共用 1 个 K 头"]
+    G --> V["共用 1 个 V 头"]
+    K --> H["8 组历史共 4096 B/token"]
+    V --> H
+```
+
+因果 Prefill 只计算下三角时，每头有 $S(S+1)/2$ 对可见位置，QK 和 PV 共 $2d_h S(S+1)$ FLOP。按 Q、O 各读写一次，K、V 各传一次，忽略分块重读，核心强度为 $n_q(S+1)/[(n_q+n_{kv})b_e]$。8B 的 2048 行约为 819.6 FLOP/B。另写一份持久 KV 或多次回读分块会降低该值。用 `--enable-chunked-prefill --max-num-batched-tokens 2048` 测量时，已有前缀 $H$ 的块还要加 $SH$ 对，不能把第二块当成冷启动。
+
+> **官方参考文档**：[FIA与分页注意力](https://github.com/vllm-project/vllm-ascend/blob/main/vllm_ascend/attention/attention_v1.py) · [注意力后端](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/attention_backend.mdx)
+
 ### 压缩潜变量的 MLA
 
 MLA 的一种解码实现只存每个位置的低秩向量 $c^{KV}$ 和解耦旋转键，维度分别为 $d_c,d_r$。缓存占 $L(d_c+d_r)S b_e$ B。以 $d_c=512,d_r=64$ 为例，每层每位置 1152 B，若有 61 层，16384 个位置共 1098 MiB。若运行时又缓存展开的 K、V，需要另计。
@@ -78,9 +107,22 @@ $$
 
 64 个 Q 头得到 120.89 FLOP/B，128 个得到 241.78。这里只计算随历史增长的部分，未计吸收前后的投影、尺度和分块重复读。增加算术强度有时来自更多乘法，仍需用目标长度的实际延迟比较。
 
+```mermaid
+flowchart LR
+    Q["查询和吸收后的键投影"] --> S["与潜变量及旋转键点积"]
+    K["缓存 512 加 64 维"] --> S
+    S --> A["按概率累加潜变量"]
+    K --> A
+    A --> O["值上投影与输出"]
+```
+
+可用 `bytes_per_layer = (512 + 64) * 2 * 16384` 检查每层 18 MiB。把它换成展开布局再做同一长度的 Decode，分别记录持久池、临时展开缓冲与每步读量。选择 `--tensor-parallel-size 2` 时尤其要检查潜变量是否在两个 rank 重复保存。
+
+> **官方参考文档**：[MLA缓存分布](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/kvpp.md) · [DeepSeek部署](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_r1.mdx)
+
 ## 把剩余显存换算成整页
 
-连续为每条请求预留最大长度，短请求会长期占着空槽。分页把逻辑位置映射到可独立回收的物理块。每页 $P$ 个位置，逻辑位置 $t$ 从零开始。
+若为每条请求连续预留最大长度，短请求会长期占着空槽。分页把逻辑位置映射到可独立回收的物理块。每页 $P$ 个位置，逻辑位置 $t$ 从零开始。
 
 $$
 j=\lfloor t/P\rfloor,\qquad
@@ -97,6 +139,10 @@ flowchart TB
     B --> Z["私有尾页 9"]
     X --> R["引用清零后可回收"]
 ```
+
+在 PagedAttention 中，注意力内核沿块表依次访问各段，用分块最大值、归一化分母与加权和合并结果。先把页复制到一大块连续空间再算，会额外支付整段读写。以 8B 的 18 MiB 页为例，搬两页要再读写共 72 MiB。可用 `--block-size 128` 固定页长做对照。
+
+> **官方参考文档**：[分页执行](https://github.com/vllm-project/vllm-ascend/blob/main/vllm_ascend/attention/attention_v1.py) · [allocator_npu.py](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/hardware_backend/npu/allocator_npu.py)
 
 ### 在 64 GiB 上实际能放几页
 
@@ -117,6 +163,24 @@ $$
 
 14B 有 14768307200 个参数，每页 $160\times128$ KiB，即 20 MiB。1406 页分给 64 条请求，每条只有 21 个整页，余 62 页。若每条都要 2048 输入加 1024 输出，保守预留每条 24 页，合计 1536 页，缺 130 页。可以降至 58 条，或根据输出增长动态准入。DP2 时这是每副本的账。TP2 时还要检查词表和 KV 头是否真正均分。
 
+```mermaid
+flowchart LR
+    C["64 GiB 乘 0.92"] --> W["扣权重和工作区"]
+    W --> P["向下取整 1406 页"]
+    P --> A["58 条各占 24 页"]
+    P --> R["剩余 14 页"]
+```
+
+```python
+capacity = (64 * 2**30 * 92) // 100
+pages = (capacity - 14768307200 * 2 - int(3.9 * 2**30)) // (20 * 2**20)
+assert (pages, pages // 24, pages % 24) == (1406, 58, 14)
+```
+
+`--gpu-memory-utilization 0.92 --max-num-seqs 58 --max-model-len 3072` 表达同一规划目标。启动后以实测可用块数重算，图池增长、不同 rank 的冗余权重和安全余量都可能迫使并发继续下调。
+
+> **官方参考文档**：[昇腾附加配置](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/configuration/additional_config.md) · [内存调优](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/optimization/parameter_tuning.mdx)
+
 ### 跨页分配与回撤
 
 已有长度 $l$，预计再写 $a$ 个位置，若没有额外预留，新增页数为
@@ -127,9 +191,274 @@ $$
 
 普通单步写入时，旧长度为 0、128、256 才需要新页。旧长度为 127 时最后一个位置仍在本页，但一次验证 4 个位置就会跨页。主机镜像若落后一个提交批次，先修正长度和页表，再决定能否跳过分配。共享未满尾页还要为写时复制单独预留。
 
-在 `allocator_npu` 类路径上，可先在主机汇总本轮跨页请求，再集中提交分配。`memory_pool_npu` 类路径若希望省掉整页清零，必须证明所有读操作受有效长度保护、旧引用已经失效且符合租户隔离规则。否则应在复用前清零，可合并连续页写入。用上一请求填充的哨兵值验证新请求第一个位置和部分尾页。
+SGLang 的 `allocator_npu.py` 在单步 `alloc_decode` 中传入更新后的长度。页长 128 时，`seq_lens % 128 == 1` 才需要新页。对新长度 [128,129,257] 得 [0,1,1]，前缀和为 [0,1,2]，后两行依次领取空闲表中的第 0、1 项。整批都不跨页时直接取 `last_loc + 1`。Extend 可一次跨多页，应使用上面的差分式。
 
 为在途请求预留未来 $h$ 步的增长 $G_h=\sum_i\Delta(l_i,h)$。新请求需要 $K$ 页，安全余量为 $R$，仅在 $N_{\rm free}\ge K+G_h+R$ 时准入。紧张时先回收无引用前缀，再暂停准入。若不得不回撤，记录被丢弃的 KV 行数和重算时长。恢复准入的空闲页阈值应高于暂停阈值，否则同一批请求可能反复回撤。
+
+```mermaid
+flowchart LR
+    L["新长度 128 / 129 / 257"] --> M["跨页标记 0 / 1 / 1"]
+    M --> P["扫描后领取两个空闲页"]
+    P --> W["写槽并等待完成事件"]
+    W --> C["提交页表和有效长度"]
+```
+
+> **官方参考文档**：[边界页分配](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/hardware_backend/npu/allocator_npu.py) · [NPU内存池](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/hardware_backend/npu/memory_pool_npu.py)
+
+### 连续存储、跨步视图和惰性清零
+
+请求是否占连续页、张量是否连续、单个物理页是否含填充是三个独立问题。vLLM-Ascend 的 `non_contiguous_kv_cache` 设计保留调度器块号，在创建缓存时为 K、V 和混合模型状态分别设置偏移与步长。例如 BF16 页占 128 B，K、V 各用 48 B，其余 32 B 对齐。块号 3 的 V 起点在 $3\times128+48=432$ B。若按 96 B 紧排会读到 336 B。以下用小页复现，实际池还要乘头数和每头宽度。
+
+```python
+import torch
+pool = torch.zeros(4 * 64, dtype=torch.bfloat16)
+k = pool.as_strided((4, 24), (64, 1), 0)
+v = pool.as_strided((4, 24), (64, 1), 24)
+assert v[3].data_ptr() - pool.data_ptr() == 432
+```
+
+```mermaid
+flowchart TB
+    P["物理页 128 B"] --> K["K 从 0 B 开始"]
+    P --> V["V 从 48 B 开始"]
+    P --> G["末尾 32 B 跳过"]
+    V --> S["下一页 V 加 128 B"]
+    S --> T["内核接受 stride 或先打包"]
+```
+
+`memory_pool_npu.py` 中 HiCache 的部分 K/V 缓冲使用 `torch.zeros`，部分区域用 `torch.empty`。分配未初始化内存并不能证明实现了惰性清零。若给 8B 的 2265 页逐页写零，单次就要写约 39.81 GiB。可选设计是回收时撤销映射并递增代次，首次复用只清可能先读后写的区域，完整覆盖的行省掉清零。先用非零哨兵填满旧页，再让新租户只写一行，测试填充行、图回放、拷出到外存、取消再分配四条路径。任何内核会读未覆盖区域、导出整页或隔离策略要求擦除时，都应在交付前清零。
+
+> **官方参考文档**：[跨步视图](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/non_contiguous_kv_cache.md) · [memory_pool_npu.py](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/hardware_backend/npu/memory_pool_npu.py)
+
+## 从本机 DRAM 到跨节点缓存
+
+一页 KV 至少有三种用途。已完成请求留下的前缀可以丢，正在等待恢复的请求需要完整进度，稀疏注意力需要按本步索引找回少数行。下面各例是独立配置，只有文档明确给出的组合才使用 `MultiConnector`。
+
+```mermaid
+flowchart LR
+    A["8B 设备池少一页"] --> B["可重算的前缀可驱逐 18 MiB"]
+    A --> C["活跃请求先保存再恢复"]
+    A --> D["稀疏模型按索引缩减常驻行"]
+```
+
+> **官方参考文档**：[多级存储](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/KV_Cache_Pool_Guide.md) · [分层架构](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hicache_design.mdx)
+
+### CPU Offload、抢占恢复与 LMCache
+
+```mermaid
+flowchart LR
+    A["设备页"] -->|"冷前缀"| B["OffloadingConnector"]
+    A -->|"D 侧被抢占"| C["PreemptOffloadConnector"]
+    A -->|"跨进程复用"| D["LMCache MP 服务"]
+    B --> H["主机页和完成事件"]
+    C --> H
+    D --> H
+    H -->|"恢复后校验代次"| R["新 HBM 块号"]
+```
+
+普通 CPU 卸载按块组转移。以下命令给 8B 预留 8 GiB 主机预算，8 页一组是 144 MiB，忽略元数据能放 56 个完整组。假设有效链路 25 GB/s，读回一组至少 6.04 ms。若重算 1024 个位置只用 5 ms，且传输不能重叠，命中也会拖慢首字。再加文件层可用 `TieringOffloadingSpec`，应把首次磁盘读取单独计时。
+
+```bash
+vllm serve Qwen/Qwen3-8B --block-size 128 \
+  --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use":8589934592,"blocks_per_chunk":8,"spec_name":"CPUOffloadingSpec"}}'
+```
+
+分离部署的 D 节点常常只有单步预算。若抢占 14B 的 2048 位置请求，保存再恢复 320 MiB 各一次，按同一带宽共需 26.84 ms。把它与回送 P、排队、重算和再次传 KV 的总耗时比较。在 D 上用 `--additional-config '{"scheduler_config":{"recompute_scheduler_enable":true}}'`，并将下列对象放入已有 `MultiConnector` 的 `connectors` 列表。检查每 rank 共享内存余量，拷出完成前不能把原页给新请求。若保存失败则回到重算路径。
+
+```json
+{"kv_connector":"PreemptOffloadConnector","kv_role":"kv_consumer","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":17179869184}}
+```
+
+LMCache 的 MP 模式让单独进程持有主机缓存。在两个终端依次启动服务，重复提交同一个 2048 token 提示。128 token 一块至多形成 16 块。关闭进程内前缀复用后，检查第二次的 `External prefix cache hit rate` 和 TTFT，再换一个首块做阴性对照。
+
+```bash
+lmcache server --chunk-size 128 --l1-size-gb 50 --eviction-policy LRU
+# 另一个终端
+vllm serve Qwen/Qwen3-8B --block-size 128 --no-enable-prefix-caching \
+  --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both"}'
+```
+
+> **官方参考文档**：[CPU卸载](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/kv_cache_cpu_offload.md) · [抢占恢复](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/preempt_offload_connector.md) · [LMCache部署](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/lmcache_deployment.md)
+
+### Ascend Store、Mooncake 逐层池化与混合状态
+
+本地块未命中时，连接器向远端查询连续可用的前缀，在调度前为命中段预分配本地块。保存完成后才发布对象。设计稿描述早期 Mooncake Store 接口，部署指南使用 `AscendStoreConnector`，可选 Mooncake、Memcache 或 Yuanrong。远端命中只省去对应位置的 Prefill 算力，设备侧工作集仍占页。按存储后端配置 DRAM 与 SSD，升级跨步 MLA 序列化格式时换命名空间，不能按对象总字节相同推断可互读。
+
+```mermaid
+sequenceDiagram
+    participant S as 调度器
+    participant M as 远端对象池
+    participant C as 传输流
+    participant N as 计算流
+    S->>M: 查询前缀和所有缓存组
+    M-->>S: 返回可恢复边界
+    S->>C: 分配本地页并预取首层
+    C-->>N: 首层数据可用
+    par 加载下一层
+        C->>M: 读取对象中的下一层区间
+    and 消费当前层
+        N->>N: 只计算未命中后缀
+    end
+    C-->>N: 下一层就绪
+```
+
+已部署 Mooncake Store 后，P 端可用以下传输配置。D 端按角色改为 `kv_consumer`，分别核对 `enable_lookup` 与 `save_decode_cache`。逐层池化把每个存储 rank、阶段、块的多层数据放进同一对象，按层访问其区间。假设 36 层每层取回 0.4 ms、计算 0.6 ms，完全串行需 36 ms，理想流水线需 $0.4+36\times0.6=22$ ms。预取两层能吸收小抖动，持续带宽不足仍会阻塞。
+
+```json
+{
+  "kv_connector":"AscendStoreConnector","kv_role":"kv_producer",
+  "kv_load_failure_policy":"recompute",
+  "kv_connector_extra_config":{"backend":"mooncake","lookup_rpc_port":"0",
+    "use_layerwise":true,"layerwise_prefetch_layers":2}
+}
+```
+
+混合注意力需要同时恢复全注意力页、窗口末段与递归状态。若全注意力命中 2048，递归状态只在 1536 有快照，且该点所需窗口仍在，最多从 1536 继续。缺任何必需组就退到更早的共同边界。此处逐层池化仍保留各层设备缓冲，混合池化不支持叠加 KVPP。
+
+> **官方参考文档**：[缓存池设计](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/KV_Cache_Pool_Guide.md) · [AscendStore](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/kv_cache_pool_ascend_store.md) · [逐层传输](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/mooncake_layerwise_adaptation_and_optimization.md) · [混合注意力](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/mooncake_hybrid_attention.md) · [缓存池诊断](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/performance_and_debug/kv_cache_pool_troubleshooting.md)
+
+### SGLang HiCache 的 L1、L2、L3
+
+```mermaid
+flowchart LR
+    R["Radix 树查前缀"] --> L["L1 NPU"]
+    L -->|"缺页"| H["L2 主机内存"]
+    H -->|"未驻留"| S["L3 外部存储"]
+    S -->|"按前缀预取"| H
+    H -->|"按层搬入"| L
+    L --> F["Extend 从有效边界开始"]
+```
+
+Radix 树同时记录设备和主机驻留状态。L1 驱逐后，已有备份的节点可从 L2 恢复。直写增加后台流量，换来更早可用的备份。延后写回则应测驱逐时是否堵塞。昇腾初始化会按模型选择主机布局。以下先只测 L2，再按存储指南添加 `--hicache-storage-backend mooncake --hicache-storage-prefetch-policy wait_complete`，把 L3 等待时间也计入首字。
+
+```bash
+python -m sglang.launch_server --model-path Qwen/Qwen3-8B --device npu \
+  --attention-backend ascend --page-size 128 --enable-hierarchical-cache \
+  --hicache-io-backend kernel_ascend --hicache-ratio 1.2 \
+  --hicache-write-policy write_through
+```
+
+若 L1 有 2000 个 18 MiB 页，按 1.2 倍估算 L2 载荷约 42.19 GiB。两级会保存重复内容，独有容量不能直接相加。若命中 16 页，前 8 页在 L1、后 8 页仅在 L2，恢复字节为 144 MiB。统计时分别报首次命中的层级、真实搬移字节和因此省下的前向行数。
+
+> **官方参考文档**：[HiCache入口](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hicache.mdx) · [分层设计](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hicache_design.mdx) · [昇腾配置](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hicache_best_practices.mdx) · [运行时挂载](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hicache_storage_runtime_attach_detach.mdx)
+
+### 按层复用、按行回填与 KVPP
+
+```mermaid
+flowchart TB
+    P["P 端层间复用"] --> B["等保存完成再覆盖共享槽"]
+    D["D 端索引选行"] --> R["查询 Resident 与 Hot"]
+    R -->|"未命中行"| H["Host 镜像回填 Hot"]
+    R -->|"已命中行"| A["稀疏注意力"]
+    H --> A
+    T["TP 内按层指定 KV 属主"] --> G["计算前取回本层历史"]
+```
+
+| 改动位置 | 可核对的配置片段 | 用 910B2 容量做的独立算例 |
+|---|---|---|
+| P 端逐层卸载 | 在逐层 Store 子连接器中设 `"layerwise_num_shared_buffers":4,"layerwise_prefetch_layers":4,"layerwise_independent_layers":[0]`，另配逐层 PD | 36 层等大且都可复用时，第 0 层独占，其余轮转 4 槽。每层 256 MiB，载荷从 9 GiB 降至 1.25 GiB。若存出落后 4 层就要等待 |
+| D 端稀疏卸载 | `--additional-config '{"sparse_kv_offload_config":{"enabled":true,"dram_size_per_dp_GB":110}}'`，按指南配 `SfaRemoteD2HConnector` | 主 KV 完整保存在主机，若 65536 行只选 2048 行，选中占 3.125%。索引器仍需单独预算 |
+| HiSparse | Model Runner V2 的 `HiSparseConnector` 与 `hisparse_config.eager_host_mirror` | 2048 个唯一索引中 Resident 命中 1024，Hot 另命中 768，缺 256。按假设的 1152 B/行仅回填 288 KiB/层。多候选先合并需求，再决定可驱逐行 |
+| KVPP | `--tensor-parallel-size 2 --additional-config '{"enable_kvpp":true}' --compilation-config '{"cudagraph_mode":"PIECEWISE"}'` | 60 层 MLA 每层历史 18 MiB，原本每 rank 1080 MiB。按层二分后持久量各 540 MiB，另加广播和两块轮转暂存。预取下一层时，要等当前读者放开目标槽。模型计算仍按原 TP 执行 |
+
+这些算例只比较存储量。SFA Remote D2H 文档给出 A3 的 BF16 主缓存条件，HiSparse 是实验功能，A3 和 950 的数据类型不同。不要在 910B2 上直接照搬其格式或把稀疏率当成加速比。KVPP 面向非混合 MLA/SFA，使用 eager 或 PIECEWISE，不能与 DCP 或全图组合，PD 场景只在 P 开启。SGLang 的 HiSparse 也要单独检查模型及平台支持。
+
+以下取官方 A3 共置示例中的参数，展示索引器与主 KV 如何一起配置。`host_pool_gib` 是每个对应池要规划的主机空间，不能拿 56 GiB 从 910B2 的 HBM 预算里直接扣除。
+
+```bash
+VLLM_USE_V2_MODEL_RUNNER=1 vllm serve "$MODEL_PATH" \
+  --max-model-len 1048576 --block-size 128 --kv-cache-dtype int8 \
+  --attention-config '{"indexer_kv_dtype":"int8","hisparse_config":{"eager_host_mirror":true}}' \
+  --kv-transfer-config '{"kv_connector":"HiSparseConnector","kv_role":"kv_both","kv_connector_extra_config":{"host_pool_gib":56,"transfer_backend":"memfabric"}}'
+```
+
+> **官方参考文档**：[逐层和稀疏卸载](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/layerwise_and_sparse_kv_cache_offloading.md) · [卸载设计](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/layerwise_and_sparse_kv_cache_offloading.md) · [Ascend稀疏缓存](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/hisparse.md) · [SGLang稀疏缓存](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx) · [KVPP组合限制](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/kvpp.md) · [按层分布](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/kvpp.md)
+
+## PD 分离怎样改变尾延迟
+
+一条 16K 提示占住同卡执行流 80 ms 时，原本每 12 ms 出一个 token 的存量请求，恰好在其后排队就可能等 92 ms。给 P 和 D 独立的计算卡与队列，长提示不再插进 D 的计算流。网络、HBM 带宽、接收缓冲和 D 侧准入仍可能竞争。应分别观察存量请求 P99 ITL、新请求 TTFT 和首个到第二个 token 的间隔。
+
+```mermaid
+flowchart TB
+    R["混合流量"] --> C["同卡串行上例 92 ms"]
+    R --> S["独立计算卡"]
+    S --> P["P 处理长提示"]
+    S --> D["D 存量步时基线 12 ms"]
+    P -->|"KV 交接仍需预算"| D
+```
+
+> **官方参考文档**：[阶段分离](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/disaggregated_prefill.md) · [SGLang分离部署](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/pd_disaggregation.mdx)
+
+### P2P 拉取与逐层推送
+
+```mermaid
+sequenceDiagram
+    participant R as 代理
+    participant P as Prefill
+    participant D as Decode
+    participant U as 存量请求
+    R->>P: 新请求和首项预算
+    par 完成长提示
+        P->>P: 写 KV 并采样首项
+    and 旧批继续前进
+        D-->>U: 第 t 项
+        D-->>U: 第 t 加一项
+    end
+    P-->>R: 首项和远端块描述符，保留页
+    R->>D: 交接请求与下一锚点
+    D->>D: 预留本地页并标记等待
+    D->>P: 按映射拉取 KV
+    P-->>D: 传输完成
+    D-->>P: 确认源页可释放
+    D->>D: 新请求加入下一批
+```
+
+图中是拉取。vLLM 的 D 调度器可将请求标为 `WAITING_FOR_REMOTE_KVS`，不让缺数据的行进入图。推送则先选 D、预留目标地址，再由 P 逐层写入，最后一层到达前要保护所有在途页。两端核对模型版本、TP 分片、KV dtype、页长和块映射。超时按请求代次取消，确认旧传输结束后再回收。跨实例前缀池可以跨请求命中，P2P 这里交接的是同一请求。
+
+以下为 vLLM 两端的 `--kv-transfer-config` 参数片段。逐层推送需要匹配的代理和元数据服务，切回整块拉取时两端一起关闭 `use_layerwise`。若 P 还复用层缓冲，按上一节把 PD 与 Store 两个子连接器放进 `MultiConnector`，开启图时按指南选择 `PIECEWISE`。
+
+```bash
+# P
+--kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":27300,"kv_connector_extra_config":{"use_layerwise":true}}'
+# D
+--kv-transfer-config '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":27400,"kv_connector_extra_config":{"use_layerwise":true}}'
+```
+
+SGLang 在 A2 上按官方 ASCEND 节安装 MemFabric Hybrid，设置可达的 `ASCEND_MF_STORE_URL` 和容器内对应的 `ASCEND_NPU_PHY_ID`，通过路由器匹配两端。以下是两台机器各自的角色参数，需另配模型、监听地址、bootstrap 与网络。A2 的 PD 后端选 `ascend`。在支持相应策略的版本上，`prefill_start` 较早预留 D 页，`prefill_complete` 缩短占页时间但可能在交接处等待。
+
+```bash
+# 分别附加到两端的 python -m sglang.launch_server 命令
+--device npu --attention-backend ascend --disaggregation-mode prefill --disaggregation-transfer-backend ascend
+--device npu --attention-backend ascend --disaggregation-mode decode --disaggregation-transfer-backend ascend
+```
+
+**单卡与双机的临界点。** 对同一新请求，以第二个 token 为比较终点。把移走排队和缩短计算带来的节省合为 $\Delta$，把 D 额外排队、握手与打包合为 $h$。设需搬 $S$ 个位置，有效带宽 $B_w$，可隐藏的传输时间为 $o$。双机胜出的条件为
+
+$$
+\Delta > h+\max(0,Sk/B_w-o).
+$$
+
+14B、2048 个位置要搬 320 MiB。假定 $\Delta=12$ ms、$h=2$ ms、$o=0$，带宽须超过 33.55 GB/s。40 GB/s 时净省 1.61 ms，25 GB/s 时反多 3.42 ms。换到 16384 位置，40 GB/s 仅传输就要 67.11 ms。若存量 ITL 目标是 25 ms，上例 12 ms 步时还允许 13 ms 的附加干扰，链路接收占用必须另测。两台各一张 910B2 还要复制权重，以相同到达轨迹对比双副本的每卡达标吞吐，才能做成本决策。
+
+> **官方参考文档**：[推拉时序](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/disaggregated_prefill.md) · [双机部署](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/tutorials/features/pd_disaggregation_mooncake_multi_node.md) · [单机部署](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/tutorials/features/pd_disaggregation_mooncake_single_node.md) · [SGLang与A2传输](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/pd_disaggregation.mdx)
+
+### EPD 把视觉编码从语言模型中拆出
+
+```mermaid
+flowchart LR
+    R["代理收到图文"] --> E["E 查找图像特征"]
+    E -->|"未命中"| V["视觉编码"]
+    V --> H["嵌入和位置元数据"]
+    E -->|"命中"| H
+    H --> P["P 按占位符注入嵌入"]
+    P -->|"语言层 KV"| D["D 逐步生成"]
+```
+
+官方 A2/RoCE 示例先部署 1E + 1PD，图中 P 和 D 可以同机。E 交付图像嵌入，P 和 D 之间才传语言层 KV。假设一张图产生 576 行、宽 4096、BF16，传输 4.5 MiB。在 25 GB/s 上至少 0.189 ms。若直接按 8B 的 576 个语言位置预估，会得到 81 MiB，混淆了两条链路。跨 E 共享时应让键涵盖图像内容、裁剪、分辨率和编码器版本，按原提示的图像顺序恢复。
+
+vLLM 在 `--ec-transfer-config` 中配 `ECMooncakeConnector`，角色分别为 `ec_producer` 与 `ec_consumer`，配对缓冲和端口。SGLang 用 `--encoder-only` 启动 E，语言端用 `--language-only --encoder-urls http://127.0.0.1:30000`。跨机时替换回环地址。`--encoder-transfer-backend` 只选择特征通道，须独立核实目标机支持的 PD 后端。
+
+> **官方参考文档**：[昇腾EPD](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/epd_disaggregation.md) · [编码器缓存](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/configuration/encoder_cache_manager.md) · [SGLang多模态分离](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/epd_disaggregation.mdx)
 
 ## 连续批处理与延迟统计
 
@@ -156,27 +485,92 @@ flowchart LR
 
 当 $N>1$ 时，$\mathrm{E2E}=\mathrm{TTFT}+(N-1)\mathrm{TPOT}+(e-t_N)$。最后一项若非零就不能省略。线性插值分位数对升序样本 $x_0,\ldots,x_{n-1}$ 取 $p=q(n-1)$，在 $\lfloor p\rfloor$ 与 $\lceil p\rceil$ 两项间按小数部分插值。跨波次先合并请求再取分位，平均各波 P90 会改变统计量。
 
+以 `--enable-chunked-prefill --max-num-batched-tokens 2048 --max-num-seqs 64` 为例，64 路单步占 64 行，最多剩 1984 行，16K 新提示至少分 9 轮。Continuous Batching 每轮可以补空槽，Chunked Prefill 决定长提示何时交还执行权。若每块 15 ms，而 ITL 预算只剩 10 ms，就要缩块、限制同轮 Prefill 或分离阶段。SGLang 的 `--chunked-prefill-size 2048` 控制预填充分块，不能直接等同于混合批总额度。
+
+> **官方参考文档**：[调度参数](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/server_arguments.mdx) · [分块调优](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hyperparameter_tuning.mdx) · [压测口径](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/performance_and_debug/performance_benchmark.md)
+
+### Decoder Append-Prefill 何时让 D 接续对话
+
+```mermaid
+flowchart LR
+    S["会话和完整历史"] --> A["亲和表命中原 D 与 DP rank"]
+    A --> H["检查本地可用前缀"]
+    H -->|"仍在"| D["本地补算后缀"]
+    H -->|"已驱逐"| P["零输出退回标准 PD"]
+    S -->|"新会话"| P
+```
+
+前轮 4096 个位置还在，下一轮只追加 128，8B 可避免重新交接约 576 MiB 前缀。代价是 D 多算 128 行，须复查存量 ITL。D 设 `--enable-prefix-caching --additional-config '{"scheduler_config":{"decoder_append_prefill_enable":true}}'`，要求 `kv_consumer`。代理开 `--enable-decoder-append-prefill`，客户端每轮提供稳定的 `X-Session-ID` 和完整历史，单提示、`n=1`。会话绑定只预测位置，未命中以整数 `stop_reason=-1` 且尚无输出为回退条件，防止重复输出。不要在该 D 节点同时开短请求优先、DynTra 或均衡调度。
+
+> **官方参考文档**：[多轮会话准入](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/decoder_append_prefill.md) · [SGLang会话缓存](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/session_radix_cache.mdx)
+
 ### S05 中怎样防止长请求饥饿
 
-每波有一条 16384 输入、64 输出的长请求，以及 64 条 512 输入、128 输出的短请求，共八波。短请求 P90 TTFT 在 512 个样本上计算。短请求尽量整条提示准入，同时限制长请求连续被跳过的轮数。若每轮还剩 2048 行，保留 1024 行给长提示后可装两条短提示。若长请求已经等到上限，应确保本轮有进展。
+每波有一条 16384 输入、64 输出的长请求，以及 64 条 512 输入、128 输出的短请求，共八波。[实测到达方式](../06-benchmarks/04-serving-s01-s13.md)为每波先发 1 长、7 短，并发上限 8，随后逐槽补短请求。短请求 P90 TTFT 在 512 个样本上计算。短请求尽量整条提示准入，在线上还应限制长请求连续被跳过的轮数。若每轮还剩 2048 行，保留 1024 行给长提示后可装两条短提示。若长请求已经等到上限，应确保本轮有进展。
 
-本地 `SERVING_A_REPORT.md` 中统一套件的 A1、A2 分别为 0.3049、0.3032 秒，B1、B2 为 0.0310、0.0322 秒。按未舍入数据求两组均值之比为 9.6154×。另三项短请求速率、短请求 P95 E2E 与长请求最大 E2E 的方向归一化倍率为 1.0274、1.0177、1.0053。若另一方案把长请求最大耗时从 0.486 秒推到 4.294 秒，该项仅 0.113，即使短请求变快也要拒绝。
+```mermaid
+flowchart TB
+    Q["每波 1 长和 64 短"] --> S["按提示长度分队"]
+    S --> A["优先准入短提示"]
+    S --> B["长提示达到等待上限"]
+    A --> C["8K 边界可让出"]
+    B --> C
+    C --> D["同时记录短 P90 和长最大 E2E"]
+```
+
+vLLM 的对应调参入口是 `--scheduling-policy fcfs --additional-config '{"scheduler_config":{"short_request_first_config":{"enabled":true,"threshold":512,"long_max_wait_ms":2000}}}'`。长度不超过阈值的进入短队，短队内还可选 `short_queue_policy="sjf"`。等待阈值触发公平性调节，不能保证两秒完成。下面是本地引擎的[独立四格消融](../06-benchmarks/04-serving-s01-s13.md)，每格 8 波，四格 token 相同。底层始终以 8K 分块，第二个开关只改变调度器能否在边界插队。
+
+| 短优先 | 8K 让出 | 短 P90 TTFT ms | 短 req/s | 短 P95 E2E s | 长最大 E2E s |
+|---|---|---:|---:|---:|---:|
+| 关 | 关 | 308.53 | 9.3371 | 1.4167 | 1.0822 |
+| 关 | 开 | 123.20 | 9.3004 | 1.4193 | 1.0615 |
+| 开 | 关 | 36.53 | 9.2832 | 1.4206 | 1.0656 |
+| 开 | 开 | 35.69 | 9.4120 | 1.4124 | 1.0697 |
+
+短优先单独减少 272.00 ms。再允许让出只少 0.84 ms，另一次 lane3 单轮消融开启收益反为 0.9393×。主试验 ABBA 的 A1/A2 为 308.4/307.5 ms，B1/B2 为 31.5/34.0 ms，按原始精度合并得 **S05 9.4098×**。两套实验要分开读。
+
+> **官方参考文档**：[短请求优先](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/short_request_first.md) · [离线批作业](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/batch_job_aware_scheduler.md)
+
+### 离线作业排序与网络 AI QoS
+
+```mermaid
+flowchart LR
+    J["按 job 名分桶"] --> L["估计输出并预留 KV"]
+    L --> B["长作业先入，短作业补空"]
+    B --> N["计算与通信并行"]
+    N --> Q["支持的平台按流量映射虚通道"]
+```
+
+离线 `python -m vllm.entrypoints.openai.run_batch` 可附加 `--additional-config '{"scheduler_config":{"batch_job_sched_config":{"enabled":true}}}'`。请求 ID 如 `#job_name[summary]#req_001`。同类输出用 EWMA 估长，例如旧估计 256、实际 512、假设新样本权重 0.25，更新到 320。页长 128 时需为这段输出按独立边界估 3 页。资源充足时 LPT 先放长作业，资源吃紧时用短作业填空。该策略没有防饥饿保证。
+
+AI QoS 处理链路争用。假设 25 GB/s 的通道前面排了 256 MiB KV，同队小消息可能额外等 10.74 ms。支持的平台可把 SDMA、PCIEDMA 等映射到不同虚通道，严格优先会让低优先级流量排队，需同时测 KV 完成时间。官方 `python -m tools.ai_qos` 自动模式及 `python -m tools.ai_qos unset` 适用于指南列出的 A3 系统，驱动对 AIV 优先级尚有限制。910B2 应先用错峰传输或限流做同负载对照。
+
+> **官方参考文档**：[作业分组](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/batch_job_aware_scheduler.md) · [AI_QoS](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/feature_guide/Ai_QoS_introduction_en.md)
 
 ## S09 如何合并 15 项指标
 
-同一进程内用同一套策略跑六类场景。吞吐取候选除以基线，延迟取基线除以候选。下表按 `autotango/serving/contracts.py` 列出全局权重，所有 15 项都检查 $r\ge0.95$。
+[报告 A](../06-benchmarks/04-serving-s01-s13.md) 的最终 `lane3` 在同一进程完整复跑六场景。A、B 都有预拼权重、静态 KV 和分桶解码图。B 增加单请求预填充图、短优先、可让出的预填充、按物理批槽分区的前缀树，以及下发期间的到达检查。每项先分别对 A1/A2、B1/B2 的原始量取算术均值。吞吐取 B/A，延迟取 A/B。
 
-| 场景 | 正权重指标 | 每项权重 | 只检查下限 |
-|---|---|---:|---|
-| S01 | i384、i768 输出 tok/s | 1/12 | 无 |
-| S02 | Prefill、Balanced、Decode 输出 tok/s | 1/18 | 无 |
-| S03 | 短、长请求中位 TTFT | 1/12 | 无 |
-| S04 | 3.2 秒内达标 req/s | 1/6 | 无 |
-| S05 | 短请求 P90 TTFT | 1/6 | 短请求速率、短 P95、长最大 E2E |
-| S06 | shared、tree 输出 tok/s | 1/12 | independent 输出 tok/s |
+| 场景 | 正权重项，按列举顺序 | 各项倍率 | 每项权重 | 零权重控制项与倍率 |
+|---|---|---|---:|---|
+| S01 | i384、i768 | 1.0002、1.0007 | 1/12 | 无 |
+| S02 | Prefill、Balanced、Decode | 1.0010、1.0117、1.0041 | 1/18 | 无 |
+| S03 | 短、长中位 TTFT | 3.5418、2.0408 | 1/12 | 无 |
+| S04 | 3.2 秒内达标 req/s | 1.0008 | 1/6 | 无 |
+| S05 | 短 P90 TTFT | 9.4098 | 1/6 | 短 req/s 1.0231、短 P95 E2E 1.0215、长最大 E2E 1.0125 |
+| S06 | shared、tree | 2.4344、2.3794 | 1/12 | independent 0.9931 |
 
-11 个正权重项按 $R=\exp(\sum_j w_j\log r_j)$ 汇总。四个零权重项只参与拒绝判断。S04 单独运行时没有这个性能下限，纳入 S09 后也要检查。10 req/s 的开放流中，A 和 B 达标吞吐都接近到达率，倍率仅 1.0013×，此时还应看延迟分布。
+```mermaid
+flowchart LR
+    A["同进程 ABBA"] --> C["两对全程 token 和抽检"]
+    C --> F["15 维逐项检查 0.95"]
+    F --> G["11 项加权几何平均"]
+    F -->|"任一越线"| X["拒绝候选"]
+    C -->|"不一致"| X
+```
 
-本地 910B2 的 S09 记录为 2.0013×，性能下限 15 项都通过，最小项 independent 为 0.9948×。但 S06 自由生成出现差异，**S06 与 S09 均未通过完整正确性检查**。这里使用本地 PyTorch 引擎，不能把专项 S01、S02 的 1.4939×、3.5929× 替换进统一套件，也不能把性能比当作官方成绩。
+11 项按 $R=\exp(\sum_j w_j\log r_j)$ 合成。带容差的帕累托护栏允许单项至多回退 5%，四项只参与拒绝。**S09 1.9857×，15/15 PASS**，最小项是 0.9931×，两对逐 token 一致。S04 的 10 req/s 到达率限制达标吞吐，应另看延迟分布。S01、S02 专项相对 eager 的 1.4939×、3.5929× 不能混入。见[计分契约](../../autotango/serving/contracts.py)与[最终复核](../06-benchmarks/04-serving-s01-s13.md)。
 
-[下一章](02-graph-prefix-speculative.md)分析减少发射、复用前缀和一次验证多个候选时，哪些状态可以共享，哪些必须回滚。
+[下一章](02-graph-prefix-speculative.md)追踪图、前缀与投机候选各自的有效边界。
+
+> **官方参考文档**：[在线指标](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/ms_service_metric.md) · [生产指标](https://github.com/sgl-project/sglang/blob/main/docs/docs/references/production_metrics.mdx) · [昇腾压测](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/evaluation/performance_testing.mdx)

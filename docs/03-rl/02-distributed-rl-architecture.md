@@ -17,6 +17,44 @@
 
 R02 A 的刷新占 $26164.9/46221.2=56.6\%$。即使训练更新完全免费，也只能得到 $46221.2/(46221.2-3783.9)\approx1.089$ 倍。到了 S，刷新已降到约 6.1%，此时再优化传输，收益受到不同上限约束。R03 B 的生成甚至慢于 S，合计时间仍下降，差别主要在打分和训练。
 
+> **官方参考文档**：[阶段指标](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/log_metrics.md) · [跨角色采集](https://github.com/volcengine/verl/blob/main/docs/perf/verl_profiler_system.md)
+
+## HybridFlow 的单控多执行器
+
+把同一段算法拆成两张图。控制流决定下一步哪些角色可以启动、输入来自哪一批、何时需要等返回值。计算流由角色内部的并行组执行，决定谁切输入、谁做集合通信、结果以什么次序回到调用者。单控制器只需发起一次逻辑调用，TP 组的所有成员仍必须按相同顺序进入集合通信。
+
+```mermaid
+flowchart TB
+    subgraph Ctrl["Control Flow"]
+        D["Driver 跨角色依赖"] --> W["WorkerGroup 绑定与派发"]
+        W --> U["收集结果或句柄"]
+    end
+    subgraph Comp["Computation Flow"]
+        A["DP 0 的 16 条轨迹"] --> P["本地模型并行前向"]
+        B["DP 1 的 16 条轨迹"] --> Q["本地模型并行前向"]
+        P <-->|"更新时归约梯度"| Q
+    end
+    W --> A
+    W --> B
+    P --> U
+    Q --> U
+    U --> D
+```
+
+```python
+# verl 单控接口示例，engine 为已初始化的本地执行器
+from verl.single_controller.base.decorator import Dispatch, register
+
+class RolloutMethods:
+    @register(dispatch_mode=Dispatch.DP_COMPUTE_PROTO)
+    def generate_sequences(self, prompts):
+        return self.engine.generate_sequences(prompts)
+```
+
+将这类方法挂到注册的 Worker 上，装饰器声明批的分发与收集方式。`ONE_TO_ALL` 适合相同初始化参数。上图假设两张 910B2 各为一个 TP1 副本，预先展开 8×4 条后按 DP 切分。若改成一个 TP2 组，应把同一批输入送给两个协作 rank，只收一份逻辑输出。把它误作 DP2 会同时破坏注意力归约和轨迹计数。排查时打印每个进程看到的轨迹 ID 集合，先检验副本间不重不漏，再检验组内一致。
+
+> **官方参考文档**：[HybridFlow](https://github.com/volcengine/verl/blob/main/docs/hybrid_flow.rst) · [单控制器](https://github.com/volcengine/verl/blob/main/docs/single_controller.rst) · [派发枚举](https://github.com/volcengine/verl/blob/main/verl/single_controller/base/decorator.py)
+
 ### 分清控制消息和参数数据
 
 Ray 可以编排角色、发送版本号和任务句柄。若把每个参数经主机序列化再传给另一个进程，还要为设备同步、拷贝和对象管理付费。本地 R02 A 用逐张量 CPU 字节序列化模拟这条路径，实验没有运行真实 Ray 调度器。因此测得的 26164.9 ms 不能称为 Ray 自身开销。
@@ -43,6 +81,10 @@ $$
 
 1.7B 权重占 $1720574976\times2=3441149952$ B。假设两个方向各有 25 GB/s，纯拷贝往返约 275.3 ms。R02 A 平均每步刷新约 3270.6 ms。差值还含聚合、逐张量转换和等待。若使用异步分桶，不能把所有分段耗时照加，应追踪最后一个供下游消费的桶。
 
+Ray ObjectStore 可以保存批数据和对象引用，同机部分对象能零拷贝读取。设备参数先转 CPU 再序列化这条路径才承担上式的往返成本。常驻 Worker 可以让控制器只传桶号、版本和完成句柄，设备侧用 HCCL 收发，或在运行时支持的同机进程间导出和导入 IPC 句柄。不能跨进程直接传裸指针。
+
+> **官方参考文档**：[远程调用](https://github.com/volcengine/verl/blob/main/docs/single_controller.rst) · [经验数据通道](https://github.com/volcengine/verl/blob/main/docs/data/transfer_queue.md)
+
 ## 三种权重交接方式
 
 独立进程可以用 HCCL 广播或点对点传输连续分桶。先交换参数清单、切分轴、类型、偏移和版本，再搬运数据。IPC 可以共享可访问的设备存储，但要维持所有者生命周期，处理访问权限和完成事件。发件方提前复用源桶，收件方可能拿到两个版本的混合数据。
@@ -50,6 +92,35 @@ $$
 混合并行引擎可以按训练与推理拓扑的交集直接重分片。FSDP2 若每次聚合后还原完整参数，采样器可暂时使用同一个模块。R02 B 在双卡上每 5 层分组并另设根组，异步提交多个聚合后等待，前向后保留到反向结束。省掉了独立采样副本，但下次聚合可能得到不同的基地址。
 
 固定存储方案则让 BF16 策略权重常驻。R05 B 把 28 层切成 6、6、6、6、4 层五个桶，再把绑定词表与末层归一化放入第六桶。更新时对完整梯度做 ReduceScatter，在各自的 FP32 分片上更新，再将 BF16 分片 AllGather 回原缓冲。训练和采样共用同一份 BF16 权重。这里仍有梯度拼接、通信和类型转换。
+
+```mermaid
+flowchart TB
+    A["优化后的本地分片"] --> F["FSDP2 按层聚合"]
+    F --> G["检查本轮完整参数地址"]
+    A --> H["3D HybridEngine 计算源与目标交集"]
+    H --> D["本地复用或跨卡发送缺片"]
+    A --> Z["ZeRO-2 主权重回写 BF16 片"]
+    Z --> B["AllGather 到六个固定桶"]
+    G --> R["等待最后写入后采样"]
+    D --> R
+    B --> R
+```
+
+3D-HybridEngine 可以把训练 rank 写作 `(dp, pp, tp)`。先按 PP 选层，再按 TP 确定参数区间，最后在等价 DP 副本中选离目的地近的源。若张量的两个 TP 切片各 8 MiB，目标已持有前半且格式一致，补齐只缺 8 MiB。若训练是 FSDP2 平铺分片，必须先根据原形状还原各片的全局偏移，不能拿 DP 编号直接当作目标 TP 编号。
+
+分离部署还有另一条路径。verl 的 `sharded_p2p` 让发送者直接写目标所需分片，昇腾传输层用 HIXL。它与 HCCL 集合通信、同进程地址共享的前置条件不同。以下是独立 rollout 资源池的配置节选，不能直接套入双卡共置结果。
+
+```yaml
+actor_rollout_ref:
+  rollout:
+    checkpoint_engine:
+      backend: sharded_p2p
+      update_weights_bucket_megabytes: 512
+      engine_kwargs:
+        sharded_p2p: {device: npu, p2p_backend: hixl, ownership: adapter}
+```
+
+> **官方参考文档**：[混合引擎](https://github.com/volcengine/verl/blob/main/docs/hybrid_flow.rst) · [FSDP扩展](https://github.com/volcengine/verl/blob/main/docs/advance/fsdp_extension.rst) · [分片直传](https://github.com/volcengine/verl/blob/main/docs/advance/sharded_p2p_weight_sync.md)
 
 ### 六桶更新的实现边界
 
@@ -140,6 +211,23 @@ class SixBucketResidentUpdater:
 
 这段程序在反向结束后才启动归约，因此完整梯度会短暂驻留。`p.grad = None` 只解除原参数引用，通信的拼接输入仍需保留到完成。AG 的源切片和目的桶本来重叠，示例用副本隔开，并把副本与句柄一起保留。梯度用 SUM 归约后除以卡数，配合前章的 $D/N$ 缩放。全局范数检查引入一次有意的主机同步，性能分析应将其计入。
 
+```mermaid
+sequenceDiagram
+    participant G as 完整梯度
+    participant M as FP32 主分片
+    participant B as 固定 BF16 桶
+    participant R as 采样图
+    G->>M: 六桶 ReduceScatter 并等待
+    M->>M: 全局范数与 AdamW
+    M->>B: 写回每桶的本地半片
+    B->>B: 六桶 AllGather 并等待
+    B-->>R: 原地址可读新版本
+```
+
+OpenBuild R05 的六个逻辑桶尺寸随层和词表而异。按 3441149952 B 的 Actor 计算，在双卡无额外填充的模型下，单次 BF16 AllGather 每卡接收 1720574976 B，ReduceScatter 也有对应流量。共享消除的是给独立推理副本再装一遍权重的需求。桶数、原位存储和下文数字属于本地实现，官方文档供比较权重生命周期。
+
+> **官方参考文档**：[分片所有权](https://github.com/volcengine/verl/blob/main/docs/advance/sharded_p2p_weight_sync.md) · [分桶方案](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/resharding.md)
+
 ### 图为什么需要重新捕获
 
 图持有权重地址。更新内容且保持地址不变时，图可在更新完成后读取新值。地址变化、形状或步长变化、KV 池重建、后端选择改变时需要重新确认图是否可用。相同地址也可能被分配给新对象，因此还需跟踪资源代次。
@@ -213,6 +301,8 @@ class GraphedSingleTokenDecoder:
 
 调用者应在旧图结束后、下一轮生成前调用 `validate_storage_after_refit`，缓存换址时还要替换旧引用。示例复制输出以防下一拍覆写，若直接交给同一流上的消费者，可在证明读写顺序后省略。三次预热与首次最大误差 0.01 是本地测试选择。
 
+> **官方参考文档**：[图模式配置](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/acl_graph.md) · [昇腾常见问题](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/faq/faq.rst)
+
 ### 独立配对验证
 
 第二轮采用 B–C–C–B，每轮从相同检查点重启。C 将 Actor 换为六桶，R03 的 Critic 仍为 FSDP2。下表时间为每轮八步合计，捕获数为每卡每轮。
@@ -225,6 +315,8 @@ class GraphedSingleTokenDecoder:
 | R03 C | 1 | 3802.5 | 973.2 | 4336.4 | 1.5 | 38.76 | 646.07 |
 
 R02 C 的四段合计约 6888.2 ms，$5888/6.8882\approx854.8$ tok/s。R03 C 合计约 9113.6 ms。对应配对倍率为 1.801× 和 1.745×。同步已部分移入训练，刷新减少不能直接算成净收益。分片、优化器和捕获次数同时改变，单独的图收益需要额外消融。两次实验的 B 速率不同，不能连乘倍率。
+
+> **官方参考文档**：[性能采集](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/dev_guide/performance/ascend_profiling.rst) · [分阶段分析](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/profiler.md)
 
 ## 放置角色与发布版本
 
@@ -249,6 +341,33 @@ sequenceDiagram
 
 本地报告抽查共享嵌入前 16 行和各层 Down 投影每隔 4096 个元素，比较 Actor、Rollout、跨卡摘要和相邻版本。R01 至 R05 每步最少变化元素分别为 380、805、832、1620、776。它能发现漏写回和部分停更，不能证明全模型逐字节一致。有效更新为零也可能源于奖励饱和。先导实验曾出现 32 条全对，应检查组方差和梯度，不能只给版本号加一。
 
+```mermaid
+flowchart TB
+    I["双卡共享打包索引"] --> A["Actor 采样和旧概率"]
+    A --> F["Ref 冻结前向"]
+    F --> M["RM 冻结前向"]
+    M --> C["Critic 旧价值"]
+    C --> G["GAE 和回报固定"]
+    G --> U["Actor 独立优化器"]
+    G --> V["Critic 独立优化器"]
+    U --> P["各 rank 提交安装事件"]
+    V --> P
+```
+
+上图给出一种合法的 R03 式串行打分顺序，更新分支表示依赖关系，不要求并发执行。定义 `policy_lag = actor_before - sampled`。严格模式同时检查 `policy_lag == 0` 和安装链。若 rank 0 已到 v5 而 rank 1 仍为 v4，应等待或回滚未提交版本，不能先让 TP2 的一半使用 v5。
+
+```python
+def check_versions(step, records):
+    # 一条记录对应一个参与安装的 rank，调用前已等待设备完成事件
+    assert records and all(tuple(row) == (step, step, step + 1, step + 1)
+                           for row in records)
+    return step + 1
+
+assert check_versions(4, [(4, 4, 5, 5)] * 2) == 5
+```
+
+> **官方参考文档**：[资源摆位](https://github.com/volcengine/verl/blob/main/docs/advance/placement.rst) · [共卡角色](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/integrated_worker.md) · [一步滞后对照](https://github.com/volcengine/verl/blob/main/docs/advance/one_step_off.md)
+
 ### 将执行选择映射到 RLFSIR
 
 | 结构 | 描述 | 应检查的边界 |
@@ -260,6 +379,143 @@ sequenceDiagram
 | MemoryLifecycleIR | KV 休眠与优化器卸载 | 逐阶段估算峰值，再复核实际分配 |
 
 `autotango/rl/contracts.py` 对 R01、R04 锁定基准放置和引擎字段，R05 指定独立解码器。结构能表达某个配置，不等于该配置通过数值或版本检查。筛选时先排除错版、漏算和 OOM，再比较吞吐、峰值显存、慢卡等待及刷新时间。用 IPC 近似同进程共享时，记录这种映射的误差。
+
+> **官方参考文档**：[角色与资源池](https://github.com/volcengine/verl/blob/main/docs/advance/placement.rst) · [内存调度](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/offload.md)
+
+## Static Resharding 如何生成重切分表
+
+MindSpeed-RL 的 `ActorHybridWorker` 交替调用训练引擎和推理引擎。启动时向 `ShardingManager` 注册两种布局，`WeightContainer` 负责切片组织，`WeightAdaptor` 负责模型格式。把全局层名、复制关系、源和目标区间、类型与偏移预先列成表，就能把反复推导的部分移出热循环。表是根据元数据构造的教学示例，具体执行还可能使用组内聚合与广播。
+
+```mermaid
+flowchart TB
+    M["Megatron TP4 PP2 DP1"] --> S["按全局层号选择 PP 源"]
+    V["vLLM TP2 PP1 DP4"] --> T["按推理元信息分桶"]
+    S --> A["同一逻辑轴上求交集"]
+    T --> A
+    A --> W["格式转换并写入目标区间"]
+    W --> C["确认完成再卸载训练桶"]
+    C --> R["推理结束释放推理桶并恢复训练态"]
+```
+
+按 8 张 910B2 推演。训练 rank 为 `4×pp+tp`，推理副本依次占用相邻两卡。某层位于 PP1，列并行投影按输出行切，BF16 形状为 $[8192,4096]$。下表只列推理副本 2 的目标，每个半开区间含 2048 行，占 16 MiB。
+
+| 训练源 | 全局行 | 推理目标 | 桶内字节偏移 | 同卡可用时的动作 |
+|---|---|---|---:|---|
+| rank 4 | [0,2048) | rank 4 / TP0 | 0 | 本地复制 |
+| rank 5 | [2048,4096) | rank 4 / TP0 | 16777216 | 发送 16 MiB |
+| rank 6 | [4096,6144) | rank 5 / TP1 | 0 | 发送 16 MiB |
+| rank 7 | [6144,8192) | rank 5 / TP1 | 16777216 | 发送 16 MiB |
+
+这个副本共写入设备桶 64 MiB，按直达映射需跨卡 48 MiB。若按 25 GB/s 串行传，载荷约 2.01 ms。四个副本各持 64 MiB，不能把 48 MiB 当作整机流量。按目标元信息精确分桶的“零冗余”指消除训练布局在推理态遗留的无用空间，切换瞬间仍有源、目的和工作区重叠。
+
+```yaml
+actor_config:
+  tensor_model_parallel_size: 4
+  pipeline_model_parallel_size: 2
+  expert_model_parallel_size: 1
+generate_config:
+  infer_tensor_parallel_size: 2
+  infer_pipeline_parallel_size: 1
+  infer_expert_parallel_size: 1
+  offload_train_optimizer: true
+  offload_train_grad: true
+  offload_train_param: true
+```
+
+反向改变比例时，文档给出的 TP 扩大条件为 $DP_{\rm train}TP_{\rm train}\ge TP_{\rm infer}$。该转换路径推理 PP 取 1，EP 扩大需要从缩减 TP 或 PP 获得并行资源。对交错 QKV、门控投影要先解出逻辑子矩阵。验收时令每行值等于原行号，检查目的区间无洞、无重叠，再做一次目标布局反向还原。
+
+> **官方参考文档**：[并行约束与参数桶](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/resharding.md) · [ActorHybridWorker](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/integrated_worker.md)
+
+## IntegratedWorker 的显存切换
+
+全共卡部署把同一组设备按时间分给不同角色。`actor_resource` 表示总资源，按全共卡指南不重复配置 Reference、Reward 资源。当前校验器在该模式下拒绝单列的 `reward_resource`，不能直接把 R03 的独立 RM 部署搬入这一配方。即便复用模型配置，参考权重仍要冻结。断点恢复时尤其要确认 `integrated_mode_config.ref_model_load_path` 没有意外指向新 Actor。
+
+```mermaid
+stateDiagram-v2
+    state "生成与 KV 驻留" as Gen
+    state "卸下推理桶" as Drop
+    state "按需加载冻结角色打分" as Score
+    state "恢复训练分片与优化器" as Train
+    state "重切分并等待权重写完" as Publish
+    [*] --> Gen
+    Gen --> Drop
+    Drop --> Score
+    Score --> Train
+    Train --> Publish
+    Publish --> Gen
+```
+
+```yaml
+rl_config:
+  use_integrated_worker: true
+  blocking: true
+  actor_resource: {num_npus: 2}
+  actor_forward_micro_batch_size: 8
+  ref_forward_micro_batch_size: 4
+```
+
+双卡 TP1、DP2，每卡 16 条时，Actor 打分走 2 个微批，Ref 走 4 个。若每卡训练状态要换出 10 GiB，25 GB/s 单向链路往返至少约 859 ms。即使训练峰值下降，短响应任务也可能因切换而变慢。用主机锁页量、H2D/D2H 时间和重叠区的峰值一起判断。
+
+> **官方参考文档**：[全共卡部署](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/integrated_worker.md) · [梯度、优化器与参数卸载](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/offload.md)
+
+### 区分换出、复用和重计算
+
+```mermaid
+flowchart LR
+    P["定位峰值事件"] --> O["更新阶段主权重与两矩"]
+    O --> S["分片交换或复用存储二选一"]
+    P --> A["反向前保存的激活"]
+    A --> H["链路有空闲时换出并预取"]
+    A --> R["算力有空闲时重算指定子层"]
+    P --> K["生成阶段前缀块"]
+    K --> Q["跨副本缓存池"]
+```
+
+| 峰值来源 | 对应开关与执行边界 | 容量和时延算例 |
+|---|---|---|
+| AdamW 状态 | `swap_optimizer: true`，分布式优化器配 `optimizer_selection: fused_adamw`。更新时分块搬入、计算、回写 | 12 GiB 以 `swap_optimizer_times: 16` 划分，平均每片 768 MiB。流水并发可能同时持有多片 |
+| BF16 与主权重 | `reuse_fp32_param: true` 保留 BF16 值及舍入残差，在更新前复原 FP32 主权重，与上一行互斥，排除 fused EMA AdamW | 一亿参数单独的 BF16 副本约 191 MiB，这是可消除重复量的上界 |
+| 注意力激活 | `swap_attention: true` 将保存的激活换出，在反向消费前预取，可配合指定层的全连接重算 | 64 MiB 在 25 GB/s 上单程约 2.68 ms。只有 2 ms 计算可遮盖时仍有等待 |
+| 整层或注意力核心 | `recompute_activations` 选择性重算，或 `recompute_granularity: full`。`uniform` 指每组层数，`block` 指前若干层 | 12 层设 `recompute_num_layers: 3`，前者 4 组，后者仅前 3 层全重算 |
+| Norm | MCore 配 `recompute_norm: true` 和 `recompute_norm_num_layers` | $4096\times2048$ 的 BF16 输出每份 16 MiB，8 份共 128 MiB |
+| 激活函数 | `recompute_activation_function: true` 和 `recompute_activation_function_num_layers` 控制层数 | 同样 4096 行，FFN 宽 8192 时每份 64 MiB。输入仍需保留 |
+
+这些名称跨越上层配置与底层训练参数。当前 `MegatronConfig` 已注册 `swap_optimizer`、`reuse_fp32_param`、`swap_attention`、`recompute_activation_function` 等，但未直接注册 `swap_optimizer_times`、`optimizer_selection`、`recompute_norm` 和部分分层计数字段。表中这些项用于核对底层能力，不能全部直接传入顶层 YAML。下面只在已注册字段中选一条重算路径。
+
+```yaml
+megatron_training:
+  use_mcore_models: true
+  recompute_granularity: full
+  recompute_method: block
+  recompute_num_layers: 3
+```
+
+后两类与全重算并用时按文档选 `block`，避免把同一层的释放量重复入账。先以未换出版本校验同批梯度，再逐项打开。OOM 若发生在生成阶段，减少反向保存量通常无效。
+
+> **官方参考文档**：[优化器交换](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/swap_optimizer.md) · [主权重复用](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/reuse_fp32_param.md) · [激活交换](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/swap_attention.md) · [重算策略](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/recompute.md) · [Norm重算](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/norm_recompute.md) · [激活函数重算](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/activation_function_recompute.md) · [可用训练字段](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/mindspeed_rl/config_cls/megatron_config.py)
+
+### verl 如何跨副本复用前缀 KV
+
+```mermaid
+flowchart LR
+    A["副本 0 已算前缀"] --> S["Mooncake Store"]
+    S -->|"同版本且块命中"| B["副本 1 读取完整块"]
+    S -->|"未命中或换版"| C["重新 Prefill"]
+    B --> D["按请求独立追加尾部"]
+    C --> D
+```
+
+```yaml
+actor_rollout_ref:
+  rollout:
+    name: vllm
+    enable_prefix_caching: true
+    kv_cache_pool: {enabled: true}
+```
+
+同一 4096 token 前缀按每位置 112 KiB 算为 448 MiB。若四个副本原本都需重算，理想命中省去三份前向，但仍可能读回 1344 MiB。按 25 GB/s 串行取回约 56.4 ms，需与本地重算比较。缓存键要隔离策略、适配器、位置和布局。昇腾侧需 NPU 版 Mooncake 传输依赖。此池与手写 `engine_kwargs.vllm.kv_transfer_config` 互斥，当前指南排除 `separate_async`。此处的跨请求复用与训练前释放页池解决不同阶段的问题。
+
+> **官方参考文档**：[Mooncake配置和模式限制](https://github.com/volcengine/verl/blob/main/docs/perf/rollout_kv_offload.md)
 
 ## 长度均衡需要保留原始轨迹编号
 
@@ -307,6 +563,8 @@ def lpt_balanced_rank_partition(seq_budgets: list[int], world_size: int) -> tupl
 
 R02、R03、R05 主实验 S 到 B 的平均每步卡间采样时间差分别由 354.26、355.07、391.33 ms 降至 6.24、4.77、4.39 ms。B 同时改动了其他执行路径。更接近单因素对照的是 R04 双 TP1 副本附加实验，时间差从 179.32 降至 35.32 ms，吞吐从 731.73 升至 768.26 tok/s，即 1.050×。主实验是两张卡合成一个 TP2 采样器，不能把附加结果替换进主表。
 
+> **官方参考文档**：[长度分区](https://github.com/volcengine/verl/blob/main/verl/utils/tensor/seqlen_balancing.py) · [微批均衡](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/remove_padding.md)
+
 ### 训练微批的代价还与长度平方有关
 
 令 $s_i$ 为提示加响应的长度。近似代价 $c_i=a s_i+b s_i(s_i+1)/2$ 可用几档前向时间拟合。两组总长度相同也可能计算不均。如 100 与 20 的因果位置对共 5260，两个 60 只有 3660。训练前已经知道完整长度，可以用 Karmarkar–Karp 差分法近似平衡两组计算量。
@@ -328,5 +586,186 @@ def kk_two_way(costs):
 ```
 
 差分法不保证两组条数相同。若 AllGather 要求等形状，需补齐元数据或选用带容量约束的划分。线上自由生成开始前并不知道结束长度，只能用预算、预测或在途负载动态补位。无论怎样重排，损失都应沿用[全局响应分母](01-grpo-ppo-math-and-lifecycle.md)。
+
+```mermaid
+flowchart LR
+    A["代价 9、8、7、6"] --> B["9 与 8 分侧差 1"]
+    A --> C["7 与 6 分侧差 1"]
+    B --> D["差值反向合并"]
+    C --> D
+    D --> E["9 加 6 与 8 加 7 各 15"]
+```
+
+```python
+from verl.utils.tensor.seqlen_balancing import get_seqlen_balanced_partitions
+
+parts = get_seqlen_balanced_partitions([100, 20, 60, 60], k_partitions=2, equal_size=True)
+assert sorted(i for group in parts for i in group) == list(range(4))
+```
+
+这里传入原始长度，优化的是长度和。若已拟合计算代价，可将整数化的代价传给分区函数，并独立校验每箱物理 token 上限。100 与 20 分在一箱恰好平衡长度，仍可能让注意力耗时成为长尾。
+
+> **官方参考文档**：[Karmarkar–Karp实现](https://github.com/volcengine/verl/blob/main/verl/utils/tensor/seqlen_balancing.py) · [动态批调优](https://github.com/volcengine/verl/blob/main/docs/perf/perf_tuning.rst)
+
+## Partial Rollout 与经验通道
+
+```mermaid
+flowchart LR
+    A["先完成的八组"] --> F["冻结角色提前打分"]
+    B["第九组仍在生成"] --> P["暂停并保存进度"]
+    F --> T["满足目标批量且通过版本检查"]
+    P --> R["按续跑优先级补位"]
+```
+
+`Partial Rollout` 决定一次生成在哪里暂停，经验通道决定暂停后哪些数据可以交给谁。只有把完成条件从“所有在途请求返回”改为“足够多的指定类型样本就绪”，调度器才可能缩短等待。严格固定样本集合时仍需等最慢的必选样本。
+
+> **官方参考文档**：[部分生成](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/partial_rollout.md) · [数据就绪条件](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/data_module_design.md)
+
+### 用已完成的提示组推进训练
+
+考虑 9 个提示、每组 4 条，目标批量为 8 组。前 8 组在第 256 拍全部完成，第 9 组有一条要生成到第 1024 拍。固定批屏障会让先完成的槽等 768 拍。若只有原始 8 组且不许更换样本，暂停最长轨迹也凑不出完整批。能否提前开始训练取决于**已经完成的整组数**和允许的版本规则。
+
+```mermaid
+stateDiagram-v2
+    state "新提示与续跑队列" as Ready
+    state "生成中" as Run
+    state "保存未完成前缀" as Pause
+    state "完成行进入打分" as Reward
+    state "完整提示组达到 GBS" as Train
+    Ready --> Run
+    Run --> Pause: 到达切分点
+    Pause --> Ready: 下轮优先
+    Run --> Reward: 真实结束
+    Reward --> Ready: 完整组不足
+    Reward --> Train: 组数达标
+    Train --> Ready: 核验版本并取新批
+```
+
+同步引擎在既定切分点成批交回，再从 TransferDock 取续跑项。异步引擎按行返回，达标后可以中断在途长尾。`partial_rollout_max_split` 限制切分轮数，不保证每段等长。下例允许最多四轮。当前特性页明确不与 VPP 同开，校验器也要求关闭 `guarantee_order`。
+
+```yaml
+megatron_training: {global_batch_size: 8}
+rl_config:
+  mini_batch_size: 8
+  n_samples_per_prompt: 4
+  guarantee_order: false
+  partial_rollout_max_split: 4
+  data_strategy: td
+```
+
+续跑记录至少包含请求 ID、已生成 token、逐段行为概率和版本、随机流进度、剩余预算与终止原因。暂停不写 EOS，也不发终局分数。若下一段换权重，原 KV 需要重算，旧段行为概率仍要保留。允许跨版的实验应逐段统计滞后与拒绝率，按[采样校正](01-grpo-ppo-math-and-lifecycle.md)处理。严格的 R01–R05 协议只允许在同版内续跑并收齐指定轨迹，不能借新题替换慢题。
+
+> **官方参考文档**：[同步与异步续跑](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/partial_rollout.md) · [异步训练](https://github.com/volcengine/verl/blob/main/docs/advance/fully_async.md) · [跨版校正](https://github.com/volcengine/verl/blob/main/docs/algo/rollout_corr.md)
+
+### verl V1 的异步水位与版本滞后
+
+```mermaid
+flowchart LR
+    D["流式数据加载器"] --> R["保持在途提示水位"]
+    R --> T["TransferQueue 暂存完整组"]
+    T --> G["按版本检查"]
+    G -->|"过期整组淘汰"| D
+    G -->|"满足训练要求"| A["训练并发布新权重"]
+    A --> D
+```
+
+`colocate_async` 复用设备池，`separate_async` 让独立采样池持续生成。前者需给切换留时间，后者要防止消费速度低于生产速度。下面是独立池模式的调度片段，资源池与模型另配。
+
+```yaml
+trainer:
+  v1:
+    trainer_mode: separate_async
+    separate_async: {watermark_batches: 2, max_outstanding_batches: 4}
+    sampler:
+      max_off_policy_threshold: 8
+      max_off_policy_strategy: drop
+      poll_interval: 0.1
+```
+
+每批 8 组、每组 4 条时，两批水位约 16 组，四批未消费上限约 32 组、128 条。`drop` 淘汰过期完整组，`wait` 会等触及阈值的在途组且阈值至少为 2。阈值设为 `null` 会关闭版本管控。对一条使用 v6、v7、在 v9 训练的响应，`trajectory_spans` 为 2，按最新和最旧段计算的滞后分别为 2 和 3。只看最新段会遗漏过旧前缀。此例不满足本地严格同步协议。
+
+> **官方参考文档**：[V1异步水位](https://github.com/volcengine/verl/blob/main/docs/advance/v1_async_trainer.md) · [异步训练](https://github.com/volcengine/verl/blob/main/docs/advance/fully_async.md) · [TransferQueue](https://github.com/volcengine/verl/blob/main/docs/data/transfer_queue.md)
+
+### TransferDock 与 TransferQueue 的行列就绪条件
+
+```mermaid
+sequenceDiagram
+    participant R as 生成 Worker
+    participant Q as 经验池
+    participant F as 冻结角色
+    participant T as 更新 Worker
+    R->>Q: 写入轨迹 ID 与生成列
+    F->>Q: 申请已完成且未领取的行
+    Q-->>F: 索引与指定列
+    F->>Q: 按原索引补写概率和分数
+    Q->>Q: 检查版本和同组四条奖励
+    Q-->>T: 发布完整组与优势
+    T-->>Q: 确认最后读取后回收
+```
+
+MindSpeed-RL 的 `DataStrategy` 在初始化时选择单机内存队列 `rl_config.data_strategy: td` 或分片通道 `tq`。前者便于复查行状态，后者适合多生产者分布式读写。消费者通过 `dispatch_transfer_dock_data` 选行取列，再用 `collect_transfer_dock_data` 原位写回。相同角色的两个 DP 同时申请任意可用行时，索引分配要互斥，已分配的两组数据可以并发搬运。
+
+32 条、每条 2048 个响应位置，行为与参考两列 FP32 共 512 KiB。一个冻结角色只需其中一列时，读取量可降至 256 KiB。若只收到 31 个分数且缺失项属于第八组，最多发布 7 个完整组。重试用版本、组号、样本号、片段序号去重，队列满时暂停领取新请求，优先消化在途组。观察最老未完成组的年龄，比只看队列深度更容易发现丢行。
+
+`TASK_QUEUE_ENABLE` 控制设备任务下发。MindSpeed-RL 指南对图模式建议设 1，eager 建议试 2，并提示并发可能抬高显存峰值。它不负责选择 TD 或 TQ。verl 的 TransferQueue 也需核对自身批数据接口，不能照抄另一仓的 `data_strategy`。
+
+> **官方参考文档**：[经验通道与批量](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/data_module_design.md) · [设备任务队列](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/task_queue.md) · [verl数据通道](https://github.com/volcengine/verl/blob/main/docs/data/transfer_queue.md)
+
+## 多轮 Agentic RL 与工具沙箱
+
+一次工具调用把响应分为模型动作和环境观察。模型生成的调用参数是动作，工具返回的文本只扩充下一轮上下文。若把观察也当作模型生成，就会让策略学习复述工具输出，并为根本没有采样概率的位置计算 IS。
+
+```mermaid
+sequenceDiagram
+    participant L as Agent Loop
+    participant G as SGLang 或 vLLM
+    participant T as 工具适配器
+    participant S as 隔离沙箱
+    L->>G: 提示和工具模式
+    G-->>L: 动作与行为概率
+    L->>T: 校验名称和参数
+    T->>S: 在限额内执行
+    alt 成功
+        S-->>L: 观察结果和执行状态
+    else 超时或异常
+        S-->>L: 受控错误与终止原因
+    end
+    L->>G: 追加截断后的观察
+    G-->>L: 最终回答
+    L->>T: 释放本轨迹资源
+```
+
+```yaml
+# verl，工具文件由部署环境提供
+actor_rollout_ref:
+  rollout:
+    name: sglang
+    agent: {default_agent_loop: tool_agent}
+    multi_turn:
+      enable: true
+      format: hermes
+      tool_config_path: ./tools.yaml
+```
+
+```yaml
+# MindSpeed-RL ReTool，数据预处理模板选 qwen_retool
+rl_config:
+  verifier_function: [retool_reward]
+  async_engine: true
+  multi_turn_enable: true
+  tool_config_path: ./configs/tools/retool_config.yaml
+  max_tool_calls: 1
+  max_parallel_calls: 1
+  max_total_response_length: 2048
+  max_tool_response_length: 256
+  tool_response_truncate_side: middle
+  tool_parser_format: hermes
+```
+
+若模型先发 80 个 token，工具返回 400 个、截为 256 个，最后模型再生成 120 个，忽略模板分隔符时上下文追加 456 个，策略分母为 200。32 条相同轨迹的前向要多容纳 8192 个观察位置。多轮 GAE 还要区分注意力可见、模型动作与真实终止三个掩码。可先抽取动作序列再递推，若环境步也折扣则另存时间间隔。直接把观察设成前章单轮 GAE 的无效间隙会切断未来回报。
+
+verl 先核对数据的 `agent_name` 与注册表，再比对分轮追加和整段重分词得到的 token ID。Sandbox Fusion 指南已注明旧 `SandboxFusionTool` 从仓中移除。需要会话状态时按 `BaseTool` 实现创建、执行与释放，对无状态函数可用 `function_tool`。把执行放在隔离环境中，限制时间、输出、文件访问和网络，按调用 ID 去重。超时和取消也要释放资源，并分别记录工具失败率、模型答错率和等待时间。
+
+> **官方参考文档**：[Agentic-RL](https://github.com/volcengine/verl/blob/main/docs/start/agentic_rl.rst) · [Agent-Loop](https://github.com/volcengine/verl/blob/main/docs/advance/agent_loop.rst) · [多轮工具](https://github.com/volcengine/verl/blob/main/docs/sglang_multiturn/multiturn.rst) · [沙箱接口](https://github.com/volcengine/verl/blob/main/docs/sglang_multiturn/sandbox_fusion.rst) · [ReTool](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/multi_turn.md) · [A2多轮配置](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/configs/dapo_qwen25_7b_A2_multi_turn.yaml)
 
 [下一章](03-frameworks-verl-mindspeed-rl.md)把角色切换、重分片和轨迹分组落到 verl 与 MindSpeed-RL 的接口上。

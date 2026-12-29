@@ -24,9 +24,43 @@ flowchart TB
     X --> V["对齐损失与参数更新"]
 ```
 
+> **官方参考文档**：[MindSpeed 调用链](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/core_call_flow.md) · [LLM 训练指南](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/user_guide.md) · [TorchTitan-NPU 架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md)
+
 ### MindSpeed 的特性组合
 
 从 `features_manager` 追踪参数注册、校验和补丁挂载，再检查构造出的实际模块。若补丁依赖导入顺序，在替换前就保存的函数引用可能仍指向旧实现。用一次小批采集 QKV 投影次数、归约类型、形状和调用栈，比只打印配置更可靠。
+
+```mermaid
+flowchart TB
+    A["导入 megatron_adaptor"] --> B["patch_features 读取早期参数"]
+    B --> C["features_manager 遍历启用的 Feature"]
+    C --> D["pre_register_patches 后第一次 apply_patches"]
+    D --> E["register_patches 后第二次 apply_patches"]
+    E --> F["初始化时执行已挂接的参数校验"]
+    F --> G["构造模型，前向命中替换后的绑定"]
+```
+
+**区分登记、安装与执行。** `MindSpeedFeaturesManager` 管理特性清单、参数注册及前后校验，`MindSpeedPatchesManager` 按目标路径管理替代函数和包装器。正常启动时两轮安装都在导入期完成。初始化触发校验，真正的设备算子要等训练调用。显式 `repatch(args)` 另走一轮重装流程。
+
+以 `FusedSwigluFeature.register_patches` 为例，下面第一段是特性内部登记动作，后半段是安装后的检查。不要在业务脚本重复登记。
+
+```python
+from mindspeed.core.fusions.fused_bias_swiglu import SwiGLUFunction
+
+def register_example(pm):
+    pm.register_patch("megatron.core.fusions.fused_bias_swiglu.SwiGLUFunction",
+                      SwiGLUFunction)
+
+def verify_after_install():
+    from megatron.core.fusions import fused_bias_swiglu as target
+    assert target.SwiGLUFunction is SwiGLUFunction
+```
+
+同一路径若已有直接替换，再次注册通常报冲突。名字以 `wrapper` 或 `decorator` 结尾的包装器按登记顺序套用，先 A 后 B 得到 `B(A(replacement))`。安装时还会扫描已载入模块，更新同名且仍指向旧对象的绑定。局部闭包或改名别名仍可能持有旧对象。若另有包装器，身份断言需改为追踪调用栈。某条 fused bias 路径已注册，不保证模型选用这条分支。
+
+> **官方参考文档**：[特性开发](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/feature_development.md) · [导入入口](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/megatron_adaptor.py) · [特性管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/features_manager.py) · [补丁管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/patch_utils.py) · [SwiGLU 注册](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/fusions/fused_bias_swiglu.py)
+
+### Megatron 轨道与独立 FSDP2 轨道
 
 下面是仓内适配器使用的启动片段。模型、数据和优化器参数通过调用者的参数列表补入。假设 8 卡、TP2、PP2、CP1，则 DP2。若全局批量 16、微批 1，累积 8 次，满足前章所述微批下限。此例选择 DualPipeV，未启用 TP MC2。
 
@@ -35,51 +69,343 @@ torchrun --nproc_per_node=8 pretrain_gpt.py \
     --tensor-model-parallel-size 2 \
     --pipeline-model-parallel-size 2 \
     --sequence-parallel \
+    --untie-embeddings-and-output-weights \
     --schedules-method dualpipev \
     --dualpipev-dw-detach \
     --recompute-granularity selective \
     --bf16 "$@"
 ```
 
-若要单独测试 TP MC2，移除 DualPipeV 相关参数，保持 TP 与 SP，按当前适配器加入 `--use-ascend-mc2`。比较时记录调度也发生了变化。测试 MoE 的 grouped GEMM 或 AllToAll 重叠应另设对照。走独立 FSDP2 路径时，先检查模型类是否能加载绑定词表和自定义层，再确认优化器在分片完成后创建。
+若要单独测试 TP MC2，先移除 DualPipeV 的调度与分离参数，保持 TP 与 SP，用普通流水重新建立基线，再只加入 `--use-ascend-mc2`。测试 MoE 的 grouped GEMM 或 AllToAll 重叠应另设对照。走独立 FSDP2 路径时，先检查模型类是否能加载绑定词表和自定义层，再确认优化器在分片完成后创建。
+
+```mermaid
+flowchart TB
+    X["模型结构、数据与初始权重"] --> M["pretrain_gpt.py"]
+    M --> C["Megatron Core 和 MindSpeed 特性"]
+    C --> G["并行组、流水调度和分布式优化器"]
+    X --> F["train_fsdp2.py 与独立 YAML"]
+    F --> P["匹配模型路径并逐层分片"]
+    P --> D["FSDP2 Trainer 与检查点"]
+    G --> V["对齐有效标签、首步损失与更新"]
+    D --> V
+```
+
+独立入口位于 MindSpeed-LLM。准备好本地模型和数据后，上游 A2 八卡示例使用 `bash examples/fsdp2/qwen3/pretrain_qwen3_8b_4k_fsdp2_A2.sh`。脚本把 YAML 传给 `train_fsdp2.py`，下列为同一配置的节选。`stage: pt` 确定任务，`train_from_scratch: false` 表示从已有权重继续训练。它与本地 T04 的四卡随机初始化条件不同。
+
+```yaml
+model:
+  train_from_scratch: false
+data:
+  cutoff_len: 4096
+parallel:
+  fsdp_modules: ["model.layers.{*}", "model.embed_tokens", "lm_head"]
+  recompute: true
+  recompute_modules: ["model.layers.{*}"]
+training:
+  stage: pt
+  optimizer: adamw
+  lr: 1.0e-5
+  max_grad_norm: 1.0
+```
+
+迁移 36 层模型时，先确认层模式命中 36 次，再核对 embedding、lm_head 是否共享，以及优化器是否持有分片后的参数。上一章 MindSpeed 集成路径的 `sharding_size` 等字段有自己的 schema。独立入口按模型路径配置。两条路径对齐时先冻结 token 序列、文档边界和标签移位，再查权重映射及梯度归约。
+
+> **官方参考文档**：[MCore 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain.md) · [FSDP2 快速入门](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/fsdp2_quick_start.md) · [独立后端](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/fsdp2_basic_features.md) · [模型适配](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/develop/fsdp2/model_adaptation.md) · [预训练数据](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/data_process_pretrain.md)
+
+### 融合算子从选择到验收
+
+```mermaid
+flowchart LR
+    A["残差输入"] --> B["RMSNorm"] --> Q["QKV 投影"]
+    Q --> R["Q 和 K 旋转"] --> F["融合注意力"]
+    F --> O["输出投影与残差"] --> N["RMSNorm"]
+    N --> G["GateUp 投影"] --> S["融合 SwiGLU"] --> D["Down 投影"]
+```
+
+```bash
+fusion_args=(--normalization RMSNorm --use-fused-rmsnorm
+             --swiglu --use-fused-swiglu
+             --position-embedding-type rope --use-fused-rotary-pos-emb
+             --use-flash-attn)
+```
+
+| 路径 | 被合并的工作 | 最小对照 |
+|---|---|---|
+| RMSNorm | 平方归约、倒数平方根、逐通道缩放 | 核对 epsilon、FP32 累加、输出与尺度梯度 |
+| RoPE 与 FA | 旋转对读写、分块 softmax 与值聚合 | 非零位置、不同 KV 头数、变长段末、反向 |
+| SwiGLU 与 GMM | SiLU、逐元素乘、按专家批量发射 | 对调两半做负例，加一个零行专家 |
+| Token permute 与 unpermute | 聚集专家输入、按原索引还原 | 重复 ID、TopK 分数与路由梯度 |
+| Matmul Add 与 AdamW | 乘积累加或参数和状态的联合更新 | 预填非零累加区，核对首步及恢复步 |
+
+例如 2048 行、$I=9728$，若单独物化 BF16 的 SiLU 输出，要多写再读一份 38 MiB 张量。融合有机会少搬 76 MiB，仍需核对反向保存和实际内存带宽。TorchTitan-NPU 的 `fused_ops` 通过 `override.common` 替换组件，`ops` 提供后端实现。进入编译图的自定义算子还要验证形状推断、别名和反向注册。以 RMSNorm 为例，包装层取 `torch_npu.npu_rms_norm(x, weight, eps)[0]`，不能把完整返回元组传给下一层。
+
+> **官方参考文档**：[RMSNorm](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rms_norm.md) · [SwiGLU](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swiglu.md) · [专家重排](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/moe-token-permute-and-unpermute.md) · [乘加融合](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_matmul_add.md) · [算子总表](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/ops_list.md) · [融合算子接入](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/fused_ops.md)
+
+### 确定性验证与性能剖析
+
+```mermaid
+flowchart TB
+    A["固定数据游标、种子和并行组"] --> B["两次独立进程复现"]
+    B --> C["定位首个分歧的层与 rank"]
+    B --> D["稳定后另开性能采集"]
+    D --> E["最慢 rank 的算子、通信、主机空档"]
+    E --> F["单项变更后关闭采集复测"]
+```
+
+MindSpeed 用 `--npu-deterministic` 建立复现组。固定软件、拓扑、初始化、数据与 dropout 状态，检查 HCCL 确定性配置是否改变算法，再分层比较前向、输入梯度和更新后的主权重。T03 的跨文档梯度为零与两次输入梯度逐位相同是不同判据。发现偏差时按首个异常算子采样，避免先收集全模型的大量转储。
+
+```bash
+profile_args=(--profile --profile-step-start 10 --profile-step-end 12
+              --profile-level level1 --profile-ranks 0 1 --profile-with-cpu
+              --profile-with-memory --profile-record-shapes
+              --profile-save-path ./profile_dir)
+```
+
+采集步号应落在训练长度内，rank 是全局编号。内存采集依赖 CPU 采集。只在定位调用者时追加 `--profile-with-stack`。下面按 Megatron 调优指南的诊断顺序安排对照。
+
+| 观察 | 如何拆解 | 下一轮只改一项 |
+|---|---|---|
+| 设备队列长时间为空 | 对齐 dataloader、GC、标量同步和 kernel launch | 暂用固定批次复跑 |
+| 向量核密集 | 看每层发射数、格式转换、是否反复建表 | 替换一个融合算子 |
+| 通信提前进入却很晚结束 | 比较同组最后到达者及报文大小 | 调一档桶大小或关闭一次预取 |
+| PP 首尾失衡 | 比较分层计算、词表投影与 P2P 等待 | 移一层并复核显存 |
+| 第二步预留突增 | 标记首次 Adam 状态、桶与跨流存储 | 先延迟桶申请，再单独测流复用 |
+
+例如每步 32768 个输入 token，最慢卡 2.85 s，则吞吐约 11498 tok/s。若另一张卡仅用 2.5 s，取平均时间会高估吞吐。带 profiler 的窗口只用于解释时间线，最终报告用关闭采集的配对运行。
+
+> **官方参考文档**：[确定性计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_deterministic.md) · [确定性归约](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_DETERMINISTIC.md) · [性能采集](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/profile.md) · [Megatron 调优](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/megatron_performance_optimization.md) · [LLM 采集](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/profiling.md) · [精度诊断](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/msprobe.md)
+
+### 从一次剖析收敛到可复测的并行配置
+
+```mermaid
+flowchart LR
+    A["固定总卡数、模型和每步 token"] --> B["剔除维度与特性冲突"]
+    B --> C["估计各级静态状态和激活峰值"]
+    C --> D["实测代表层和集合通信"]
+    D --> E["候选整步复跑并核对损失"]
+```
+
+以 16 卡、36 层、全局批量 32 为例，先用下列算术筛选稠密候选。TP2、PP2、CP1 对应 DP4，微批 2 时累积 4 次。改成 CP2 后 DP 降到 2，累积必须升到 8 次，若仍按 4 次更新就改变了优化问题。
+
+```python
+def accumulation(tp, pp, cp, mbs):
+    dp, rem = divmod(16, tp * pp * cp)
+    assert dp and not rem and 36 % pp == 0
+    steps, rem = divmod(32, dp * mbs)
+    assert steps and not rem
+    return dp, steps
+
+assert accumulation(2, 2, 1, 2) == (4, 4)
+assert accumulation(2, 2, 2, 2) == (2, 8)
+```
+
+MindSpeed 的 `--auto-parallel` 面向多维并行。另一入口 Auto Settings 提供白盒建模、黑盒试跑与混合搜索，文档中的混合片段为 `--auto-settings --auto-settings-type mixed --auto-settings-ranks 16 --auto-settings-work-dir ./auto_settings_dir`，还需按基线补齐集群启动参数。该入口注明至少 16 卡，四卡 T04 保留手工配对。低精度候选可独立打开 `--te-comparison-with-bf16` 查找首个异常 cast 或量化矩阵乘，不把在线比对的额外计算计入候选吞吐。
+
+> **官方参考文档**：[多维自动并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/Automatic_Parallelism.md) · [混合搜索](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/auto_settings.md) · [低精度在线比对](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/te-comparison-online.md) · [张量转储](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_datadump.md)
 
 ### TorchTitan 的设备网格与编译区域
 
 `DeviceMesh` 描述逻辑轴，DTensor 记录每个张量在这些轴上复制还是分片。用一层检查实际 local shape 和通信组，再把并行计划铺到全模型。遇到长序列重编译，先统计每个区域的图数量、形状守卫和回退原因。逐层或按重复块编译可以缩小重新编译的范围，跨区的变换机会也会减少。
 
-以下 TOML 展示仓内方案的字段关系，完整键名和后端以目标版本解析器为准。两个 degree 都取 8 时要核对专家网格与稠密网格的复用关系。
-
-```toml
-# TorchTitan-NPU 字段示意（FSDP2 + DeepEP + GraphTrainer Auto-Overlap）
-[training]
-dtype = "bf16"
-num_tokens_per_microbatch_per_dp_rank = 8192
-num_tokens_per_train_step = -1  # 示例按每步一个微批解释
-
-[parallelism]
-fsdp_mode = "fsdp2"
-data_parallel_shard_degree = 8
-expert_parallel_degree = 8
-tensor_parallel_degree = 1
-pipeline_parallel_degree = 1
-
-[compile]
-mode = "graph_trainer"
-backend = "npugraph_ex"
-enable_passes = true
-ep_overlap = "auto"
-passes = ["moe_metadata_pass", "npu_moe_auto_overlap_pass"]
-
-[comm]
-dispatcher = "deepep"
-alloc_on_compute = true
+```mermaid
+flowchart TB
+    A["导入 torchtitan_npu"] --> B["patches"] --> C["config 转换"] --> D["extensions 注册"] --> E["ops 注册"]
+    R["Python recipe"] --> F["加载完整 Trainer 配置"]
+    E --> F
+    F --> O["按 override.imports 替换组件"]
+    O --> M["模型构造与并行化"]
+    M --> T["TrainerEx 或 GraphTrainerEx"]
 ```
 
-图上做 EP 重叠时，`moe_metadata_pass` 先标记路由、交换和分组乘边界。随后由 `ep_schedule_pass` 插入固定调度，或由 `npu_moe_auto_overlap_pass` 选择重叠顺序。若第一步没找到对应节点，第二步可能根本没有改图。对比编译前后每个专家分支的 Dispatch 和 Combine 次数。
+包导入阶段安装通用补丁与配置转换，运行时再按显式 override 选择组件。模型实现放在 `models`，完整配方放在 `torchtitan_npu_recipes`。例如先打印单卡调试工厂的最终配置，核对数值精度和算子入口。
+
+```bash
+MODULE=torchtitan_npu_recipes.tests.models.deepseek_v4 \
+CONFIG=deepseek_v4_flash_1p_2k NGPU=1 \
+bash scripts/run_train.sh --print-config
+```
+
+```python
+# 在 recipe 工厂中替换或追加一次，先排除同组件的另一实现
+name = "torchtitan_npu.override.common.rms_norm.asc"
+if name not in config.override.imports:
+    config.override.imports = [*config.override.imports, name]
+
+# FSDP2 包裹完成、尚未解分片时检查
+from torch.distributed.tensor import DTensor
+for fqn, p in model.named_parameters():
+    if isinstance(p, DTensor):
+        print(fqn, tuple(p.shape), p.placements, tuple(p.to_local().shape))
+```
+
+例如一个 $[8192,4096]$ 的权重沿 0 维均分 4 片，本地应为 $[2048,4096]$，BF16 占 16 MiB。引入副本轴后要同时看 `Replicate()` 与 `Shard(0)` 的顺序。打印的全局形状相同，并不意味着所有 rank 都持有整张权重。
+
+> **官方参考文档**：[架构与加载阶段](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) · [Python 配方](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/python_recipes.md) · [组件替换](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/README.md) · [RMSNorm 替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/rms_norm.py) · [启动入口](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md)
+
+### 局部 torch.compile 与 GraphTrainer 联合图
+
+```mermaid
+flowchart TB
+    X["Python 训练配置"] --> L["局部 local_compile_regions"]
+    L --> I["TorchInductor 与 AscendC Codegen"]
+    I --> A["AutoFuse，训练循环仍为 eager"]
+    X --> G["GraphTrainer 使用 minimal_fx_tracer"]
+    G --> J["联合捕获前向、loss 与反向"]
+    J --> P["函数化、重算策略与通信调度"]
+    P --> N["编译执行后回到图外裁剪和更新"]
+```
+
+A5 的局部编译示例只选择 loss、fp32_to_bf16_split、rope 三个区域。用 2048、4096、2048 三个长度重复喂入，检查末次是否复用已编译图。若未复用，查看形状、步幅与 Python 常量守卫。冷编译耗时与稳态分开统计。下面两条命令分别从上游仓根运行，第二条只打印八卡 A3 图配方。
+
+```bash
+NGPU=8 MODULE=torchtitan_npu_recipes.tests.models.deepseek_v4 \
+CONFIG=deepseek_v4_flash_43layers_16experts_local_compile_bf16_a5 \
+TORCH_DEVICE_BACKEND_AUTOLOAD=0 TORCHINDUCTOR_NPU_BACKEND=ascendc \
+bash scripts/run_train.sh
+
+MODULE=torchtitan_npu_recipes.tests.graph_trainer.deepseek_v4 \
+CONFIG=graph_trainer_deepseek_v4_flash_8p_cpt_4k_a3 NGPU=8 \
+bash scripts/run_train.sh --print-config
+```
+
+GraphTrainer 需要同时看到前后向才能改变保存集合、移动通信并检查依赖。V4 图路径涉及 SimpleFSDP，不应把 eager FSDP2 的逐层钩子当作图中必有的调度点。若怀疑某项重算引入通信，在图中对齐参数全名和 AG 的消费者，再用实际时间线计数。
+
+> **官方参考文档**：[局部编译与 AutoFuse](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torch_compile.md) · [V4 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer.md) · [V4.1 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_1_graph_trainer.md) · [图重算](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer_recompute.md)
+
+### 双块 EP overlap 的严格顺序
+
+```mermaid
+flowchart TB
+    M["捕获前沿序列切成两个 chunk"] --> G["联合 FX 图"]
+    G --> A["生成 chunk 元数据"]
+    A --> V["检查交换结构和跨 rank 顺序"]
+    V --> F["固定调度"]
+    V --> C["测量代价后自动调度"]
+    F --> B["后续编译与数值验证"]
+    C --> B
+```
+
+`moe_metadata_pass -> ep_schedule_pass` 是本地适配器的固定调度顺序。两者各出现一次，元数据必须在前。自动方案把后者换为 `npu_moe_auto_overlap_pass`。0.4.0 源码中生成元数据的实际名称为 `populate_eager_chunk_metadata_pass`，固定调度为 `ep_overlap_schedule_pass`。这些名字供读图和排错，训练入口由 `pass_pipeline` 选路。
+
+```python
+from torchtitan.experiments.graph_trainer.configs import EpOverlapConfig
+
+def configure_overlap(config, auto):
+    config.training.num_tokens_per_train_step = -1
+    config.compile.ep_overlap = EpOverlapConfig(
+        enabled=True, chunk_dim="seq", module_fqn="layers.*.feed_forward")
+    config.compile.pass_pipeline = (
+        "mutation-functionalization+npu_auto_overlap" if auto
+        else "mutation-functionalization")
+    return config
+```
+
+自动路径在进程启动前还需设置以下变量。两个配置都要求真实 EP 交换、EP 大于 1，0.4.0 SPMD 的 EP overlap 或自定义 pass pipeline 使用单微批。
+
+```bash
+export TORCHINDUCTOR_USE_TORCH_PROFILER_BENCHMARKER=1
+export TORCHINDUCTOR_USE_EXPERIMENTAL_BENCHMARKER=0
+```
+
+```mermaid
+flowchart LR
+    D0["Dispatch 0"] --> G0["专家计算 0"] --> C0["Combine 0"]
+    D0 --> D1["Dispatch 1"] --> G1["专家计算 1"] --> C1["Combine 1"]
+    D1 --> C0
+    C0 --> C1
+```
+
+图示一种合法的前向次序。若每块 Dispatch、计算、Combine 各耗 1、3、1 ms，同一计算流串行两次计算，通信流用第二次 Dispatch 覆盖第一块计算的一部分，再用第一次 Combine 覆盖第二块计算的一部分，理想总时长从 10 降到 8 ms。反向须另查依赖。自动调度用实测开销选择顺序，所有 rank 的同组集合调用仍须一致。V4 的 HMC MegaMoE 专用配方关闭 EP overlap，保留 `mutation-functionalization`。
 
 在 `autotango/training/framework_adapters.py` 中检查图模式、后端、EP 大于 1、PP 为 1、微批累积和本地 token 数能否均分成两块。若 $8192$ 行经 TP 和 CP 切分后只剩 $2048$ 行，两块各 $1024$ 行。先验整除再做整数除法，避免丢尾。使用 HMC 融合交换时检查另一个 pass 是否又插入相同通信。
 
-## 从异常现象定位到代码
+> **官方参考文档**：[固定 EP 调度](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_ep_overlap.md) · [自动重叠](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_auto_overlap.md) · [调度替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/extensions/torchtitan/experiments/graph_trainer/auto_overlap.py) · [V4 图配置](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu_recipes/graph_trainer/deepseek_v4.py)
+
+## 检测异常、保全状态与恢复训练
+
+### SDC 如何定位静默数据损坏
+
+```mermaid
+flowchart TB
+    X["同一输入与权重"] --> E["Eager 原生梯度检测"]
+    X --> G["GraphTrainer 的 SDC.Config"]
+    G --> A["梯度抽样"]
+    G --> H["HCCL 检测"]
+    G --> C["矩阵乘校验"]
+    A --> L["记录首个异常步、rank、算子和张量"]
+    H --> L
+    C --> L
+    E --> L
+```
+
+梯度突变也可能来自数据或数值溢出。先查异常前的输入、非有限值和损失缩放，再看同一 rank 的 HCCL 或矩阵乘校验是否同时告警。抽样间隔为 3 时只覆盖候选参数的一个子集，漏检风险与开销要一起评估。Eager 可在导入前设置 `NPU_ASD_CONFIG='enable:true,with_checksum:false'`。下例用于另一次 0.4.0 图训练，清除冲突的原生检测设置，通过 `torchtitan_npu.train` 启动。
+
+```python
+from torchtitan_npu.extensions.components.sdc import SDC
+config.compile.pass_pipeline = "mutation-functionalization"
+config.sdc = SDC.Config(gradient_enabled=True, with_checksum=True, hccl_mode=2)
+```
+
+checksum 依赖梯度检测，示例切回基础 pass pipeline。`sdc_replayer` 用重放一致性复核，和上述两类 NPU SDC 互斥。保留异常前最后一份可信检查点，在独立进程重放相同数据，比较首个偏离层及重复性，避免把一次 loss spike 直接判为硬件损坏。
+
+> **官方参考文档**：[SDC 配置与互斥](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/sdc.md) · [SDC 使用指南](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/sdc.md) · [数值对齐](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/numerical_alignment.md)
+
+### TorchFT 的计划抢占与遗言保存
+
+```mermaid
+flowchart TB
+    A["两个完整副本各四卡"] --> P["计划抢占"]
+    P --> Q["Lighthouse 在成员决策中移出目标副本"]
+    Q --> S["幸存副本继续，launcher 释放目标资源"]
+    S --> R["资源归还后重拉副本并重新加入"]
+    A --> F["故障或提交拒绝"]
+    F --> B["健康副本停在完整更新边界"]
+    B --> W["选一个完整副本写检查点和游标"]
+    W --> T["确认发布后结束本次训练"]
+```
+
+计划抢占面向整个副本。两机各四卡时，申请第二台的四卡可移出副本 1，剩余副本在满足 quorum 的前提下推进。控制端、Lighthouse 和训练端须使用支持抢占的匹配构建。先比对 layout、设备列表和成员状态，再验证归还后全局步和数据游标连续。
+
+```python
+# 两个独立配方的关键字段
+planned.fault_tolerance.enable_preemption = True
+
+ft = emergency.fault_tolerance
+ft.enable_elastic = False
+ft.last_words.enable = True
+ft.last_words.run_id = run_id
+```
+
+遗言机制要求至少两个完整副本、同步 FSDP 与 EP、`min_replica_size == group_size`，不支持 TP、CP、PP。开启 checkpoint 及各副本数据游标保存，使用支持原子替换和 fsync 的共享目录。例如第 101 步提交被拒绝时，检查最后共同提交的步号是否为 100，再对齐 writer 产生的所有分片与游标。写入失败或超时直接报错，没有备用 writer，也不会自动重启。恢复只选择已发布的完整版本。
+
+> **官方参考文档**：[计划抢占](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_preemption.md) · [遗言保存](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_last_words.md) · [检查点](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/checkpoint.md) · [MindSpeed-LLM 高可用](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/high_availability.md)
+
+### CPU 绑核与主机侧抖动
+
+```mermaid
+flowchart LR
+    A["Linux 进程可用 CPU"] --> B["按 rank 选择允许域"]
+    B --> C["模式 1 宽域绑定"]
+    B --> D["模式 2 细分线程"]
+    D --> E["main、ACL、release、watchdog"]
+    D --> W["其余核分配给 worker"]
+```
+
+启动前用 `export CPU_AFFINITY_CONF=2,turbo:auto` 试验，和 `1,turbo:auto` 比较。若分到 12 个核，四类线程各保留一个后有 8 个核可给 worker。少于四核时会共享。`turbo` 只在允许域内排列优先级。抽查初始化前后主线程与后台线程的允许列表，比较取数间隔、H2D 等待和最慢 rank 的 P95。CPU 亲和性不保证主机内存分配在相邻 NUMA 节点。
+
+```python
+import os
+from pathlib import Path
+for task in Path("/proc/self/task").iterdir():
+    try:
+        print(task.name, sorted(os.sched_getaffinity(int(task.name))))
+    except ProcessLookupError:
+        continue
+```
+
+> **官方参考文档**：[CPU 亲和性](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_affinity.md) · [性能与内存调试](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/metrics_and_debugging.md) · [快慢卡定位](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/slow_fast_card_analysis.md)
+
+## Ascend 910B2 预训练八大高频实战陷阱
 
 ```mermaid
 flowchart TB
@@ -93,7 +419,13 @@ flowchart TB
 
 下列片段用于解释操作边界。涉及 NPU 的片段需要安装匹配的 torch_npu，并按目标版本核对算子签名。先用小张量对照未融合参考，再观察长序列下的分配和延迟。
 
+下列编号与 `autotango/assets/training/seeds/ascend_infra_top_atoms.json` 一致。证据分为[算子微基准](../06-benchmarks/01-operator-rsi-and-910b2-calibration.md)和[完整任务复测](../06-benchmarks/02-pretraining-t01-t06.md)。前者只覆盖指定形状，后者包含多项改动。未隔离测量的改动只给验证办法。
+
+> **官方参考文档**：[性能分析](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/profile.md) · [调试与快照](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/metrics_and_debugging.md)
+
 ### 1. RoPE 每层都在建表
+
+`ATOM-ASCEND-INFRA-01-ROPE-CONST-CACHE-ZEROCOPY`
 
 固定频率时，位置表可以在层间共享。若缓存键只有序列长，切换设备、精度、缩放或修改频率后会读到旧表。推理 tensor 可能没有版本计数，必须在读取 `_version` **之前**判断。下例只处理同设备、相同精度、从零连续编号的 BSHD 满头旋转。
 
@@ -127,7 +459,22 @@ def apply_ascend_rope_safe(q, k, inv_freq, seq_len, scale=1.0):
 
 这里 `scale` 为 Python 常数。变长拼包要按段内位置索引，增量解码要加真实偏移。部分头维旋转时保留未旋转后缀。缓存最好由模块显式管理，在设备迁移或重新加载后清空。v4.5 的 RoPE 微基准在 512、2048、4096 行的融合倍率分别为 3.68、3.45、3.50 左右，测的是算子替换，不能归为缓存单项收益。
 
+对照旧路径 `torch.cat((rotated, x[..., rot_dim:]), dim=-1)`。满头旋转时尾段长度为零，直接返回 `rotated` 可避免拼接。36 层共用同一频率对象且命中缓存时，每个微批的建表次数可从 36 次降到 1 次。原地修改频率后应重新建表，用同一长度再跑一次验证失效机制。
+
+```mermaid
+flowchart LR
+    A["检查频率张量和缓存键"] --> B["命中则复用表"]
+    A --> C["失效或不可缓存则重建"]
+    B --> D["按真实位置旋转"]
+    C --> D
+    D --> E["满头直接返回，部分头拼回后缀"]
+```
+
+> **官方参考文档**：[旋转位置编码](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rotary-embedding.md) · [旋转算子](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_rotary_position_embedding.md)
+
 ### 2. 梯度裁剪造成瞬时副本
+
+`ATOM-ASCEND-INFRA-02-INPLACE-FOREACH-GRAD-CLIP-SCALE`
 
 在分片域内求唯一梯度的平方和，复制参数只计一次。先完成必要的跨卡规约和非有限值检查，再算 $c=\min(1,\tau/(\lVert g\rVert_2+\epsilon))$。若梯度带 loss scale，先还原尺度。下面要求输入是无重叠的稠密梯度，系数是零维设备张量。
 
@@ -149,7 +496,30 @@ def inplace_grouped_grad_scale(grads, clip_coef_tensor):
 
 不能同时传入平铺梯度和它的参数视图，否则同一片内存被乘两次。用裁剪前后范数之比验证系数，另外测一次零梯度。foreach 支持度和临时空间随版本变化。
 
+旧写法 `dst.copy_(src * coef)` 在 1 亿个 FP32 元素上会生成约 381 MiB 临时结果。只有源、目标是同一组待更新梯度时才允许上面的原地缩放。独立输出若不重叠且类型相同，可用下面的分支保留源值。
+
+```python
+@torch.no_grad()
+def scale_distinct(src, dst, coef):
+    assert src.shape == dst.shape and src.dtype == dst.dtype
+    torch.mul(src, coef.to(device=src.device, dtype=src.dtype), out=dst)
+```
+
+验证用 $g=(3,4)$、阈值 1，缩放后近似 $(0.6,0.8)$。本地 T06 长档 57.45 GiB 是整步分配峰值，不能用它证明该分支节约了 381 MiB。固定梯度列表，在两次独立进程里只改变缩放路径，记录同步前后的峰值和范数。
+
+```mermaid
+flowchart LR
+    A["唯一梯度分片"] --> B["全局平方和与有限性检查"]
+    B --> C["计算一个全局系数"]
+    C --> D["同一存储按组原地缩放"]
+    C --> E["独立目标写入 out"]
+```
+
+> **官方参考文档**：[梯度分片](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/distributed-optimizer.md) · [内存快照](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/metrics_and_debugging.md)
+
 ### 3. AdamW 分组和步号
+
+`ATOM-ASCEND-INFRA-03-MULTI-TENSOR-BATCH-FUSED-ADAMW`
 
 把单个参数装进列表再反复调用 foreach，依然要反复发射。按超参数分组，将本地 FP32 主权重一次交给优化器。以下代码假设主权重已装入同步、裁剪后的 FP32 梯度，优化器在训练循环外创建。
 
@@ -172,14 +542,28 @@ def update_local_shard(optimizer, master_and_bf16):
 
 910B2 上 16 个 $1024^2$ 元素的 FP32 张量，逐张量版中位 4.3260 ms，foreach 版 1.4114 ms，约 3.07×。分配峰值由 0.281 增至 0.332 GiB。大模型分组要同时控制中间空间和发射次数。
 
+例如 $\beta_1=0.9$ 时首步校正分母应为 0.1，提前加一会变成 0.19。将 `for p in params: update([p])` 改为同组一次调用时，还须按设备、dtype 和 AMSGrad 分开。为无梯度参数过滤列表时，参数、梯度、两个矩、可选最大二阶矩和步号应同步过滤。上面的 foreach 实验不能代替单个融合 AdamW 核的独立测量。
+
+```mermaid
+flowchart LR
+    A["过滤无梯度参数"] --> B["按设备、精度和超参数成组"]
+    B --> C["各参数步号恰好推进一次"]
+    C --> D["更新 FP32 主权重与矩"]
+    D --> E["回写 BF16 参数视图"]
+```
+
+> **官方参考文档**：[AdamW 状态接口](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_apply_fused_adamw_v2.md) · [EMA 与 AdamW](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/fused_ema_adamw_optimizer.md)
+
 ### 4. 词表分片不能走普通局部交叉熵
+
+`ATOM-ASCEND-INFRA-04-NPU-VOCAB-CROSS-ENTROPY`
 
 先确定词表是否完整，再选择核。下例把具体实现作为回调传入。20 万行是本地候选的保守限制。`parallel_ce` 必须做全词表归约，`chunked_ce` 必须按全局有效行数归一化，不能丢失标签平滑参数。
 
 ```python
 import torch
 
-def select_ce(hidden, weight, labels, *, vocab_sharded, chunks, smoothing,
+def select_ce(hidden, weight, labels, *, vocab_sharded, chunks, smoothing, tp,
               parallel_ce, chunked_ce, native_ce, reference_ce):
     if labels.dtype != torch.int64 or labels.shape != (hidden.size(0),):
         raise ValueError("expected one int64 target per row")
@@ -189,8 +573,11 @@ def select_ce(hidden, weight, labels, *, vocab_sharded, chunks, smoothing,
         fn = parallel_ce
     elif chunks > 1:
         fn = chunked_ce
-    elif hidden.size(0) <= 200_000 and smoothing == 0:
-        fn = native_ce
+    elif (tp == 1 and 0 < hidden.size(0) <= 200_000 and smoothing == 0
+          and hidden.device.type == "npu"
+          and labels.device == hidden.device == weight.device
+          and bool(((labels >= 0) & (labels < weight.size(0))).all())):
+        fn = native_ce  # 此包装器负责投影和将 logits 转为 FP32
     else:
         fn = reference_ce
     return fn(hidden, weight, labels, chunks=chunks,
@@ -199,7 +586,25 @@ def select_ce(hidden, weight, labels, *, vocab_sharded, chunks, smoothing,
 
 回调包装器负责检查标签范围、空批和算子返回值。若输入形状恰好等于限制，再加一行测试回退分支。对比损失、隐状态梯度和输出头梯度，特别检查各块忽略标签数量不同的情形。
 
+旧路径 `cross_entropy(local_logits, global_labels)` 在两卡各 4 个词、全局目标 6 时可能越界。即使目标 2 在卡 0 的范围内，局部归一化也少了另一半分母。若 8 个 logits 都为零，正确损失为 $\log 8$，局部只有 $\log 4$。本地候选对 `-100` 走支持忽略标签的实现。示例的 `bool(...all())` 会同步设备，实际可在数据校验阶段建立相同保证。原生包装器只接收完整词表的 FP32 logits，安全回退仍需保留标签平滑。
+
+910B2 已有 logits 的 8 块实验为 3.178 → 1.147 GiB、4.4737 → 4.7873 ms。该实验只说明分块的时间与空间取舍，不能推出原生 CE 比分布式 CE 更快。
+
+```mermaid
+flowchart TB
+    A["检查词表放置"] --> B["已分片，跨 TP 归约"]
+    A --> C["完整词表"]
+    C --> D["多块，按有效数累加"]
+    C --> E["单块，检查标签与形状"]
+    E --> F["满足契约用原生核"]
+    E --> G["其余走参考实现"]
+```
+
+> **官方参考文档**：[词表分块](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/chunk_loss.md) · [张量切分](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/tensor-parallel.md) · [精度定位](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/develop/precision_issue.md)
+
 ### 5. 一张卡的 Python 回收让整组等待
+
+`ATOM-ASCEND-INFRA-05-TP-SYNC-GC-COLLECT-ALIGNMENT`
 
 对齐各 rank 在集合通信前后的时间戳。若其中一张卡晚进入而其余卡在同一操作上等待，先查看该进程的 GC 事件、取数和日志。周期性暂停并不一定是网络慢。下面只用于对照实验，所有 rank 要进入相同同步点。
 
@@ -224,7 +629,23 @@ def aligned_gc_window():
 
 T02 的优化版把包围 GC 的 barrier 放在稳态计时前。比较端到端时要计回这些开销。长任务监控主机常驻内存，在一致的步边界安排回收，避免循环引用长期累积。
 
+把各 rank 独立的 `if gc.get_count()[0] > threshold: gc.collect()` 改为一致的正步号条件，如 `step > 0 and step % 100 == 0`，确保所有副本在同一逻辑边界进入。T02 主比较两轮中位从 6028.3 / 6023.4 ms 变为 4463.6 / 4458.3 ms，包含其他优化。要判断 GC 的贡献，应把每次回收区间和最晚进入 TP 集合通信的时间戳逐次对齐。
+
+```mermaid
+sequenceDiagram
+    participant A as rank 0
+    participant B as rank 1
+    A->>A: 进入集合调用并等待
+    B->>B: 主机 GC 暂停
+    B->>A: 迟到的同序号调用
+    A-->>B: 通信完成
+```
+
+> **官方参考文档**：[慢卡定位](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/slow_fast_card_analysis.md) · [运行时线程绑定](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_affinity.md)
+
 ### 6. 非首流水级失去参数预取
+
+`ATOM-ASCEND-INFRA-06-DDP-PP-RANK-BUCKET-PREFETCH-FIX`
 
 只看 `pp_rank > 0` 就关闭分桶，可能让后续阶段必须等待完整 AG 才能读第一层。下例是一个适配策略，保留梯度归约或参数预取所需的桶。
 
@@ -242,7 +663,29 @@ def should_disable_ddp_bucketing(
 
 在每级记录桶数、首个参数可用时间、最后一个梯度就绪时间和消费者等待。桶太小也会增加启动次数。先固定层划分扫桶大小，再动微批数。
 
+```python
+# 非首级只开参数预取时仍要保留桶
+assert not should_disable_ddp_bucketing(1, 2, False, True)
+assert should_disable_ddp_bucketing(1, 2, False, False)
+```
+
+T04 的 PP2-DP2 两轮为 6304.0 / 6305.7 ms，包含每级 18 层和阻塞收发。DP4 的 12 桶懒分配修复验证的是另一个问题。验证 PP 预取需固定 PP2-DP2 和微批，只换上面的判定，再看首层 AG 是否在上一段计算结束前发起。
+
+```mermaid
+flowchart LR
+    A["整级单桶"] --> B["等待全级 AG"] --> C["首层启动"]
+    D["分层多桶"] --> E["首桶 AG 完成"]
+    E --> F["首层计算"]
+    E --> G["下一桶 AG"]
+    F --> H["第二层消费"]
+    G --> H
+```
+
+> **官方参考文档**：[参数预取](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/async-ddp-param-gather.md) · [调整分桶顺序](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/reset-bucket-group-order.md) · [流水阶段](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/pipeline-parallel.md)
+
 ### 7. 退出前确认检查点已经发布
+
+`ATOM-ASCEND-INFRA-07-E2E-FAST-EXIT-SAFE-FLUSH`
 
 冷启动中按需加载可减少未使用算子的初始化，但首次编译仍会落在某个计时窗口。收尾阶段先等待异步更新和主机拷贝完成，再序列化一致快照。每个 rank 写自己的分片，同目录临时文件完成后再替换。
 
@@ -270,7 +713,24 @@ def publish_shard(path, payload):
 
 同文件系统的原子替换只覆盖单个分片。需要抗断电时还要按文件系统语义同步父目录。所有 rank 报告成功后，协调者校验清单再发布完成标志。失败时保留前一代完整版本，通过带超时的错误传播退出。最后等待后台写入，刷出日志，正常销毁通信组。不能用快速退出掩盖写入失败。
 
+危险顺序是 `submit_save()` 后直接退出。正确的进程边界如下，所有异常都应传播为失败。只有各卡均健康且进入成功路径时才做最终同步，避免在故障处理中无限等待。
+
+```mermaid
+flowchart LR
+    S["同步更新与拷贝"] --> A["等待后台写入和持久化"]
+    A --> P["核对全体分片并发布清单"]
+    P --> B["健康 rank 最终同步"]
+    B --> F["刷新日志并销毁进程组"]
+    F --> E["正常退出并复读检查点"]
+```
+
+T01、T05 的稳态指标不含初始化、日志和检查点。若要评价按需加载与退出优化，另记进程启动至退出的总时长、首步编译和最后一个分片落盘时间。T06 的 `detL0` 有 39 条日志可核查，但缺容器退出码，不能据日志完整推断正常退出。
+
+> **官方参考文档**：[异步保存](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_save_torch_dist.md) · [分布式检查点](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/dist_ckpt.md) · [检查点工具](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/checkpoint.md)
+
 ### 8. T06 的第 31 步
+
+`ATOM-ASCEND-INFRA-08-T06-FUSED-ADAMW-CLIP-INIT-ZSTD-FULLSTACK`
 
 ```mermaid
 flowchart TB
@@ -317,6 +777,18 @@ def fp32_byteplane_unshuffle(raw_bytes: bytes, shape: tuple) -> torch.Tensor:
 
 两组软件环境也有变化，不能把差异全部归给一个确定性开关。长档还分别验证了重算 8 层和无重算的恢复。字节重排、融合优化器和初始化是可单独评估的实现选项，表中结果只验证对应试验的恢复状态。
 
+```python
+# 以实际字节做往返检验，包含正负零
+x = torch.tensor([0., -0., 1., -2.5], dtype=torch.float32)
+blob = fp32_byteplane_shuffle(x)
+y = fp32_byteplane_unshuffle(blob, x.shape)
+assert torch.equal(x.view(torch.int32), y.view(torch.int32))
+```
+
+候选融合核可以在 UB 双缓冲间交替搬运与更新，将裁剪系数应用、FP32 AdamW、BF16 回写合并。全局范数先跨唯一分片求和，绑定词表只算一次。编译放在计时窗口外并另报冷启动。比较无压缩与字节重排加 Zstd 时，同步检查写出字节、压缩耗时、读取耗时与恢复后哈希。第 31 步逐位通过只覆盖对应环境和档位。
+
+> **官方参考文档**：[断点续训](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/checkpoint_resume.md) · [融合更新](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_apply_fused_adamw_v2.md) · [确定性计算](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/deterministic_computation.md)
+
 ## 回到完整训练比较
 
 下表列出[本地 910B2 训练报告](../06-benchmarks/02-pretraining-t01-t06.md)的稳态对照。使用固定种子随机初始化和合成 token，训练器是本地 NPU 移植。T03、T06 在各档内先求比，再取几何均值。
@@ -332,4 +804,100 @@ def fp32_byteplane_unshuffle(raw_bytes: bytes, shape: tuple) -> torch.Tensor:
 
 T06 的两个档位每步都处理 32768 个输入 token。长档微批 2，短档微批 8，双卡各累积 4 次。朴素版微批都为 1，要分别累积 8 与 32 次。只看 5.855× 很难知道收益来自哪里，先数同步次数就能解释为何短档对基线更敏感。
 
-这些检查可按顺序在仓内检索 `ATOM-ASCEND-INFRA-01` 至 `08`。增量验证应一次改变一项，保留相同输入和正反序对照。接下来进入[推理服务](../02-serving/01-prefill-decode-and-kv-cache.md)，模型去掉反向和优化器之后，决定批量的主要变量变成每个请求不断增长的历史状态。
+增量验证应一次改变一项，保留相同输入和正反序对照。接下来进入[推理服务](../02-serving/01-prefill-decode-and-kv-cache.md)，模型去掉反向和优化器之后，决定批量的主要变量变成每个请求不断增长的历史状态。
+
+> **官方参考文档**：[预训练流程](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain.md) · [性能诊断](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/megatron_performance_optimization.md) · [数值验收](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/numerical_alignment.md)
+
+## 预训练官方仓库文档导航总表
+
+按仓库和正文首次引用的主题归类，同一目标只列一次。源码入口用于核对文档没有展开的参数校验、内存布局与调度细节。链接指向各仓的 master 分支，复现实验时应记录实际使用的版本。
+
+| 官方仓库 | 章节与主题 | 延伸阅读与官方仓文档 |
+|---|---|---|
+| MindSpeed | 1.1 · 一层模型怎样展开 | [MindSpeed 特性索引](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/feature_list.md) |
+| MindSpeed | 1.1 · 归一化、位置编码和分组查询 | [RMSNorm](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rms_norm.md) · [RoPE](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/rotary-embedding.md) · [Flash Attention](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/flash-attention.md) · [融合注意力接口](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/fusion_attention.md) |
+| MindSpeed | 1.1 · MLA 的低秩键值与长上下文外推 | [MLA 维度](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/multi-head-latent-attention.md) |
+| MindSpeed | 1.1 · SwiGLU 和稀疏专家 | [SwiGLU](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swiglu.md) · [共享专家](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/shared-experts.md) · [分组矩阵乘](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/gmm.md) |
+| MindSpeed | 1.1 · LFM2.5 的门控短卷积 | [EOD 重置](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/eod-reset.md) |
+| MindSpeed | 1.1 · 显存按生存期计算 | [显存调度](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/smart_swap.md) · [分布式优化器](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/distributed-optimizer.md) |
+| MindSpeed | 1.1 · 静态状态字节数 | [低精度优化器](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/low-precision-optimizer.md) |
+| MindSpeed | 1.1 · BF16 计算权重怎样复用 FP32 主权重 | [参数副本复用](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/reuse-fp32-param.md) · [半字转换源码](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/core/memory/reuse_param/reuse_optimizer.py) · [分片实现](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/core/memory/reuse_param/reuse_distrib_optimizer.py) |
+| MindSpeed | 1.1 · 逐张量估算激活 | [激活函数重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/activation-function-recompute.md) |
+| MindSpeed | 1.1 · 在重算和卸载之间选择 | [激活重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/recomputation.md) · [注意力卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap_attention.md) |
+| MindSpeed | 1.1 · Selective、Full 与图级重算各自保留什么 | [归一化重算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/norm-recompute.md) |
+| MindSpeed | 1.1 · Virtual Optimizer 与 Muon 的状态和计算 | [MindSpeed Muon](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/muon-optimizer.md) · [优化器分块卸载](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/swap-optimizer.md) · [逐级卸载预算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/virtual-optimizer.md) |
+| MindSpeed | 1.1 · 910B2 与 950DT 的低精度训练边界 | [TE 与缩放策略](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/transformer_engine.md) · [MXFP8 权重管理](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/mxfp8/Zero_Redundancy_Weight.md) |
+| MindSpeed | 1.1 · 怎样验证隔离 | [EOD 数据预处理](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/preprocess-eod-data.md) · [确定性计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_deterministic.md) |
+| MindSpeed | 1.2 · 从 rank 列表还原设备网格 | [数据并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/data-parallel.md) · [TP 扩展 EP](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-tp-extend-ep.md) |
+| MindSpeed | 1.2 · 数据并行怎样省显存 | [异步 DDP](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/async-ddp.md) · [参数聚合](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/async-ddp-param-gather.md) · [FSDP2](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/fsdp2.md) · [分层 ZeRO](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/LayerZeRO.md) |
+| MindSpeed | 1.2 · TP 与 SP 每层发多少数据 | [张量并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/tensor-parallel.md) · [序列并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/sequence-parallel.md) |
+| MindSpeed | 1.2 · 用时序判断能否融合 | [MC2 约束](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/mc2.md) · [开关校验](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/tensor_parallel/mc2.py) · [CoC](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/communication-over-computation.md) · [矩阵乘与全归约](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_mm_all_reduce_add_rms_norm.md) |
+| MindSpeed | 1.2 · CP 如何保留全长注意力 | [Ring Attention](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/ring-attention-context-parallel.md) · [双环](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/double-ring.md) · [分块输出合并](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_ring_attention_update.md) · [非对齐环传](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/unaligned-ring-context-parallel.md) |
+| MindSpeed | 1.2 · Ulysses 的两次转置与非整除输入 | [Ulysses](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/ulysses-context-parallel.md) · [动态长度计算](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/unaligned-ulysses-context-parallel.md) · [非均匀分割源码](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/core/context_parallel/ulysses_context_parallel/unaligned_cp/mapping.py) · [混合 CP](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hybrid-context-parallel.md) |
+| MindSpeed | 1.2 · KVAllGather 的完整键值与填充代价 | [KVAllGather](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/kvallgather-context-parallel.md) · [KV 缓存策略](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/context_parallelism_kv_cache.md) |
+| MindSpeed | 1.2 · 流水气泡必须有时间分母 | [流水并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/pipeline-parallel.md) |
+| MindSpeed | 1.2 · VPP 与自动流水切分 | [虚拟流水](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/virtual-pipeline-parallel.md) · [自动流水](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/automated-pipeline.md) · [流水布局](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/pipeline-model-parallel-layout.md) · [动态形状](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/variable_seq_lengths.md) · [非等层切分](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/unaligned-pipeline.md) |
+| MindSpeed | 1.2 · ZeroBubble 把反向拆成 B 和 W | [权重梯度分离](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/dualpipev.md) · [前反向重叠](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-fb-overlap.md) |
+| MindSpeed | 1.2 · DualPipeV 的级数与卡数 | [参数校验](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/pipeline_parallel/dualpipev_feature.py) |
+| MindSpeed | 1.2 · 专家交换看最忙的接收端 | [AllToAll 分发](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-alltoall-dispatcher.md) · [AllGather 分发](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-allgather-dispatcher.md) · [分组乘](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-gmm.md) |
+| MindSpeed | 1.2 · MindSpeed 的交换重叠与专家迁移 | [AllToAll 重叠](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-alltoall-overlap-comm.md) · [AllGather 重叠](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-allgather-overlap-comm.md) · [专家激活优化](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/megatron_moe/megatron-moe-zero-memory.md) · [专家迁移](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/moe_expert_load_balance_placeemnt.md) |
+| MindSpeed | 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 | [动态负载均衡](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/balanced_moe.md) |
+| MindSpeed | 1.2 · 建域、异步日志与 AI QoS | [替换 Gloo](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hccl-replace-gloo.md) · [异步日志](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/async-log-allreduce.md) · [AI QoS](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/aiqos.md) · [通信域缓冲](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hccl-group-buffer-set.md) |
+| MindSpeed | 1.2 · 让通信时间落到真实的步尾 | [桶顺序](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/reset-bucket-group-order.md) |
+| MindSpeed | 1.3 · 从配置追到执行路径 | [MindSpeed 调用链](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/core_call_flow.md) |
+| MindSpeed | 1.3 · MindSpeed 的特性组合 | [特性开发](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/feature_development.md) · [导入入口](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/megatron_adaptor.py) · [特性管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/features_manager.py) · [补丁管理](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/patch_utils.py) · [SwiGLU 注册](https://gitcode.com/Ascend/MindSpeed/blob/master/mindspeed/features_manager/fusions/fused_bias_swiglu.py) |
+| MindSpeed | 1.3 · 融合算子从选择到验收 | [专家重排](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/moe-token-permute-and-unpermute.md) · [乘加融合](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_matmul_add.md) · [算子总表](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/ops_list.md) |
+| MindSpeed | 1.3 · 确定性验证与性能剖析 | [性能采集](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/profile.md) · [Megatron 调优](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/megatron_performance_optimization.md) |
+| MindSpeed | 1.3 · 从一次剖析收敛到可复测的并行配置 | [多维自动并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/Automatic_Parallelism.md) · [混合搜索](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/auto_settings.md) · [低精度在线比对](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/te-comparison-online.md) · [张量转储](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/npu_datadump.md) |
+| MindSpeed | 1.3 · 1. RoPE 每层都在建表 | [旋转算子](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_rotary_position_embedding.md) |
+| MindSpeed | 1.3 · 3. AdamW 分组和步号 | [AdamW 状态接口](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/ops/npu_apply_fused_adamw_v2.md) · [EMA 与 AdamW](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/fused_ema_adamw_optimizer.md) |
+| MindSpeed | 1.3 · 7. 退出前确认检查点已经发布 | [分布式检查点](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/dist_ckpt.md) |
+| MindSpeed-LLM | 1.1 · 一层模型怎样展开 | [模型支持范围](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/models/supported_models.md) |
+| MindSpeed-LLM | 1.1 · MLA 的低秩键值与长上下文外推 | [投影拆分与稀疏注意力](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/multi-latent-attention.md) · [YaRN 外推](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/yarn.md) |
+| MindSpeed-LLM | 1.1 · SwiGLU 和稀疏专家 | [Expert Bias 恢复](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/high_availability_expert_bias.md) |
+| MindSpeed-LLM | 1.1 · LFM2.5 的门控短卷积 | [混合模型的上下文切分](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/mamba_context_parallel.md) |
+| MindSpeed-LLM | 1.1 · 从分项还原检查点 | [HF 与 MCore 权重转换](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/checkpoint_convert_hf_mcore_large_params.md) · [DCP 转 HF](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/checkpoint_convert_hf_dcp.md) |
+| MindSpeed-LLM | 1.1 · 词表投影为什么要和交叉熵一起切 | [ChunkLoss](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/chunk_loss.md) · [FSDP2 参数](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/arguments.md) |
+| MindSpeed-LLM | 1.1 · Selective、Full 与图级重算各自保留什么 | [V4 细粒度重算](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/deepseek4_fine_grained_recompute.md) |
+| MindSpeed-LLM | 1.1 · 注意力激活从卸载到预取 | [异步激活卸载](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_activation_offload.md) |
+| MindSpeed-LLM | 1.1 · 910B2 与 950DT 的低精度训练边界 | [FSDP2 量化](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/quantization.md) |
+| MindSpeed-LLM | 1.1 · 变长拼包需要同时隔离前向和监督 | [变长注意力](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/variable_length_flash_attention.md) · [EOD 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain_eod.md) |
+| MindSpeed-LLM | 1.2 · FSDP2 的包裹边界与计算流分配 | [FSDP2 调优](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tuning/fsdp2_backend_performance_optimization.md) |
+| MindSpeed-LLM | 1.2 · TP 与 SP 每层发多少数据 | [二维张量切分](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/tensor_parallel_2d.md) |
+| MindSpeed-LLM | 1.2 · 用时序判断能否融合 | [LLM 适配边界](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/mc2.md) |
+| MindSpeed-LLM | 1.2 · KVAllGather 的完整键值与填充代价 | [LLM 长序列配置](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/kvallgather-context-parallel.md) |
+| MindSpeed-LLM | 1.2 · VPP 与自动流水切分 | [LLM 交错流水](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/virtual_pipeline_parallel.md) |
+| MindSpeed-LLM | 1.3 · 从配置追到执行路径 | [LLM 训练指南](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/user_guide.md) |
+| MindSpeed-LLM | 1.3 · Megatron 轨道与独立 FSDP2 轨道 | [MCore 预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/pretrain/mcore/pretrain.md) · [FSDP2 快速入门](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/fsdp2_quick_start.md) · [独立后端](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/fsdp2/fsdp2_basic_features.md) · [模型适配](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/develop/fsdp2/model_adaptation.md) · [预训练数据](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/data_process_pretrain.md) |
+| MindSpeed-LLM | 1.3 · 确定性验证与性能剖析 | [LLM 采集](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/profiling.md) · [精度诊断](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/msprobe.md) |
+| MindSpeed-LLM | 1.3 · TorchFT 的计划抢占与遗言保存 | [MindSpeed-LLM 高可用](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/high_availability.md) |
+| MindSpeed-LLM | 1.3 · 4. 词表分片不能走普通局部交叉熵 | [精度定位](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/develop/precision_issue.md) |
+| MindSpeed-LLM | 1.3 · 7. 退出前确认检查点已经发布 | [异步保存](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/async_save_torch_dist.md) |
+| MindSpeed-LLM | 1.3 · 8. T06 的第 31 步 | [断点续训](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/mcore/checkpoint_resume.md) · [确定性计算](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/tools/deterministic_computation.md) |
+| TorchTitan-NPU | 1.1 · MTP 如何对齐未来 token | [MTP 与分块损失](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/mtp.md) · [文档边界](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_tnd.md) |
+| TorchTitan-NPU | 1.1 · Selective、Full 与图级重算各自保留什么 | [联合图保存策略](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer_recompute.md) |
+| TorchTitan-NPU | 1.1 · 注意力激活从卸载到预取 | [Remat 预取](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/activation_offload.md) · [FSDP2 CPU Offload](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_offload.md) |
+| TorchTitan-NPU | 1.1 · Virtual Optimizer 与 Muon 的状态和计算 | [映射矩状态](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/virtual_optimizer.md) · [DistMuon 与 NovaSwap](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/muon_optimizer.md) |
+| TorchTitan-NPU | 1.1 · 910B2 与 950DT 的低精度训练边界 | [低精度训练](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/low_precision_training.md) |
+| TorchTitan-NPU | 1.1 · 变长拼包需要同时隔离前向和监督 | [压缩键与 CP](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/context_parallel.md) |
+| TorchTitan-NPU | 1.1 · 怎样验证隔离 | [数值对齐](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/numerical_alignment.md) |
+| TorchTitan-NPU | 1.2 · 从 rank 列表还原设备网格 | [稀疏网格](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/ep_process_group.md) |
+| TorchTitan-NPU | 1.2 · FSDP2 的包裹边界与计算流分配 | [计算流缓冲复用](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/fsdp_compute_stream_allocation.md) |
+| TorchTitan-NPU | 1.2 · DeepEP、MoonEP 与 HMC MegaMoE 的交换归属 | [DeepEP 容量与反向](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepep.md) · [MoonEP 副本](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/moonep.md) · [HMC 安装条件](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/hmc_megamoe.md) · [HMC 执行器](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/hmc_megamoe.py) |
+| TorchTitan-NPU | 1.2 · 独立 EP 通信域、常驻副本与前瞻路由 | [常驻专家分片](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/expert_replication.md) · [检测与路由重放](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/anticipatory_routing.md) |
+| TorchTitan-NPU | 1.3 · 从配置追到执行路径 | [TorchTitan-NPU 架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) |
+| TorchTitan-NPU | 1.3 · 融合算子从选择到验收 | [融合算子接入](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/fused_ops.md) |
+| TorchTitan-NPU | 1.3 · TorchTitan 的设备网格与编译区域 | [Python 配方](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/python_recipes.md) · [组件替换](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/README.md) · [RMSNorm 替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/override/common/rms_norm.py) · [启动入口](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md) |
+| TorchTitan-NPU | 1.3 · 局部 torch.compile 与 GraphTrainer 联合图 | [局部编译与 AutoFuse](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torch_compile.md) · [V4 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_graph_trainer.md) · [V4.1 联合图](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/deepseek_v4_1_graph_trainer.md) |
+| TorchTitan-NPU | 1.3 · 双块 EP overlap 的严格顺序 | [固定 EP 调度](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_ep_overlap.md) · [自动重叠](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/graph_trainer_auto_overlap.md) · [调度替换源码](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu/extensions/torchtitan/experiments/graph_trainer/auto_overlap.py) · [V4 图配置](https://gitcode.com/cann/torchtitan-npu/blob/master/torchtitan_npu_recipes/graph_trainer/deepseek_v4.py) |
+| TorchTitan-NPU | 1.3 · SDC 如何定位静默数据损坏 | [SDC 配置与互斥](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/sdc.md) · [SDC 使用指南](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/sdc.md) |
+| TorchTitan-NPU | 1.3 · TorchFT 的计划抢占与遗言保存 | [计划抢占](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_preemption.md) · [遗言保存](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/torchft_last_words.md) · [检查点](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/checkpoint.md) |
+| TorchTitan-NPU | 1.3 · CPU 绑核与主机侧抖动 | [CPU 亲和性](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/cpu_affinity.md) · [性能与内存调试](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/developer_guides/metrics_and_debugging.md) |
+| HCCL | 1.2 · 流水气泡必须有时间分母 | [成批收发](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclBatchSendRecv.md) |
+| HCCL | 1.2 · 专家交换看最忙的接收端 | [变长交换](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclAlltoAllV.md) |
+| HCCL | 1.2 · Ring、HD 和 FullMesh 上的归约 | [AllReduce](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclAllReduce.md) · [ReduceScatter](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclReduceScatter.md) · [AllGather](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclAllGather.md) · [Ring](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/Ring.md) · [折半倍增](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/RHD.md) · [Mesh](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/Mesh.md) |
+| HCCL | 1.2 · Multi-NetLayer Clos 的跨域瓶颈 | [HCCL 架构](https://gitcode.com/cann/hccl/blob/master/docs/zh/architecture/architecture-brief.md) · [分层通信](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/hierarchical_comm_principle.md) · [拓扑选层](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_USE_NET_LAYER.md) · [算法配置](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_ALGO.md) · [拥塞诊断](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/switch_congestion_loss.md) |
+| HCCL | 1.2 · AIV 与 CCU_SCHED 如何影响计算 | [展开模式](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_OP_EXPANSION_MODE.md) · [950 支持矩阵](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/comm_ops_support_list/comm_ops_support_950.md) · [A2 支持矩阵](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/comm_ops_support_list/comm_ops_support_a2.md) · [任务分析](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/profiling_op_behavior.md) |
+| HCCL | 1.2 · HCCL 通信域预算与超时排查 | [域缓冲](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_BUFFSIZE.md) · [入口日志](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_ENTRY_LOG_ENABLE.md) · [建域过程](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/fault_diagnosis/comm_domain_init_flow.md) · [参数一致性](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/fault_diagnosis/param_consistency_check_EI0005.md) · [执行超时](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/fault_diagnosis/notify_wait_timeout_EI0002.md) · [建链超时](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_CONNECT_TIMEOUT.md) · [执行超时](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_EXEC_TIMEOUT.md) |
+| HCCL | 1.2 · 让通信时间落到真实的步尾 | [分析流程](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/analysis_flow.md) · [快慢卡分析](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/perf_analysis/slow_fast_card_analysis.md) |
+| HCCL | 1.3 · 确定性验证与性能剖析 | [确定性归约](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_DETERMINISTIC.md) |

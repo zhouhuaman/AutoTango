@@ -35,6 +35,8 @@ $$
 
 以 T01 为例，$16/(2\times1)=8$，每步按输入计 $16\times2048=32768$ token。优化版两轮中位时间 2883.9 与 2888.1 ms，取平均得到约 11354 tok/s。代入 4,022,468,096 参数和单卡 320 TFLOP/s 的模型峰值，粗估 MFU 为 42.8%。若改用屏蔽段尾后的有效目标数，就要同时改分子和基线。
 
+> **官方参考文档**：[训练入门](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/quick_start.md) · [并行架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md)
+
 ### 服务以客户端为边界
 
 令 $a_j,f_j,e_j$ 表示到达、首个输出和结束时刻。首 token 延迟 $\mathrm{TTFT}_j=f_j-a_j$，端到端延迟 $E_j=e_j-a_j$。在 $T$ 秒计分窗口内，按约定请求集合 $\mathcal J$ 统计达标吞吐
@@ -45,6 +47,8 @@ $$
 
 假设有 1200 条计分请求，1080 条在 3.2 秒内正确完成，若计时 120 秒则达标吞吐为 9 req/s。若计入排空后窗口为 125 秒，就降至 8.64 req/s。固定并发下慢请求会推迟下一次到达，开放流量下到达时刻独立于完成时刻，长期输入超过处理能力会形成积压。两类实验不能只按平均并发对比。
 
+> **官方参考文档**：[服务入门](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/quick_start.md) · [性能测试](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/evaluation/performance_testing.mdx)
+
 ### 在线强化学习要等新权重可用
 
 一次同步更新从采样开始，经过奖励、参考策略与价值打分、优势计算、训练，直到新参数安装完成。设 $n_u$ 是第 $u$ 步全局有效响应数，按 token 计，$t_{ur}$ 是 rank $r$ 的完整步时，单位 ms。共享起点并在步末同步时，
@@ -54,6 +58,8 @@ R_{\rm RL}=\frac{1000\sum_u n_u}{\sum_u\max_r t_{ur}}.
 $$
 
 不要把各阶段最慢值直接相加，最慢卡可能随阶段改变。也不要平均各步速率。例如两步都生成 736 个 token，分别用 1 秒和 3 秒，合并吞吐是 368 tok/s，算术平均却给出 490.67。只报采样速度还会漏掉训练和权重传输。
+
+> **官方参考文档**：[角色依赖](https://github.com/volcengine/verl/blob/main/docs/hybrid_flow.rst) · [训练指标](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/log_metrics.md)
 
 ## 迁移框架时，先核对张量和同步语义
 
@@ -90,6 +96,8 @@ def ascend_varlen_tnd_attention(q, k, v, ends, causal_mask):
 对核宽 3 的因果卷积，$y_t=w_0x_t+w_1x_{t-1}+w_2x_{t-2}$。新段第一项必须屏蔽两个历史抽头，第二项仍要屏蔽一个。只清段首输出会留下第二个 token 的污染。把前段最后两项放大，再检查后段输出和对前段的梯度，很容易暴露这种错误。
 
 若数值一致但吞吐下降，分别查三处。时间线上小核之间有空洞时，先查循环内的 `.item()`、`.cpu()` 和 Python 分支。形状一变就卡顿时，记录图捕获次数和填充比例。若只有训练切回采样很慢，统计参数是否经过主机序列化，核对共享存储地址和版本号。共享地址省去复制，却不能替代更新完成事件。
+
+> **官方参考文档**：[上下文并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hybrid-context-parallel.md) · [集合通信](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/README.md) · [昇腾迁移](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/dev_guide/model_dev/transfer_to_npu_guide.md)
 
 ## 24 道题怎样读
 
@@ -184,3 +192,20 @@ V1 适合排除明显不可行的方案。V1.5 可进一步检查形状、显存
 校准也可能损害决策质量。v4.5 以消息大小留出验证，HCCL 耗时 MAPE 从 72.13% 降至 10.76%。22 个训练配置的步时 MAPE 从 17.27% 降至 13.38%，Spearman 排名相关却从 0.9526 降至 0.9198。若用途是从相近的候选里选最快者，还要把前几名放回同一环境复测。
 
 下一章从[参数和激活的显存账](../01-pretraining/01-fundamentals-and-memory.md)开始。关心在线请求可直接读[推理服务](../02-serving/01-prefill-decode-and-kv-cache.md)，关心采样与更新的衔接可读[强化学习](../03-rl/01-grpo-ppo-math-and-lifecycle.md)。候选如何生成见[统一 IR](../04-rsi-architecture/01-overview-and-fullstack-ir.md)，运行入口见[使用手册](../05-guides/01-quickstart-and-cli.md)。
+
+## 昇腾全栈主流框架官方仓库与文档总索引
+
+**昇腾六大开源框架官方文档总索引**覆盖 MindSpeed-LLM、TorchTitan-NPU、vLLM-Ascend、SGLang、verl 与 MindSpeed-RL。另列 MindSpeed 并行组件和 HCCL 通信库。查一个跨框架问题时，先按状态的所有者选入口。例如训练与生成的专家编号不一致，先查 MindSpeed-RL 的重切分，再查 vLLM-Ascend 的专家映射。只有发送、接收的逻辑区间一致后，通信时延才有可比性。
+
+| 层次 | 官方仓库主页 | 分支与核对快照 | 入门、特性与设计文档 |
+|---|---|---|---|
+| 并行基础 | [MindSpeed](https://gitcode.com/Ascend/MindSpeed) | `master` · `b2d2e775` | [安装](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/install_guide.md) · [快速开始](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/user-guide/quickstart.md) · [序列并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/sequence-parallel.md) · [混合上下文并行](https://gitcode.com/Ascend/MindSpeed/blob/master/docs/zh/features/hybrid-context-parallel.md) |
+| 整模训练 | [MindSpeed-LLM](https://gitcode.com/Ascend/MindSpeed-LLM) | `master` · `c3e07aa1` | [安装](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/install_guide.md) · [预训练](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/quick_start.md) · [FSDP2](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/training/fsdp2_quick_start.md) · [特性矩阵](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/pytorch/features/README.md) |
+| 原生分片训练 | [TorchTitan-NPU](https://gitcode.com/cann/torchtitan-npu) | `master` · `c8990d9a` | [安装](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/installation.md) · [快速开始](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/user-guides/quickstart.md) · [架构](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/architecture.md) · [上下文并行](https://gitcode.com/cann/torchtitan-npu/blob/master/docs/feature_guides/context_parallel.md) |
+| 集合通信 | [HCCL](https://gitcode.com/cann/hccl) | `master` · `3d8f1e57` | [快速开始](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/quick_start.md) · [架构](https://gitcode.com/cann/hccl/blob/master/docs/zh/architecture/architecture-brief.md) · [集合算法](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/coll_algo_intro/README.md) · [AllReduce](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclAllReduce.md) |
+| 推理引擎 | [vLLM-Ascend](https://github.com/vllm-project/vllm-ascend) | `main` · `6aa48276` | [安装](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/installation.md) · [快速开始](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/getting_started/quick_start.md) · [特性矩阵](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/user_guide/support_matrix/feature_matrix.md) · [EPLB设计](https://github.com/vllm-project/vllm-ascend/blob/main/docs/source/developer_guide/Design_Documents/model_runner_v2_eplb.md) |
+| 推理与调度 | [SGLang](https://github.com/sgl-project/sglang) | `main` · `32ebd074` | [安装](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/getting-started/installation.mdx) · [快速开始](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/getting-started/quick_start.mdx) · [特性矩阵](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/reference/support_features.mdx) · [调优](https://github.com/sgl-project/sglang/blob/main/docs/docs/hardware-platforms/ascend-npus/optimization/parameter_tuning.mdx) |
+| RL 控制与执行 | [verl](https://github.com/volcengine/verl) | `main` · `5b337616` | [NPU入门](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/get_start/quick_start.rst) · [HybridFlow](https://github.com/volcengine/verl/blob/main/docs/hybrid_flow.rst) · [后端矩阵](https://github.com/volcengine/verl/blob/main/docs/ascend_tutorial/zh/feature_support/ascend_backend_features.md) · [采样校正](https://github.com/volcengine/verl/blob/main/docs/algo/rollout_corr.md) |
+| 昇腾分布式 RL | [MindSpeed-RL](https://gitcode.com/Ascend/MindSpeed-RL) | `master` · `adb494ad` | [安装](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/install_guide.md) · [GRPO](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/algorithms/grpo.md) · [PPO](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/algorithms/ppo.md) · [特性目录](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/README.md) · [权重重切分](https://gitcode.com/Ascend/MindSpeed-RL/blob/master/docs/zh/features/resharding.md) |
+
+表中链接指向各仓主分支，版本会随上游推进。复现实验时把提交号与 CANN、torch_npu、推理引擎版本一起记录。算法口径见[在线更新](../03-rl/01-grpo-ppo-math-and-lifecycle.md)，跨进程交接见[分布式架构](../03-rl/02-distributed-rl-architecture.md)，配置和故障定位见[两仓专题导航](../03-rl/03-frameworks-verl-mindspeed-rl.md)。
