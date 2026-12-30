@@ -13,7 +13,8 @@
         "sglang",
         "serving",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pangu_grouped_sfa",
@@ -104,7 +105,8 @@
         "sglang",
         "serving",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pangu_indexer",
@@ -188,7 +190,8 @@
         "sglang",
         "serving",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "dynamic_pruning_topk",
@@ -198,7 +201,12 @@
         "int8_dsa",
         "sort32_mrgsort4",
         "a950_vector_histogram_topk",
-        "indexer_metadata_2048"
+        "indexer_metadata_2048",
+        "L0C_UB",
+        "Q_L0A",
+        "K_double_buffer",
+        "Compare_Select",
+        "dynamic_threshold"
       ],
       "edits": [
         {
@@ -268,7 +276,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pangu_mhc_pre",
@@ -342,7 +351,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pangu_mega_mhc",
@@ -423,7 +433,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pangu_dynamic_block_mx_quant",
@@ -496,7 +507,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pypto",
@@ -571,7 +583,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "pypto_qat",
@@ -646,7 +659,8 @@
         "torchtitan_npu",
         "openpangu_train",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "moonep",
@@ -738,7 +752,8 @@
         "sglang",
         "serving",
         "ms_v3_moe",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "kv_rmsnorm_rope_cache",

@@ -39,7 +39,8 @@
         ],
         "platforms": [
           "a2",
-          "a3"
+          "a3",
+          "950"
         ]
       },
       "bottleneck_trigger": {
@@ -285,14 +286,17 @@
         "MonotonicKthThresholdFilter(tau_running_min)",
         "BatchedCandidateBufferFlush(Sort32_4WayMrgSort_32_128_512_2048)",
         "ExhaustedSuspensionTopKMerge(ifExhaustedSuspension=true)",
-        "StaticUB192KiBPartitionGuard"
+        "StaticUB192KiBPartitionGuard",
+        "DirectL0CToUB(arch35_QK_CV_Path)",
+        "QResidentL0A_KBlockDoubleBuffer",
+        "CompareSelectDynamicThresholdPruning(ReduceSort50Pct_1.35x_E2E3Pct)"
       ],
       "falsification_boundary": [
         "Falsified when input candidate count S_k <= k (no candidate can be pruned below threshold tau).",
         "Falsified if candidate scores contain NaN values (hardware Sort32/MrgSort Top-K ordering is undefined on NaN).",
         "Falsified on Ascend 950 if precomputed (2048,) int32 core-balancing metadata tensor is omitted."
       ],
-      "principle_summary": "Initialize running threshold tau as the k-th score of the first sorted k valid Key candidates, immediately discard incoming Key candidates scoring below tau during long-context scanning, append surviving candidates (>= tau) into a bounded 192 KiB static UB buffer, and flush only full candidate batches via vectorized Sort32 + 3-level 4-way MrgSort (32 -> 128 -> 512 -> 2048 with ifExhaustedSuspension=true), monotonically raising tau and delivering 1.3x-1.5x standalone speedup on Ascend 950 and 2.1x-2.6x combined speedup on Atlas A3.",
+      "principle_summary": "Initialize running threshold tau as the k-th score of the first sorted k valid Key candidates, immediately discard incoming Key candidates scoring below tau during long-context scanning, append surviving candidates (>= tau) into a bounded 192 KiB static UB buffer, and flush only full candidate batches via vectorized Sort32 + 3-level 4-way MrgSort (32 -> 128 -> 512 -> 2048 with ifExhaustedSuspension=true), monotonically raising tau and delivering 1.3x-1.5x standalone speedup on Ascend 950 and 2.1x-2.6x combined speedup on Atlas A3. On Ascend 950 training (openPangu 950 SuperNode Report p.19 Fig. 4-4), route QK matmul output directly via on-chip L0C -> UB CV interconnect, keep Q resident in L0A with K full-block double buffering on Cube, and run Vector Compare+Select dynamic threshold pruning prior to sorting, cutting sorted elements by 50%+ on long sequences for 1.35x+ kernel speedup and 3%+ E2E training speedup.",
       "projections": {
         "tilelang": {
           "backend": "tilelang",
@@ -511,14 +515,15 @@
         "CrossLayer5StageMegaFusion(RMSNorm0->MHCPost->RMSNormMid->MHCPre->RMSNorm1)",
         "AsyncCVPersistentFramePipeline(1AIC_2AIV)",
         "ElideIntermediateGM(3Stage_FP32_HF32_RoundTrip)",
-        "MultiStreamSinkhornOverlapBehindCube(Attn_MoE)"
+        "MultiStreamSinkhornOverlapBehindCube(Attn_MoE)",
+        "DirectL0CToUBToL1Pipeline(arch35_C0_V2_C1)"
       ],
       "falsification_boundary": [
         "Falsified if invoked directly on autograd-tracked requires_grad=True inputs without binding explicit backward operators (npu_pangu_mhc_pre_backward / npu_pangu_mhc_post_backward).",
         "Falsified on Atlas A2/A3 if num_sinkhorn_iters != 0 or shifted_prev_mix != None (inline 20-iter Sinkhorn inside Mega mHC is Ascend 950 arch35-only).",
         "Falsified if pure-Vector Sinkhorn is serialized on the primary stream instead of overlapped on a side NPU stream behind Attention/MoE Cube kernels."
       ],
-      "principle_summary": "Fuse Sandwich and Block-Post normalization boundaries across adjacent Transformer layers into a single 4-op or 5-op Mega Kernel ([RMSNorm_0] -> MHC_Post -> [RMSNorm_mid] -> MHC_Pre -> RMSNorm_1) with fine-grained 1-AIC:2-AIV persistent frame pipelining and L2 residency, while hiding pure-Vector Sinkhorn doubly-stochastic normalization on a parallel NPU stream behind Attention/MoE Cube execution, achieving 3.53x/3.51x speedup over 3-stage FP32/HF32 mHC on Atlas A3 and 3.34x/2.63x on Ascend 950 (cutting mHC end-to-end wall-time share from 7% to 2%).",
+      "principle_summary": "Fuse Sandwich and Block-Post normalization boundaries across adjacent Transformer layers into a single 4-op or 5-op Mega Kernel ([RMSNorm_0] -> MHC_Post -> [RMSNorm_mid] -> MHC_Pre -> RMSNorm_1) with fine-grained 1-AIC:2-AIV persistent frame pipelining and L2 residency, while hiding pure-Vector Sinkhorn doubly-stochastic normalization on a parallel NPU stream behind Attention/MoE Cube execution, achieving 3.53x/3.51x speedup over 3-stage FP32/HF32 mHC on Atlas A3 and 3.34x/2.63x on Ascend 950 (cutting mHC end-to-end wall-time share from 7% to 2%). On Ascend 950, Pre-backward C0 -> V2 -> C1 streams directly across on-chip Cube L0C -> Vector UB -> Cube L1 without GM bounce (Report p.17-18 Table 4-1, +4% E2E training speedup).",
       "projections": {
         "tilelang": {
           "backend": "tilelang",

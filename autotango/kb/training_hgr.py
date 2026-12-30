@@ -31,7 +31,7 @@ _RL_FRAMEWORKS: Set[str] = {"verl", "mindspeed_rl", "rl", "openpangu_rl"}
 _TRAIN_FRAMEWORKS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl", "openpangu_train"}
 _STRICT_STACK_REV_REPOS: Set[str] = {"mindspeed", "torchtitan_npu", "hccl"}
 
-_TRAIN_PROFILES: Set[str] = {"ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph"}
+_TRAIN_PROFILES: Set[str] = {"ms_v3_moe", "ms_v3_moe_survey36", "tt_v4_graph", "openpangu_950_supernode"}
 _SERVING_PROFILES: Set[str] = {"vllm_ascend_910b2", "sglang_910b2"}
 _RL_PROFILES: Set[str] = {"verl_910b2_rl", "mindspeed_rl_910b2", "verl_910b_rl", "msrl_950dt_rl"}
 
@@ -129,6 +129,15 @@ _TRAINING_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "engram": ("pypto", "d1shard", "gated", "memory", "proj", "gate", "owner"),
     "pangu": ("openpangu", "a3", "superpod", "ascend950", "dsa", "mhc", "mome"),
     "urma": ("moonep", "poison", "dcci", "one", "sided", "prefetch", "reduce"),
+    "mxfp4": ("qat", "e2m1", "block32", "routed", "expert", "ste", "mxfp8"),
+    "ccu_ms": ("ccu", "ccu_sched", "aicpu_ts", "hccl_op_expansion_mode", "ep", "tp"),
+    "aicpu_ts": ("ccu", "ccu_sched", "ccu_ms", "hccl_op_expansion_mode", "ai_cpu"),
+    "kv_cp": ("kvallgather", "use_balance_kv", "head_tail", "512k", "context", "parallel"),
+    "l0c_ub": ("l0c", "ub", "q_l0a", "k_double_buffer", "compare_select", "indexer", "dsa", "mhc"),
+    "compare_select": ("dynamic_threshold", "pruning", "topk2048", "l0c_ub", "indexer", "dsa"),
+    "mindio": ("ttp", "step_recovery", "hbm_uce", "elastic_training", "arf", "tftbackup", "ha"),
+    "uce": ("mindio", "hbm_uce", "step_recovery", "ttp", "in_process_retry", "arf"),
+    "step_recovery": ("mindio", "ttp", "hbm_uce", "elastic_training", "tftbackup"),
 }
 
 _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
@@ -151,7 +160,7 @@ _TRAIN_HW_AXES: Tuple[Tuple[str, ...], ...] = (
     (
         "torchft", "sdc", "deterministic", "aiqos", "gloo", "ulysses", "kvallgather",
         "muon", "anticipatory", "affinity", "msprobe", "hyper_fsdp", "grouped_sfa",
-        "indexer", "mhc", "engram", "pangu",
+        "indexer", "mhc", "engram", "pangu", "mxfp4", "kv_cp", "ccu_ms", "l0c_ub", "mindio", "uce",
     ),
 )
 
@@ -920,7 +929,12 @@ class TrainingHGR:
                         or explicit.issubset(tokenize_ascend(cand.atom_id, expand_synonyms=False))
                     )
                 )
-                div_weight = 0.08 if exact_match else 0.28
+                strong_lexical = bool(
+                    not bare_catalogue_code
+                    and bm25_map.get(cand.atom_id, 0.0) > 0.0
+                    and r_bm25.get(cand.atom_id, 999) <= 2
+                )
+                div_weight = 0.08 if (exact_match or strong_lexical) else 0.28
                 mmr = round(
                     0.72 * score_map[cand.atom_id]
                     - div_weight * max_jac

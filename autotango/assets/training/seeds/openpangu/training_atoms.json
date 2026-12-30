@@ -9,7 +9,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "LEGO",
@@ -225,7 +226,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "HyperParallel",
@@ -474,7 +476,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "Atlas950",
@@ -548,6 +551,12 @@
           "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
           "kind": "binds",
           "rule": "restore_quantization_policy"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR",
+          "dst": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+          "kind": "binds",
+          "rule": "a950_dual_axis_mxfp8_quant"
         }
       ],
       "sources": [
@@ -671,7 +680,9 @@
           "line": 7
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-006"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
@@ -679,7 +690,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "mxfp8",
@@ -748,6 +760,12 @@
           "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
           "kind": "binds",
           "rule": "logical_dtype_and_physical_components"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
+          "dst": "ATOM-PANGU-OP-06-A950-DUAL-AXIS-BLOCK-MX-QUANT-SWIGLU-BWD",
+          "kind": "shares",
+          "rule": "row_col_ue8m0_quant_comm"
         }
       ],
       "sources": [
@@ -836,7 +854,9 @@
           "line": 757
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-006"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
@@ -844,7 +864,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "moe_mxfp4_qat",
@@ -914,6 +935,12 @@
           "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
           "kind": "binds",
           "rule": "matched_starting_checkpoint"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-05-ROUTED-MXFP4-QAT-ON-MXFP8",
+          "dst": "ATOM-PANGU-OP-08-PYPTO-RECOMPUTE-BRANCHLESS-LSQ-QAT",
+          "kind": "binds",
+          "rule": "recompute_branchless_qat_kernel"
         }
       ],
       "sources": [
@@ -988,7 +1015,10 @@
           "line": 408
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-007",
+        "KIR-PANGU-OP-006"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-06-ROUTER-FP32-BIAS-AUTOFUSE",
@@ -996,7 +1026,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "AscendC",
@@ -1255,7 +1286,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "FsdpMuon",
@@ -1397,7 +1429,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "MegaMoE",
@@ -1476,6 +1509,12 @@
           "dst": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
           "kind": "shares",
           "rule": "ep_inner_domain"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED",
+          "dst": "ATOM-PANGU-OP-09-MOONEP-URMA-ZERO-DCCI-POISON-GRAD-REDUCE",
+          "kind": "binds",
+          "rule": "moonep_one_sided_dispatch_reduce"
         }
       ],
       "sources": [
@@ -1550,7 +1589,9 @@
           "line": 41
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-008"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
@@ -1558,7 +1599,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "Engram",
@@ -1626,6 +1668,12 @@
           "dst": "ATOM-PANGU-TRAIN-01-LEGO-SCHEDULE-BRIDGE",
           "kind": "excludes",
           "rule": "d1shard_requires_standard_schedule"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL",
+          "dst": "ATOM-PANGU-OP-07-PYPTO-ENGRAM-CV-PIPELINE-GATED-MEMORY",
+          "kind": "binds",
+          "rule": "pypto_engram_proj_gate_kernel"
         }
       ],
       "sources": [
@@ -1707,7 +1755,9 @@
           "line": 3957
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-007"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
@@ -1717,7 +1767,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "mHC",
@@ -1775,6 +1826,18 @@
           "dst": "ATOM-PANGU-TRAIN-04-MXFP8-RESIDENT-DIRECTIONAL-AG",
           "kind": "binds",
           "rule": "replay_weight_axes_depend_on_consumers"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
+          "dst": "ATOM-PANGU-OP-04-MHC-3BF16-CASCADE-AND-CUBE-POST",
+          "kind": "binds",
+          "rule": "mhc_3bf16_cascade"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST",
+          "dst": "ATOM-PANGU-OP-05-MEGA-MHC-CROSS-LAYER-5OP-FUSION",
+          "kind": "binds",
+          "rule": "mega_mhc_sinkhorn_overlap"
         }
       ],
       "sources": [
@@ -1856,7 +1919,10 @@
           "line": 217
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-004",
+        "KIR-PANGU-OP-005"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
@@ -1866,7 +1932,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "DSA",
@@ -1946,6 +2013,24 @@
           "dst": "ATOM-PANGU-TRAIN-16-HYPER-DCP-ASYNC-RESHARD",
           "kind": "binds",
           "rule": "source_layer_owns_shared_indexer"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-OP-01-GROUPED-SFA-4QUERY-DEDUP-NZ-GATHER",
+          "kind": "binds",
+          "rule": "dsa_grouped_sfa"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-OP-02-LIGHTNING-INDEXER-CUBE-OFFLOAD-L0C2L1",
+          "kind": "binds",
+          "rule": "dsa_indexer_cube_offload"
+        },
+        {
+          "src": "ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE",
+          "dst": "ATOM-PANGU-OP-03-INDEXER-DYNAMIC-PRUNING-TOPK-QUANT",
+          "kind": "binds",
+          "rule": "a950_l0c_ub_compare_select_pruning"
         }
       ],
       "sources": [
@@ -2076,7 +2161,11 @@
           "line": 3615
         }
       ],
-      "kir_ids": []
+      "kir_ids": [
+        "KIR-PANGU-OP-001",
+        "KIR-PANGU-OP-002",
+        "KIR-PANGU-OP-003"
+      ]
     },
     {
       "atom_id": "ATOM-PANGU-TRAIN-12-HCCL-CCU-DOMAIN-BUDGET",
@@ -2086,7 +2175,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "Ascend950",
@@ -2258,7 +2348,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "Context_Parallel",
@@ -2502,7 +2593,8 @@
         "mindspeed",
         "ms_v3_moe",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "dp_data_balanced_rearrange",
@@ -2761,7 +2853,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "MindIO",
@@ -3022,7 +3115,8 @@
       "applies": [
         "openpangu_train",
         "torchtitan_npu",
-        "tt_v4_graph"
+        "tt_v4_graph",
+        "openpangu_950_supernode"
       ],
       "triggers": [
         "Hyper_DCP",

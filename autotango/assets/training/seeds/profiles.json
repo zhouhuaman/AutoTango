@@ -69,41 +69,260 @@
         "ms_fsdp2"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        }
       ],
       "aic": 32,
       "aiv": 64,
       "reserve_bytes": 1073741824,
       "launch_ns": 2500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 32, "aiv": 32, "efficiency": 0.78, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "stage_ovlp_fwd", "aic": 24, "aiv": 24, "efficiency": 0.76, "launch_ns": 2500, "buffer_bytes": 8388608},
-        {"op": "stage_moe_fwd", "aic": 32, "aiv": 32, "efficiency": 0.75, "launch_ns": 3500, "buffer_bytes": 33554432},
-        {"op": "stage_recomp", "aic": 32, "aiv": 32, "efficiency": 0.78, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "stage_moe_bwd", "aic": 32, "aiv": 32, "efficiency": 0.74, "launch_ns": 4000, "buffer_bytes": 33554432},
-        {"op": "stage_ovlp_bwd", "aic": 24, "aiv": 24, "efficiency": 0.75, "launch_ns": 2500, "buffer_bytes": 8388608},
-        {"op": "stage_attn_bwd", "aic": 32, "aiv": 32, "efficiency": 0.76, "launch_ns": 4000, "buffer_bytes": 16777216},
-        {"op": "dense_fwd", "aic": 32, "aiv": 32, "efficiency": 0.80, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "dense_bwd", "aic": 32, "aiv": 32, "efficiency": 0.78, "launch_ns": 3500, "buffer_bytes": 16777216},
-        {"op": "adamw", "aic": 0, "aiv": 48, "efficiency": 0.72, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "adam", "aic": 0, "aiv": 48, "efficiency": 0.72, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 1500, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8000, "buffer_bytes": 16777216},
-        {"op": "CCU_SCHED", "aic": 0, "aiv": 0, "efficiency": 0.90, "launch_ns": 1000, "buffer_bytes": 16777216},
-        {"op": "CCU_MS", "aic": 0, "aiv": 4, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 1500, "buffer_bytes": 16777216},
-        {"op": "alltoallv", "aic": 0, "aiv": 16, "efficiency": 0.82, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.92, "launch_ns": 800, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.78,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_ovlp_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 2500,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.75,
+          "launch_ns": 3500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_recomp",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.78,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.74,
+          "launch_ns": 4000,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_ovlp_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.75,
+          "launch_ns": 2500,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.76,
+          "launch_ns": 4000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.8,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.78,
+          "launch_ns": 3500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.72,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adam",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.72,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_SCHED",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.9,
+          "launch_ns": 1000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_MS",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.92,
+          "launch_ns": 800,
+          "buffer_bytes": 4194304
+        }
       ]
     },
     {
@@ -179,44 +398,284 @@
         "tt_virtual_optimizer"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        }
       ],
       "aic": 32,
       "aiv": 64,
       "reserve_bytes": 1073741824,
       "launch_ns": 2000,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 32, "aiv": 32, "efficiency": 0.79, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "stage_ovlp_fwd", "aic": 24, "aiv": 24, "efficiency": 0.77, "launch_ns": 2000, "buffer_bytes": 8388608},
-        {"op": "stage_moe_fwd", "aic": 32, "aiv": 32, "efficiency": 0.76, "launch_ns": 3000, "buffer_bytes": 33554432},
-        {"op": "stage_recomp", "aic": 32, "aiv": 32, "efficiency": 0.79, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "stage_moe_bwd", "aic": 32, "aiv": 32, "efficiency": 0.75, "launch_ns": 3500, "buffer_bytes": 33554432},
-        {"op": "stage_ovlp_bwd", "aic": 24, "aiv": 24, "efficiency": 0.76, "launch_ns": 2000, "buffer_bytes": 8388608},
-        {"op": "stage_attn_bwd", "aic": 32, "aiv": 32, "efficiency": 0.77, "launch_ns": 3500, "buffer_bytes": 16777216},
-        {"op": "hmc_mega_moe_fwd", "aic": 32, "aiv": 48, "efficiency": 0.85, "launch_ns": 1800, "buffer_bytes": 33554432},
-        {"op": "hmc_mega_moe_bwd", "aic": 32, "aiv": 48, "efficiency": 0.83, "launch_ns": 2200, "buffer_bytes": 33554432},
-        {"op": "dense_fwd", "aic": 32, "aiv": 32, "efficiency": 0.80, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "dense_bwd", "aic": 32, "aiv": 32, "efficiency": 0.78, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "adamw", "aic": 0, "aiv": 48, "efficiency": 0.73, "launch_ns": 1800, "buffer_bytes": 16777216},
-        {"op": "adam", "aic": 0, "aiv": 48, "efficiency": 0.73, "launch_ns": 1800, "buffer_bytes": 16777216},
-        {"op": "muon", "aic": 24, "aiv": 48, "efficiency": 0.74, "launch_ns": 2800, "buffer_bytes": 33554432},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 1500, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8000, "buffer_bytes": 16777216},
-        {"op": "CCU_SCHED", "aic": 0, "aiv": 0, "efficiency": 0.90, "launch_ns": 1000, "buffer_bytes": 16777216},
-        {"op": "CCU_MS", "aic": 0, "aiv": 4, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 1500, "buffer_bytes": 16777216},
-        {"op": "alltoallv", "aic": 0, "aiv": 16, "efficiency": 0.82, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1200, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.92, "launch_ns": 800, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.79,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_ovlp_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.77,
+          "launch_ns": 2000,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.76,
+          "launch_ns": 3000,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_recomp",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.79,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.75,
+          "launch_ns": 3500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_ovlp_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 2000,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.77,
+          "launch_ns": 3500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "hmc_mega_moe_fwd",
+          "aic": 32,
+          "aiv": 48,
+          "efficiency": 0.85,
+          "launch_ns": 1800,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "hmc_mega_moe_bwd",
+          "aic": 32,
+          "aiv": 48,
+          "efficiency": 0.83,
+          "launch_ns": 2200,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.8,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.78,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.73,
+          "launch_ns": 1800,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adam",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.73,
+          "launch_ns": 1800,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "muon",
+          "aic": 24,
+          "aiv": 48,
+          "efficiency": 0.74,
+          "launch_ns": 2800,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_SCHED",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.9,
+          "launch_ns": 1000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_MS",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.92,
+          "launch_ns": 800,
+          "buffer_bytes": 4194304
+        }
       ]
     },
     {
@@ -263,30 +722,172 @@
         "ms_moe_mc2"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        }
       ],
       "aic": 36,
       "aiv": 72,
       "reserve_bytes": 1073741824,
       "launch_ns": 2500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 36, "aiv": 36, "efficiency": 0.78, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "stage_ovlp_fwd", "aic": 24, "aiv": 24, "efficiency": 0.76, "launch_ns": 2500, "buffer_bytes": 8388608},
-        {"op": "stage_moe_fwd", "aic": 36, "aiv": 36, "efficiency": 0.75, "launch_ns": 3500, "buffer_bytes": 33554432},
-        {"op": "stage_recomp", "aic": 36, "aiv": 36, "efficiency": 0.78, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "stage_moe_bwd", "aic": 36, "aiv": 36, "efficiency": 0.74, "launch_ns": 4000, "buffer_bytes": 33554432},
-        {"op": "stage_ovlp_bwd", "aic": 24, "aiv": 24, "efficiency": 0.75, "launch_ns": 2500, "buffer_bytes": 8388608},
-        {"op": "stage_attn_bwd", "aic": 36, "aiv": 36, "efficiency": 0.76, "launch_ns": 4000, "buffer_bytes": 16777216},
-        {"op": "adamw", "aic": 0, "aiv": 54, "efficiency": 0.72, "launch_ns": 2000, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 18, "efficiency": 0.85, "launch_ns": 1500, "buffer_bytes": 16777216},
-        {"op": "CCU_SCHED", "aic": 0, "aiv": 0, "efficiency": 0.90, "launch_ns": 1000, "buffer_bytes": 16777216}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 36,
+          "aiv": 36,
+          "efficiency": 0.78,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_ovlp_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 2500,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 36,
+          "aiv": 36,
+          "efficiency": 0.75,
+          "launch_ns": 3500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_recomp",
+          "aic": 36,
+          "aiv": 36,
+          "efficiency": 0.78,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_bwd",
+          "aic": 36,
+          "aiv": 36,
+          "efficiency": 0.74,
+          "launch_ns": 4000,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_ovlp_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.75,
+          "launch_ns": 2500,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 36,
+          "aiv": 36,
+          "efficiency": 0.76,
+          "launch_ns": 4000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 54,
+          "efficiency": 0.72,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 18,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_SCHED",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.9,
+          "launch_ns": 1000,
+          "buffer_bytes": 16777216
+        }
       ]
     },
     {
@@ -339,32 +940,188 @@
         "safety"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        }
       ],
       "aic": 24,
       "aiv": 48,
       "reserve_bytes": 1073741824,
       "launch_ns": 8500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "stage_moe_fwd", "aic": 24, "aiv": 24, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 33554432},
-        {"op": "dense_fwd", "aic": 24, "aiv": 24, "efficiency": 0.80, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "paged_attn_decode", "aic": 16, "aiv": 32, "efficiency": 0.77, "launch_ns": 3500, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 2200, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.84, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "alltoallv", "aic": 0, "aiv": 16, "efficiency": 0.82, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.90, "launch_ns": 1500, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.8,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "paged_attn_decode",
+          "aic": 16,
+          "aiv": 32,
+          "efficiency": 0.77,
+          "launch_ns": 3500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 2200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.84,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.9,
+          "launch_ns": 1500,
+          "buffer_bytes": 4194304
+        }
       ]
     },
     {
@@ -418,32 +1175,188 @@
         "safety"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 0, "optimizer_bytes": 0, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 2048, "route_capacity": 8192}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 0,
+          "optimizer_bytes": 0,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 2048,
+          "route_capacity": 8192
+        }
       ],
       "aic": 24,
       "aiv": 48,
       "reserve_bytes": 1073741824,
       "launch_ns": 8500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "stage_moe_fwd", "aic": 24, "aiv": 24, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 33554432},
-        {"op": "dense_fwd", "aic": 24, "aiv": 24, "efficiency": 0.80, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "paged_attn_decode", "aic": 16, "aiv": 32, "efficiency": 0.77, "launch_ns": 3500, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 2200, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.84, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "alltoallv", "aic": 0, "aiv": 16, "efficiency": 0.82, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.90, "launch_ns": 1500, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.8,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "paged_attn_decode",
+          "aic": 16,
+          "aiv": 32,
+          "efficiency": 0.77,
+          "launch_ns": 3500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 2200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.84,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.9,
+          "launch_ns": 1500,
+          "buffer_bytes": 4194304
+        }
       ]
     },
     {
@@ -502,33 +1415,196 @@
         "safety"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 1, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 2, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 3, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 4, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 5, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 6, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192},
-        {"layer": 7, "params_bytes": 67108864, "grads_bytes": 67108864, "optimizer_bytes": 268435456, "activation_bytes": 33554432, "saved_bytes": 16777216, "local_tokens": 4096, "route_capacity": 8192}
+        {
+          "layer": 0,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 1,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 2,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 3,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 4,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 5,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 6,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        },
+        {
+          "layer": 7,
+          "params_bytes": 67108864,
+          "grads_bytes": 67108864,
+          "optimizer_bytes": 268435456,
+          "activation_bytes": 33554432,
+          "saved_bytes": 16777216,
+          "local_tokens": 4096,
+          "route_capacity": 8192
+        }
       ],
       "aic": 24,
       "aiv": 48,
       "reserve_bytes": 1073741824,
       "launch_ns": 8500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "stage_attn_bwd", "aic": 24, "aiv": 24, "efficiency": 0.76, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "dense_fwd", "aic": 24, "aiv": 24, "efficiency": 0.80, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "dense_bwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "adamw", "aic": 0, "aiv": 36, "efficiency": 0.73, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "adam", "aic": 0, "aiv": 36, "efficiency": 0.73, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 2200, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.84, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.90, "launch_ns": 1500, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.8,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 36,
+          "efficiency": 0.73,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adam",
+          "aic": 0,
+          "aiv": 36,
+          "efficiency": 0.73,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 2200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.84,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.9,
+          "launch_ns": 1500,
+          "buffer_bytes": 4194304
+        }
       ]
     },
     {
@@ -589,36 +1665,596 @@
         "safety"
       ],
       "shapes": [
-        {"layer": 0, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 1, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 2, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 3, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 4, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 5, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 6, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384},
-        {"layer": 7, "params_bytes": 134217728, "grads_bytes": 134217728, "optimizer_bytes": 536870912, "activation_bytes": 67108864, "saved_bytes": 33554432, "local_tokens": 4096, "route_capacity": 16384}
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        }
       ],
       "aic": 24,
       "aiv": 48,
       "reserve_bytes": 1073741824,
       "launch_ns": 8500,
       "resources": [
-        {"op": "stage_attn_fwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "stage_moe_fwd", "aic": 24, "aiv": 24, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 33554432},
-        {"op": "stage_moe_bwd", "aic": 24, "aiv": 24, "efficiency": 0.74, "launch_ns": 8500, "buffer_bytes": 33554432},
-        {"op": "stage_attn_bwd", "aic": 24, "aiv": 24, "efficiency": 0.76, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "dense_fwd", "aic": 24, "aiv": 24, "efficiency": 0.80, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "dense_bwd", "aic": 24, "aiv": 24, "efficiency": 0.78, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "adamw", "aic": 0, "aiv": 36, "efficiency": 0.72, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "adam", "aic": 0, "aiv": 36, "efficiency": 0.72, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "AIV", "aic": 0, "aiv": 16, "efficiency": 0.85, "launch_ns": 2200, "buffer_bytes": 16777216},
-        {"op": "AI_CPU", "aic": 0, "aiv": 0, "efficiency": 0.75, "launch_ns": 8500, "buffer_bytes": 16777216},
-        {"op": "alltoall", "aic": 0, "aiv": 16, "efficiency": 0.84, "launch_ns": 2500, "buffer_bytes": 16777216},
-        {"op": "alltoallv", "aic": 0, "aiv": 16, "efficiency": 0.82, "launch_ns": 3000, "buffer_bytes": 16777216},
-        {"op": "allreduce", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "allgather", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "reduce_scatter", "aic": 0, "aiv": 8, "efficiency": 0.88, "launch_ns": 1800, "buffer_bytes": 8388608},
-        {"op": "p2p", "aic": 0, "aiv": 4, "efficiency": 0.90, "launch_ns": 1500, "buffer_bytes": 4194304}
+        {
+          "op": "stage_attn_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_moe_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.74,
+          "launch_ns": 8500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.8,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.78,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 36,
+          "efficiency": 0.72,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adam",
+          "aic": 0,
+          "aiv": 36,
+          "efficiency": 0.72,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 2200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.84,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1800,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.9,
+          "launch_ns": 1500,
+          "buffer_bytes": 4194304
+        }
+      ]
+    },
+    {
+      "id": "openpangu_950_supernode",
+      "arch": "950DT",
+      "hardware_id": "ascend_950_supernode_36c72v",
+      "stack_rev": "dda5cba74d68",
+      "model_digest": "openpangu_505b_a18b_dsa_mhc_engram_v1",
+      "data_bucket": "pretrain_pack_4k_v1",
+      "optimizer_digest": "adamw_bf16_fp32master_v1",
+      "precision_policy": "mxfp8_mxfp4_qat_bf16_fp32master",
+      "atol": 0.005,
+      "rtol": 0.005,
+      "capabilities": [
+        "framework.openpangu_train",
+        "phase.train",
+        "arch.950",
+        "framework.mindspeed",
+        "track.megatron",
+        "sched.serial",
+        "sched.1f1b",
+        "sched.interleaved",
+        "sched.dualpipev",
+        "recompute.none",
+        "recompute.selective",
+        "recompute.full",
+        "fsdp.none",
+        "fsdp.custom",
+        "fsdp.fsdp2",
+        "mesh.dense",
+        "mesh.ms_cp_ep",
+        "mesh.explicit",
+        "graph.eager",
+        "backend.none",
+        "comm.none",
+        "comm.alltoall",
+        "comm.alltoall_seq",
+        "comm.allgather",
+        "opt.sequence_parallel",
+        "opt.grouped_gemm",
+        "opt.moe_overlap",
+        "opt.moe_mc2",
+        "opt.tp_mc2",
+        "opt.tp_extend_ep",
+        "opt.async_permute",
+        "opt.hccl_adaptive",
+        "opt.dw_detach",
+        "opt.dispatch_quant",
+        "opt.ulysses",
+        "opt.grad_accum_fusion",
+        "opt.npu_deterministic",
+        "opt.cpu_affinity",
+        "opt.auto_parallel_search",
+        "dtype.bf16",
+        "dtype.fp16",
+        "dtype.fp32",
+        "optim.adam",
+        "optim.adamw",
+        "framework.torchtitan_npu",
+        "track.torchtitan",
+        "fsdp.hsdp",
+        "fsdp.simple",
+        "mesh.tt_expert",
+        "graph.compile",
+        "graph.graph_trainer",
+        "backend.inductor",
+        "backend.npugraph_ex",
+        "comm.deepep",
+        "comm.moonep",
+        "comm.hmc",
+        "opt.enable_passes",
+        "opt.precompiled",
+        "opt.alloc_on_compute",
+        "opt.virtual_optimizer",
+        "opt.anticipatory",
+        "opt.disable_expert_replication",
+        "opt.quant_recipe",
+        "opt.torchft_preemption",
+        "opt.torchft_last_words",
+        "dtype.fp8",
+        "optim.muon"
+      ],
+      "rules": [
+        "work",
+        "mesh",
+        "domain",
+        "liveness",
+        "op_ownership",
+        "safety",
+        "tt_graph_trainer",
+        "tt_deepep",
+        "tt_moonep",
+        "tt_hmc",
+        "tt_expert_replication",
+        "tt_anticipatory",
+        "tt_virtual_optimizer"
+      ],
+      "shapes": [
+        {
+          "layer": 0,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 1,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 2,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 3,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 4,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 5,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 6,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        },
+        {
+          "layer": 7,
+          "params_bytes": 134217728,
+          "grads_bytes": 134217728,
+          "optimizer_bytes": 536870912,
+          "activation_bytes": 67108864,
+          "saved_bytes": 33554432,
+          "local_tokens": 4096,
+          "route_capacity": 16384
+        }
+      ],
+      "aic": 32,
+      "aiv": 64,
+      "reserve_bytes": 1073741824,
+      "launch_ns": 2000,
+      "resources": [
+        {
+          "op": "stage_attn_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.79,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_ovlp_fwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.77,
+          "launch_ns": 2000,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_moe_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.76,
+          "launch_ns": 3000,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_recomp",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.79,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "stage_moe_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.75,
+          "launch_ns": 3500,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "stage_ovlp_bwd",
+          "aic": 24,
+          "aiv": 24,
+          "efficiency": 0.76,
+          "launch_ns": 2000,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "stage_attn_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.77,
+          "launch_ns": 3500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "hmc_mega_moe_fwd",
+          "aic": 32,
+          "aiv": 48,
+          "efficiency": 0.85,
+          "launch_ns": 1800,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "hmc_mega_moe_bwd",
+          "aic": 32,
+          "aiv": 48,
+          "efficiency": 0.83,
+          "launch_ns": 2200,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "dense_fwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.8,
+          "launch_ns": 2500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "dense_bwd",
+          "aic": 32,
+          "aiv": 32,
+          "efficiency": 0.78,
+          "launch_ns": 3000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adamw",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.73,
+          "launch_ns": 1800,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "adam",
+          "aic": 0,
+          "aiv": 48,
+          "efficiency": 0.73,
+          "launch_ns": 1800,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "muon",
+          "aic": 24,
+          "aiv": 48,
+          "efficiency": 0.74,
+          "launch_ns": 2800,
+          "buffer_bytes": 33554432
+        },
+        {
+          "op": "AIV",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "AI_CPU",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.75,
+          "launch_ns": 8000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_SCHED",
+          "aic": 0,
+          "aiv": 0,
+          "efficiency": 0.9,
+          "launch_ns": 1000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "CCU_MS",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoall",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.85,
+          "launch_ns": 1500,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "alltoallv",
+          "aic": 0,
+          "aiv": 16,
+          "efficiency": 0.82,
+          "launch_ns": 2000,
+          "buffer_bytes": 16777216
+        },
+        {
+          "op": "allreduce",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "allgather",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "reduce_scatter",
+          "aic": 0,
+          "aiv": 8,
+          "efficiency": 0.88,
+          "launch_ns": 1200,
+          "buffer_bytes": 8388608
+        },
+        {
+          "op": "p2p",
+          "aic": 0,
+          "aiv": 4,
+          "efficiency": 0.92,
+          "launch_ns": 800,
+          "buffer_bytes": 4194304
+        }
       ]
     }
   ]

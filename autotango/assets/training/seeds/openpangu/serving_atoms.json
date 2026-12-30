@@ -932,7 +932,8 @@
         }
       ],
       "kir_ids": [
-        "KIR-CB-093-SPARSE_FLASH_ATTENTION_OPTIM"
+        "KIR-CB-093-SPARSE_FLASH_ATTENTION_OPTIM",
+        "KIR-PANGU-OP-001"
       ]
     },
     {
@@ -1111,7 +1112,8 @@
       ],
       "kir_ids": [
         "KIR-ECO-STORY-09-MOE_DISPATCH_AND_COM",
-        "KIR-ECO-DI-06-EPLB_SCHEDULE"
+        "KIR-ECO-DI-06-EPLB_SCHEDULE",
+        "KIR-PANGU-OP-008"
       ]
     },
     {
@@ -1584,7 +1586,8 @@
       "kir_ids": [
         "KIR-CB-044-A8_QUANT_PRECISION",
         "KIR-ECO-DI-02-KV_QUANT",
-        "KIR-CB-103-GROUPED_MATMUL_SWIGLU_QUANT"
+        "KIR-CB-103-GROUPED_MATMUL_SWIGLU_QUANT",
+        "KIR-PANGU-OP-006"
       ]
     },
     {
@@ -1781,7 +1784,11 @@
       ],
       "kir_ids": [
         "KIR-CB-093-SPARSE_FLASH_ATTENTION_OPTIM",
-        "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC"
+        "KIR-ECO-STORY-06-KV_RMS_NORM_ROPE_CAC",
+        "KIR-PANGU-OP-001",
+        "KIR-PANGU-OP-002",
+        "KIR-PANGU-OP-003",
+        "KIR-PANGU-OP-005"
       ]
     },
     {

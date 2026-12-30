@@ -669,6 +669,93 @@ class TestV52TrainingHGRPhaseIsolationAndFlagshipRetrieval(unittest.TestCase):
                     f"Bare code {code} broke Top-1 invariance: {top1}",
                 )
 
+    def test_openpangu_950_cross_layer_kir_links_profile_and_26_query_recall(self) -> None:
+        # 1. Native openpangu_950_supernode profile accepts all 16 Training + 10 Op atoms
+        p950 = load_profile("openpangu_950_supernode")
+        self.assertEqual(p950.id, "openpangu_950_supernode")
+        ctx950 = _make_ctx("openpangu_950_supernode", 16)
+        q_all = Query("openpangu_train", "openpangu_950_supernode", None, ("pangu",), (), (), 100)
+        for aid, atom in self.hgr._atoms.items():
+            if aid.startswith(("ATOM-PANGU-TRAIN-", "ATOM-PANGU-OP-")):
+                self.assertTrue(
+                    self.hgr._is_compatible(atom, q_all, ctx950, set()),
+                    f"{aid} rejected on native openpangu_950_supernode profile",
+                )
+
+        # 2. Cross-layer kir_ids on kernel-backed Training & Serving atoms + Ascend 950 Indexer transforms
+        self.assertEqual(
+            set(self.hgr._atoms["ATOM-PANGU-TRAIN-11-DSA-LIGHTNING-INDEXCACHE"].kir_ids),
+            {"KIR-PANGU-OP-001", "KIR-PANGU-OP-002", "KIR-PANGU-OP-003"},
+        )
+        self.assertIn("KIR-PANGU-OP-004", self.hgr._atoms["ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-005", self.hgr._atoms["ATOM-PANGU-TRAIN-10-MHC-PRE-SINKHORN-POST"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-006", self.hgr._atoms["ATOM-PANGU-TRAIN-03-MXFP8-SCALE-POLICY-MONITOR"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-007", self.hgr._atoms["ATOM-PANGU-TRAIN-09-ENGRAM-D1SHARD-OWNER-POOL"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-008", self.hgr._atoms["ATOM-PANGU-TRAIN-08-MEGAMOE-HMC-FUSED-ROUTED"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-001", self.hgr._atoms["ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION"].kir_ids)
+        self.assertIn("KIR-PANGU-OP-003", self.hgr._atoms["ATOM-PANGU-SERVE-09-OMNI-MULTISTREAM-FUSION"].kir_ids)
+
+        kir_kb = KIRKnowledgeBase.load_or_default()
+        k3 = kir_kb.get("KIR-PANGU-OP-003")
+        self.assertIsNotNone(k3)
+        self.assertIn("DirectL0CToUB(arch35_QK_CV_Path)", k3.canonical_transforms)
+        self.assertIn("QResidentL0A_KBlockDoubleBuffer", k3.canonical_transforms)
+        self.assertIn("CompareSelectDynamicThresholdPruning(ReduceSort50Pct_1.35x_E2E3Pct)", k3.canonical_transforms)
+
+        # 3. KIR-level Top-3 retrieval on Ascend 950DT across all 6 flagship operator families
+        kr = TangoHGRRetriever(kir_kb)
+        for op, kws, exp_kir in (
+            ("lightning_indexer", ("L0C", "UB", "Q_L0A", "K_double_buffer", "Compare", "Select", "pruning", "topk"), "KIR-PANGU-OP-003"),
+            ("sparse_flash_attention", ("grouped_sfa", "4query", "bitmask", "dedup", "nz", "topk"), "KIR-PANGU-OP-001"),
+            ("mhc", ("mhc", "3bf16", "sinkhorn", "L0C", "UB", "L1"), "KIR-PANGU-OP-004"),
+            ("block_mx_quant", ("dual_axis", "32x32", "mxfp8", "ue8m0", "swiglu"), "KIR-PANGU-OP-006"),
+            ("engram", ("engram", "pypto", "rmsnorm", "fixpipe"), "KIR-PANGU-OP-007"),
+            ("moonep", ("moonep", "urma", "poison", "sentinel", "grad_reduce"), "KIR-PANGU-OP-008"),
+        ):
+            bundle = kr.retrieve(RetrievalQuery(op_name=op, bottlenecks=kws, context_text=" ".join(kws), arch_id="950DT"), top_k=3)
+            top3 = [r.atom.atom_id for r in bundle.results]
+            self.assertIn(exp_kir, top3, f"KIR 950DT query {op} missed {exp_kir}; got {top3}")
+
+        # 4. All 26 openPangu flagship queries across Training (16), Serving (6), RL/Sandbox (4) hit Top-5
+        full_queries = (
+            ("openpangu_train", "openpangu_950_supernode", ("lego", "schedulebridge", "hetero_parallel", "encoder"), "ATOM-PANGU-TRAIN-01"),
+            ("openpangu_train", "openpangu_950_supernode", ("hyper_fsdp", "hsdp", "pp1", "prefetch"), "ATOM-PANGU-TRAIN-02"),
+            ("openpangu_train", "openpangu_950_supernode", ("mxfp8", "scale_policy", "monitor", "ue8m0"), "ATOM-PANGU-TRAIN-03"),
+            ("openpangu_train", "openpangu_950_supernode", ("mxfp8", "directional", "allgather", "1.03125"), "ATOM-PANGU-TRAIN-04"),
+            ("openpangu_train", "openpangu_950_supernode", ("mxfp4", "qat", "e2m1", "routed_expert"), "ATOM-PANGU-TRAIN-05"),
+            ("openpangu_train", "openpangu_950_supernode", ("autofuse", "router_forward", "noaux_tc", "fp32_gating"), "ATOM-PANGU-TRAIN-06"),
+            ("openpangu_train", "openpangu_950_supernode", ("muon", "newton_schulz", "whole_matrix", "owner"), "ATOM-PANGU-TRAIN-07"),
+            ("openpangu_train", "openpangu_950_supernode", ("megamoe", "hmc", "fused_routed"), "ATOM-PANGU-TRAIN-08"),
+            ("openpangu_train", "openpangu_950_supernode", ("engram", "d1shard", "symmetric_memory"), "ATOM-PANGU-TRAIN-09"),
+            ("openpangu_train", "openpangu_950_supernode", ("mhc", "sinkhorn", "pre_post", "L0C_UB_L1"), "ATOM-PANGU-TRAIN-10"),
+            ("openpangu_train", "openpangu_950_supernode", ("Lightning_Indexer", "L0C_UB", "Compare_Select", "Q_L0A", "K_double_buffer"), "ATOM-PANGU-TRAIN-11"),
+            ("openpangu_train", "openpangu_950_supernode", ("ccu_sched", "ccu_ms", "aicpu_ts", "hccl_op_expansion_mode"), "ATOM-PANGU-TRAIN-12"),
+            ("openpangu_train", "openpangu_950_supernode", ("kv_cp", "use_balance_kv", "head_tail", "512k"), "ATOM-PANGU-TRAIN-13"),
+            ("openpangu_train", "openpangu_950_supernode", ("fastvit", "dp_data_balanced_rearrange", "lpt"), "ATOM-PANGU-TRAIN-14"),
+            ("openpangu_train", "openpangu_950_supernode", ("mindio", "step_recovery", "uce", "ttp"), "ATOM-PANGU-TRAIN-15"),
+            ("openpangu_train", "openpangu_950_supernode", ("hyper_dcp", "async_reshard", "checkpoint"), "ATOM-PANGU-TRAIN-16"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("fusionpool", "omni_proxy", "256", "kv_pool"), "ATOM-PANGU-SERVE-02"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("mome", "replay", "256", "rollback"), "ATOM-PANGU-SERVE-04"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("flexmoe", "800us", "d2h", "two_wave", "eplb"), "ATOM-PANGU-SERVE-06"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("w4a8c8", "517gb", "270gb", "kv_b_proj"), "ATOM-PANGU-SERVE-08"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("genrec", "beam_search", "sidlmhead", "128"), "ATOM-PANGU-SERVE-11"),
+            ("vllm_ascend", "vllm_ascend_910b2", ("liteattention", "beam", "lse", "online_softmax"), "ATOM-PANGU-SERVE-12"),
+            ("verl", "verl_910b2_rl", ("bulk", "tail", "heterogeneous_pd", "53.1"), "ATOM-PANGU-RL-01"),
+            ("verl", "verl_910b2_rl", ("r6", "slow_trajectory", "migration", "lpt"), "ATOM-PANGU-RL-02"),
+            ("verl", "verl_910b2_rl", ("asyncflow", "flexfetch", "flex_pool", "staleness"), "ATOM-PANGU-RL-07"),
+            ("verl", "verl_910b2_rl", ("npu_sandbox", "oversubscription", "on_demand", "10x"), "ATOM-PANGU-RL-12"),
+        )
+        for fw, pid, terms, exp_prefix in full_queries:
+            ret = self.hgr.retrieve(
+                Query(fw, pid, None, terms, (), (), 5),
+                _make_ctx(pid, 2 if "910b2" in pid else 16),
+            )
+            top5 = [h.atom_id for h in ret.hits]
+            self.assertTrue(
+                any(aid.startswith(exp_prefix) for aid in top5),
+                f"Query {fw}/{terms} missed {exp_prefix}; got {top5}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
