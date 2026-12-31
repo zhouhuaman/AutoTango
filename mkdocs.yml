@@ -143,6 +143,7 @@ nav:
       - "4.3 Tango-HGR 四通道检索与治理": 04-rsi-architecture/03-tango-hgr-retrieval.md
       - "4.4 帕累托进化、MAP-Elites 与三层记忆": 04-rsi-architecture/04-evolution-and-memory.md
       - "4.5 V1/V1.5 虚拟拦截与 Sim2Real 校准": 04-rsi-architecture/05-virtual-runtime-and-sim2real.md
+      - "4.6 v6.0 蓝图：元编译器与可学习 AI Infra": 04-rsi-architecture/06-v60-meta-compiler-and-learned-infra.md
   - "Part 5 · 使用与开发手册":
       - "5.1 快速上手、离线 CLI 与 Studio": 05-guides/01-quickstart-and-cli.md
       - "5.2 开发者扩展：原子、LUT 与适配器": 05-guides/02-extending-autotango.md

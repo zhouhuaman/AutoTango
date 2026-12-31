@@ -54,6 +54,7 @@ CANONICAL_MANIFEST: Tuple[Tuple[str, str, str, str], ...] = (
     ('4.3', 'Part 4 · AutoTango 全栈 RSI', '04-rsi-architecture/03-tango-hgr-retrieval.md', 'Tango-HGR 四通道检索与治理'),
     ('4.4', 'Part 4 · AutoTango 全栈 RSI', '04-rsi-architecture/04-evolution-and-memory.md', '帕累托进化、MAP-Elites 与三层记忆'),
     ('4.5', 'Part 4 · AutoTango 全栈 RSI', '04-rsi-architecture/05-virtual-runtime-and-sim2real.md', 'V1/V1.5 虚拟拦截与 Sim2Real 校准'),
+    ('4.6', 'Part 4 · AutoTango 全栈 RSI', '04-rsi-architecture/06-v60-meta-compiler-and-learned-infra.md', 'v6.0 蓝图：元编译器与可学习 AI Infra'),
     ('5.1', 'Part 5 · 使用与开发手册', '05-guides/01-quickstart-and-cli.md', '快速上手、离线 CLI 与 Studio'),
     ('5.2', 'Part 5 · 使用与开发手册', '05-guides/02-extending-autotango.md', '开发者扩展：原子、LUT 与适配器'),
     ('5.3', 'Part 5 · 使用与开发手册', '05-guides/03-troubleshooting-and-multi-agent.md', '13 项排错速查与多 Agent 协同'),

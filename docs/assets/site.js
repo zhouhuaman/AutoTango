@@ -210,6 +210,11 @@
           "code": "4.5",
           "path": "04-rsi-architecture/05-virtual-runtime-and-sim2real.md",
           "title": "V1/V1.5 虚拟拦截与 Sim2Real 校准"
+        },
+        {
+          "code": "4.6",
+          "path": "04-rsi-architecture/06-v60-meta-compiler-and-learned-infra.md",
+          "title": "v6.0 蓝图：元编译器与可学习 AI Infra"
         }
       ]
     },
@@ -1375,7 +1380,7 @@
     const breadcrumbEl = document.getElementById("doc-breadcrumb");
     const readingBadgeEl = document.getElementById("reading-time-badge");
     const meta = CHAPTER_BY_PATH.get(docPath);
-    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　44 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
+    breadcrumbEl.textContent = meta?.isHome ? "手册导览　/　45 章" : (meta ? `${meta.partTitle}　/　${meta.code}` : "章节导航");
     if (mdRoot) {
       mdRoot.classList.remove("at-home");
       mdRoot.innerHTML = `<div class="loading-skeleton"><span class="spinner"></span><span>正在加载章节 ${escapeHtml(docPath)} ...</span></div>`;
